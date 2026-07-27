@@ -30,8 +30,6 @@ app.UseCors(static builder =>
         .AllowAnyHeader()
         .AllowAnyOrigin());
 
-app.UseFileServer();
-
 app.MapOpenApi();
 app.MapScalarApiReference();
 
