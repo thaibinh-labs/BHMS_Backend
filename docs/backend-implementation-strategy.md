@@ -106,8 +106,6 @@ Sau Checkpoint 1.1:
 | High     | Không có `AuditEvent` business                                      | `CreatedBy/ModifiedBy` không đáp ứng audit chain/denied command/financial correction |
 | High     | Không có migrations                                                 | Không thể quản lý schema an toàn qua môi trường/deployment                           |
 | High     | Không có concurrency token/DB constraints BHMS                      | Có thể activate trùng Room, double allocate, duplicate Invoice/Reading               |
-| Medium   | Connection-string name dùng cả `BHMS-BackendDb` và `BHMS_BackendDb` | Chạy qua Aspire và chạy Web/test trực tiếp có thể nhận config khác nhau              |
-| Medium   | Hard-coded local DB credential/default administrator password       | Không được mang sang shared environment hoặc production                              |
 | Medium   | Health checks mới có `self`                                         | Chưa có database readiness rõ ràng                                                   |
 | Medium   | Domain event interceptor publish trong `SavingChanges`              | Side effect chạy trước commit; không được dùng cho external effects                  |
 | Medium   | `Infrastructure.IntegrationTests` rỗng                              | Chưa kiểm chứng Identity/storage/database adapter                                    |
@@ -115,6 +113,9 @@ Sau Checkpoint 1.1:
 Microsoft ghi rõ `AllowAnyOrigin` là insecure; production phải dùng named policy và allowed
 origins cụ thể. EF Core cũng khuyến nghị dùng migrations/script/bundle thay vì phụ thuộc vào
 schema recreation khi deployment:
+
+Checkpoint 1.2 đã đóng hai rủi ro configuration: mismatch connection-string key và
+hard-coded database/default-administrator credential.
 
 - [ASP.NET Core CORS](https://learn.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-10.0)
 - [EF Core — Applying migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
@@ -547,12 +548,13 @@ Kiểm chứng:
 
 Commit đề xuất: `chore: remove generated sample features`.
 
-#### Checkpoint 1.2 — Đồng nhất configuration và secret boundary
+#### Checkpoint 1.2 — Đồng nhất configuration và secret boundary — Completed 2026-07-27
 
 Học/quan sát:
 
-- Thứ tự configuration providers: appsettings, environment, user-secrets, Aspire injection, secret store.
-- Phân biệt esource name,r connection-string key, database name và credential.
+- Thứ tự provider thực tế: appsettings, appsettings theo environment, Development user-secrets,
+  environment/Aspire injection, command-line, rồi Key Vault được đăng ký explicit sau cùng.
+- Phân biệt resource name, connection-string key, physical database name và credential.
 
 Thực hiện:
 
@@ -568,6 +570,24 @@ Kiểm chứng:
 - Functional test nhận cùng database key.
 - Missing connection string fail-fast với safe error.
 - Repository scan không thấy committed real secret.
+
+Kết quả hoàn thành:
+
+- `Services` là nguồn tên duy nhất: resource/key `BHMS-BackendDb`, physical database
+  `bhms_backend`, configuration path `ConnectionStrings:BHMS-BackendDb`.
+- `AppHost`, `TestAppHost`, Infrastructure và `WebApiFactory` dùng chung các constant trên;
+  mismatch cũ `BHMS_BackendDb` đã bị loại bỏ.
+- Xóa PostgreSQL credential khỏi `appsettings.json`; AppHost dùng Aspire-managed password,
+  Web direct-run và `Web.http` dùng user-secrets; production giữ environment/Key Vault boundary.
+- Xóa tài khoản/password administrator hard-coded của template; bootstrap Owner đúng nghiệp vụ
+  được giữ cho Checkpoint 1.8.
+- Startup fail-fast khi connection string thiếu/rỗng, chỉ nêu key và nguồn cấu hình, không in giá trị.
+- Có runbook tại `docs/configuration-and-secrets.md`.
+- Solution build xanh với 0 warning/error; Application unit tests 9/9 pass.
+- Functional PostgreSQL contract test 1/1 pass: TestAppHost inject đúng key và Web resolve physical
+  database `bhms_backend`.
+- Chạy thật qua AppHost thành công; Web `/health` trả HTTP 200.
+- Secret scan không còn committed connection credential hoặc default password trong Web config/client.
 
 Commit gợi ý: `chore: standardize database configuration`.
 
@@ -934,8 +954,9 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
 
 1. `[Completed] Stage 0`: Clean Architecture baseline tại `2bb2038`/`template-reference`.
 2. `[Completed] 1.1`: Xóa sample theo dependency; build và 5 Application unit tests xanh.
-3. `[Next] 1.2`: Đồng nhất database configuration và secret boundary.
-4. `1.3`: Bỏ destructive initializer và thiết lập migrations an toàn.
+3. `[Completed] 1.2`: Đồng nhất database configuration/secret boundary; build, unit,
+   functional PostgreSQL và AppHost health check xanh.
+4. `[Next] 1.3`: Bỏ destructive initializer và thiết lập migrations an toàn.
 5. `1.4`: Khôi phục test foundation sau cleanup.
 6. `1.5`: Chuẩn hóa ProblemDetails/error contract.
 7. `1.6`: Triển khai PII-safe logging, correlation và OpenTelemetry conventions.

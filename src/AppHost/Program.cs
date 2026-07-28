@@ -9,7 +9,7 @@ var databaseServer = builder
     .WithPasswordAuthentication()
     .RunAsContainer(container => 
         container.WithLifetime(ContainerLifetime.Persistent).WithPgAdmin())
-    .AddDatabase(Services.Database);
+    .AddDatabase(Services.Database, Services.DatabaseName);
 
 var web = builder.AddProject<Projects.Web>(Services.WebApi)
     .WithReference(databaseServer)

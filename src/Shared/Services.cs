@@ -15,14 +15,22 @@ public static class Services
     public const string WebApi = "webapi";
 
     /// <summary>
-    /// The name of the Database Server service.
-    /// This service is responsible for hosting the database server (e.g., PostgreSQL, SQL Server, or SQLite).
+    /// Aspire resource name for the PostgreSQL server.
     /// </summary>
     public const string DatabaseServer = "dbserver";
 
     /// <summary>
-    /// The name of the Database.
-    /// This is the name of the database that will be created and used by the application.
+    /// Aspire database resource name and connection-string name injected into consumers.
     /// </summary>
     public const string Database = "BHMS-BackendDb";
+
+    /// <summary>
+    /// Physical PostgreSQL database name. This is deliberately independent from the Aspire resource name.
+    /// </summary>
+    public const string DatabaseName = "bhms_backend";
+
+    /// <summary>
+    /// Canonical configuration path used by Web and test hosts.
+    /// </summary>
+    public const string DatabaseConnectionString = "ConnectionStrings:" + Database;
 }

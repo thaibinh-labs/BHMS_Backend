@@ -12,7 +12,7 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
-            .UseSetting("ConnectionStrings:BHMS_BackendDb", connectionString);
+            .UseSetting(BHMS_Backend.Shared.Services.DatabaseConnectionString, connectionString);
 
         builder.ConfigureTestServices(services =>
         {

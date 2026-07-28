@@ -4,6 +4,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>BHMS_Backend.AppHost</RootNamespace>
     <AssemblyName>BHMS_Backend.AppHost</AssemblyName>
+    <UserSecretsId>BHMS-Backend-AppHost-Local</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

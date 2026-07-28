@@ -3,6 +3,7 @@
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Web</RootNamespace>
     <AssemblyName>BHMS_Backend.Web</AssemblyName>
+    <UserSecretsId>BHMS-Backend-Web-Local</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
