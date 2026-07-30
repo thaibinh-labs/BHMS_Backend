@@ -1,0 +1,93 @@
+# Database migration lifecycle
+
+Runbook này là kết quả của Checkpoint 1.3. EF Core migrations là nguồn sự thật cho schema;
+không trộn `EnsureCreated` hoặc `EnsureDeleted` với database đã được quản lý bằng migrations.
+
+## 1. Lifecycle theo môi trường
+
+| Môi trường | Ai apply migration? | Seed |
+|---|---|---|
+| Local qua AppHost | Web gọi `MigrateAsync()` chỉ trong `Development` | Chạy sau migration, idempotent |
+| Functional test | Web test host dùng cùng Development path trên PostgreSQL mới | Chạy sau migration |
+| Production | Deployment step dùng reviewed SQL hoặc migration bundle | Bootstrap riêng theo deployment |
+
+Production startup không gọi `MigrateAsync()`. Điều này tránh nhiều application instance cùng
+thay schema và cho phép review SQL, backup, quyền database và thời điểm deployment độc lập với Web.
+
+## 2. Initial platform migration
+
+`InitialPlatform` chứa đúng model đang tồn tại: bảy bảng ASP.NET Core Identity cùng foreign
+keys/indexes. EF tạo `__EFMigrationsHistory` khi apply. Chưa có BHMS business table hoặc
+`AuditEvent`, nên migration này không tự phát minh chúng.
+
+Các file phải được commit cùng nhau:
+
+- migration `Up`/`Down`;
+- migration designer metadata;
+- `ApplicationDbContextModelSnapshot`.
+
+## 3. Development workflow
+
+Restore tool đã pin theo repository:
+
+```powershell
+dotnet tool restore
+```
+
+Web cần connection string hợp lệ từ Aspire hoặc user-secrets như mô tả trong
+`docs/configuration-and-secrets.md`.
+
+Sau khi thay đổi EF model:
+
+```powershell
+dotnet ef migrations add <MigrationName> `
+  --project src/Infrastructure `
+  --startup-project src/Web `
+  --context ApplicationDbContext `
+  --output-dir Data/Migrations
+
+dotnet ef migrations has-pending-model-changes `
+  --project src/Infrastructure `
+  --startup-project src/Web `
+  --context ApplicationDbContext
+```
+
+Review migration trước khi chạy AppHost. Không sửa/xóa migration đã được dùng ở shared hoặc
+production database; tạo migration mới để forward-fix.
+
+Nếu local NuGet `packageSourceMapping` chặn `dotnet-ef`, thêm package ID `dotnet-ef` vào trusted
+`nuget.org` mapping của máy. Không commit một wildcard source override chỉ để né policy cá nhân.
+
+## 4. Production artifact
+
+Ưu tiên reviewed idempotent SQL:
+
+```powershell
+dotnet ef migrations script --idempotent `
+  --project src/Infrastructure `
+  --startup-project src/Web `
+  --context ApplicationDbContext `
+  --output artifacts/migrations/bhms-idempotent.sql
+```
+
+Migration bundle là lựa chọn khi deployment runner không có .NET SDK:
+
+```powershell
+dotnet ef migrations bundle `
+  --project src/Infrastructure `
+  --startup-project src/Web `
+  --context ApplicationDbContext `
+  --output artifacts/migrations/efbundle
+```
+
+Artifact phải được tạo trong CI, review/test trên database tương đương production, sau đó apply
+bằng deployment identity. Không commit connection string vào script, bundle hoặc command history.
+
+## 5. Gates bắt buộc
+
+- `dotnet ef migrations has-pending-model-changes` trả exit code `0`.
+- Database rỗng migrate được tới latest.
+- Apply latest lần hai là no-op.
+- Restart Web không mất data và seed không duplicate.
+- Functional reset không xóa `__EFMigrationsHistory`.
+- Build/test xanh trước khi merge.

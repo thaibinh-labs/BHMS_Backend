@@ -98,13 +98,11 @@ Sau Checkpoint 1.1:
 
 | Mức      | Hiện trạng                                                          | Rủi ro                                                                               |
 | -------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Critical | Development startup gọi `EnsureDeletedAsync()`                      | Mỗi lần chạy có thể xóa toàn bộ local data                                           |
 | Critical | `MapIdentityApi` công khai cả register                              | Trái với P1: User phải do Owner quản lý                                              |
 | High     | `LoggingBehaviour` serialize toàn bộ request                        | Có thể log CCCD, contact, payment proof, financial data; vi phạm `NFR-SEC-004`       |
 | High     | CORS dùng `AllowAnyOrigin()`                                        | Mọi website được phép gọi API từ browser                                             |
 | High     | Chỉ có role/policy authorization                                    | Chưa enforce PropertyScope, resource relationship, masking và deny-by-default        |
 | High     | Không có `AuditEvent` business                                      | `CreatedBy/ModifiedBy` không đáp ứng audit chain/denied command/financial correction |
-| High     | Không có migrations                                                 | Không thể quản lý schema an toàn qua môi trường/deployment                           |
 | High     | Không có concurrency token/DB constraints BHMS                      | Có thể activate trùng Room, double allocate, duplicate Invoice/Reading               |
 | Medium   | Health checks mới có `self`                                         | Chưa có database readiness rõ ràng                                                   |
 | Medium   | Domain event interceptor publish trong `SavingChanges`              | Side effect chạy trước commit; không được dùng cho external effects                  |
@@ -115,7 +113,8 @@ origins cụ thể. EF Core cũng khuyến nghị dùng migrations/script/bundle
 schema recreation khi deployment:
 
 Checkpoint 1.2 đã đóng hai rủi ro configuration: mismatch connection-string key và
-hard-coded database/default-administrator credential.
+hard-coded database/default-administrator credential. Checkpoint 1.3 đã đóng destructive
+Development startup và thiết lập migration lifecycle đầu tiên.
 
 - [ASP.NET Core CORS](https://learn.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-10.0)
 - [EF Core — Applying migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
@@ -591,7 +590,7 @@ Kết quả hoàn thành:
 
 Commit gợi ý: `chore: standardize database configuration`.
 
-#### Checkpoint 1.3 — Chuyển database lifecycle sang migrations
+#### Checkpoint 1.3 — Chuyển database lifecycle sang migrations — Completed 2026-07-28
 
 Học/quan sát trước khi sửa:
 
@@ -615,6 +614,22 @@ Kiểm chứng:
 - App restart giữ nguyên user/data.
 - Functional test dùng đúng migration/model, không phụ thuộc `EnsureCreated`.
 - Có test hoặc CI check phát hiện model thay đổi nhưng thiếu migration.
+
+Kết quả hoàn thành:
+
+- Xóa hoàn toàn `EnsureDeletedAsync()`/`EnsureCreatedAsync()`; Development startup dùng
+  `MigrateAsync()`, production startup không tự apply migration.
+- Migration và idempotent Identity role seed là hai bước riêng.
+- Pin local tool `dotnet-ef` 10.0.5 trong `.config/dotnet-tools.json`.
+- Tạo `InitialPlatform` migration và model snapshot; migration chỉ chứa bảy bảng Identity
+  đang tồn tại, chưa tạo business/AuditEvent table ngoài specification.
+- Bỏ suppression `PendingModelChangesWarning`; `has-pending-model-changes` trở thành executable gate.
+- Respawn dùng PostgreSQL adapter và bảo toàn `public.__EFMigrationsHistory`.
+- Functional migration tests xác nhận database rỗng, latest migration, không có pending model,
+  restart giữ user data và seed không duplicate.
+- Tạo/review thành công idempotent SQL artifact; runbook local/production nằm tại
+  `docs/database-migrations.md`.
+- Solution build xanh 0 warning/error; functional PostgreSQL tests 3/3 pass.
 
 Commit nên tách: database safety trước, initial migration sau.
 
@@ -956,8 +971,9 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
 2. `[Completed] 1.1`: Xóa sample theo dependency; build và 5 Application unit tests xanh.
 3. `[Completed] 1.2`: Đồng nhất database configuration/secret boundary; build, unit,
    functional PostgreSQL và AppHost health check xanh.
-4. `[Next] 1.3`: Bỏ destructive initializer và thiết lập migrations an toàn.
-5. `1.4`: Khôi phục test foundation sau cleanup.
+4. `[Completed] 1.3`: Bỏ destructive initializer; initial migration, model-drift gate,
+   PostgreSQL restart/idempotency tests và production SQL workflow đã xanh.
+5. `[Next] 1.4`: Khôi phục test foundation sau cleanup.
 6. `1.5`: Chuẩn hóa ProblemDetails/error contract.
 7. `1.6`: Triển khai PII-safe logging, correlation và OpenTelemetry conventions.
 8. `1.7`: Khóa CORS, HTTPS và liveness/readiness.

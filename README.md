@@ -16,6 +16,13 @@ dotnet run --project .\src\AppHost
 
 The Aspire dashboard will open automatically, showing the application URLs and logs.
 
+## Database migrations
+
+Local Development applies committed migrations through AppHost. Production schema changes use
+reviewed SQL or a migration bundle, never Web startup. See
+[Database migration lifecycle](docs/database-migrations.md) and
+[Configuration and secret boundary](docs/configuration-and-secrets.md).
+
 ## Code Styles & Formatting
 
 The template includes [EditorConfig](https://editorconfig.org/) support to help maintain consistent coding styles for multiple developers working on the same project across various editors and IDEs. The **.editorconfig** file defines the coding styles applicable to this solution.
@@ -52,6 +59,8 @@ To run the tests:
 ```bash
 dotnet test
 ```
+
+Functional tests start PostgreSQL through Aspire, so Docker Desktop must be running.
 
 ## Help
 To learn more about the template go to the [project website](https://cleanarchitecture.jasontaylor.dev). Here you can find additional guidance, request new features, report a bug, and discuss the template with other users.
