@@ -106,7 +106,6 @@ Sau Checkpoint 1.1:
 | High     | Không có concurrency token/DB constraints BHMS                      | Có thể activate trùng Room, double allocate, duplicate Invoice/Reading               |
 | Medium   | Health checks mới có `self`                                         | Chưa có database readiness rõ ràng                                                   |
 | Medium   | Domain event interceptor publish trong `SavingChanges`              | Side effect chạy trước commit; không được dùng cho external effects                  |
-| Medium   | `Infrastructure.IntegrationTests` rỗng                              | Chưa kiểm chứng Identity/storage/database adapter                                    |
 
 Microsoft ghi rõ `AllowAnyOrigin` là insecure; production phải dùng named policy và allowed
 origins cụ thể. EF Core cũng khuyến nghị dùng migrations/script/bundle thay vì phụ thuộc vào
@@ -114,7 +113,8 @@ schema recreation khi deployment:
 
 Checkpoint 1.2 đã đóng hai rủi ro configuration: mismatch connection-string key và
 hard-coded database/default-administrator credential. Checkpoint 1.3 đã đóng destructive
-Development startup và thiết lập migration lifecycle đầu tiên.
+Development startup và thiết lập migration lifecycle đầu tiên. Checkpoint 1.4 đã đóng test-project
+gaps và tạo PostgreSQL integration baseline.
 
 - [ASP.NET Core CORS](https://learn.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-10.0)
 - [EF Core — Applying migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
@@ -633,7 +633,7 @@ Kết quả hoàn thành:
 
 Commit nên tách: database safety trước, initial migration sau.
 
-#### Checkpoint 1.4 — Khôi phục test foundation sau cleanup
+#### Checkpoint 1.4 — Khôi phục test foundation sau cleanup — Completed 2026-07-30
 
 Thực hiện:
 
@@ -648,6 +648,23 @@ Kiểm chứng:
 - Mỗi test project có vai trò rõ; không giữ project “để đó” mà không có test.
 - Unit tests không cần Docker.
 - Functional/Infrastructure tests dùng PostgreSQL thật.
+
+Kết quả hoàn thành:
+
+- `Domain.UnitTests` khóa domain-event queue convention đã có consumer thật; chưa tạo Value Object
+  giả khi BHMS chưa có production consumer.
+- `Application.UnitTests` chỉ còn pipeline/error behavior; configuration tests được tách sang
+  project mới `Infrastructure.UnitTests`, nên cả ba unit suites không cần Docker.
+- Functional smoke tests xác nhận Web `/health` trả `200` và anonymous request tới protected
+  `/api/Users/logout` bị chặn `401`.
+- Functional database test xác nhận Respawn xóa Identity/application data nhưng giữ
+  `public.__EFMigrationsHistory`.
+- `Infrastructure.IntegrationTests` dùng Aspire PostgreSQL thật, apply migration hai lần,
+  kiểm tra connectivity, applied migration và không còn pending migration.
+- Vai trò, dependency boundary và lệnh chạy được ghi tại `docs/testing-strategy.md`.
+- Solution build xanh 0 warning/error; tổng baseline 17 tests:
+  Domain unit 1, Application unit 5, Infrastructure unit 4, Functional 6,
+  Infrastructure integration 1.
 
 Commit gợi ý: `test: establish post-template test baseline`.
 
@@ -973,8 +990,8 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
    functional PostgreSQL và AppHost health check xanh.
 4. `[Completed] 1.3`: Bỏ destructive initializer; initial migration, model-drift gate,
    PostgreSQL restart/idempotency tests và production SQL workflow đã xanh.
-5. `[Next] 1.4`: Khôi phục test foundation sau cleanup.
-6. `1.5`: Chuẩn hóa ProblemDetails/error contract.
+5. `[Completed] 1.4`: Mỗi test project có boundary rõ; 17 unit/functional/integration tests xanh.
+6. `[Next] 1.5`: Chuẩn hóa ProblemDetails/error contract.
 7. `1.6`: Triển khai PII-safe logging, correlation và OpenTelemetry conventions.
 8. `1.7`: Khóa CORS, HTTPS và liveness/readiness.
 9. `1.8`: Thu hẹp Identity, bootstrap Owner và fixed roles.

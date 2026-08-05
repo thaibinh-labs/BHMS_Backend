@@ -1,0 +1,26 @@
+using System.Net;
+using System.Net.Http.Json;
+
+namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
+
+public class WebSmokeTests : TestBase
+{
+    [Test]
+    public async Task HealthEndpointShouldConfirmApplicationStarted()
+    {
+        var response = await FunctionalTestSetup.Client.GetAsync("/health");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).ShouldBe("Healthy");
+    }
+
+    [Test]
+    public async Task ProtectedEndpointShouldRejectAnonymousRequest()
+    {
+        var response = await FunctionalTestSetup.Client.PostAsJsonAsync(
+            "/api/Users/logout",
+            new { });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+}

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace BHMS_Backend.Application.FunctionalTests;
 
@@ -8,6 +9,7 @@ public class FunctionalTestSetup
     internal static IServiceScopeFactory ScopeFactory { get; private set; } = null!;
     internal static DatabaseResetter? DbResetter { get; private set; }
     internal static string ConnectionString { get; private set; } = null!;
+    internal static HttpClient Client { get; private set; } = null!;
 
     private static WebApiFactory? _factory;
     private static DistributedApplication? _app;
@@ -43,6 +45,12 @@ public class FunctionalTestSetup
 
         _factory = new WebApiFactory(ConnectionString);
         ScopeFactory = _factory.Services.GetRequiredService<IServiceScopeFactory>();
+        Client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+                BaseAddress = new Uri("https://localhost"),
+            });
         DbResetter = await DatabaseResetter.CreateAsync(ConnectionString);
     }
 
@@ -51,6 +59,7 @@ public class FunctionalTestSetup
     {
         if (DbResetter is not null) await DbResetter.DisposeAsync();
         if (_app is not null) await _app.DisposeAsync();
+        Client?.Dispose();
         if (_factory is not null) await _factory.DisposeAsync();
     }
 }

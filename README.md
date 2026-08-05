@@ -61,6 +61,8 @@ dotnet test
 ```
 
 Functional tests start PostgreSQL through Aspire, so Docker Desktop must be running.
+See [Testing strategy](docs/testing-strategy.md) for the unit/functional/integration boundaries
+and commands that do not require Docker.
 
 ## Help
 To learn more about the template go to the [project website](https://cleanarchitecture.jasontaylor.dev). Here you can find additional guidance, request new features, report a bug, and discuss the template with other users.

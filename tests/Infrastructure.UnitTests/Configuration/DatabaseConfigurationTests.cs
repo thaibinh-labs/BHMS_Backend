@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 using NUnit.Framework;
 using Shouldly;
 
-namespace BHMS_Backend.Application.UnitTests.Infrastructure;
+namespace BHMS_Backend.Infrastructure.UnitTests.Configuration;
 
 public class DatabaseConfigurationTests
 {

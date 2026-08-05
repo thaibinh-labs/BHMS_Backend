@@ -1,0 +1,61 @@
+using BHMS_Backend.Infrastructure.Data;
+using BHMS_Backend.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace BHMS_Backend.Infrastructure.IntegrationTests.Data;
+
+public class DatabaseConnectivityTests
+{
+    private DistributedApplication? _app;
+    private string _connectionString = null!;
+
+    [OneTimeSetUp]
+    public async Task StartPostgres()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var builder = await DistributedApplicationTestingBuilder
+            .CreateAsync<Projects.TestAppHost>(
+                args: [],
+                configureBuilder: (options, _) =>
+                {
+                    options.DisableDashboard = true;
+                });
+
+        builder.Configuration["ASPIRE_ALLOW_UNSECURED_TRANSPORT"] = "true";
+
+        _app = await builder.BuildAsync(cts.Token).WaitAsync(cts.Token);
+        await _app.StartAsync(cts.Token).WaitAsync(cts.Token);
+        await _app.ResourceNotifications.WaitForResourceHealthyAsync(Services.Database, cts.Token);
+
+        _connectionString = (await _app.GetConnectionStringAsync(Services.Database))!;
+    }
+
+    [OneTimeTearDown]
+    public async Task StopPostgres()
+    {
+        if (_app is not null)
+        {
+            await _app.DisposeAsync();
+        }
+    }
+
+    [Test]
+    public async Task PostgreSqlAdapterShouldConnectAndApplyLatestMigration()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(_connectionString)
+            .Options;
+
+        await using var context = new ApplicationDbContext(options);
+
+        await context.Database.MigrateAsync();
+        await context.Database.MigrateAsync();
+
+        (await context.Database.CanConnectAsync()).ShouldBeTrue();
+        (await context.Database.GetAppliedMigrationsAsync())
+            .ShouldHaveSingleItem()
+            .ShouldEndWith("_InitialPlatform");
+        (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
+    }
+}

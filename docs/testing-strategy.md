@@ -1,0 +1,65 @@
+# Testing strategy
+
+Runbook này là baseline sau Checkpoint 1.4. Mỗi test project có một boundary riêng; không đưa
+database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
+
+## 1. Vai trò từng project
+
+| Project | Boundary | Docker | Baseline hiện tại |
+|---|---|---:|---:|
+| `Domain.UnitTests` | Pure domain conventions/invariants | Không | 1 |
+| `Application.UnitTests` | Application pipeline và error behavior | Không | 5 |
+| `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 4 |
+| `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 6 |
+| `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 1 |
+| `TestAppHost` | Aspire fixture support, không phải test suite | Có | — |
+
+Domain chưa có business Value Object thật, nên baseline không tạo type giả để khóa một convention
+chưa có consumer. Test đầu tiên khóa domain-event queue vì `DispatchDomainEventsInterceptor` đang
+tiêu thụ contract này. Khi Property/Room Value Object đầu tiên xuất hiện, thêm equality/invariant
+tests cùng feature đó.
+
+## 2. Chạy unit tests không Docker
+
+```powershell
+dotnet test tests/Domain.UnitTests --no-restore
+dotnet test tests/Application.UnitTests --no-restore
+dotnet test tests/Infrastructure.UnitTests --no-restore
+```
+
+Unit tests không mở network, không khởi động AppHost và không yêu cầu connection string thật.
+
+## 3. Chạy tests với PostgreSQL thật
+
+Khởi động Docker Desktop trước:
+
+```powershell
+dotnet test tests/Application.FunctionalTests --no-restore
+dotnet test tests/Infrastructure.IntegrationTests --no-restore
+```
+
+Functional fixture dùng `TestAppHost` tạo PostgreSQL, sau đó `WebApiFactory` chạy Web với connection
+string do Aspire inject. Test hiện xác nhận startup health, anonymous request bị `401`, migration,
+restart/seed idempotency và database reset.
+
+Infrastructure integration fixture cũng dùng `TestAppHost`, nhưng tạo `ApplicationDbContext` trực
+tiếp. Test này kiểm chứng Npgsql adapter, connectivity và latest migration mà không đi qua Web.
+
+## 4. Database isolation
+
+`Respawn` chạy trước mỗi functional test:
+
+- chỉ reset schema `public`;
+- xóa application/Identity data;
+- không xóa `public.__EFMigrationsHistory`.
+
+Có executable test chứng minh user data bị xóa nhưng migration history còn nguyên. Không dùng
+`EnsureDeleted`/`EnsureCreated` để reset tests.
+
+## 5. Merge gates
+
+1. Build solution với `0 warning`, `0 error`.
+2. Ba unit suites pass khi Docker tắt.
+3. Hai PostgreSQL suites pass khi Docker chạy.
+4. Mỗi project test phải giữ boundary trong bảng trên.
+5. Model change vẫn phải qua pending-model/migration gates trong `docs/database-migrations.md`.

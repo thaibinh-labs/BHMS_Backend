@@ -51,4 +51,20 @@ public class DatabaseMigrationTests : TestBase
             (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
         }
     }
+
+    [Test]
+    public async Task ResetShouldClearApplicationDataAndPreserveMigrationHistory()
+    {
+        await TestApp.RunAsDefaultUserAsync();
+
+        await FunctionalTestSetup.DbResetter!.ResetAsync();
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        (await context.Users.CountAsync()).ShouldBe(0);
+        (await context.Database.GetAppliedMigrationsAsync())
+            .ShouldHaveSingleItem()
+            .ShouldEndWith("_InitialPlatform");
+    }
 }
