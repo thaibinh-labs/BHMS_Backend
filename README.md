@@ -60,9 +60,13 @@ To run the tests:
 dotnet test
 ```
 
-Functional tests start PostgreSQL through Aspire, so Docker Desktop must be running.
+Application functional and Infrastructure integration tests start PostgreSQL through Aspire, so
+Docker Desktop must be running for those suites. Web functional tests run in-process without Docker.
 See [Testing strategy](docs/testing-strategy.md) for the unit/functional/integration boundaries
 and commands that do not require Docker.
+
+API errors use a stable Problem Details taxonomy documented in
+[API Problem Details contract](docs/api-error-contract.md).
 
 ## Help
 To learn more about the template go to the [project website](https://cleanarchitecture.jasontaylor.dev). Here you can find additional guidance, request new features, report a bug, and discuss the template with other users.

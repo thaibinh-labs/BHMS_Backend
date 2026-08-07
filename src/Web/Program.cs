@@ -34,7 +34,8 @@ app.UseCors(static builder =>
 app.MapOpenApi();
 app.MapScalarApiReference();
 
-app.UseExceptionHandler(options => { });
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.Map("/", () => Results.Redirect("/scalar"));
 

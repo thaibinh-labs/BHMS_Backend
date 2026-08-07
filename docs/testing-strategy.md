@@ -1,6 +1,6 @@
 # Testing strategy
 
-Runbook này là baseline sau Checkpoint 1.4. Mỗi test project có một boundary riêng; không đưa
+Runbook này là baseline sau Checkpoint 1.5. Mỗi test project có một boundary riêng; không đưa
 database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
 
 ## 1. Vai trò từng project
@@ -10,6 +10,7 @@ database/container vào unit tests và không mock PostgreSQL behavior trong int
 | `Domain.UnitTests` | Pure domain conventions/invariants | Không | 1 |
 | `Application.UnitTests` | Application pipeline và error behavior | Không | 5 |
 | `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 4 |
+| `Web.FunctionalTests` | Web error/authentication contract qua HTTP in-process | Không | 8 |
 | `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 6 |
 | `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 1 |
 | `TestAppHost` | Aspire fixture support, không phải test suite | Có | — |
@@ -25,9 +26,12 @@ tests cùng feature đó.
 dotnet test tests/Domain.UnitTests --no-restore
 dotnet test tests/Application.UnitTests --no-restore
 dotnet test tests/Infrastructure.UnitTests --no-restore
+dotnet test tests/Web.FunctionalTests --no-restore
 ```
 
-Unit tests không mở network, không khởi động AppHost và không yêu cầu connection string thật.
+Ba unit suites không mở network, không khởi động AppHost và không yêu cầu connection string thật.
+`Web.FunctionalTests` khởi động Web in-process với test-only endpoints, kiểm tra ProblemDetails
+contract nhưng không kết nối database.
 
 ## 3. Chạy tests với PostgreSQL thật
 
@@ -59,7 +63,7 @@ Có executable test chứng minh user data bị xóa nhưng migration history c�
 ## 5. Merge gates
 
 1. Build solution với `0 warning`, `0 error`.
-2. Ba unit suites pass khi Docker tắt.
+2. Ba unit suites và Web functional suite pass khi Docker tắt.
 3. Hai PostgreSQL suites pass khi Docker chạy.
 4. Mỗi project test phải giữ boundary trong bảng trên.
 5. Model change vẫn phải qua pending-model/migration gates trong `docs/database-migrations.md`.

@@ -668,7 +668,7 @@ Kết quả hoàn thành:
 
 Commit gợi ý: `test: establish post-template test baseline`.
 
-#### Checkpoint 1.5 — Chuẩn hóa ProblemDetails và error taxonomy
+#### Checkpoint 1.5 — Chuẩn hóa ProblemDetails và error taxonomy — Completed 2026-08-05
 
 Triển khai từng nhóm lỗi, mỗi nhóm có test trước khi thêm nhóm tiếp theo:
 
@@ -691,6 +691,19 @@ Kiểm chứng:
 - Response không lộ database/provider/stack internals.
 
 Commit gợi ý: `feat: establish API problem details contract`.
+
+Kết quả hoàn thành:
+
+- Mọi API error dùng `application/problem+json`, stable `code` và `traceId`; validation có
+  field-level `errors`, concurrency conflict có optional `currentVersion`.
+- Web map đủ `400`, authentication/authorization `401`/`403`, missing/hidden `404`, ba semantic
+  conflict `409`, và generic `500` không trả exception/provider/stack detail.
+- Application có một `ConflictException` + `ConflictKind` cho duplicate/lifecycle/concurrency,
+  không phụ thuộc ASP.NET Core và không tạo exception type theo từng câu chữ.
+- `IProblemDetailsService` là writer chung cho exception, authorization challenge/forbid và empty
+  status-code response; authentication middleware không còn trả body rỗng cho `401`.
+- `Web.FunctionalTests` kiểm tra contract qua HTTP in-process và không cần Docker: 8/8 pass.
+- Contract và cách dùng được ghi tại `docs/api-error-contract.md`; solution build xanh 0 warning/error.
 
 #### Checkpoint 1.6 — Safe logging, correlation và observability
 
@@ -991,8 +1004,8 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
 4. `[Completed] 1.3`: Bỏ destructive initializer; initial migration, model-drift gate,
    PostgreSQL restart/idempotency tests và production SQL workflow đã xanh.
 5. `[Completed] 1.4`: Mỗi test project có boundary rõ; 17 unit/functional/integration tests xanh.
-6. `[Next] 1.5`: Chuẩn hóa ProblemDetails/error contract.
-7. `1.6`: Triển khai PII-safe logging, correlation và OpenTelemetry conventions.
+6. `[Completed] 1.5`: Chuẩn hóa ProblemDetails/error contract; Web contract tests 8/8 xanh.
+7. `[Next] 1.6`: Triển khai PII-safe logging, correlation và OpenTelemetry conventions.
 8. `1.7`: Khóa CORS, HTTPS và liveness/readiness.
 9. `1.8`: Thu hẹp Identity, bootstrap Owner và fixed roles.
 10. `1.9`: Capability authorization deny-by-default; chỉ định nghĩa PropertyScope contract.

@@ -2,6 +2,7 @@ using Azure.Identity;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,10 @@ public static class DependencyInjection
         builder.Services.AddHttpContextAccessor();
 
         builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
+        builder.Services.AddProblemDetails(options =>
+            options.CustomizeProblemDetails = ApiProblemDetailsDefaults.Customize);
+        builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler,
+            ProblemDetailsAuthorizationMiddlewareResultHandler>();
 
         // Customise default API behaviour
         builder.Services.Configure<ApiBehaviorOptions>(options =>
