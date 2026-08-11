@@ -1,46 +1,204 @@
-﻿using BHMS_Backend.Application.Common.Behaviours;
+using System.Diagnostics;
+using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Observability;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Shouldly;
 
 namespace BHMS_Backend.Application.UnitTests.Common.Behaviours;
 
 public class RequestLoggerTests
 {
-    private Mock<ILogger<TestRequest>> _logger = null!;
+    private const string Password = "Fake-Password-123!";
+    private const string Token = "fake-access-token-value";
+    private const string IdentityDocumentNumber = "079999999999";
+    private const string Address = "123 Sensitive Street";
+    private const string Proof = "data:image/png;base64,full-payment-proof";
+    private const string Attachment = "identity-document-front.png";
+
     private Mock<IUser> _user = null!;
-    private Mock<IIdentityService> _identityService = null!;
+    private CollectingLogger<SensitiveRequest> _logger = null!;
 
     [SetUp]
-    public void Setup()
+    public void SetUp()
     {
-        _logger = new Mock<ILogger<TestRequest>>();
         _user = new Mock<IUser>();
-        _identityService = new Mock<IIdentityService>();
+        _user.SetupGet(user => user.Id).Returns("actor-42");
+        _logger = new CollectingLogger<SensitiveRequest>();
     }
 
     [Test]
-    public async Task ShouldCallGetUserNameAsyncOnceIfAuthenticated()
+    public async Task SuccessfulRequestShouldLogOnlyAllowlistedContext()
     {
-        _user.Setup(x => x.Id).Returns(Guid.NewGuid().ToString());
+        Activity? exportedActivity = null;
+        using var listener = CreateListener(activity => exportedActivity = activity);
+        using var incomingActivity = new Activity("incoming-request").Start();
+        var behaviour = CreateBehaviour(slowThresholdMilliseconds: 10_000);
 
-        var requestLogger = new LoggingBehaviour<TestRequest>(_logger.Object, _user.Object, _identityService.Object);
+        var response = await behaviour.Handle(
+            CreateSensitiveRequest(),
+            _ => Task.FromResult("ok"),
+            CancellationToken.None);
 
-        await requestLogger.Process(new TestRequest(), CancellationToken.None);
+        response.ShouldBe("ok");
+        var entry = _logger.Entries.ShouldHaveSingleItem();
+        entry.EventId.Id.ShouldBe(1000);
+        entry.Exception.ShouldBeNull();
+        entry.Properties["UseCase"].ShouldBe(nameof(SensitiveRequest));
+        entry.Properties["ActorId"].ShouldBe("actor-42");
+        entry.Properties["WorkflowId"].ShouldBe("workflow-2026-0001");
+        entry.Properties["Outcome"].ShouldBe("Succeeded");
+        entry.Properties["TraceId"].ShouldBe(incomingActivity.TraceId.ToString());
+        AssertDoesNotContainSensitiveValues(_logger.Entries);
 
-        _identityService.Verify(i => i.GetUserNameAsync(It.IsAny<string>()), Times.Once);
+        exportedActivity.ShouldNotBeNull();
+        exportedActivity.TraceId.ShouldBe(incomingActivity.TraceId);
+        exportedActivity.Tags.Select(tag => tag.Value).ShouldNotContain(Password);
+        exportedActivity.Tags.Select(tag => tag.Value).ShouldNotContain(IdentityDocumentNumber);
+        exportedActivity.Tags.Select(tag => tag.Value).ShouldNotContain(Proof);
     }
 
     [Test]
-    public async Task ShouldNotCallGetUserNameAsyncIfUnauthenticated()
+    public async Task UnexpectedFailureShouldNotLogRequestOrExceptionMessage()
     {
-        var requestLogger = new LoggingBehaviour<TestRequest>(_logger.Object, _user.Object, _identityService.Object);
+        using var incomingActivity = new Activity("incoming-request").Start();
+        var behaviour = CreateBehaviour(slowThresholdMilliseconds: 10_000);
 
-        await requestLogger.Process(new TestRequest(), CancellationToken.None);
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() => behaviour.Handle(
+            CreateSensitiveRequest(),
+            _ => throw new InvalidOperationException(
+                $"Npgsql failed with password={Password} and proof={Proof}"),
+            CancellationToken.None));
 
-        _identityService.Verify(i => i.GetUserNameAsync(It.IsAny<string>()), Times.Never);
+        exception.Message.ShouldContain(Password);
+        var entry = _logger.Entries.ShouldHaveSingleItem();
+        entry.EventId.Id.ShouldBe(1001);
+        entry.Exception.ShouldBeNull();
+        entry.Properties["ExceptionType"].ShouldBe(nameof(InvalidOperationException));
+        entry.Properties["Outcome"].ShouldBe("Failed");
+        AssertDoesNotContainSensitiveValues(_logger.Entries);
     }
 
-    public sealed record TestRequest;
+    [Test]
+    public async Task SlowThresholdShouldComeFromOptions()
+    {
+        var behaviour = CreateBehaviour(slowThresholdMilliseconds: 1);
+
+        await behaviour.Handle(
+            CreateSensitiveRequest(),
+            async _ =>
+            {
+                await Task.Delay(20);
+                return "ok";
+            },
+            CancellationToken.None);
+
+        _logger.Entries.Select(entry => entry.EventId.Id).ShouldBe([1000, 1002]);
+        _logger.Entries[1].Properties["ThresholdMilliseconds"].ShouldBe(1);
+        AssertDoesNotContainSensitiveValues(_logger.Entries);
+    }
+
+    private LoggingBehaviour<SensitiveRequest, string> CreateBehaviour(int slowThresholdMilliseconds)
+    {
+        return new LoggingBehaviour<SensitiveRequest, string>(
+            _logger,
+            _user.Object,
+            Options.Create(new UseCaseObservabilityOptions
+            {
+                SlowRequestThresholdMilliseconds = slowThresholdMilliseconds,
+            }));
+    }
+
+    private static SensitiveRequest CreateSensitiveRequest() => new(
+        Password,
+        Token,
+        IdentityDocumentNumber,
+        Address,
+        Proof,
+        Attachment,
+        WorkflowId: "workflow-2026-0001");
+
+    private static ActivityListener CreateListener(Action<Activity> onStopped)
+    {
+        var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == ApplicationObservability.SourceName,
+            Sample = static (ref ActivityCreationOptions<ActivityContext> _) =>
+                ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = onStopped,
+        };
+        ActivitySource.AddActivityListener(listener);
+        return listener;
+    }
+
+    private static void AssertDoesNotContainSensitiveValues(IEnumerable<LogEntry> entries)
+    {
+        var serializedLogs = string.Join(
+            Environment.NewLine,
+            entries.Select(entry => string.Join(
+                " | ",
+                entry.Message,
+                entry.Exception?.ToString() ?? string.Empty,
+                string.Join(";", entry.Properties.Select(property => $"{property.Key}={property.Value}")))));
+
+        foreach (var sensitiveValue in new[]
+                 {
+                     Password,
+                     Token,
+                     IdentityDocumentNumber,
+                     Address,
+                     Proof,
+                     Attachment,
+                 })
+        {
+            serializedLogs.ShouldNotContain(sensitiveValue, Case.Sensitive);
+        }
+    }
+
+    public sealed record SensitiveRequest(
+        string Password,
+        string Token,
+        string IdentityDocumentNumber,
+        string Address,
+        string Proof,
+        string Attachment,
+        string WorkflowId) : IWorkflowRequest;
+
+    private sealed class CollectingLogger<T> : ILogger<T>
+    {
+        internal List<LogEntry> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            var properties = state is IEnumerable<KeyValuePair<string, object?>> values
+                ? values.ToDictionary(value => value.Key, value => value.Value)
+                : new Dictionary<string, object?>();
+
+            Entries.Add(new LogEntry(
+                logLevel,
+                eventId,
+                formatter(state, exception),
+                exception,
+                properties));
+        }
+    }
+
+    private sealed record LogEntry(
+        LogLevel Level,
+        EventId EventId,
+        string Message,
+        Exception? Exception,
+        IReadOnlyDictionary<string, object?> Properties);
 }

@@ -4,6 +4,7 @@ using FluentValidation.Results;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using MediatR;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 
@@ -47,9 +48,24 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                 endpoints.MapGet("/__tests/errors/unexpected", static () => Throw(
                     new InvalidOperationException(
                         "Npgsql provider failed with password=do-not-leak and an internal stack trace.")));
+                endpoints.MapGet("/__tests/observability/failure", SendSensitiveRequest);
             });
         };
     }
 
     private static IResult Throw(Exception exception) => throw exception;
+
+    private static async Task<IResult> SendSensitiveRequest(ISender sender)
+    {
+        await sender.Send(new SensitiveObservabilityRequest(
+            Password: "Fake-Password-123!",
+            Token: "fake-access-token-value",
+            IdentityDocumentNumber: "079999999999",
+            Address: "123 Sensitive Street",
+            Proof: "data:image/png;base64,full-payment-proof",
+            Attachment: "identity-document-front.png",
+            WorkflowId: "workflow-2026-0001"));
+
+        return Results.Ok();
+    }
 }

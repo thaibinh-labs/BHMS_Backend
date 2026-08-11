@@ -705,7 +705,7 @@ Kết quả hoàn thành:
 - `Web.FunctionalTests` kiểm tra contract qua HTTP in-process và không cần Docker: 8/8 pass.
 - Contract và cách dùng được ghi tại `docs/api-error-contract.md`; solution build xanh 0 warning/error.
 
-#### Checkpoint 1.6 — Safe logging, correlation và observability
+#### Checkpoint 1.6 — Safe logging, correlation và observability — Completed 2026-08-07
 
 Học/quan sát:
 
@@ -727,6 +727,22 @@ Kiểm chứng:
 - Một request có cùng `traceId` trong log, ProblemDetails và Aspire trace.
 
 Commit gợi ý: `feat: add pii-safe request observability`.
+
+Kết quả hoàn thành:
+
+- Hợp nhất logging/unhandled/performance thành outer `LoggingBehaviour<TRequest, TResponse>` để
+  quan sát trọn outcome/duration; không còn `{@Request}`, username, raw exception message/object.
+- Structured logs chỉ allowlist use-case, actor ID, W3C trace ID, optional server-issued workflow ID,
+  outcome, duration và exception type. Startup migration/seed logs cũng không đính raw exception.
+- Application Activity/meter source ghi safe trace tags và duration/outcome metrics; metric tags
+  không chứa actor/workflow/PII. ASP.NET Core/HttpClient instrumentation không record exception event.
+- `ProblemDetails.traceId` chuyển sang `Activity.TraceId`, đồng nhất với log và Aspire/OpenTelemetry
+  trace thay vì full `Activity.Id`.
+- Slow threshold bind từ `Observability:UseCases:SlowRequestThresholdMilliseconds`, validate
+  `1`–`600000`; default hiện tại là `500 ms`.
+- Automated tests với password/token/CCCD/address/proof/attachment đã xanh: Application unit 6/6,
+  Web functional 9/9. Contract test xác nhận cùng trace ID trong log, ProblemDetails và Activity.
+- Convention và runbook nằm tại `docs/safe-observability.md`.
 
 #### Checkpoint 1.7 — CORS, HTTPS và health boundaries
 
@@ -1005,8 +1021,9 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
    PostgreSQL restart/idempotency tests và production SQL workflow đã xanh.
 5. `[Completed] 1.4`: Mỗi test project có boundary rõ; 17 unit/functional/integration tests xanh.
 6. `[Completed] 1.5`: Chuẩn hóa ProblemDetails/error contract; Web contract tests 8/8 xanh.
-7. `[Next] 1.6`: Triển khai PII-safe logging, correlation và OpenTelemetry conventions.
-8. `1.7`: Khóa CORS, HTTPS và liveness/readiness.
+7. `[Completed] 1.6`: PII-safe logs, W3C correlation và OpenTelemetry conventions; unit 6/6,
+   Web functional 9/9 xanh.
+8. `[Next] 1.7`: Khóa CORS, HTTPS và liveness/readiness.
 9. `1.8`: Thu hẹp Identity, bootstrap Owner và fixed roles.
 10. `1.9`: Capability authorization deny-by-default; chỉ định nghĩa PropertyScope contract.
 11. `1.10`: Tạo audit foundation và kiểm chứng success/denied/rollback.

@@ -52,7 +52,9 @@ public class ApplicationDbContextInitialiser
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "An error occurred while applying database migrations.");
+            _logger.LogError(
+                "Database migration failed. ExceptionType={ExceptionType}",
+                ex.GetType().Name);
             throw;
         }
     }
@@ -65,7 +67,9 @@ public class ApplicationDbContextInitialiser
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "An error occurred while seeding the database.");
+            _logger.LogError(
+                "Database seeding failed. ExceptionType={ExceptionType}",
+                ex.GetType().Name);
             throw;
         }
     }

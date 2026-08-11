@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using BHMS_Backend.Application.Common.Exceptions;
+using BHMS_Backend.Application.Common.Observability;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -18,7 +18,9 @@ internal static class ApiProblemDetailsDefaults
         problemDetails.Type ??= definition.Type;
         problemDetails.Extensions.TryAdd("code", definition.Code);
         problemDetails.Extensions["traceId"] =
-            Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+            CorrelationContext.TraceId is { Length: > 0 } traceId
+                ? traceId
+                : context.HttpContext.TraceIdentifier;
     }
 
     internal static string CodeFor(ConflictKind kind) => kind switch

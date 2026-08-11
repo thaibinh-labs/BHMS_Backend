@@ -67,6 +67,8 @@ and commands that do not require Docker.
 
 API errors use a stable Problem Details taxonomy documented in
 [API Problem Details contract](docs/api-error-contract.md).
+Safe logging, correlation, metrics, and tracing conventions are documented in
+[Safe logging and observability](docs/safe-observability.md).
 
 ## Help
 To learn more about the template go to the [project website](https://cleanarchitecture.jasontaylor.dev). Here you can find additional guidance, request new features, report a bug, and discuss the template with other users.

@@ -1,6 +1,6 @@
 # Testing strategy
 
-Runbook này là baseline sau Checkpoint 1.5. Mỗi test project có một boundary riêng; không đưa
+Runbook này là baseline sau Checkpoint 1.6. Mỗi test project có một boundary riêng; không đưa
 database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
 
 ## 1. Vai trò từng project
@@ -8,9 +8,9 @@ database/container vào unit tests và không mock PostgreSQL behavior trong int
 | Project | Boundary | Docker | Baseline hiện tại |
 |---|---|---:|---:|
 | `Domain.UnitTests` | Pure domain conventions/invariants | Không | 1 |
-| `Application.UnitTests` | Application pipeline và error behavior | Không | 5 |
+| `Application.UnitTests` | Application pipeline, safe logging và error behavior | Không | 6 |
 | `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 4 |
-| `Web.FunctionalTests` | Web error/authentication contract qua HTTP in-process | Không | 8 |
+| `Web.FunctionalTests` | Web error/authentication/correlation contract qua HTTP in-process | Không | 9 |
 | `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 6 |
 | `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 1 |
 | `TestAppHost` | Aspire fixture support, không phải test suite | Có | — |
@@ -30,8 +30,9 @@ dotnet test tests/Web.FunctionalTests --no-restore
 ```
 
 Ba unit suites không mở network, không khởi động AppHost và không yêu cầu connection string thật.
-`Web.FunctionalTests` khởi động Web in-process với test-only endpoints, kiểm tra ProblemDetails
-contract nhưng không kết nối database.
+`Web.FunctionalTests` khởi động Web in-process với test-only endpoints, kiểm tra ProblemDetails và
+trace correlation contract nhưng không kết nối database. Safe-log tests quét cả structured log state,
+exception field và Activity tags để ngăn raw sensitive values đi vào telemetry.
 
 ## 3. Chạy tests với PostgreSQL thật
 
