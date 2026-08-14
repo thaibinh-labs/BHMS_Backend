@@ -6,9 +6,9 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 public class WebSmokeTests : TestBase
 {
     [Test]
-    public async Task HealthEndpointShouldConfirmApplicationStarted()
+    public async Task ReadinessEndpointShouldConfirmApplicationAndDatabaseStarted()
     {
-        var response = await FunctionalTestSetup.Client.GetAsync("/health");
+        var response = await FunctionalTestSetup.Client.GetAsync("/health/ready");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync()).ShouldBe("Healthy");

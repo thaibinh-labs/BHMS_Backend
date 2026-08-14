@@ -69,6 +69,8 @@ API errors use a stable Problem Details taxonomy documented in
 [API Problem Details contract](docs/api-error-contract.md).
 Safe logging, correlation, metrics, and tracing conventions are documented in
 [Safe logging and observability](docs/safe-observability.md).
+Allowed browser origins, HTTPS/HSTS middleware, and health probe boundaries are documented in
+[Web security and health boundaries](docs/web-security-and-health.md).
 
 ## Help
 To learn more about the template go to the [project website](https://cleanarchitecture.jasontaylor.dev). Here you can find additional guidance, request new features, report a bug, and discuss the template with other users.

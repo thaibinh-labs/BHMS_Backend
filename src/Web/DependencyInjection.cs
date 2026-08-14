@@ -3,7 +3,9 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -36,7 +38,16 @@ public static class DependencyInjection
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
         });
 
+        builder.Services.AddOptions<BrowserCorsOptions>()
+            .Bind(builder.Configuration.GetSection(BrowserCorsOptions.SectionName))
+            .Validate(
+                BrowserCorsOptions.AreValid,
+                $"'{BrowserCorsOptions.SectionName}:AllowedOrigins' must contain at least one " +
+                "absolute HTTP(S) origin without paths, wildcards, query strings, fragments, or trailing slashes.")
+            .ValidateOnStart();
+
         builder.Services.AddCors();
+        builder.Services.AddSingleton<IConfigureOptions<CorsOptions>, ConfigureBrowserCorsPolicy>();
     }
 
     public static void AddKeyVaultIfConfigured(this IHostApplicationBuilder builder)

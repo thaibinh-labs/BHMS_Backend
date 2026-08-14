@@ -1,6 +1,6 @@
 # Testing strategy
 
-Runbook này là baseline sau Checkpoint 1.6. Mỗi test project có một boundary riêng; không đưa
+Runbook này là baseline sau phần implementation của Checkpoint 1.7. Mỗi test project có một boundary riêng; không đưa
 database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
 
 ## 1. Vai trò từng project
@@ -10,7 +10,7 @@ database/container vào unit tests và không mock PostgreSQL behavior trong int
 | `Domain.UnitTests` | Pure domain conventions/invariants | Không | 1 |
 | `Application.UnitTests` | Application pipeline, safe logging và error behavior | Không | 6 |
 | `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 4 |
-| `Web.FunctionalTests` | Web error/authentication/correlation contract qua HTTP in-process | Không | 9 |
+| `Web.FunctionalTests` | Web error/authentication/correlation/CORS/HTTPS/health contract qua HTTP in-process | Không | 21 |
 | `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 6 |
 | `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 1 |
 | `TestAppHost` | Aspire fixture support, không phải test suite | Có | — |
@@ -30,9 +30,10 @@ dotnet test tests/Web.FunctionalTests --no-restore
 ```
 
 Ba unit suites không mở network, không khởi động AppHost và không yêu cầu connection string thật.
-`Web.FunctionalTests` khởi động Web in-process với test-only endpoints, kiểm tra ProblemDetails và
-trace correlation contract nhưng không kết nối database. Safe-log tests quét cả structured log state,
-exception field và Activity tags để ngăn raw sensitive values đi vào telemetry.
+`Web.FunctionalTests` khởi động Web in-process với test-only endpoints, kiểm tra ProblemDetails,
+trace correlation, CORS allowlist, HTTPS/HSTS và database-down health contract mà không cần database
+thật. Safe-log tests quét cả structured log state, exception field và Activity tags để ngăn raw
+sensitive values đi vào telemetry.
 
 ## 3. Chạy tests với PostgreSQL thật
 
@@ -44,7 +45,7 @@ dotnet test tests/Infrastructure.IntegrationTests --no-restore
 ```
 
 Functional fixture dùng `TestAppHost` tạo PostgreSQL, sau đó `WebApiFactory` chạy Web với connection
-string do Aspire inject. Test hiện xác nhận startup health, anonymous request bị `401`, migration,
+string do Aspire inject. Test hiện xác nhận PostgreSQL readiness health, anonymous request bị `401`, migration,
 restart/seed idempotency và database reset.
 
 Infrastructure integration fixture cũng dùng `TestAppHost`, nhưng tạo `ApplicationDbContext` trực

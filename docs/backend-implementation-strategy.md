@@ -744,7 +744,7 @@ Kết quả hoàn thành:
   Web functional 9/9. Contract test xác nhận cùng trace ID trong log, ProblemDetails và Activity.
 - Convention và runbook nằm tại `docs/safe-observability.md`.
 
-#### Checkpoint 1.7 — CORS, HTTPS và health boundaries
+#### Checkpoint 1.7 — CORS, HTTPS và health boundaries — Implemented 2026-08-11; PostgreSQL verification pending
 
 Thực hiện:
 
@@ -761,6 +761,23 @@ Kiểm chứng:
 - Health/API behavior có integration tests.
 
 Commit gợi ý: `feat: harden cors and health checks`.
+
+Kết quả triển khai:
+
+- Thay wildcard CORS bằng named policy `BrowserClient`; bind `Cors:AllowedOrigins`, validate-on-start
+  và từ chối empty/wildcard/path/query/fragment/trailing-slash origin.
+- Policy hiện chỉ allow `GET`, `POST`, `Authorization` và `Content-Type`; không bật credentials.
+- Pipeline ghi rõ exception/status code -> HSTS ngoài Development -> HTTPS redirect -> CORS ->
+  authentication -> authorization -> endpoints.
+- Expose `/health/live` cho process và `/health/ready` cho PostgreSQL; giữ `/health` làm readiness
+  compatibility alias. Response chỉ có aggregate status và PostgreSQL check timeout sau 3 giây.
+- Solution build xanh 0 warning/error; Domain 1/1, Application 6/6, Infrastructure 4/4 và Web
+  functional 21/21 pass. Web tests chứng minh allowed/unknown origin, method/header allowlist,
+  HTTPS/HSTS, database-down readiness `503` và liveness vẫn `200`.
+- Application functional suite đã được chạy nhưng Aspire dừng tại one-time setup vì Docker runtime
+  unhealthy. Vì vậy nhánh PostgreSQL thật trả readiness `200` vẫn phải rerun trước khi đánh dấu gate
+  hoàn tất; đây là environment blocker, không phải test assertion failure.
+- Configuration, runtime flow và test boundary nằm tại `docs/web-security-and-health.md`.
 
 #### Checkpoint 1.8 — Thu hẹp Identity về đúng P1
 
@@ -1023,8 +1040,9 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
 6. `[Completed] 1.5`: Chuẩn hóa ProblemDetails/error contract; Web contract tests 8/8 xanh.
 7. `[Completed] 1.6`: PII-safe logs, W3C correlation và OpenTelemetry conventions; unit 6/6,
    Web functional 9/9 xanh.
-8. `[Next] 1.7`: Khóa CORS, HTTPS và liveness/readiness.
-9. `1.8`: Thu hẹp Identity, bootstrap Owner và fixed roles.
+8. `[Implemented, verification pending] 1.7`: CORS/HTTPS/liveness/database-down contracts xanh;
+   PostgreSQL readiness-healthy test bị chặn bởi Docker runtime unhealthy.
+9. `[Next after 1.7 gate] 1.8`: Thu hẹp Identity, bootstrap Owner và fixed roles.
 10. `1.9`: Capability authorization deny-by-default; chỉ định nghĩa PropertyScope contract.
 11. `1.10`: Tạo audit foundation và kiểm chứng success/denied/rollback.
 12. `1.11`: Hoàn thành transaction/concurrency learning lab.

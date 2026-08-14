@@ -1,0 +1,134 @@
+using System.Diagnostics;
+using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace BHMS_Backend.Web.FunctionalTests;
+
+public class WebSecurityAndHealthTests
+{
+    private ProblemDetailsWebApiFactory _factory = null!;
+
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        _factory = new ProblemDetailsWebApiFactory();
+    }
+
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown()
+    {
+        await _factory.DisposeAsync();
+    }
+
+    [Test]
+    public async Task AllowedOriginShouldReceiveOnlyTheConfiguredCorsSurface()
+    {
+        using var client = CreateHttpsClient();
+        using var request = CreatePreflight(ProblemDetailsWebApiFactory.AllowedOrigin, HttpMethod.Post);
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        response.Headers.GetValues("Access-Control-Allow-Origin")
+            .ShouldHaveSingleItem()
+            .ShouldBe(ProblemDetailsWebApiFactory.AllowedOrigin);
+        response.Headers.GetValues("Access-Control-Allow-Methods")
+            .ShouldHaveSingleItem()
+            .ShouldBe("GET,POST");
+        response.Headers.GetValues("Access-Control-Allow-Headers")
+            .ShouldHaveSingleItem()
+            .ShouldBe("authorization,content-type", StringCompareShould.IgnoreCase);
+    }
+
+    [Test]
+    public async Task UnknownOriginShouldNotReceiveCorsHeaders()
+    {
+        using var client = CreateHttpsClient();
+        using var request = CreatePreflight("https://unknown.example", HttpMethod.Post);
+
+        using var response = await client.SendAsync(request);
+
+        response.Headers.Contains("Access-Control-Allow-Origin").ShouldBeFalse();
+        response.Headers.Contains("Access-Control-Allow-Methods").ShouldBeFalse();
+        response.Headers.Contains("Access-Control-Allow-Headers").ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task UnlistedMethodShouldNotReceiveCorsHeaders()
+    {
+        using var client = CreateHttpsClient();
+        using var request = CreatePreflight(ProblemDetailsWebApiFactory.AllowedOrigin, HttpMethod.Delete);
+
+        using var response = await client.SendAsync(request);
+
+        response.Headers.GetValues("Access-Control-Allow-Origin")
+            .ShouldHaveSingleItem()
+            .ShouldBe(ProblemDetailsWebApiFactory.AllowedOrigin);
+        response.Headers.GetValues("Access-Control-Allow-Methods")
+            .ShouldHaveSingleItem()
+            .ShouldNotContain(HttpMethod.Delete.Method);
+    }
+
+    [Test]
+    public async Task HttpRequestShouldRedirectToHttps()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("http://api.bhms.test"),
+        });
+
+        using var response = await client.GetAsync("/health/live");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.TemporaryRedirect);
+        response.Headers.Location.ShouldNotBeNull();
+        response.Headers.Location.Scheme.ShouldBe(Uri.UriSchemeHttps);
+        response.Headers.Location.AbsolutePath.ShouldBe("/health/live");
+    }
+
+    [Test]
+    public async Task ProductionHttpsResponseShouldIncludeHsts()
+    {
+        using var client = CreateHttpsClient();
+
+        using var response = await client.GetAsync("/health/live");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.Contains("Strict-Transport-Security").ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task DatabaseFailureShouldOnlyFailReadiness()
+    {
+        using var client = CreateHttpsClient();
+        var stopwatch = Stopwatch.StartNew();
+
+        using var readiness = await client.GetAsync("/health/ready");
+        using var liveness = await client.GetAsync("/health/live");
+        stopwatch.Stop();
+
+        readiness.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        (await readiness.Content.ReadAsStringAsync()).ShouldBe("Unhealthy");
+        liveness.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await liveness.Content.ReadAsStringAsync()).ShouldBe("Healthy");
+        stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(10));
+    }
+
+    private HttpClient CreateHttpsClient()
+    {
+        return _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://api.bhms.test"),
+        });
+    }
+
+    private static HttpRequestMessage CreatePreflight(string origin, HttpMethod method)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Options, "/api/Users/login?useCookies=false");
+        request.Headers.Add("Origin", origin);
+        request.Headers.Add("Access-Control-Request-Method", method.Method);
+        request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+        return request;
+    }
+}

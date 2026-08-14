@@ -9,6 +9,8 @@ namespace BHMS_Backend.Web.FunctionalTests;
 
 internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Program>
 {
+    internal const string AllowedOrigin = "https://app.bhms.test";
+
     internal CollectingLogSink LogSink { get; } = new();
     internal ObservabilityProbeState ProbeState { get; } = new();
 
@@ -18,7 +20,10 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
             .UseEnvironment("Production")
             .UseSetting(
                 BHMS_Backend.Shared.Services.DatabaseConnectionString,
-                "Host=localhost;Database=unused;Username=unused;Password=unused");
+                "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=health-check-secret;Timeout=1;Command Timeout=1")
+            .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
+            .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty)
+            .UseSetting("https_port", "443");
 
         builder.ConfigureLogging(logging =>
         {

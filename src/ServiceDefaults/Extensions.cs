@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
@@ -110,19 +111,22 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Adding health checks endpoints to applications in non-development environments has security implications.
-        // See https://aka.ms/dotnet/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-        if (app.Environment.IsDevelopment())
+        static HealthCheckOptions ForTag(string tag) => new()
         {
-            // All health checks must pass for app to be considered ready to accept traffic after starting
-            app.MapHealthChecks("/health");
-
-            // Only health checks tagged with the "live" tag must pass for app to be considered alive
-            app.MapHealthChecks("/alive", new HealthCheckOptions
+            AllowCachingResponses = false,
+            Predicate = registration => registration.Tags.Contains(tag),
+            ResponseWriter = static async (context, report) =>
             {
-                Predicate = r => r.Tags.Contains("live")
-            });
-        }
+                context.Response.ContentType = "text/plain; charset=utf-8";
+                await context.Response.WriteAsync(report.Status.ToString());
+            },
+        };
+
+        app.MapHealthChecks("/health/live", ForTag("live")).AllowAnonymous();
+        app.MapHealthChecks("/health/ready", ForTag("ready")).AllowAnonymous();
+
+        // Keep the original Aspire readiness path as a compatibility alias.
+        app.MapHealthChecks("/health", ForTag("ready")).AllowAnonymous();
 
         return app;
     }
