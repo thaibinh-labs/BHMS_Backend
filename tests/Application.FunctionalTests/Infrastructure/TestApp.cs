@@ -11,7 +11,6 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 public static class TestApp
 {
     private static string? _userId;
-    private static List<string>? _roles;
 
     public static async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
@@ -33,16 +32,14 @@ public static class TestApp
 
     public static string? GetUserId() => _userId;
 
-    public static List<string>? GetRoles() => _roles;
-
     public static async Task<string> RunAsDefaultUserAsync()
     {
         return await RunAsUserAsync("test@local", "Testing1234!", []);
     }
 
-    public static async Task<string> RunAsAdministratorAsync()
+    public static async Task<string> RunAsOwnerAsync()
     {
-        return await RunAsUserAsync("administrator@local", "Administrator1234!", [Roles.Administrator]);
+        return await RunAsUserAsync("owner@local", "OwnerTesting1234!", [Roles.Owner]);
     }
 
     public static async Task<string> RunAsUserAsync(string userName, string password, string[] roles)
@@ -51,17 +48,32 @@ public static class TestApp
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-        var user = new ApplicationUser { UserName = userName, Email = userName };
+        var user = new ApplicationUser
+        {
+            UserName = userName,
+            Email = userName,
+            IsActive = true,
+        };
 
         var result = await userManager.CreateAsync(user, password);
 
         if (roles.Length > 0)
         {
-            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            if (roles.Any(Roles.DefaultProfiles.Contains))
+            {
+                await scope.ServiceProvider
+                    .GetRequiredService<ApplicationDbContextInitialiser>()
+                    .TrySeedAsync();
+            }
+
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
 
             foreach (var role in roles)
             {
-                await roleManager.CreateAsync(new IdentityRole(role));
+                if (!await roleManager.RoleExistsAsync(role))
+                {
+                    await roleManager.CreateAsync(new ApplicationRole { Name = role });
+                }
             }
 
             await userManager.AddToRolesAsync(user, roles);
@@ -70,7 +82,6 @@ public static class TestApp
         if (result.Succeeded)
         {
             _userId = user.Id;
-            _roles = [..roles];
             return _userId;
         }
 
@@ -87,7 +98,6 @@ public static class TestApp
         }
 
         _userId = null;
-        _roles = null;
     }
 
     public static async Task<TEntity?> FindAsync<TEntity>(params object[] keyValues)

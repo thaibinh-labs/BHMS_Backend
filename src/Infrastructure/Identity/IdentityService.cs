@@ -1,25 +1,26 @@
+using System.Data;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Models;
-using Microsoft.AspNetCore.Authorization;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace BHMS_Backend.Infrastructure.Identity;
 
 public class IdentityService : IIdentityService
 {
+    public const string LastActiveOwnerError = "At least one active Owner must remain.";
+
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IUserClaimsPrincipalFactory<ApplicationUser> _userClaimsPrincipalFactory;
-    private readonly IAuthorizationService _authorizationService;
+    private readonly ApplicationDbContext _context;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
-        IUserClaimsPrincipalFactory<ApplicationUser> userClaimsPrincipalFactory,
-        IAuthorizationService authorizationService)
+        ApplicationDbContext context)
     {
         _userManager = userManager;
-        _userClaimsPrincipalFactory = userClaimsPrincipalFactory;
-        _authorizationService = authorizationService;
+        _context = context;
     }
 
     public async Task<string?> GetUserNameAsync(string userId)
@@ -29,53 +30,92 @@ public class IdentityService : IIdentityService
         return user?.UserName;
     }
 
-    public async Task<(Result Result, string UserId)> CreateUserAsync(string userName, string password)
+    public async Task<Result> SetActiveAsync(string userId, bool isActive)
     {
-        var user = new ApplicationUser
+        for (var attempt = 1; attempt <= 3; attempt++)
         {
-            UserName = userName,
-            Email = userName,
-        };
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
 
-        var result = await _userManager.CreateAsync(user, password);
+            try
+            {
+                var user = await _userManager.FindByIdAsync(userId);
+                if (user is null)
+                {
+                    return Result.Failure(["User account was not found."]);
+                }
 
-        return (result.ToApplicationResult(), user.Id);
-    }
+                if (user.IsActive == isActive)
+                {
+                    return Result.Success();
+                }
 
-    public async Task<bool> IsInRoleAsync(string userId, string role)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
+                if (!isActive
+                    && await HasActiveProtectedOwnerAssignmentAsync(user.Id)
+                    && await CountActiveOwnersAsync() <= 1)
+                {
+                    return Result.Failure([LastActiveOwnerError]);
+                }
 
-        return user != null && await _userManager.IsInRoleAsync(user, role);
-    }
+                user.IsActive = isActive;
+                var result = await _userManager.UpdateSecurityStampAsync(user);
+                if (!result.Succeeded)
+                {
+                    return result.ToApplicationResult();
+                }
 
-    public async Task<bool> AuthorizeAsync(string userId, string policyName)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
+                await transaction.CommitAsync();
+                return Result.Success();
+            }
+            catch (Exception exception) when (IsSerializationFailure(exception))
+            {
+                await transaction.RollbackAsync();
+                _context.ChangeTracker.Clear();
 
-        if (user == null)
-        {
-            return false;
+                if (attempt == 3)
+                {
+                    return Result.Failure([
+                        "The account status changed concurrently. Retry the operation.",
+                    ]);
+                }
+            }
         }
 
-        var principal = await _userClaimsPrincipalFactory.CreateAsync(user);
-
-        var result = await _authorizationService.AuthorizeAsync(principal, policyName);
-
-        return result.Succeeded;
+        throw new InvalidOperationException("Account status retry loop exited unexpectedly.");
     }
 
-    public async Task<Result> DeleteUserAsync(string userId)
+    private async Task<int> CountActiveOwnersAsync()
     {
-        var user = await _userManager.FindByIdAsync(userId);
-
-        return user != null ? await DeleteUserAsync(user) : Result.Success();
+        return await (
+            from user in _context.Users
+            join userRole in _context.UserRoles on user.Id equals userRole.UserId
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where user.IsActive
+                && userRole.IsActive
+                && role.IsActive
+                && role.IsProtected
+            select user.Id)
+            .Distinct()
+            .CountAsync();
     }
 
-    public async Task<Result> DeleteUserAsync(ApplicationUser user)
+    private Task<bool> HasActiveProtectedOwnerAssignmentAsync(string userId)
     {
-        var result = await _userManager.DeleteAsync(user);
+        return (
+            from userRole in _context.UserRoles
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where userRole.UserId == userId
+                && userRole.IsActive
+                && role.IsActive
+                && role.IsProtected
+            select userRole.UserId)
+            .AnyAsync();
+    }
 
-        return result.ToApplicationResult();
+    private static bool IsSerializationFailure(Exception exception)
+    {
+        return exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
+            || (exception.InnerException is not null
+                && IsSerializationFailure(exception.InnerException));
     }
 }

@@ -1,4 +1,5 @@
 using BHMS_Backend.Infrastructure.Data;
+using BHMS_Backend.Infrastructure.Identity;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,16 +21,24 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     await app.MigrateDatabaseAsync();
-    await app.SeedDatabaseAsync();
 }
 else
 {
     app.UseHsts();
 }
 
+if (app.Environment.IsDevelopment()
+    || app.Configuration.GetValue<bool>($"{BootstrapOwnerOptions.SectionName}:Enabled"))
+{
+    await app.SeedDatabaseAsync();
+}
+
 app.UseHttpsRedirection();
+app.UseRouting();
 app.UseCors(BrowserCorsPolicy.Name);
+app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<ActiveAccountMiddleware>();
 app.UseAuthorization();
 
 app.MapOpenApi();

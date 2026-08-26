@@ -33,4 +33,10 @@ public static class Services
     /// Canonical configuration path used by Web and test hosts.
     /// </summary>
     public const string DatabaseConnectionString = "ConnectionStrings:" + Database;
+
+    /// <summary>
+    /// Environment-variable form used by design-time and deployment tooling.
+    /// </summary>
+    public const string DatabaseConnectionStringEnvironmentVariable =
+        "ConnectionStrings__" + Database;
 }

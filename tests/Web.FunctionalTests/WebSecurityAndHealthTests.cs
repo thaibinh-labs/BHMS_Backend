@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace BHMS_Backend.Web.FunctionalTests;
@@ -18,6 +19,18 @@ public class WebSecurityAndHealthTests
     public async Task OneTimeTearDown()
     {
         await _factory.DisposeAsync();
+    }
+
+    [Test]
+    public async Task PublicRegistrationShouldNotBeMapped()
+    {
+        using var client = CreateHttpsClient();
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/Users/register",
+            new { Email = "anonymous@local", Password = "NotARealSecret1234!" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Test]

@@ -2,17 +2,6 @@
 # Select the Development environment.
 # Password and BearerToken are resolved from ASP.NET Core user-secrets.
 
-# POST Users Register
-POST {{Web_HostAddress}}/api/Users/Register
-Content-Type: application/json
-
-{
-  "email": "{{Email}}",
-  "password": "{{Password}}"
-}
-
-###
-
 # POST Users Login
 POST {{Web_HostAddress}}/api/Users/Login
 Content-Type: application/json

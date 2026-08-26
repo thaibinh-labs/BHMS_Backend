@@ -18,7 +18,8 @@ public class DatabaseMigrationTests : TestBase
         var appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
         var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
 
-        appliedMigrations.ShouldHaveSingleItem().ShouldEndWith("_InitialPlatform");
+        appliedMigrations.Count().ShouldBe(3);
+        appliedMigrations.Last().ShouldEndWith("_CapabilityAuthorization");
         pendingMigrations.ShouldBeEmpty();
         context.Database.HasPendingModelChanges().ShouldBeFalse();
     }
@@ -44,10 +45,19 @@ public class DatabaseMigrationTests : TestBase
         {
             using var restartedScope = restartedFactory.Services.CreateScope();
             var context = restartedScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var roleManager = restartedScope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var roleManager = restartedScope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
 
             (await context.Users.SingleOrDefaultAsync(user => user.Email == email)).ShouldNotBeNull();
-            (await roleManager.Roles.CountAsync(role => role.Name == Roles.Administrator)).ShouldBe(1);
+            var roleNames = await roleManager.Roles
+                .Where(role => role.Name != null)
+                .Select(role => role.Name!)
+                .OrderBy(role => role)
+                .ToListAsync();
+
+            foreach (var defaultProfile in Roles.DefaultProfiles)
+            {
+                roleNames.ShouldContain(defaultProfile);
+            }
             (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
         }
     }
@@ -63,8 +73,8 @@ public class DatabaseMigrationTests : TestBase
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         (await context.Users.CountAsync()).ShouldBe(0);
-        (await context.Database.GetAppliedMigrationsAsync())
-            .ShouldHaveSingleItem()
-            .ShouldEndWith("_InitialPlatform");
+        var appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
+        appliedMigrations.Count().ShouldBe(3);
+        appliedMigrations.Last().ShouldEndWith("_CapabilityAuthorization");
     }
 }

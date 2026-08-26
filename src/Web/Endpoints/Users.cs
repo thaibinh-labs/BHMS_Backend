@@ -1,7 +1,10 @@
-﻿using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Infrastructure.Identity;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Web.Endpoints;
 
@@ -9,21 +12,91 @@ public class Users : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.MapIdentityApi<ApplicationUser>();
+        groupBuilder.MapPost(Login, "login")
+            .AllowAnonymous()
+            .RequireRateLimiting(IdentityRateLimitPolicy.Name);
 
-        groupBuilder.MapPost(Logout, "logout").RequireAuthorization();
+        groupBuilder.MapPost(Refresh, "refresh")
+            .AllowAnonymous()
+            .RequireRateLimiting(IdentityRateLimitPolicy.Name);
+
+        groupBuilder.MapPost(Logout, "logout")
+            .RequireAuthorization();
+    }
+
+    [EndpointSummary("Log in")]
+    [EndpointDescription("Authenticates an active user and returns bearer access and refresh tokens.")]
+    public static async Task<Results<Ok<AccessTokenResponse>, EmptyHttpResult, ProblemHttpResult>> Login(
+        [FromBody] LoginRequest login,
+        SignInManager<ApplicationUser> signInManager)
+    {
+        signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
+
+        var result = await signInManager.PasswordSignInAsync(
+            login.Email,
+            login.Password,
+            isPersistent: false,
+            lockoutOnFailure: true);
+
+        if (result.RequiresTwoFactor)
+        {
+            if (!string.IsNullOrEmpty(login.TwoFactorCode))
+            {
+                result = await signInManager.TwoFactorAuthenticatorSignInAsync(
+                    login.TwoFactorCode,
+                    isPersistent: false,
+                    rememberClient: false);
+            }
+            else if (!string.IsNullOrEmpty(login.TwoFactorRecoveryCode))
+            {
+                result = await signInManager.TwoFactorRecoveryCodeSignInAsync(
+                    login.TwoFactorRecoveryCode);
+            }
+        }
+
+        if (!result.Succeeded)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Authentication failed",
+                detail: "The login credentials are invalid.");
+        }
+
+        // SignInManager has already written the bearer response.
+        return TypedResults.Empty;
+    }
+
+    [EndpointSummary("Refresh token")]
+    [EndpointDescription("Returns new bearer tokens only while the account remains active.")]
+    public static async Task<Results<SignInHttpResult, ChallengeHttpResult>> Refresh(
+        [FromBody] RefreshRequest request,
+        SignInManager<ApplicationUser> signInManager,
+        IOptionsMonitor<BearerTokenOptions> bearerTokenOptions,
+        TimeProvider timeProvider)
+    {
+        var refreshTokenProtector = bearerTokenOptions
+            .Get(IdentityConstants.BearerScheme)
+            .RefreshTokenProtector;
+        var refreshTicket = refreshTokenProtector.Unprotect(request.RefreshToken);
+
+        if (refreshTicket?.Properties?.ExpiresUtc is not { } expiresUtc
+            || timeProvider.GetUtcNow() >= expiresUtc
+            || await signInManager.ValidateSecurityStampAsync(refreshTicket.Principal)
+                is not { IsActive: true } user)
+        {
+            return TypedResults.Challenge();
+        }
+
+        var newPrincipal = await signInManager.CreateUserPrincipalAsync(user);
+        return TypedResults.SignIn(
+            newPrincipal,
+            authenticationScheme: IdentityConstants.BearerScheme);
     }
 
     [EndpointSummary("Log out")]
-    [EndpointDescription("Logs out the current user by clearing the authentication cookie.")]
-    public static async Task<Results<Ok, UnauthorizedHttpResult>> Logout(SignInManager<ApplicationUser> signInManager, [FromBody] object empty)
+    [EndpointDescription("Confirms logout for a bearer client; the client must discard its tokens.")]
+    public static Ok Logout([FromBody] object empty)
     {
-        if (empty != null)
-        {
-            await signInManager.SignOutAsync();
-            return TypedResults.Ok();
-        }
-
-        return TypedResults.Unauthorized();
+        return TypedResults.Ok();
     }
 }

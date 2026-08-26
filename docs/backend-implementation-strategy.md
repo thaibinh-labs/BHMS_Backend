@@ -138,7 +138,7 @@ gaps và tạo PostgreSQL integration baseline.
 | AutoMapper                 | Giữ có kiểm soát | Dùng cho projection đơn giản; manual mapping cho money, audit, masking, finance     |
 | `IApplicationDbContext`    | Giữ              | Không thêm Generic Repository; query trực tiếp và projection qua EF Core            |
 | EF configurations          | Giữ              | Mỗi entity một mapping; thêm indexes, check/unique constraints và precision         |
-| Identity                   | Giữ engine       | Bỏ public registration; thêm profile/status/one-role/PropertyScope/last-owner guard |
+| Identity                   | Giữ engine       | Bỏ public registration; thêm profile/status/data-driven roles/PropertyScope/last-protected-owner guard |
 | ProblemDetails             | Giữ              | Thêm business-rule, lifecycle, duplicate, concurrency và partial-batch errors       |
 | Test projects              | Giữ              | Thay sample test bằng acceptance evidence `AC-*`; populate infra tests              |
 | `TimeProvider`             | Giữ              | Mọi due/overdue/effective period/audit time phải test được                          |
@@ -263,7 +263,7 @@ Folder mang business language (`Properties`, `Contracts`, `Billing`), không dù
 | MG-03  | `Contract`, `ContractTermsSnapshot`, `ContractDeposit`                                                                                      | Draft/submit/sign/activate/cancel/close, record deposit               | Một active Contract/Room; terms immutable; activation atomic                       |
 | MG-04  | `BillingPeriod`, `Meter`, `MeterCoverage`, `MeterReading`, `ServiceDefinition`, `ServicePolicyVersion`, `ServiceUsage`, `ChargeCalculation` | Period/readings/policy/version/calculate/finalize                     | Non-overlap periods; official reading unique; finalized charge immutable           |
 | MG-05  | `Invoice`, `InvoiceLine`, `InvoiceAdjustment`, `Payment`, `PaymentAllocation`, `AllocationReversal`, `PaymentRefund`                        | Generate/issue/adjust/cancel; record/allocate/void/refund; Debt query | Base Invoice/source unique; allocation không vượt balance; correction append-only  |
-| MG-06  | `ApplicationUser`, `UserPropertyScope`, `AuditEvent`                                                                                        | Login; Owner-managed users/role/scope/status; authorize; audit query  | Một fixed role/user; deny-by-default; last Owner; PropertyScope before data access |
+| MG-06  | `ApplicationUser`, `Role`, `PermissionDefinition`, `RolePermission`, `UserRole`, `UserPropertyScope`, `AuditEvent`                              | Login; Owner-managed users/roles/capabilities/scope/status; authorize; audit query | Data-driven RBAC; protected Owner; deny-by-default; PropertyScope before data access |
 | MG-07  | Query projections, không có aggregate                                                                                                       | Dashboard, 6 reports, drilldown, search                               | Read-only; same filter/read point; scope trước aggregate/count/page                |
 
 Không lưu `Debt`, settlement status, current occupant count, availability hoặc report balance như
@@ -304,7 +304,7 @@ field cho phép sửa. Chúng là projection từ authoritative records.
 | Database constraints | Unique/partial indexes, foreign keys, check constraints và non-overlap guard                                |
 | Concurrency          | Optimistic concurrency (`xmin`/`Version`) + map `DbUpdateConcurrencyException` thành `409 Conflict`         |
 | Transactions         | Transaction boundary cho activation/finalization/allocation/correction; tránh nhiều partial saves           |
-| Authorization        | Stable capability names, role matrix, `PropertyScope`, resource relationship check, deny-by-default         |
+| Authorization        | Stable capability catalog, data-driven role mapping, `PropertyScope`, resource relationship check, deny-by-default |
 | Privacy              | DTO theo permission, masking policy, sensitive search policy, không serialize entity thẳng ra API           |
 | Audit                | Append-only `AuditEvent`, workflow/correlation reference, changed fields tối thiểu, denied sensitive action |
 | Safe logging         | Chỉ log request name, actor ID, trace/workflow ID, outcome/duration; không log request body mặc định        |
@@ -371,8 +371,12 @@ Giữ ASP.NET Core Identity nhưng không expose raw `MapIdentityApi`:
 
 - Không public self-registration.
 - Owner tạo User; hệ thống có bootstrap Owner một lần.
-- Chỉ ba fixed roles: `Owner`, `Manager`, `CashierAccountant`.
-- Một user có đúng một role P1.
+- Seed ba protected/default role profiles: `Owner`, `Manager`, `CashierAccountant`; không dùng
+  role name làm authorization rule.
+- `Role` và `RolePermission` là data-driven. User có thể có nhiều role; effective capabilities là
+  phép hợp các capability được allow, còn `PropertyScope` luôn được kiểm tra độc lập.
+- Capability key là catalog ổn định do application sở hữu và phải có enforcement code thật; P1
+  không cho tạo arbitrary permission key từ UI/database.
 - User có `active/inactive`; inactive bị chặn login/token refresh.
 - Token/cookie strategy phải khóa theo loại client:
   - Browser first-party: ưu tiên secure HttpOnly cookie/BFF.
@@ -385,7 +389,7 @@ Không tự viết crypto/JWT implementation.
 
 ```text
 Authenticate
-  -> capability/role check
+  -> effective capability check
   -> resolve authorized PropertyScope server-side
   -> load resource trong scope
   -> input/business validation
@@ -405,7 +409,7 @@ Authenticate
 
 `BaseAuditableEntity.CreatedBy/LastModifiedBy` chỉ là technical metadata. `AuditEvent` phải chứa:
 
-- Actor ID và role snapshot.
+- Actor ID và role/capability snapshot.
 - Action/capability, resource type/ID, Property ID.
 - Outcome, reason/error code.
 - Changed field names và minimal/masked before-after values.
@@ -461,7 +465,7 @@ ProblemDetails nên có `code`, `traceId`, `errors` và optional `currentVersion
 - Revenue dựa trên effective Payment trừ Refund, không dựa trên Invoice total.
 - Debt là Invoice projection; Deposit giữ riêng.
 - CCCD/phone exact search có thể dùng normalized keyed hash cho lookup và encrypted value cho display;
-  response vẫn mask theo role.
+  response vẫn mask theo field capability.
 - Chưa cần CQRS database/read-store riêng; CQRS ở mức command/query code là đủ.
 
 ## 10. Roadmap triển khai
@@ -619,7 +623,7 @@ Kết quả hoàn thành:
 
 - Xóa hoàn toàn `EnsureDeletedAsync()`/`EnsureCreatedAsync()`; Development startup dùng
   `MigrateAsync()`, production startup không tự apply migration.
-- Migration và idempotent Identity role seed là hai bước riêng.
+- Migration và idempotent access catalog/default-role seed là hai bước riêng.
 - Pin local tool `dotnet-ef` 10.0.5 trong `.config/dotnet-tools.json`.
 - Tạo `InitialPlatform` migration và model snapshot; migration chỉ chứa bảy bảng Identity
   đang tồn tại, chưa tạo business/AuditEvent table ngoài specification.
@@ -779,51 +783,124 @@ Kết quả triển khai:
   hoàn tất; đây là environment blocker, không phải test assertion failure.
 - Configuration, runtime flow và test boundary nằm tại `docs/web-security-and-health.md`.
 
-#### Checkpoint 1.8 — Thu hẹp Identity về đúng P1
+#### Checkpoint 1.8 — Thu hẹp Identity và chuẩn bị access model — Implemented, verification pending
 
 Không triển khai toàn bộ User management cùng lúc:
 
 1. Bỏ public self-registration.
 2. Giữ login/logout/refresh theo authentication ADR.
 3. Tạo bootstrap Owner một lần từ secret/setup flow, không hard-code password.
-4. Seed đúng ba fixed roles.
+4. Bootstrap protected `Owner` và seed ba default role profiles; không khóa hệ thống vào đúng ba role.
 5. Thêm `active/inactive` account guard.
-6. Sau đó mới thêm Owner-created user command.
-7. Rate-limit login/refresh nếu endpoint được expose ra ngoài.
+6. Giữ Identity chỉ chịu trách nhiệm authentication/account lifecycle; Role/Permission persistence
+   và authorization behavior được hoàn tất ở Checkpoint 1.9.
+7. Sau đó mới thêm Owner-created user command.
+8. Rate-limit login/refresh nếu endpoint được expose ra ngoài.
 
 Kiểm chứng:
 
 - Anonymous không thể register.
 - Active Owner login được; inactive user không login/refresh được.
-- Không deactivate/downgrade last active Owner.
+- Không deactivate hoặc gỡ protected Owner assignment của last active Owner.
 - Login failure không tiết lộ account có tồn tại hay không.
-- Identity tests dùng database thật cho role/status/concurrency behavior.
+- Identity tests dùng database thật cho status/bootstrap/concurrency behavior.
 
 Commit nên tách bootstrap, endpoint restriction và account lifecycle.
 
-#### Checkpoint 1.9 — Capability authorization trước PropertyScope
+Kết quả hiện có trước amendment 2026-08-20:
+
+- Bỏ raw `MapIdentityApi`; chỉ expose bearer `login`, `refresh`, `logout`. Public `register` trả
+  `404`; login/refresh bị rate-limit 10 requests/phút theo remote IP.
+- Login failure dùng cùng ProblemDetails `401`, không phân biệt unknown/sai password/inactive.
+  `IsActive` được kiểm tra khi login, refresh và trên mọi authenticated request; status/access change
+  rotate security stamp.
+- Seed idempotent đúng `Owner`, `Manager`, `CashierAccountant`; custom role đang bị từ chối. Bootstrap
+  Owner chỉ chạy từ explicit secret-backed setup flag và không hard-code credential.
+- Migration `IdentityP1` thêm `IsActive` (existing User giữ active) và unique role/User index.
+  Lifecycle service dùng serializable transaction/retry để chặn deactivate/downgrade last active
+  Owner dưới concurrent requests; hard-delete/create-user port cũ của template đã bị loại.
+- Runbook/runtime flow nằm tại `docs/identity-p1.md`.
+- Reverification ngày 2026-08-20: solution build 0 warning/error; Domain 2/2, Application 6/6,
+  Infrastructure 10/10 và Web functional 22/22 pass; EF không có pending model changes. Test/helper
+  terminology đã đổi từ “exact fixed roles” sang “default role profiles” để không biến behavior
+  superseded thành target contract.
+- Application functional suite có 12 PostgreSQL tests, gồm 5 Identity P1 scenarios, nhưng Aspire
+  dừng tại one-time setup vì Docker runtime unhealthy. Chưa assertion PostgreSQL nào chạy, nên
+  migration/bootstrap/login/status/last-owner concurrency vẫn phải rerun trước khi đánh dấu gate
+  hoàn tất.
+
+Phần authentication surface, bootstrap secret và active-account guard được giữ. Hai behavior
+`custom role bị từ chối` và `unique role/User index` đã được thay bằng migration forward-only và
+data-driven access model ở Checkpoint 1.9. PostgreSQL suite vẫn chưa chạy assertion, nên Checkpoint
+1.8 chưa được coi là Completed.
+
+#### Checkpoint 1.9 — Data-driven RBAC và capability authorization trước PropertyScope — Core implemented, audit/verification pending 2026-08-20
 
 Học/quan sát:
 
-- Authentication trả lời “ai”; role/capability trả lời “được làm gì”; PropertyScope trả lời “trên Property nào”.
+- Authentication trả lời “ai”; effective capability trả lời “được làm gì”; PropertyScope trả lời
+  “trên Property nào”; resource/domain guard trả lời “được làm trên bản ghi này ở trạng thái này hay không”.
 - `[Authorize(Roles=...)]` của template chưa đủ để kiểm tra resource relationship.
+- Role chỉ là permission bundle quản trị được, không phải policy name hoặc business guard.
 
 Thực hiện:
 
-1. Tạo stable capability names và fixed role-to-capability matrix từ MG-06.
-2. Đổi Application authorization từ arbitrary role string sang capability.
-3. Enforce deny-by-default.
-4. Định nghĩa contract resolve PropertyScope, nhưng chưa tạo speculative filters khi chưa có `Property`.
-5. Tạo negative tests trước positive tests.
+1. Tạo `PermissionDefinition` catalog với stable key do code sở hữu; startup upsert metadata nhưng
+   không tự tạo permission không có authorization handler/use case tương ứng.
+2. Tạo data model `Role`, `RolePermission`, `UserRole`; seed protected/default role profiles và
+   mapping baseline từ MG-06. Cho phép custom operational role dùng các capability đã biết.
+3. Bỏ `FixedRoleValidator` và unique `AspNetUserRoles.UserId` bằng forward-only migration; không sửa
+   migration đã phát hành. Effective capabilities là union của active role assignments, không có
+   explicit deny trong P1.
+4. Đổi Application authorization từ arbitrary role string/`[Authorize(Roles=...)]` sang stable
+   capability policy và enforce deny-by-default.
+5. Bảo vệ access administration: protected `Owner` không rename/delete, không được mất critical
+   `access.users.manage`/`access.roles.manage`; luôn còn ít nhất một active User mang protected Owner.
+6. Role/permission/assignment change phải audit và có hiệu lực với request mới; rotate security
+   stamp hoặc dùng access-version check để token/permission cache cũ không giữ quyền.
+7. Định nghĩa contract resolve `PropertyScope`, nhưng chưa tạo speculative filters khi chưa có
+   `Property`. Capability union không bao giờ tự mở rộng scope.
+8. Tạo negative tests trước positive tests.
 
 Kiểm chứng:
 
 - Unknown capability bị deny.
-- Owner/Manager/Cashier có đúng capability nền tảng.
+- Default Owner/Manager/Cashier profiles có đúng capability baseline; custom role nhận đúng union
+  capability đã gán, không phụ thuộc role name.
+- User có nhiều role vẫn bị giới hạn bởi cùng authoritative PropertyScope.
+- Không tạo/gán unknown capability; protected Owner/critical capabilities và last-active-Owner guard
+  không thể bị bypass bằng concurrent access changes.
+- Thay đổi role/permission làm principal/cache cũ mất hiệu lực theo contract đã chọn.
 - Authorization chạy trước validation/query cần đọc sensitive resource.
 - PropertyScope persistence/filtering được hoàn tất ở Stage 2 sau khi `Property` tồn tại.
 
 Commit gợi ý: `feat: establish capability authorization`.
+
+Kết quả triển khai:
+
+- Tạo code-owned `CapabilityCatalog` gồm 21 stable keys và baseline mapping MG-06. Application
+  `[Authorize]` chỉ nhận capability; arbitrary role/policy strings và `IUser.Roles` đã bị loại khỏi
+  authorization flow. Unknown key bị deny trước persistence/handler.
+- `ApplicationRole`, active `ApplicationUserRole`, `PermissionDefinition` và `RolePermission` tạo
+  data-driven allow mapping. Startup upsert metadata và chỉ seed baseline khi default role chưa có
+  mapping, nên restart không reset thay đổi data-driven.
+- Forward migration `CapabilityAuthorization` giữ nguyên `IdentityP1`, drop unique
+  `IX_AspNetUserRoles_UserId`, thêm role/assignment metadata và permission tables. EF báo không có
+  pending model changes.
+- `AccessService` resolve union capability từ active assignments, cho custom role/multi-role, chặn
+  unknown key và grant vượt effective access của actor. Role/assignment mutations dùng transaction;
+  last protected Owner concurrent path dùng `Serializable` retry.
+- Protected Owner bị chặn rename/delete/disable/unprotect và không thể mất
+  `access.users.manage`/`access.roles.manage` ở service/persistence boundary.
+- RolePermission/UserRole change rotate security stamp; `ActiveAccountMiddleware` validate stamp với
+  database nên bearer access cũ bị `401`. `IPropertyScopeResolver` mới chỉ là Application contract;
+  persistence/filter vẫn chờ `Property` ở Stage 2.
+- Không expose access-mutation HTTP API trước AuditEvent foundation. Audit success/denied/rollback
+  cho access changes vẫn là implementation dependency của Checkpoint 1.10, nên 1.9 chưa Completed.
+- Solution build 0 warning/error; Domain 2/2, Application 12/12, Infrastructure 10/10 và Web 22/22
+  pass. Application functional suite tăng lên 17 tests, gồm negative/positive RBAC, concurrency và
+  stale-token scenarios, nhưng Docker unhealthy làm Aspire dừng tại global setup trước assertions.
+- Runtime flow, migration và verification boundary nằm tại `docs/capability-authorization.md`.
 
 #### Checkpoint 1.10 — Audit foundation
 
@@ -883,7 +960,8 @@ Review toàn bộ platform thay đổi:
 - Migrations tạo/upgrade database an toàn.
 - Anonymous/forbidden/not-found/conflict/error contract được test.
 - Log test chứng minh không chứa password/CCCD/payment proof.
-- Public registration bị đóng; Owner bootstrap và fixed roles được kiểm chứng.
+- Public registration bị đóng; Owner bootstrap và default/protected roles được kiểm chứng.
+- Data-driven RolePermission/UserRole, effective capability và stale-access invalidation được kiểm chứng.
 - Capability authorization deny-by-default hoạt động.
 - Platform audit có successful/denied/rollback evidence.
 - CORS, liveness, database readiness và trace correlation được kiểm chứng.
@@ -980,7 +1058,7 @@ Exit gate:
 
 Đầu ra:
 
-- Owner-managed users/role/scope/status và last Owner guard.
+- Owner-managed users/roles/capability assignments/scope/status và last protected Owner guard.
 - Audit query/detail theo workflow chain.
 - Sáu reports, dashboard, drilldown, cross-module search.
 - Stable pagination/sort và authorization trước aggregate.
@@ -1042,8 +1120,11 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
    Web functional 9/9 xanh.
 8. `[Implemented, verification pending] 1.7`: CORS/HTTPS/liveness/database-down contracts xanh;
    PostgreSQL readiness-healthy test bị chặn bởi Docker runtime unhealthy.
-9. `[Next after 1.7 gate] 1.8`: Thu hẹp Identity, bootstrap Owner và fixed roles.
-10. `1.9`: Capability authorization deny-by-default; chỉ định nghĩa PropertyScope contract.
+9. `[Implemented, verification pending] 1.8`: Identity surface/bootstrap/status contracts đã build;
+   PostgreSQL suite vẫn bị chặn bởi Docker runtime unhealthy.
+10. `[Core implemented, audit/verification pending] 1.9`: Forward migration, data-driven RBAC,
+    capability deny-by-default, access invalidation/protected Owner guards và PropertyScope contract
+    đã build; audit chờ 1.10 và PostgreSQL assertions bị Docker chặn.
 11. `1.10`: Tạo audit foundation và kiểm chứng success/denied/rollback.
 12. `1.11`: Hoàn thành transaction/concurrency learning lab.
 13. `1.12`: Review platform gate từ database rỗng.
@@ -1074,6 +1155,7 @@ Một slice chỉ hoàn thành khi:
 | Data access         | EF Core qua `IApplicationDbContext`, không Generic Repository                |
 | Hosting             | Giữ Aspire local; production target cần xác nhận                             |
 | Authentication      | Identity; cookie/BFF nếu browser-only, bearer nếu separate SPA/mobile        |
+| Authorization       | Code-owned capability catalog + data-driven RBAC + authoritative PropertyScope |
 | Public registration | Không                                                                        |
 | IDs                 | UUID/Guid thống nhất + stable business code                                  |
 | Money               | Integer VND trong `Money` value object                                       |

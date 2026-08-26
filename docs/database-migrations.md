@@ -34,8 +34,16 @@ Restore tool đã pin theo repository:
 dotnet tool restore
 ```
 
-Web cần connection string hợp lệ từ Aspire hoặc user-secrets như mô tả trong
-`docs/configuration-and-secrets.md`.
+Web runtime cần connection string hợp lệ từ Aspire hoặc user-secrets như mô tả trong
+`docs/configuration-and-secrets.md`. EF tooling dùng `ApplicationDbContextFactory` và chỉ đọc
+environment variable chuẩn để không phụ thuộc việc khởi động Web host. Đặt secret trong process
+hiện tại trước khi gọi `dotnet ef`:
+
+```powershell
+${env:ConnectionStrings__BHMS-BackendDb} = "<local-connection-string>"
+```
+
+Factory fail-fast chỉ nêu key nếu biến thiếu/rỗng; không có fallback credential trong code.
 
 Sau khi thay đổi EF model:
 
@@ -82,6 +90,7 @@ dotnet ef migrations bundle `
 
 Artifact phải được tạo trong CI, review/test trên database tương đương production, sau đó apply
 bằng deployment identity. Không commit connection string vào script, bundle hoặc command history.
+CI phải inject `ConnectionStrings__BHMS-BackendDb` từ secret store cho design-time factory.
 
 ## 5. Gates bắt buộc
 

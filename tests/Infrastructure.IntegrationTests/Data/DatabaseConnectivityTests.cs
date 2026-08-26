@@ -53,9 +53,9 @@ public class DatabaseConnectivityTests
         await context.Database.MigrateAsync();
 
         (await context.Database.CanConnectAsync()).ShouldBeTrue();
-        (await context.Database.GetAppliedMigrationsAsync())
-            .ShouldHaveSingleItem()
-            .ShouldEndWith("_InitialPlatform");
+        var appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
+        appliedMigrations.Count().ShouldBe(3);
+        appliedMigrations.Last().ShouldEndWith("_CapabilityAuthorization");
         (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
     }
 }

@@ -1,9 +1,12 @@
-﻿using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
@@ -12,7 +15,6 @@ public static class InitialiserExtensions
     public static async Task MigrateDatabaseAsync(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
-
         var initialiser = scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>();
 
         await initialiser.MigrateAsync();
@@ -21,7 +23,6 @@ public static class InitialiserExtensions
     public static async Task SeedDatabaseAsync(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
-
         var initialiser = scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>();
 
         await initialiser.SeedAsync();
@@ -32,16 +33,22 @@ public class ApplicationDbContextInitialiser
 {
     private readonly ILogger<ApplicationDbContextInitialiser> _logger;
     private readonly ApplicationDbContext _context;
-    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly RoleManager<ApplicationRole> _roleManager;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly BootstrapOwnerOptions _bootstrapOwner;
 
     public ApplicationDbContextInitialiser(
         ILogger<ApplicationDbContextInitialiser> logger,
         ApplicationDbContext context,
-        RoleManager<IdentityRole> roleManager)
+        RoleManager<ApplicationRole> roleManager,
+        UserManager<ApplicationUser> userManager,
+        IOptions<BootstrapOwnerOptions> bootstrapOwner)
     {
         _logger = logger;
         _context = context;
         _roleManager = roleManager;
+        _userManager = userManager;
+        _bootstrapOwner = bootstrapOwner.Value;
     }
 
     public async Task MigrateAsync()
@@ -76,13 +83,183 @@ public class ApplicationDbContextInitialiser
 
     public async Task TrySeedAsync()
     {
-        // Default roles
-        var administratorRole = new IdentityRole(Roles.Administrator);
+        await UpsertPermissionDefinitionsAsync();
 
-        if (_roleManager.Roles.All(r => r.Name != administratorRole.Name))
+        foreach (var (roleName, baselineCapabilities) in CapabilityCatalog.DefaultRoleMappings)
         {
-            await _roleManager.CreateAsync(administratorRole);
+            var role = await _roleManager.FindByNameAsync(roleName);
+            if (role is null)
+            {
+                role = new ApplicationRole
+                {
+                    Name = roleName,
+                    IsActive = true,
+                    IsDefault = true,
+                    IsProtected = roleName == Roles.Owner,
+                };
+
+                EnsureSucceeded(
+                    await _roleManager.CreateAsync(role),
+                    $"create default role profile '{roleName}'");
+            }
+            else
+            {
+                var shouldBeProtected = roleName == Roles.Owner;
+                if (!role.IsDefault || role.IsProtected != shouldBeProtected)
+                {
+                    role.IsDefault = true;
+                    role.IsProtected = shouldBeProtected;
+                    EnsureSucceeded(
+                        await _roleManager.UpdateAsync(role),
+                        $"mark default role profile '{roleName}'");
+                }
+            }
+
+            var hasAnyMapping = await _context.RolePermissions
+                .AnyAsync(mapping => mapping.RoleId == role.Id);
+            if (!hasAnyMapping)
+            {
+                _context.RolePermissions.AddRange(baselineCapabilities.Select(capability =>
+                    new RolePermission
+                    {
+                        RoleId = role.Id,
+                        PermissionKey = capability,
+                        IsActive = true,
+                    }));
+            }
+
+            if (role.IsProtected && hasAnyMapping)
+            {
+                await EnsureCriticalOwnerMappingsAsync(role.Id);
+            }
         }
 
+        await _context.SaveChangesAsync();
+
+        if (!_bootstrapOwner.Enabled)
+        {
+            return;
+        }
+
+        if (await HasActiveOwnerAsync())
+        {
+            _logger.LogInformation("An active Owner already exists; one-time setup was skipped.");
+            return;
+        }
+
+        var email = _bootstrapOwner.Email!;
+        if (await _userManager.FindByEmailAsync(email) is not null)
+        {
+            throw new InvalidOperationException(
+                "Bootstrap Owner setup cannot use an identifier that already belongs to other account.");
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        var owner = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            IsActive = true,
+        };
+
+        EnsureSucceeded(
+            await _userManager.CreateAsync(owner, _bootstrapOwner.Password!),
+            "create bootstrap Owner");
+        EnsureSucceeded(
+            await _userManager.AddToRoleAsync(owner, Roles.Owner),
+            "assign the bootstrap Owner role");
+
+        await transaction.CommitAsync();
+
+        _logger.LogInformation(
+            "Bootstrap Owner was created. Remove the one-time bootstrap secret configuration.");
+    }
+
+    private async Task UpsertPermissionDefinitionsAsync()
+    {
+        var existing = await _context.PermissionDefinitions.ToDictionaryAsync(
+            permission => permission.Key,
+            StringComparer.Ordinal);
+
+        foreach (var definition in CapabilityCatalog.All)
+        {
+            if (!existing.TryGetValue(definition.Key, out var permission))
+            {
+                _context.PermissionDefinitions.Add(new PermissionDefinition
+                {
+                    Key = definition.Key,
+                    Module = definition.Module,
+                    Action = definition.Action,
+                    Risk = definition.Risk.ToString(),
+                    IsActive = true,
+                    IsDeprecated = false,
+                });
+                continue;
+            }
+
+            permission.Module = definition.Module;
+            permission.Action = definition.Action;
+            permission.Risk = definition.Risk.ToString();
+            permission.IsActive = true;
+            permission.IsDeprecated = false;
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task EnsureCriticalOwnerMappingsAsync(string ownerRoleId)
+    {
+        var mappings = await _context.RolePermissions
+            .Where(mapping => mapping.RoleId == ownerRoleId
+                && CapabilityCatalog.CriticalOwnerKeys.Contains(mapping.PermissionKey))
+            .ToDictionaryAsync(mapping => mapping.PermissionKey, StringComparer.Ordinal);
+
+        foreach (var capability in CapabilityCatalog.CriticalOwnerKeys)
+        {
+            if (mappings.TryGetValue(capability, out var mapping))
+            {
+                mapping.IsActive = true;
+            }
+            else
+            {
+                _context.RolePermissions.Add(new RolePermission
+                {
+                    RoleId = ownerRoleId,
+                    PermissionKey = capability,
+                    IsActive = true,
+                });
+            }
+        }
+    }
+
+    private Task<bool> HasActiveOwnerAsync()
+    {
+        return (
+            from user in _context.Users
+            join userRole in _context.UserRoles on user.Id equals userRole.UserId
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where user.IsActive
+                && userRole.IsActive
+                && role.IsActive
+                && role.IsProtected
+                && role.Name == Roles.Owner
+            select user.Id)
+            .AnyAsync();
+    }
+
+    private static void EnsureSucceeded(IdentityResult result, string operation)
+    {
+        if (result.Succeeded)
+        {
+            return;
+        }
+
+        var errors = string.Join(
+            ", ",
+            result.Errors.Select(error => $"{error.Code}: {error.Description}"));
+
+        throw new InvalidOperationException(
+            $"Identity setup failed while attempting to {operation}. {errors}");
     }
 }

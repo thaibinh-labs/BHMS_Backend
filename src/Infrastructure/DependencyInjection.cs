@@ -45,6 +45,14 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 
+        builder.Services.AddOptions<BootstrapOwnerOptions>()
+            .Bind(builder.Configuration.GetSection(BootstrapOwnerOptions.SectionName))
+            .Validate(
+                BootstrapOwnerOptions.AreValid,
+                $"'{BootstrapOwnerOptions.SectionName}' must be disabled without credentials, " +
+                "or enabled with a valid email and password supplied by a secret provider.")
+            .ValidateOnStart();
+
         builder.Services.AddAuthentication()
             .AddBearerToken(IdentityConstants.BearerScheme);
 
@@ -52,11 +60,17 @@ public static class DependencyInjection
 
         builder.Services
             .AddIdentityCore<ApplicationUser>()
-            .AddRoles<IdentityRole>()
+            .AddRoles<ApplicationRole>()
+            .AddRoleValidator<ProtectedRoleValidator>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddApiEndpoints();
 
+        builder.Services.Configure<IdentityOptions>(options =>
+            options.SignIn.RequireConfirmedAccount = true);
+        builder.Services.AddSingleton<IUserConfirmation<ApplicationUser>, ActiveAccountConfirmation>();
+
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddTransient<IIdentityService, IdentityService>();
+        builder.Services.AddScoped<IIdentityService, IdentityService>();
+        builder.Services.AddScoped<IAccessService, AccessService>();
     }
 }

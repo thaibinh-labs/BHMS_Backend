@@ -71,5 +71,6 @@ Nếu thiếu hoặc để trống connection string, startup ném `InvalidOpera
 configuration path bị thiếu và các nguồn có thể cung cấp. Thông báo không chứa giá trị secret.
 
 Checkpoint này chưa thay đổi database lifecycle (`EnsureDeleted`/`EnsureCreated`). Tài khoản
-administrator/password hard-coded của template đã bị xóa; bootstrap Owner và fixed-role policy
-đúng nghiệp vụ vẫn thuộc Checkpoint 1.8.
+administrator/password hard-coded của template đã bị xóa. Bootstrap Owner và ba default role
+profiles đã được triển khai ở Checkpoint 1.8; xem [`identity-p1.md`](identity-p1.md) để chạy one-time
+setup mà không commit credential. Data-driven role/capability authorization thuộc Checkpoint 1.9.
