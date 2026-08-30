@@ -1,3 +1,4 @@
+using System.Reflection;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using NUnit.Framework;
@@ -10,7 +11,6 @@ public class CapabilityCatalogTests
     [Test]
     public void CatalogShouldContainUniqueStableKeys()
     {
-        CapabilityCatalog.All.Count.ShouldBe(21);
         CapabilityCatalog.KnownKeys.Count.ShouldBe(CapabilityCatalog.All.Count);
         CapabilityCatalog.KnownKeys.ShouldAllBe(capability =>
             capability == capability.ToLowerInvariant()

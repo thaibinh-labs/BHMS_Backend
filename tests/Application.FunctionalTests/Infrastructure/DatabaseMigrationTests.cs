@@ -15,11 +15,12 @@ public class DatabaseMigrationTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        var appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
+        var committedMigrations = context.Database.GetMigrations().ToArray();
+        var appliedMigrations = (await context.Database.GetAppliedMigrationsAsync()).ToArray();
         var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
 
-        appliedMigrations.Count().ShouldBe(3);
-        appliedMigrations.Last().ShouldEndWith("_CapabilityAuthorization");
+        committedMigrations.ShouldNotBeEmpty();
+        appliedMigrations.ShouldBe(committedMigrations);
         pendingMigrations.ShouldBeEmpty();
         context.Database.HasPendingModelChanges().ShouldBeFalse();
     }
@@ -67,14 +68,20 @@ public class DatabaseMigrationTests : TestBase
     {
         await TestApp.RunAsDefaultUserAsync();
 
+        string[] migrationsBeforeReset;
+        using (var historyScope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var historyContext = historyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            migrationsBeforeReset = (await historyContext.Database.GetAppliedMigrationsAsync()).ToArray();
+        }
+
         await FunctionalTestSetup.DbResetter!.ResetAsync();
 
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         (await context.Users.CountAsync()).ShouldBe(0);
-        var appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
-        appliedMigrations.Count().ShouldBe(3);
-        appliedMigrations.Last().ShouldEndWith("_CapabilityAuthorization");
+        migrationsBeforeReset.ShouldNotBeEmpty();
+        (await context.Database.GetAppliedMigrationsAsync()).ShouldBe(migrationsBeforeReset);
     }
 }

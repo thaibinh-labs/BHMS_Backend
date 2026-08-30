@@ -8,7 +8,7 @@ database/container vào unit tests và không mock PostgreSQL behavior trong int
 | Project | Boundary | Docker | Baseline hiện tại |
 |---|---|---:|---:|
 | `Domain.UnitTests` | Pure domain conventions/invariants | Không | 2 |
-| `Application.UnitTests` | Application pipeline, capability catalog, safe logging và error behavior | Không | 12 |
+| `Application.UnitTests` | Application pipeline, capability catalog, safe logging và error behavior | Không | 14 |
 | `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 10 |
 | `Web.FunctionalTests` | Web error/authentication/correlation/CORS/HTTPS/health contract qua HTTP in-process | Không | 22 |
 | `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 17 |
