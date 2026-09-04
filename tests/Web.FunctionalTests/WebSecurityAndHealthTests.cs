@@ -34,6 +34,21 @@ public class WebSecurityAndHealthTests
     }
 
     [Test]
+    public async Task AuditMutationEndpointsShouldNotBeMapped()
+    {
+        using var client = CreateHttpsClient();
+        var auditId = Guid.NewGuid();
+
+        using var updateResponse = await client.PutAsJsonAsync(
+            $"/api/AuditEvents/{auditId}",
+            new { Outcome = "Changed" });
+        using var deleteResponse = await client.DeleteAsync($"/api/AuditEvents/{auditId}");
+
+        updateResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        deleteResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
     public async Task AllowedOriginShouldReceiveOnlyTheConfiguredCorsSurface()
     {
         using var client = CreateHttpsClient();

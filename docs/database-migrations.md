@@ -28,6 +28,15 @@ Các file phải được commit cùng nhau:
 
 ## 3. Development workflow
 
+Các forward-only platform migration sau baseline hiện gồm:
+
+- `IdentityP1`: Identity profile/status và bootstrap support;
+- `CapabilityAuthorization`: data-driven role/capability assignments;
+- `AuditFoundation`: append-only `AuditEvents`, constraints/indexes và PostgreSQL mutation trigger.
+
+`AuditFoundation` có hand-written trigger SQL ngoài phần model-generated của EF. Khi tạo forward-fix,
+phải kiểm tra cả model snapshot lẫn trigger behavior trên PostgreSQL thật.
+
 Restore tool đã pin theo repository:
 
 ```powershell

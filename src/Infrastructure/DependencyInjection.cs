@@ -2,6 +2,7 @@
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Data.Interceptors;
 using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -31,6 +32,9 @@ public static class DependencyInjection
             options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
             options.UseNpgsql(connectionString);
         });
+
+        builder.Services.AddDbContextFactory<AuditDbContext>(options =>
+            options.UseNpgsql(connectionString));
 
         builder.EnrichNpgsqlDbContext<ApplicationDbContext>();
 
@@ -72,5 +76,6 @@ public static class DependencyInjection
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IIdentityService, IdentityService>();
         builder.Services.AddScoped<IAccessService, AccessService>();
+        builder.Services.AddScoped<IAuditService, AuditService>();
     }
 }

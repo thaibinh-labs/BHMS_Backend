@@ -15,8 +15,9 @@ Checkpoint này trả lời hai câu hỏi:
 `PropertyAssignment`, query filter hoặc scope persistence; các phần đó thuộc Stage 2. Capability union
 không tạo hoặc mở rộng PropertyScope.
 
-Role/User administration chưa có public Minimal API. Vì AuditEvent foundation thuộc Checkpoint 1.10,
-không expose access mutation ra HTTP trước khi có audit success/denied/rollback evidence.
+Role/User administration chưa có public Minimal API. AuditEvent foundation đã được triển khai ở
+Checkpoint 1.10, nhưng không expose access mutation ra HTTP trước khi PostgreSQL
+success/denied/rollback evidence chạy xanh. Xem [`audit-foundation.md`](audit-foundation.md).
 
 ## 2. Data model và migration
 

@@ -1,10 +1,15 @@
 using BHMS_Backend.Application.Common.Models;
+using BHMS_Backend.Application.Common.Auditing;
 
 namespace BHMS_Backend.Application.Common.Interfaces;
 
 public interface IAccessService
 {
     Task<IReadOnlySet<string>> GetCapabilitiesAsync(
+        string userId,
+        CancellationToken cancellationToken = default);
+
+    Task<AuditActorSnapshot> GetAccessSnapshotAsync(
         string userId,
         CancellationToken cancellationToken = default);
 

@@ -925,6 +925,25 @@ Kiểm chứng:
 
 Commit nên tách audit model/migration, successful audit và denied audit.
 
+Kết quả triển khai 2026-09-03:
+
+- Tạo explicit audit contracts, stable action/reason codes và actor role/capability snapshot; không
+  suy luận business audit từ `AuditableEntityInterceptor` hoặc serialize request/entity.
+- Migration `AuditFoundation` tạo append-only `AuditEvents`, JSONB snapshots/changes, check constraints,
+  query indexes và PostgreSQL trigger chặn direct `UPDATE`/`DELETE`.
+- Bootstrap, User status, Role creation, Role capability và User role assignment đã stage succeeded
+  audit trong cùng explicit transaction. Denied security/domain guard dùng `AuditDbContext` riêng sau
+  rollback và không lưu submitted payload.
+- Application surface không có audit update/delete contract hoặc endpoint; cả hai DbContext reject
+  tracked audit mutation.
+- `IAuditedRequest` cho phép `AuthorizationBehaviour` ghi denied event an toàn khi capability check
+  chặn sensitive command trước handler; request payload không được serialize.
+- Build các affected project 0 warning/error; Domain 2/2, Application 13/13, Infrastructure 10/10 và
+  Web 23/23 pass; EF không có pending model changes.
+- PostgreSQL acceptance suite có 22 tests, gồm 5 audit tests mới, nhưng Aspire dừng ở global setup vì
+  Docker runtime unhealthy. Trạng thái: `[Implemented, PostgreSQL verification pending]`.
+- Runtime flow và verification runbook nằm tại `docs/audit-foundation.md`.
+
 #### Checkpoint 1.11 — Transaction và concurrency learning lab
 
 Mục tiêu là hiểu cơ chế, không tạo framework transaction chung:
@@ -1122,10 +1141,11 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
    PostgreSQL readiness-healthy test bị chặn bởi Docker runtime unhealthy.
 9. `[Implemented, verification pending] 1.8`: Identity surface/bootstrap/status contracts đã build;
    PostgreSQL suite vẫn bị chặn bởi Docker runtime unhealthy.
-10. `[Core implemented, audit/verification pending] 1.9`: Forward migration, data-driven RBAC,
+10. `[Core implemented, PostgreSQL verification pending] 1.9`: Forward migration, data-driven RBAC,
     capability deny-by-default, access invalidation/protected Owner guards và PropertyScope contract
-    đã build; audit chờ 1.10 và PostgreSQL assertions bị Docker chặn.
-11. `1.10`: Tạo audit foundation và kiểm chứng success/denied/rollback.
+    đã build; audit dependency đã được triển khai ở 1.10, PostgreSQL assertions bị Docker chặn.
+11. `[Implemented, PostgreSQL verification pending] 1.10`: Audit foundation, atomic success audit,
+    separate denied path và append-only guards đã build; PostgreSQL assertions bị Docker chặn.
 12. `1.11`: Hoàn thành transaction/concurrency learning lab.
 13. `1.12`: Review platform gate từ database rỗng.
 14. `Stage 2`: Bắt đầu `CreateProperty`; lúc này mới triển khai PropertyScope persistence/filter,

@@ -2,6 +2,7 @@ using System.Reflection;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -24,11 +25,29 @@ public class ApplicationDbContext : IdentityDbContext<
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ValidateAuditAppendOnly();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
+        ValidateAuditAppendOnly();
         await ValidateAccessInvariantsAsync(cancellationToken);
         return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void ValidateAuditAppendOnly()
+    {
+        if (ChangeTracker.Entries<AuditEvent>()
+            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("AuditEvent records are append-only.");
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

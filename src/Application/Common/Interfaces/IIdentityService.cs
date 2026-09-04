@@ -6,5 +6,9 @@ public interface IIdentityService
 {
     Task<string?> GetUserNameAsync(string userId);
 
-    Task<Result> SetActiveAsync(string userId, bool isActive);
+    Task<Result> SetActiveAsync(
+        string actorUserId,
+        string userId,
+        bool isActive,
+        CancellationToken cancellationToken = default);
 }

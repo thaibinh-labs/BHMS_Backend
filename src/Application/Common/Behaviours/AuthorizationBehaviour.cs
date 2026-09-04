@@ -2,6 +2,7 @@
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Common.Auditing;
 
 namespace BHMS_Backend.Application.Common.Behaviours;
 
@@ -10,13 +11,16 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
 {
     private readonly IUser _user;
     private readonly IAccessService _accessService;
+    private readonly IAuditService _auditService;
 
     public AuthorizationBehaviour(
         IUser user,
-        IAccessService accessService)
+        IAccessService accessService,
+        IAuditService auditService)
     {
         _user = user;
         _accessService = accessService;
+        _auditService = auditService;
     }
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
@@ -31,6 +35,7 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
                 throw new UnauthorizedAccessException();
             }
 
+            AuditActorSnapshot? actor = null;
             foreach (var attribute in authorizeAttributes)
             {
                 if (!CapabilityCatalog.IsKnown(attribute.Capability))
@@ -38,11 +43,30 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
                     throw new ForbiddenAccessException();
                 }
 
-                if (!await _accessService.HasCapabilityAsync(
+                var hasCapability = request is IAuditedRequest
+                    ? (actor ??= await _accessService.GetAccessSnapshotAsync(
+                        _user.Id,
+                        cancellationToken)).Capabilities.Contains(attribute.Capability)
+                    : await _accessService.HasCapabilityAsync(
                         _user.Id,
                         attribute.Capability,
-                        cancellationToken))
+                        cancellationToken);
+                if (!hasCapability)
                 {
+                    if (request is IAuditedRequest auditedRequest)
+                    {
+                        await _auditService.WriteDeniedAsync(new AuditEventDraft(
+                            actor!,
+                            auditedRequest.AuditAction,
+                            attribute.Capability,
+                            auditedRequest.AuditResourceType,
+                            auditedRequest.AuditResourceId,
+                            auditedRequest.AuditPropertyId,
+                            auditedRequest.AuditWorkflowReference,
+                            Array.Empty<AuditFieldChange>(),
+                            AuditReasonCode.MissingCapability), cancellationToken);
+                    }
+
                     throw new ForbiddenAccessException();
                 }
             }

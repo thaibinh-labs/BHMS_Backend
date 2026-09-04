@@ -1,6 +1,6 @@
 # Testing strategy
 
-Runbook này là baseline sau phần implementation của Checkpoint 1.9. Mỗi test project có một boundary riêng; không đưa
+Runbook này là baseline sau phần implementation của Checkpoint 1.10. Mỗi test project có một boundary riêng; không đưa
 database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
 
 ## 1. Vai trò từng project
@@ -8,10 +8,10 @@ database/container vào unit tests và không mock PostgreSQL behavior trong int
 | Project | Boundary | Docker | Baseline hiện tại |
 |---|---|---:|---:|
 | `Domain.UnitTests` | Pure domain conventions/invariants | Không | 2 |
-| `Application.UnitTests` | Application pipeline, capability catalog, safe logging và error behavior | Không | 14 |
+| `Application.UnitTests` | Application pipeline, capability catalog, safe logging, denied audit và error behavior | Không | 13 |
 | `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 10 |
-| `Web.FunctionalTests` | Web error/authentication/correlation/CORS/HTTPS/health contract qua HTTP in-process | Không | 22 |
-| `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 17 |
+| `Web.FunctionalTests` | Web error/authentication/correlation/CORS/HTTPS/health contract qua HTTP in-process | Không | 23 |
+| `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 22 |
 | `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 1 |
 | `TestAppHost` | Aspire fixture support, không phải test suite | Có | — |
 
@@ -48,6 +48,8 @@ Functional fixture dùng `TestAppHost` tạo PostgreSQL, sau đó `WebApiFactory
 string do Aspire inject. Test hiện xác nhận PostgreSQL readiness health, anonymous request bị `401`, migration,
 restart/seed idempotency, database reset, Identity lifecycle, data-driven capability union, protected Owner,
 concurrent access change và stale bearer invalidation.
+Suite này còn kiểm chứng audit success/denied/rollback, actor access snapshot, payload safety và
+append-only guard qua EF/PostgreSQL trigger.
 
 Infrastructure integration fixture cũng dùng `TestAppHost`, nhưng tạo `ApplicationDbContext` trực
 tiếp. Test này kiểm chứng Npgsql adapter, connectivity và latest migration mà không đi qua Web.

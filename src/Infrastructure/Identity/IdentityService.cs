@@ -1,6 +1,8 @@
 using System.Data;
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Models;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,13 +16,19 @@ public class IdentityService : IIdentityService
 
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ApplicationDbContext _context;
+    private readonly IAccessService _accessService;
+    private readonly IAuditService _auditService;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        IAccessService accessService,
+        IAuditService auditService)
     {
         _userManager = userManager;
         _context = context;
+        _accessService = accessService;
+        _auditService = auditService;
     }
 
     public async Task<string?> GetUserNameAsync(string userId)
@@ -30,19 +38,42 @@ public class IdentityService : IIdentityService
         return user?.UserName;
     }
 
-    public async Task<Result> SetActiveAsync(string userId, bool isActive)
+    public async Task<Result> SetActiveAsync(
+        string actorUserId,
+        string userId,
+        bool isActive,
+        CancellationToken cancellationToken = default)
     {
         for (var attempt = 1; attempt <= 3; attempt++)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable);
+                IsolationLevel.Serializable,
+                cancellationToken);
 
             try
             {
+                var actor = await _accessService.GetAccessSnapshotAsync(
+                    actorUserId,
+                    cancellationToken);
+                if (!actor.Capabilities.Contains(Capabilities.AccessUsersManage))
+                {
+                    var denial = Result.Failure(
+                        AuditReasonCode.MissingCapability,
+                        ["The actor lacks the capability to manage User access."]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(actor, userId, denial.ErrorCode!, cancellationToken);
+                    return denial;
+                }
+
                 var user = await _userManager.FindByIdAsync(userId);
                 if (user is null)
                 {
-                    return Result.Failure(["User account was not found."]);
+                    var denial = Result.Failure(
+                        AuditReasonCode.TargetNotFound,
+                        ["User account was not found."]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(actor, userId, denial.ErrorCode!, cancellationToken);
+                    return denial;
                 }
 
                 if (user.IsActive == isActive)
@@ -54,9 +85,15 @@ public class IdentityService : IIdentityService
                     && await HasActiveProtectedOwnerAssignmentAsync(user.Id)
                     && await CountActiveOwnersAsync() <= 1)
                 {
-                    return Result.Failure([LastActiveOwnerError]);
+                    var denial = Result.Failure(
+                        AuditReasonCode.LastActiveOwner,
+                        [LastActiveOwnerError]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(actor, userId, denial.ErrorCode!, cancellationToken);
+                    return denial;
                 }
 
+                var before = user.IsActive;
                 user.IsActive = isActive;
                 var result = await _userManager.UpdateSecurityStampAsync(user);
                 if (!result.Succeeded)
@@ -64,12 +101,22 @@ public class IdentityService : IIdentityService
                     return result.ToApplicationResult();
                 }
 
-                await transaction.CommitAsync();
+                _auditService.StageSucceeded(new AuditEventDraft(
+                    actor,
+                    AuditAction.SetUserStatus,
+                    Capabilities.AccessUsersManage,
+                    AuditResourceType.User,
+                    userId,
+                    null,
+                    null,
+                    [new AuditFieldChange("IsActive", before.ToString(), isActive.ToString())]));
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
                 return Result.Success();
             }
             catch (Exception exception) when (IsSerializationFailure(exception))
             {
-                await transaction.RollbackAsync();
+                await transaction.RollbackAsync(cancellationToken);
                 _context.ChangeTracker.Clear();
 
                 if (attempt == 3)
@@ -82,6 +129,24 @@ public class IdentityService : IIdentityService
         }
 
         throw new InvalidOperationException("Account status retry loop exited unexpectedly.");
+    }
+
+    private Task WriteDeniedAsync(
+        AuditActorSnapshot actor,
+        string userId,
+        string reasonCode,
+        CancellationToken cancellationToken)
+    {
+        return _auditService.WriteDeniedAsync(new AuditEventDraft(
+            actor,
+            AuditAction.SetUserStatus,
+            Capabilities.AccessUsersManage,
+            AuditResourceType.User,
+            userId,
+            null,
+            null,
+            Array.Empty<AuditFieldChange>(),
+            reasonCode), cancellationToken);
     }
 
     private async Task<int> CountActiveOwnersAsync()

@@ -4,8 +4,9 @@ Tài liệu này là runbook/as-built record cho Checkpoint 1.8. Boundary hiện
 surface, bootstrap Owner, trạng thái account và last-active-Owner guard. Access model đã được amend
 ngày 2026-08-20 và đã được triển khai ở Checkpoint 1.9: ba role P1 là protected/default profiles
 trên nền data-driven RBAC, không phải ba role duy nhất hoặc authorization rule. Xem
-[`capability-authorization.md`](capability-authorization.md). Owner-managed HTTP API chưa được mở
-trước AuditEvent foundation ở Checkpoint 1.10; Property persistence thuộc Stage 2.
+[`capability-authorization.md`](capability-authorization.md). Audit foundation đã được triển khai ở
+Checkpoint 1.10; Owner-managed HTTP API vẫn chưa mở cho tới khi PostgreSQL audit acceptance suite
+chạy xanh. Property persistence thuộc Stage 2.
 
 ## 1. Public API surface
 

@@ -1,4 +1,5 @@
 using System.Data;
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Models;
 using BHMS_Backend.Application.Common.Security;
@@ -19,15 +20,18 @@ public sealed class AccessService : IAccessService
     private readonly ApplicationDbContext _context;
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IAuditService _auditService;
 
     public AccessService(
         ApplicationDbContext context,
         RoleManager<ApplicationRole> roleManager,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IAuditService auditService)
     {
         _context = context;
         _roleManager = roleManager;
         _userManager = userManager;
+        _auditService = auditService;
     }
 
     public async Task<IReadOnlySet<string>> GetCapabilitiesAsync(
@@ -57,6 +61,55 @@ public sealed class AccessService : IAccessService
             .AnyAsync(key => key == capability, cancellationToken);
     }
 
+    public async Task<AuditActorSnapshot> GetAccessSnapshotAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from userRole in _context.UserRoles
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            join rolePermission in _context.RolePermissions
+                on role.Id equals rolePermission.RoleId into rolePermissions
+            from rolePermission in rolePermissions.DefaultIfEmpty()
+            join permission in _context.PermissionDefinitions
+                on rolePermission.PermissionKey equals permission.Key into permissions
+            from permission in permissions.DefaultIfEmpty()
+            where userRole.UserId == userId
+                && userRole.IsActive
+                && role.IsActive
+            select new
+            {
+                RoleId = role.Id,
+                RoleName = role.Name ?? string.Empty,
+                Capability = rolePermission != null
+                    && rolePermission.IsActive
+                    && permission != null
+                    && permission.IsActive
+                    && !permission.IsDeprecated
+                        ? permission.Key
+                        : null,
+            })
+            .ToListAsync(cancellationToken);
+        var roles = rows
+            .Select(row => new AuditActorRole(row.RoleId, row.RoleName))
+            .Distinct()
+            .OrderBy(role => role.Id, StringComparer.Ordinal)
+            .ToArray();
+        var capabilities = rows
+            .Select(row => row.Capability)
+            .Where(capability => capability is not null && CapabilityCatalog.IsKnown(capability))
+            .Select(capability => capability!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(capability => capability, StringComparer.Ordinal)
+            .ToArray();
+
+        return new AuditActorSnapshot(
+            AuditActorKind.User,
+            userId,
+            roles,
+            capabilities);
+    }
+
     public async Task<(Result Result, string RoleId)> CreateRoleAsync(
         string actorUserId,
         string roleName,
@@ -72,13 +125,22 @@ public sealed class AccessService : IAccessService
         await using var transaction = await _context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
             cancellationToken);
-        var validation = await ValidateGrantAsync(
-            actorUserId,
+        var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
+        var validation = ValidateGrant(
+            actor,
             Capabilities.AccessRolesManage,
-            requestedCapabilities,
-            cancellationToken);
+            requestedCapabilities);
         if (!validation.Succeeded)
         {
+            await transaction.RollbackAsync(cancellationToken);
+            await WriteDeniedAsync(
+                actor,
+                AuditAction.CreateRole,
+                Capabilities.AccessRolesManage,
+                AuditResourceType.Role,
+                null,
+                validation.ErrorCode!,
+                cancellationToken);
             return (validation, string.Empty);
         }
 
@@ -102,6 +164,18 @@ public sealed class AccessService : IAccessService
                 PermissionKey = capability,
                 IsActive = true,
             }));
+        _auditService.StageSucceeded(new AuditEventDraft(
+            actor,
+            AuditAction.CreateRole,
+            Capabilities.AccessRolesManage,
+            AuditResourceType.Role,
+            role.Id,
+            null,
+            null,
+            [new AuditFieldChange(
+                "Capabilities",
+                null,
+                JoinStable(requestedCapabilities))]));
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -123,13 +197,22 @@ public sealed class AccessService : IAccessService
 
             try
             {
-                var validation = await ValidateGrantAsync(
-                    actorUserId,
+                var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
+                var validation = ValidateGrant(
+                    actor,
                     Capabilities.AccessRolesManage,
-                    requestedCapabilities,
-                    cancellationToken);
+                    requestedCapabilities);
                 if (!validation.Succeeded)
                 {
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetRoleCapabilities,
+                        Capabilities.AccessRolesManage,
+                        AuditResourceType.Role,
+                        roleId,
+                        validation.ErrorCode!,
+                        cancellationToken);
                     return validation;
                 }
 
@@ -138,15 +221,37 @@ public sealed class AccessService : IAccessService
                     cancellationToken);
                 if (role is null || !role.IsActive)
                 {
-                    return Result.Failure(["The active role was not found."]);
+                    var result = Result.Failure(
+                        AuditReasonCode.TargetNotFound,
+                        ["The active role was not found."]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetRoleCapabilities,
+                        Capabilities.AccessRolesManage,
+                        AuditResourceType.Role,
+                        roleId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 if (role.IsProtected
                     && !CapabilityCatalog.CriticalOwnerKeys.IsSubsetOf(requestedCapabilities))
                 {
-                    return Result.Failure([
+                    var result = Result.Failure(AuditReasonCode.ProtectedOwner, [
                         "The protected Owner role must retain critical access-management capabilities.",
                     ]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetRoleCapabilities,
+                        Capabilities.AccessRolesManage,
+                        AuditResourceType.Role,
+                        roleId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 var mappings = await _context.RolePermissions
@@ -155,6 +260,10 @@ public sealed class AccessService : IAccessService
                 var existingKeys = mappings
                     .Select(mapping => mapping.PermissionKey)
                     .ToHashSet(StringComparer.Ordinal);
+                var beforeCapabilities = mappings
+                    .Where(mapping => mapping.IsActive)
+                    .Select(mapping => mapping.PermissionKey)
+                    .ToArray();
 
                 foreach (var mapping in mappings)
                 {
@@ -169,6 +278,19 @@ public sealed class AccessService : IAccessService
                         PermissionKey = capability,
                         IsActive = true,
                     }));
+
+                _auditService.StageSucceeded(new AuditEventDraft(
+                    actor,
+                    AuditAction.SetRoleCapabilities,
+                    Capabilities.AccessRolesManage,
+                    AuditResourceType.Role,
+                    roleId,
+                    null,
+                    null,
+                    [new AuditFieldChange(
+                        "Capabilities",
+                        JoinStable(beforeCapabilities),
+                        JoinStable(requestedCapabilities))]));
 
                 await _context.SaveChangesAsync(cancellationToken);
                 await RotateSecurityStampsForRoleAsync(roleId, cancellationToken);
@@ -197,13 +319,37 @@ public sealed class AccessService : IAccessService
     {
         if (actorUserId == userId)
         {
-            return Result.Failure(["A User cannot change their own role assignments."]);
+            var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
+            var result = Result.Failure(
+                AuditReasonCode.SelfAssignment,
+                ["A User cannot change their own role assignments."]);
+            await WriteDeniedAsync(
+                actor,
+                AuditAction.SetUserRoles,
+                Capabilities.AccessUsersManage,
+                AuditResourceType.User,
+                userId,
+                result.ErrorCode!,
+                cancellationToken);
+            return result;
         }
 
         var requestedRoleIds = roleIds.ToHashSet(StringComparer.Ordinal);
         if (requestedRoleIds.Count == 0)
         {
-            return Result.Failure(["At least one active role assignment is required."]);
+            var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
+            var result = Result.Failure(
+                AuditReasonCode.InvalidAssignment,
+                ["At least one active role assignment is required."]);
+            await WriteDeniedAsync(
+                actor,
+                AuditAction.SetUserRoles,
+                Capabilities.AccessUsersManage,
+                AuditResourceType.User,
+                userId,
+                result.ErrorCode!,
+                cancellationToken);
+            return result;
         }
 
         for (var attempt = 1; attempt <= 3; attempt++)
@@ -214,14 +360,23 @@ public sealed class AccessService : IAccessService
 
             try
             {
-                var actorCapabilities = (await ActiveCapabilitiesQuery(actorUserId)
-                        .Distinct()
-                        .ToListAsync(cancellationToken))
-                    .Where(CapabilityCatalog.IsKnown)
-                    .ToHashSet(StringComparer.Ordinal);
+                var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
+                var actorCapabilities = actor.Capabilities.ToHashSet(StringComparer.Ordinal);
                 if (!actorCapabilities.Contains(Capabilities.AccessUsersManage))
                 {
-                    return Result.Failure(["The actor lacks the capability to manage User access."]);
+                    var result = Result.Failure(
+                        AuditReasonCode.MissingCapability,
+                        ["The actor lacks the capability to manage User access."]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetUserRoles,
+                        Capabilities.AccessUsersManage,
+                        AuditResourceType.User,
+                        userId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 var roles = await _context.Roles
@@ -229,7 +384,19 @@ public sealed class AccessService : IAccessService
                     .ToListAsync(cancellationToken);
                 if (roles.Count != requestedRoleIds.Count)
                 {
-                    return Result.Failure(["Every assigned role must exist and be active."]);
+                    var result = Result.Failure(
+                        AuditReasonCode.InvalidAssignment,
+                        ["Every assigned role must exist and be active."]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetUserRoles,
+                        Capabilities.AccessUsersManage,
+                        AuditResourceType.User,
+                        userId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 var grantedCapabilities = await (
@@ -245,13 +412,37 @@ public sealed class AccessService : IAccessService
                     .ToListAsync(cancellationToken);
                 if (grantedCapabilities.Any(capability => !CapabilityCatalog.IsKnown(capability)))
                 {
-                    return Result.Failure([UnknownCapabilityError]);
+                    var result = Result.Failure(
+                        AuditReasonCode.UnknownCapability,
+                        [UnknownCapabilityError]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetUserRoles,
+                        Capabilities.AccessUsersManage,
+                        AuditResourceType.User,
+                        userId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 if (grantedCapabilities
                     .Any(capability => !actorCapabilities.Contains(capability)))
                 {
-                    return Result.Failure([GrantBeyondActorError]);
+                    var result = Result.Failure(
+                        AuditReasonCode.GrantBeyondActor,
+                        [GrantBeyondActorError]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetUserRoles,
+                        Capabilities.AccessUsersManage,
+                        AuditResourceType.User,
+                        userId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 var user = await _context.Users.SingleOrDefaultAsync(
@@ -259,7 +450,19 @@ public sealed class AccessService : IAccessService
                     cancellationToken);
                 if (user is null)
                 {
-                    return Result.Failure(["User account was not found."]);
+                    var result = Result.Failure(
+                        AuditReasonCode.TargetNotFound,
+                        ["User account was not found."]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetUserRoles,
+                        Capabilities.AccessUsersManage,
+                        AuditResourceType.User,
+                        userId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 var assignments = await _context.UserRoles
@@ -275,12 +478,28 @@ public sealed class AccessService : IAccessService
                     && !requestedRoleIds.Overlaps(activeProtectedOwnerRoleIds);
                 if (removesProtectedOwner && await CountActiveOwnersAsync(cancellationToken) <= 1)
                 {
-                    return Result.Failure([LastActiveOwnerError]);
+                    var result = Result.Failure(
+                        AuditReasonCode.LastActiveOwner,
+                        [LastActiveOwnerError]);
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(
+                        actor,
+                        AuditAction.SetUserRoles,
+                        Capabilities.AccessUsersManage,
+                        AuditResourceType.User,
+                        userId,
+                        result.ErrorCode!,
+                        cancellationToken);
+                    return result;
                 }
 
                 var existingRoleIds = assignments
                     .Select(assignment => assignment.RoleId)
                     .ToHashSet(StringComparer.Ordinal);
+                var beforeRoleIds = assignments
+                    .Where(assignment => assignment.IsActive)
+                    .Select(assignment => assignment.RoleId)
+                    .ToArray();
                 foreach (var assignment in assignments)
                 {
                     assignment.IsActive = requestedRoleIds.Contains(assignment.RoleId);
@@ -294,6 +513,19 @@ public sealed class AccessService : IAccessService
                         RoleId = roleId,
                         IsActive = true,
                     }));
+
+                _auditService.StageSucceeded(new AuditEventDraft(
+                    actor,
+                    AuditAction.SetUserRoles,
+                    Capabilities.AccessUsersManage,
+                    AuditResourceType.User,
+                    userId,
+                    null,
+                    null,
+                    [new AuditFieldChange(
+                        "RoleIds",
+                        JoinStable(beforeRoleIds),
+                        JoinStable(requestedRoleIds))]));
 
                 await _context.SaveChangesAsync(cancellationToken);
                 var stampResult = await _userManager.UpdateSecurityStampAsync(user);
@@ -319,29 +551,56 @@ public sealed class AccessService : IAccessService
         throw new InvalidOperationException("User role assignment retry loop exited unexpectedly.");
     }
 
-    private async Task<Result> ValidateGrantAsync(
-        string actorUserId,
+    private static Result ValidateGrant(
+        AuditActorSnapshot actor,
         string managementCapability,
-        IReadOnlySet<string> requestedCapabilities,
-        CancellationToken cancellationToken)
+        IReadOnlySet<string> requestedCapabilities)
     {
         if (requestedCapabilities.Any(capability => !CapabilityCatalog.IsKnown(capability)))
         {
-            return Result.Failure([UnknownCapabilityError]);
+            return Result.Failure(AuditReasonCode.UnknownCapability, [UnknownCapabilityError]);
         }
 
-        var actorCapabilities = await GetCapabilitiesAsync(actorUserId, cancellationToken);
+        var actorCapabilities = actor.Capabilities.ToHashSet(StringComparer.Ordinal);
         if (!actorCapabilities.Contains(managementCapability))
         {
-            return Result.Failure(["The actor lacks the required access-management capability."]);
+            return Result.Failure(
+                AuditReasonCode.MissingCapability,
+                ["The actor lacks the required access-management capability."]);
         }
 
         if (requestedCapabilities.Any(capability => !actorCapabilities.Contains(capability)))
         {
-            return Result.Failure([GrantBeyondActorError]);
+            return Result.Failure(AuditReasonCode.GrantBeyondActor, [GrantBeyondActorError]);
         }
 
         return Result.Success();
+    }
+
+    private Task WriteDeniedAsync(
+        AuditActorSnapshot actor,
+        string action,
+        string requiredCapability,
+        string resourceType,
+        string? resourceId,
+        string reasonCode,
+        CancellationToken cancellationToken)
+    {
+        return _auditService.WriteDeniedAsync(new AuditEventDraft(
+            actor,
+            action,
+            requiredCapability,
+            resourceType,
+            resourceId,
+            null,
+            null,
+            Array.Empty<AuditFieldChange>(),
+            reasonCode), cancellationToken);
+    }
+
+    private static string JoinStable(IEnumerable<string> values)
+    {
+        return string.Join(',', values.OrderBy(value => value, StringComparer.Ordinal));
     }
 
     private IQueryable<string> ActiveCapabilitiesQuery(string userId)

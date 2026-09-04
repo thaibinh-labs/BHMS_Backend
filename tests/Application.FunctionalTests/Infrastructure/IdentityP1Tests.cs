@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -38,7 +40,8 @@ public class IdentityP1Tests : TestBase
                 Enabled = true,
                 Email = email,
                 Password = ValidPassword,
-            }));
+            }),
+            scope.ServiceProvider.GetRequiredService<IAuditService>());
 
         await initialiser.TrySeedAsync();
         await initialiser.TrySeedAsync();
@@ -58,6 +61,13 @@ public class IdentityP1Tests : TestBase
         owners[0].Email.ShouldBe(email);
         owners[0].IsActive.ShouldBeTrue();
         (await userManager.GetRolesAsync(owners[0])).ShouldBe([Roles.Owner]);
+        var auditEvent = await context.AuditEvents.SingleAsync();
+        auditEvent.Action.ShouldBe(AuditAction.BootstrapOwner);
+        auditEvent.Outcome.ShouldBe(AuditOutcome.Succeeded);
+        auditEvent.ActorKind.ShouldBe(AuditActorKind.System);
+        auditEvent.ResourceId.ShouldBe(owners[0].Id);
+        auditEvent.ChangesJson.ShouldNotContain(email);
+        auditEvent.ChangesJson.ShouldNotContain(ValidPassword);
     }
 
     [Test]
@@ -100,7 +110,7 @@ public class IdentityP1Tests : TestBase
     public async Task InactiveUserShouldNotRefreshOrUseAnExistingAccessToken()
     {
         await SeedDefaultProfilesAsync();
-        await CreateUserAsync("remaining-owner@local", Roles.Owner, isActive: true);
+        var actorId = await CreateUserAsync("remaining-owner@local", Roles.Owner, isActive: true);
         var targetUserId = await CreateUserAsync(
             "owner-to-deactivate@local",
             Roles.Owner,
@@ -113,7 +123,7 @@ public class IdentityP1Tests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var identityService = scope.ServiceProvider.GetRequiredService<IIdentityService>();
-            (await identityService.SetActiveAsync(targetUserId, false)).Succeeded.ShouldBeTrue();
+            (await identityService.SetActiveAsync(actorId, targetUserId, false)).Succeeded.ShouldBeTrue();
         }
 
         using var refreshResponse = await FunctionalTestSetup.Client.PostAsJsonAsync(
@@ -141,7 +151,7 @@ public class IdentityP1Tests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var identityService = scope.ServiceProvider.GetRequiredService<IIdentityService>();
 
-        var deactivate = await identityService.SetActiveAsync(ownerId, false);
+        var deactivate = await identityService.SetActiveAsync(ownerId, ownerId, false);
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var owner = await userManager.FindByIdAsync(ownerId);
 
@@ -165,8 +175,8 @@ public class IdentityP1Tests : TestBase
         var secondService = secondScope.ServiceProvider.GetRequiredService<IIdentityService>();
 
         var results = await Task.WhenAll(
-            firstService.SetActiveAsync(firstOwnerId, false),
-            secondService.SetActiveAsync(secondOwnerId, false));
+            firstService.SetActiveAsync(secondOwnerId, firstOwnerId, false),
+            secondService.SetActiveAsync(firstOwnerId, secondOwnerId, false));
 
         using var verificationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = verificationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

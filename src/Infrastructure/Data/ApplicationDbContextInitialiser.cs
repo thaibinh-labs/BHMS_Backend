@@ -1,5 +1,7 @@
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
@@ -36,19 +38,22 @@ public class ApplicationDbContextInitialiser
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly BootstrapOwnerOptions _bootstrapOwner;
+    private readonly IAuditService _auditService;
 
     public ApplicationDbContextInitialiser(
         ILogger<ApplicationDbContextInitialiser> logger,
         ApplicationDbContext context,
         RoleManager<ApplicationRole> roleManager,
         UserManager<ApplicationUser> userManager,
-        IOptions<BootstrapOwnerOptions> bootstrapOwner)
+        IOptions<BootstrapOwnerOptions> bootstrapOwner,
+        IAuditService auditService)
     {
         _logger = logger;
         _context = context;
         _roleManager = roleManager;
         _userManager = userManager;
         _bootstrapOwner = bootstrapOwner.Value;
+        _auditService = auditService;
     }
 
     public async Task MigrateAsync()
@@ -169,6 +174,20 @@ public class ApplicationDbContextInitialiser
         EnsureSucceeded(
             await _userManager.AddToRoleAsync(owner, Roles.Owner),
             "assign the bootstrap Owner role");
+
+        _auditService.StageSucceeded(new AuditEventDraft(
+            AuditActorSnapshot.System,
+            AuditAction.BootstrapOwner,
+            null,
+            AuditResourceType.User,
+            owner.Id,
+            null,
+            null,
+            [
+                new AuditFieldChange("IsActive", null, bool.TrueString),
+                new AuditFieldChange("Role", null, Roles.Owner),
+            ]));
+        await _context.SaveChangesAsync();
 
         await transaction.CommitAsync();
 
