@@ -1,6 +1,6 @@
 ﻿# BHMS_Backend
 
-The project was generated using the [Clean.Architecture.Solution.Template](https://github.com/jasontaylordev/CleanArchitecture) version 10.8.0.
+The project based on the [Clean.Architecture.Solution.Template](https://github.com/jasontaylordev/CleanArchitecture) version 10.8.0.
 
 ## Build
 
@@ -74,6 +74,3 @@ Allowed browser origins, HTTPS/HSTS middleware, and health probe boundaries are 
 Authentication/bootstrap/account lifecycle are documented in
 [Identity P1](docs/identity-p1.md); data-driven RBAC and capability enforcement are documented in
 [Capability authorization](docs/capability-authorization.md).
-
-## Help
-To learn more about the template go to the [project website](https://cleanarchitecture.jasontaylor.dev). Here you can find additional guidance, request new features, report a bug, and discuss the template with other users.

@@ -12,7 +12,12 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
-            .UseSetting(BHMS_Backend.Shared.Services.DatabaseConnectionString, connectionString);
+            .UseSetting(BHMS_Backend.Shared.Services.DatabaseConnectionString, connectionString)
+            // Local bootstrap secrets must not seed personal users into test fixtures.
+            // Bootstrap tests supply their own explicit options.
+            .UseSetting("Identity:BootstrapOwner:Enabled", "false")
+            .UseSetting("Identity:BootstrapOwner:Email", "")
+            .UseSetting("Identity:BootstrapOwner:Password", "");
 
         builder.ConfigureTestServices(services =>
         {

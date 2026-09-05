@@ -116,7 +116,8 @@ public class IdentityService : IIdentityService
             }
             catch (Exception exception) when (IsSerializationFailure(exception))
             {
-                await transaction.RollbackAsync(cancellationToken);
+                // await using disposes the transaction before the next attempt,
+                // including when PostgreSQL has already aborted it during commit.
                 _context.ChangeTracker.Clear();
 
                 if (attempt == 3)

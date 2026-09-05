@@ -36,7 +36,14 @@ public static class DependencyInjection
         builder.Services.AddDbContextFactory<AuditDbContext>(options =>
             options.UseNpgsql(connectionString));
 
-        builder.EnrichNpgsqlDbContext<ApplicationDbContext>();
+        // Aspire enables an EF Core retry strategy for transient database failures by default.
+        // Because this application manages explicit transactions with BeginTransactionAsync(),
+        // disable automatic retries so transaction boundaries remain under application control.
+        // If retries are required, the entire transaction must instead be executed through
+        // DbContext.Database.CreateExecutionStrategy().
+        builder.EnrichNpgsqlDbContext<ApplicationDbContext>(settings =>
+            settings.DisableRetry = true);
+
 
         builder.Services.AddHealthChecks()
             .AddCheck<PostgreSqlReadinessHealthCheck>(
