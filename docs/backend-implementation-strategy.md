@@ -972,6 +972,8 @@ Review toàn bộ platform thay đổi:
 
 ### Stage 2 — MG-01 Property/Room + MG-06 scope foundation
 
+Detailed execution plan: [`stage-2-implementation-plan.md`](stage-2-implementation-plan.md).
+
 Thứ tự:
 
 1. `CreateProperty` là vertical slice BHMS đầu tiên.
