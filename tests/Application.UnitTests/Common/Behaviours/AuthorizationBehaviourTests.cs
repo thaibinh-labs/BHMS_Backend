@@ -11,6 +11,10 @@ namespace BHMS_Backend.Application.UnitTests.Common.Behaviours;
 
 public class AuthorizationBehaviourTests
 {
+    private static readonly Guid ActorId = Guid.Parse("019b629d-8a20-7000-8000-000000000042");
+    private static readonly Guid RoleId = Guid.Parse("019b629d-8a20-7000-8000-000000000001");
+    private static readonly Guid ResourceId = Guid.Parse("019b629d-8a20-7000-8000-000000000007");
+
     private readonly Mock<IUser> _user = new();
     private readonly Mock<IAccessService> _accessService = new();
     private readonly Mock<IAuditService> _auditService = new();
@@ -21,7 +25,7 @@ public class AuthorizationBehaviourTests
         _user.Reset();
         _accessService.Reset();
         _auditService.Reset();
-        _user.SetupGet(user => user.Id).Returns("actor-42");
+        _user.SetupGet(user => user.Id).Returns(ActorId);
     }
 
     [Test]
@@ -49,7 +53,7 @@ public class AuthorizationBehaviourTests
         var nextCalled = false;
         _accessService
             .Setup(service => service.HasCapabilityAsync(
-                "actor-42",
+                ActorId,
                 Capabilities.PropertyRead,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -72,7 +76,7 @@ public class AuthorizationBehaviourTests
     {
         _accessService
             .Setup(service => service.HasCapabilityAsync(
-                "actor-42",
+                ActorId,
                 Capabilities.PropertyRead,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -91,18 +95,18 @@ public class AuthorizationBehaviourTests
     {
         var actor = new AuditActorSnapshot(
             AuditActorKind.User,
-            "actor-42",
-            [new AuditActorRole("role-1", "Reader")],
+            ActorId,
+            [new AuditActorRole(RoleId, "Reader")],
             Array.Empty<string>());
         _accessService
             .Setup(service => service.GetAccessSnapshotAsync(
-                "actor-42",
+                ActorId,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(actor);
         var behaviour = CreateBehaviour<AuditedPropertyRequest>();
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => behaviour.Handle(
-            new AuditedPropertyRequest("resource-7", "sensitive-payload"),
+            new AuditedPropertyRequest(ResourceId, "sensitive-payload"),
             _ => Task.FromResult("handled"),
             CancellationToken.None));
 
@@ -110,7 +114,7 @@ public class AuthorizationBehaviourTests
             It.Is<AuditEventDraft>(draft =>
                 draft.Actor == actor
                 && draft.Action == "property.update"
-                && draft.ResourceId == "resource-7"
+                && draft.ResourceId == ResourceId
                 && draft.ReasonCode == AuditReasonCode.MissingCapability
                 && draft.Changes.Count == 0),
             It.IsAny<CancellationToken>()), Times.Once);
@@ -119,7 +123,7 @@ public class AuthorizationBehaviourTests
     [Test]
     public async Task ProtectedRequestShouldRequireAnAuthenticatedUser()
     {
-        _user.SetupGet(user => user.Id).Returns((string?)null);
+        _user.SetupGet(user => user.Id).Returns((Guid?)null);
         var behaviour = CreateBehaviour<PropertyReadRequest>();
 
         await Should.ThrowAsync<UnauthorizedAccessException>(() => behaviour.Handle(
@@ -145,13 +149,13 @@ public class AuthorizationBehaviourTests
 
     [Authorize(Capabilities.PropertyManage)]
     private sealed record AuditedPropertyRequest(
-        string ResourceId,
+        Guid ResourceId,
         string SensitivePayload) : IAuditedRequest
     {
         public string AuditAction => "property.update";
         public string AuditResourceType => "Property";
-        public string? AuditResourceId => ResourceId;
-        public string? AuditPropertyId => null;
+        public Guid? AuditResourceId => ResourceId;
+        public Guid? AuditPropertyId => null;
         public string? AuditWorkflowReference => null;
     }
 }

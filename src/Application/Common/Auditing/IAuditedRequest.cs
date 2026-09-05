@@ -4,7 +4,7 @@ public interface IAuditedRequest
 {
     string AuditAction { get; }
     string AuditResourceType { get; }
-    string? AuditResourceId { get; }
-    string? AuditPropertyId { get; }
+    Guid? AuditResourceId { get; }
+    Guid? AuditPropertyId { get; }
     string? AuditWorkflowReference { get; }
 }

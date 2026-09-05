@@ -12,12 +12,12 @@ namespace BHMS_Backend.Infrastructure.Data;
 public class ApplicationDbContext : IdentityDbContext<
     ApplicationUser,
     ApplicationRole,
-    string,
-    IdentityUserClaim<string>,
+    Guid,
+    IdentityUserClaim<Guid>,
     ApplicationUserRole,
-    IdentityUserLogin<string>,
-    IdentityRoleClaim<string>,
-    IdentityUserToken<string>>, IApplicationDbContext
+    IdentityUserLogin<Guid>,
+    IdentityRoleClaim<Guid>,
+    IdentityUserToken<Guid>>, IApplicationDbContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
@@ -118,7 +118,7 @@ public class ApplicationDbContext : IdentityDbContext<
                 && (entry.State == EntityState.Deleted
                     || (entry.State == EntityState.Modified && !entry.Entity.IsActive)))
             .Select(entry => entry.Entity.RoleId)
-            .Distinct(StringComparer.Ordinal)
+            .Distinct()
             .ToArray();
         if (affectedCriticalMappings.Length == 0)
         {

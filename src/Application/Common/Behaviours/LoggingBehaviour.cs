@@ -20,7 +20,7 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
         CancellationToken cancellationToken)
     {
         var useCase = typeof(TRequest).Name;
-        var actorId = user.Id ?? string.Empty;
+        var actorId = user.Id?.ToString("D") ?? string.Empty;
         var workflowId = request is IWorkflowRequest correlatedRequest
             ? correlatedRequest.WorkflowId
             : string.Empty;

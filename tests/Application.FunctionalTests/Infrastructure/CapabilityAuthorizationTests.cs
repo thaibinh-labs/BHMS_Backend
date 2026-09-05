@@ -141,8 +141,8 @@ public class CapabilityAuthorizationTests : TestBase
         var secondOwnerId = await CreateUserAsync("access-owner-2@local", Roles.Owner);
         var administratorId = await CreateUserAsync("access-admin@local");
 
-        string managerRoleId;
-        string administratorRoleId;
+        Guid managerRoleId;
+        Guid administratorRoleId;
         using (var setupScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var accessService = setupScope.ServiceProvider.GetRequiredService<IAccessService>();
@@ -238,7 +238,7 @@ public class CapabilityAuthorizationTests : TestBase
             .TrySeedAsync();
     }
 
-    private static async Task<string> CreateUserAsync(string email, params string[] roles)
+    private static async Task<Guid> CreateUserAsync(string email, params string[] roles)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -257,7 +257,7 @@ public class CapabilityAuthorizationTests : TestBase
         return user.Id;
     }
 
-    private static async Task<string> GetRoleIdAsync(IServiceScope scope, string roleName)
+    private static async Task<Guid> GetRoleIdAsync(IServiceScope scope, string roleName)
     {
         return await scope.ServiceProvider
             .GetRequiredService<ApplicationDbContext>()

@@ -153,7 +153,7 @@ public class IdentityP1Tests : TestBase
 
         var deactivate = await identityService.SetActiveAsync(ownerId, ownerId, false);
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var owner = await userManager.FindByIdAsync(ownerId);
+        var owner = await userManager.FindByIdAsync(ownerId.ToString("D"));
 
         deactivate.Succeeded.ShouldBeFalse();
         deactivate.Errors.ShouldContain(IdentityService.LastActiveOwnerError);
@@ -202,7 +202,7 @@ public class IdentityP1Tests : TestBase
         await initialiser.TrySeedAsync();
     }
 
-    private static async Task<string> CreateUserAsync(
+    private static async Task<Guid> CreateUserAsync(
         string email,
         string role,
         bool isActive)

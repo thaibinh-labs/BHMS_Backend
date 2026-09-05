@@ -12,6 +12,8 @@ namespace BHMS_Backend.Application.UnitTests.Common.Behaviours;
 
 public class RequestLoggerTests
 {
+    private static readonly Guid ActorId = Guid.Parse("019b629d-8a20-7000-8000-000000000042");
+
     private const string Password = "Fake-Password-123!";
     private const string Token = "fake-access-token-value";
     private const string IdentityDocumentNumber = "079999999999";
@@ -26,7 +28,7 @@ public class RequestLoggerTests
     public void SetUp()
     {
         _user = new Mock<IUser>();
-        _user.SetupGet(user => user.Id).Returns("actor-42");
+        _user.SetupGet(user => user.Id).Returns(ActorId);
         _logger = new CollectingLogger<SensitiveRequest>();
     }
 
@@ -48,7 +50,7 @@ public class RequestLoggerTests
         entry.EventId.Id.ShouldBe(1000);
         entry.Exception.ShouldBeNull();
         entry.Properties["UseCase"].ShouldBe(nameof(SensitiveRequest));
-        entry.Properties["ActorId"].ShouldBe("actor-42");
+        entry.Properties["ActorId"].ShouldBe(ActorId.ToString("D"));
         entry.Properties["WorkflowId"].ShouldBe("workflow-2026-0001");
         entry.Properties["Outcome"].ShouldBe("Succeeded");
         entry.Properties["TraceId"].ShouldBe(incomingActivity.TraceId.ToString());

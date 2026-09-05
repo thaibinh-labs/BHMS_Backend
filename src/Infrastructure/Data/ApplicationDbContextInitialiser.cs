@@ -227,7 +227,7 @@ public class ApplicationDbContextInitialiser
         await _context.SaveChangesAsync();
     }
 
-    private async Task EnsureCriticalOwnerMappingsAsync(string ownerRoleId)
+    private async Task EnsureCriticalOwnerMappingsAsync(Guid ownerRoleId)
     {
         var mappings = await _context.RolePermissions
             .Where(mapping => mapping.RoleId == ownerRoleId

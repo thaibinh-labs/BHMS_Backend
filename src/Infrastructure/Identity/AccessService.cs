@@ -35,7 +35,7 @@ public sealed class AccessService : IAccessService
     }
 
     public async Task<IReadOnlySet<string>> GetCapabilitiesAsync(
-        string userId,
+        Guid userId,
         CancellationToken cancellationToken = default)
     {
         var capabilities = await ActiveCapabilitiesQuery(userId)
@@ -48,7 +48,7 @@ public sealed class AccessService : IAccessService
     }
 
     public Task<bool> HasCapabilityAsync(
-        string userId,
+        Guid userId,
         string capability,
         CancellationToken cancellationToken = default)
     {
@@ -62,7 +62,7 @@ public sealed class AccessService : IAccessService
     }
 
     public async Task<AuditActorSnapshot> GetAccessSnapshotAsync(
-        string userId,
+        Guid userId,
         CancellationToken cancellationToken = default)
     {
         var rows = await (
@@ -93,7 +93,7 @@ public sealed class AccessService : IAccessService
         var roles = rows
             .Select(row => new AuditActorRole(row.RoleId, row.RoleName))
             .Distinct()
-            .OrderBy(role => role.Id, StringComparer.Ordinal)
+            .OrderBy(role => role.Id)
             .ToArray();
         var capabilities = rows
             .Select(row => row.Capability)
@@ -110,8 +110,8 @@ public sealed class AccessService : IAccessService
             capabilities);
     }
 
-    public async Task<(Result Result, string RoleId)> CreateRoleAsync(
-        string actorUserId,
+    public async Task<(Result Result, Guid RoleId)> CreateRoleAsync(
+        Guid actorUserId,
         string roleName,
         IReadOnlyCollection<string> capabilities,
         CancellationToken cancellationToken = default)
@@ -119,7 +119,7 @@ public sealed class AccessService : IAccessService
         var requestedCapabilities = capabilities.ToHashSet(StringComparer.Ordinal);
         if (string.IsNullOrWhiteSpace(roleName))
         {
-            return (Result.Failure(["Role name is required."]), string.Empty);
+            return (Result.Failure(["Role name is required."]), Guid.Empty);
         }
 
         await using var transaction = await _context.Database.BeginTransactionAsync(
@@ -141,7 +141,7 @@ public sealed class AccessService : IAccessService
                 null,
                 validation.ErrorCode!,
                 cancellationToken);
-            return (validation, string.Empty);
+            return (validation, Guid.Empty);
         }
 
         var role = new ApplicationRole
@@ -154,7 +154,7 @@ public sealed class AccessService : IAccessService
         var createResult = await _roleManager.CreateAsync(role);
         if (!createResult.Succeeded)
         {
-            return (createResult.ToApplicationResult(), string.Empty);
+            return (createResult.ToApplicationResult(), Guid.Empty);
         }
 
         _context.RolePermissions.AddRange(requestedCapabilities.Select(capability =>
@@ -183,8 +183,8 @@ public sealed class AccessService : IAccessService
     }
 
     public async Task<Result> SetRoleCapabilitiesAsync(
-        string actorUserId,
-        string roleId,
+        Guid actorUserId,
+        Guid roleId,
         IReadOnlyCollection<string> capabilities,
         CancellationToken cancellationToken = default)
     {
@@ -313,9 +313,9 @@ public sealed class AccessService : IAccessService
     }
 
     public async Task<Result> SetUserRolesAsync(
-        string actorUserId,
-        string userId,
-        IReadOnlyCollection<string> roleIds,
+        Guid actorUserId,
+        Guid userId,
+        IReadOnlyCollection<Guid> roleIds,
         CancellationToken cancellationToken = default)
     {
         if (actorUserId == userId)
@@ -335,7 +335,7 @@ public sealed class AccessService : IAccessService
             return result;
         }
 
-        var requestedRoleIds = roleIds.ToHashSet(StringComparer.Ordinal);
+        var requestedRoleIds = roleIds.ToHashSet();
         if (requestedRoleIds.Count == 0)
         {
             var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
@@ -496,7 +496,7 @@ public sealed class AccessService : IAccessService
 
                 var existingRoleIds = assignments
                     .Select(assignment => assignment.RoleId)
-                    .ToHashSet(StringComparer.Ordinal);
+                    .ToHashSet();
                 var beforeRoleIds = assignments
                     .Where(assignment => assignment.IsActive)
                     .Select(assignment => assignment.RoleId)
@@ -584,7 +584,7 @@ public sealed class AccessService : IAccessService
         string action,
         string requiredCapability,
         string resourceType,
-        string? resourceId,
+        Guid? resourceId,
         string reasonCode,
         CancellationToken cancellationToken)
     {
@@ -605,7 +605,12 @@ public sealed class AccessService : IAccessService
         return string.Join(',', values.OrderBy(value => value, StringComparer.Ordinal));
     }
 
-    private IQueryable<string> ActiveCapabilitiesQuery(string userId)
+    private static string JoinStable(IEnumerable<Guid> values)
+    {
+        return string.Join(',', values.Order().Select(value => value.ToString("D")));
+    }
+
+    private IQueryable<string> ActiveCapabilitiesQuery(Guid userId)
     {
         return
             from userRole in _context.UserRoles
@@ -639,7 +644,7 @@ public sealed class AccessService : IAccessService
     }
 
     private async Task RotateSecurityStampsForRoleAsync(
-        string roleId,
+        Guid roleId,
         CancellationToken cancellationToken)
     {
         var userIds = await _context.UserRoles
@@ -649,7 +654,7 @@ public sealed class AccessService : IAccessService
 
         foreach (var userId in userIds)
         {
-            var user = await _userManager.FindByIdAsync(userId);
+            var user = await _userManager.FindByIdAsync(userId.ToString("D"));
             if (user is null)
             {
                 continue;

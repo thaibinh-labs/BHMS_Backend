@@ -2,7 +2,7 @@ namespace BHMS_Backend.Infrastructure.Identity;
 
 public sealed class RolePermission
 {
-    public string RoleId { get; set; } = string.Empty;
+    public Guid RoleId { get; set; }
 
     public ApplicationRole Role { get; set; } = null!;
 

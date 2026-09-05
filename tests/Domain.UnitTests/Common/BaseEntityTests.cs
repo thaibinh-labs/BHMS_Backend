@@ -7,6 +7,15 @@ namespace BHMS_Backend.Domain.UnitTests.Common;
 public class BaseEntityTests
 {
     [Test]
+    public void ShouldCreateVersion7GuidId()
+    {
+        var entity = new TestEntity();
+
+        entity.Id.ShouldNotBe(Guid.Empty);
+        entity.Id.Version.ShouldBe(7);
+    }
+
+    [Test]
     public void ShouldManageDomainEventQueue()
     {
         var entity = new TestEntity();

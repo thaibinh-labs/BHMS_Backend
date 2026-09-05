@@ -21,14 +21,11 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
 
         builder.HasKey(auditEvent => auditEvent.Id);
         builder.Property(auditEvent => auditEvent.ActorKind).HasMaxLength(32);
-        builder.Property(auditEvent => auditEvent.ActorId).HasMaxLength(450);
         builder.Property(auditEvent => auditEvent.ActorRolesJson).HasColumnType("jsonb");
         builder.Property(auditEvent => auditEvent.ActorCapabilitiesJson).HasColumnType("jsonb");
         builder.Property(auditEvent => auditEvent.Action).HasMaxLength(128);
         builder.Property(auditEvent => auditEvent.RequiredCapability).HasMaxLength(128);
         builder.Property(auditEvent => auditEvent.ResourceType).HasMaxLength(128);
-        builder.Property(auditEvent => auditEvent.ResourceId).HasMaxLength(450);
-        builder.Property(auditEvent => auditEvent.PropertyId).HasMaxLength(450);
         builder.Property(auditEvent => auditEvent.Outcome).HasMaxLength(32);
         builder.Property(auditEvent => auditEvent.ReasonCode).HasMaxLength(128);
         builder.Property(auditEvent => auditEvent.ChangesJson).HasColumnType("jsonb");

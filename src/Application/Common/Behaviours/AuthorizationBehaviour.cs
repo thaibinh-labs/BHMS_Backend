@@ -30,7 +30,8 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
         if (authorizeAttributes.Any())
         {
             // Must be authenticated user
-            if (_user.Id == null)
+            var userId = _user.Id;
+            if (userId is null)
             {
                 throw new UnauthorizedAccessException();
             }
@@ -45,10 +46,10 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
 
                 var hasCapability = request is IAuditedRequest
                     ? (actor ??= await _accessService.GetAccessSnapshotAsync(
-                        _user.Id,
+                        userId.Value,
                         cancellationToken)).Capabilities.Contains(attribute.Capability)
                     : await _accessService.HasCapabilityAsync(
-                        _user.Id,
+                        userId.Value,
                         attribute.Capability,
                         cancellationToken);
                 if (!hasCapability)

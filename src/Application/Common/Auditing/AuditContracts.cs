@@ -18,11 +18,11 @@ public static class AuditResourceType
     public const string User = "User";
 }
 
-public sealed record AuditActorRole(string Id, string Name);
+public sealed record AuditActorRole(Guid Id, string Name);
 
 public sealed record AuditActorSnapshot(
     string Kind,
-    string? Id,
+    Guid? Id,
     IReadOnlyCollection<AuditActorRole> Roles,
     IReadOnlyCollection<string> Capabilities)
 {
@@ -43,8 +43,8 @@ public sealed record AuditEventDraft(
     string Action,
     string? RequiredCapability,
     string ResourceType,
-    string? ResourceId,
-    string? PropertyId,
+    Guid? ResourceId,
+    Guid? PropertyId,
     string? WorkflowReference,
     IReadOnlyCollection<AuditFieldChange> Changes,
     string? ReasonCode = null);

@@ -56,7 +56,7 @@ public sealed class AuditService : IAuditService
         ValidateDraft(draft);
 
         var roles = draft.Actor.Roles
-            .OrderBy(role => role.Id, StringComparer.Ordinal)
+            .OrderBy(role => role.Id)
             .ThenBy(role => role.Name, StringComparer.Ordinal)
             .ToArray();
         var capabilities = draft.Actor.Capabilities
@@ -92,7 +92,7 @@ public sealed class AuditService : IAuditService
         ArgumentException.ThrowIfNullOrWhiteSpace(draft.Action);
         ArgumentException.ThrowIfNullOrWhiteSpace(draft.ResourceType);
         if (string.Equals(draft.Actor.Kind, AuditActorKind.User, StringComparison.Ordinal)
-            && string.IsNullOrWhiteSpace(draft.Actor.Id))
+            && draft.Actor.Id is null)
         {
             throw new ArgumentException("A User audit actor requires an actor ID.", nameof(draft));
         }

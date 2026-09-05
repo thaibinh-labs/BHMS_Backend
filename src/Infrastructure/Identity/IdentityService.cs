@@ -31,16 +31,16 @@ public class IdentityService : IIdentityService
         _auditService = auditService;
     }
 
-    public async Task<string?> GetUserNameAsync(string userId)
+    public async Task<string?> GetUserNameAsync(Guid userId)
     {
-        var user = await _userManager.FindByIdAsync(userId);
+        var user = await _userManager.FindByIdAsync(userId.ToString("D"));
 
         return user?.UserName;
     }
 
     public async Task<Result> SetActiveAsync(
-        string actorUserId,
-        string userId,
+        Guid actorUserId,
+        Guid userId,
         bool isActive,
         CancellationToken cancellationToken = default)
     {
@@ -65,7 +65,7 @@ public class IdentityService : IIdentityService
                     return denial;
                 }
 
-                var user = await _userManager.FindByIdAsync(userId);
+                var user = await _userManager.FindByIdAsync(userId.ToString("D"));
                 if (user is null)
                 {
                     var denial = Result.Failure(
@@ -134,7 +134,7 @@ public class IdentityService : IIdentityService
 
     private Task WriteDeniedAsync(
         AuditActorSnapshot actor,
-        string userId,
+        Guid userId,
         string reasonCode,
         CancellationToken cancellationToken)
     {
@@ -165,7 +165,7 @@ public class IdentityService : IIdentityService
             .CountAsync();
     }
 
-    private Task<bool> HasActiveProtectedOwnerAssignmentAsync(string userId)
+    private Task<bool> HasActiveProtectedOwnerAssignmentAsync(Guid userId)
     {
         return (
             from userRole in _context.UserRoles

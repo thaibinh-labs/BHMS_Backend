@@ -32,10 +32,15 @@ Các forward-only platform migration sau baseline hiện gồm:
 
 - `IdentityP1`: Identity profile/status và bootstrap support;
 - `CapabilityAuthorization`: data-driven role/capability assignments;
-- `AuditFoundation`: append-only `AuditEvents`, constraints/indexes và PostgreSQL mutation trigger.
+- `AuditFoundation`: append-only `AuditEvents`, constraints/indexes và PostgreSQL mutation trigger;
+- `GuidEntityKeys`: chuyển Domain/Identity/audit reference IDs sang PostgreSQL `uuid`.
 
 `AuditFoundation` có hand-written trigger SQL ngoài phần model-generated của EF. Khi tạo forward-fix,
 phải kiểm tra cả model snapshot lẫn trigger behavior trên PostgreSQL thật.
+
+`GuidEntityKeys` giữ nguyên dữ liệu Identity hiện có bằng cách kiểm tra mọi ID dạng text là UUID hợp
+lệ trước khi cast, tạm tháo rồi tạo lại foreign keys trong cùng transaction. Nếu có legacy ID không
+hợp lệ, migration fail-fast và rollback toàn bộ; phải làm sạch dữ liệu và backup trước khi retry.
 
 Restore tool đã pin theo repository:
 

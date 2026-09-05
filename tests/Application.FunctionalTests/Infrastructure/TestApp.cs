@@ -10,7 +10,7 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
 public static class TestApp
 {
-    private static string? _userId;
+    private static Guid? _userId;
 
     public static async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
@@ -30,19 +30,19 @@ public static class TestApp
         await mediator.Send(request);
     }
 
-    public static string? GetUserId() => _userId;
+    public static Guid? GetUserId() => _userId;
 
-    public static async Task<string> RunAsDefaultUserAsync()
+    public static async Task<Guid> RunAsDefaultUserAsync()
     {
         return await RunAsUserAsync("test@local", "Testing1234!", []);
     }
 
-    public static async Task<string> RunAsOwnerAsync()
+    public static async Task<Guid> RunAsOwnerAsync()
     {
         return await RunAsUserAsync("owner@local", "OwnerTesting1234!", [Roles.Owner]);
     }
 
-    public static async Task<string> RunAsUserAsync(string userName, string password, string[] roles)
+    public static async Task<Guid> RunAsUserAsync(string userName, string password, string[] roles)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
 
@@ -82,7 +82,7 @@ public static class TestApp
         if (result.Succeeded)
         {
             _userId = user.Id;
-            return _userId;
+            return _userId.Value;
         }
 
         var errors = string.Join(Environment.NewLine, result.ToApplicationResult().Errors);

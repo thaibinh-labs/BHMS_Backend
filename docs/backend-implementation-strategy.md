@@ -944,24 +944,7 @@ Kết quả triển khai 2026-09-03:
   Docker runtime unhealthy. Trạng thái: `[Implemented, PostgreSQL verification pending]`.
 - Runtime flow và verification runbook nằm tại `docs/audit-foundation.md`.
 
-#### Checkpoint 1.11 — Transaction và concurrency learning lab
-
-Mục tiêu là hiểu cơ chế, không tạo framework transaction chung:
-
-- Quan sát một `SaveChangesAsync` dùng implicit transaction như thế nào.
-- Thử một multi-step transaction trong integration test và xác nhận rollback.
-- Tạo controlled concurrent update để quan sát `DbUpdateConcurrencyException`.
-- Đọc `xmin`/`IsRowVersion()` của Npgsql và ghi decision.
-- Map concurrency exception thành `409` nhưng chỉ áp dụng concurrency token lên business entity thật từ Stage 2.
-- Không thêm distributed lock, retry loop hoặc UnitOfWork wrapper khi chưa có use case cần nó.
-
-Kiểm chứng:
-
-- Test chứng minh all-or-nothing transaction và stale update conflict.
-- Có thể giải thích khác biệt giữa optimistic concurrency token, unique constraint và transaction isolation.
-- Temporary learning entity/code không nằm trong production model sau checkpoint.
-
-#### Checkpoint 1.12 — Platform gate trước MG-01
+#### Checkpoint 1.11 — Platform gate trước MG-01
 
 Review toàn bộ platform thay đổi:
 

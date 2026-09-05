@@ -80,7 +80,7 @@ public class AuditFoundationTests : TestBase
     [Test]
     public async Task ExplicitRollbackShouldNotLeaveSucceededAudit()
     {
-        const string resourceId = "rolled-back-resource";
+        var resourceId = Guid.CreateVersion7();
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
@@ -128,7 +128,7 @@ public class AuditFoundationTests : TestBase
             auditEvent.ActorCapabilitiesJson,
             auditEvent.Action,
             auditEvent.ResourceType,
-            auditEvent.ResourceId,
+            auditEvent.ResourceId?.ToString("D"),
             auditEvent.ReasonCode,
             auditEvent.ChangesJson);
 
@@ -147,7 +147,7 @@ public class AuditFoundationTests : TestBase
         {
             var context = setupScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var auditService = setupScope.ServiceProvider.GetRequiredService<IAuditService>();
-            auditService.StageSucceeded(CreateDraft("append-only-resource"));
+            auditService.StageSucceeded(CreateDraft(Guid.CreateVersion7()));
             await context.SaveChangesAsync();
         }
 
@@ -167,7 +167,7 @@ public class AuditFoundationTests : TestBase
         }
     }
 
-    private static AuditEventDraft CreateDraft(string resourceId)
+    private static AuditEventDraft CreateDraft(Guid resourceId)
     {
         return new AuditEventDraft(
             AuditActorSnapshot.System,
@@ -188,7 +188,7 @@ public class AuditFoundationTests : TestBase
             .TrySeedAsync();
     }
 
-    private static async Task<string> CreateUserAsync(string email, string role)
+    private static async Task<Guid> CreateUserAsync(string email, string role)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

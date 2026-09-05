@@ -7,6 +7,6 @@ public sealed record PropertyScope(
 public interface IPropertyScopeResolver
 {
     Task<PropertyScope> ResolveAsync(
-        string userId,
+        Guid userId,
         CancellationToken cancellationToken = default);
 }

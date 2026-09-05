@@ -4,11 +4,52 @@ using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
 public class DatabaseMigrationTests : TestBase
 {
+    [Test]
+    public async Task EntityAndIdentityReferenceColumnsShouldUsePostgreSqlUuid()
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var connection = (NpgsqlConnection)context.Database.GetDbConnection();
+        await connection.OpenAsync();
+
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT "table_name", "column_name", "data_type"
+            FROM information_schema.columns
+            WHERE "table_schema" = 'public'
+              AND ("table_name", "column_name") IN (
+                  ('AspNetRoles', 'Id'),
+                  ('AspNetUsers', 'Id'),
+                  ('AspNetRoleClaims', 'RoleId'),
+                  ('AspNetUserClaims', 'UserId'),
+                  ('AspNetUserLogins', 'UserId'),
+                  ('AspNetUserRoles', 'UserId'),
+                  ('AspNetUserRoles', 'RoleId'),
+                  ('AspNetUserTokens', 'UserId'),
+                  ('RolePermissions', 'RoleId'),
+                  ('AuditEvents', 'ActorId'),
+                  ('AuditEvents', 'ResourceId'),
+                  ('AuditEvents', 'PropertyId'))
+            ORDER BY "table_name", "column_name";
+            """,
+            connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var columnTypes = new Dictionary<string, string>(StringComparer.Ordinal);
+        while (await reader.ReadAsync())
+        {
+            columnTypes[$"{reader.GetString(0)}.{reader.GetString(1)}"] = reader.GetString(2);
+        }
+
+        columnTypes.Count.ShouldBe(12);
+        columnTypes.Values.ShouldAllBe(dataType => dataType == "uuid");
+    }
+
     [Test]
     public async Task DatabaseShouldMatchLatestCommittedMigration()
     {
