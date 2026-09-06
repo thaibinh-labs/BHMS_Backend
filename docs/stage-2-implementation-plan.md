@@ -279,7 +279,10 @@ Room list supports:
 Each checkpoint is a reviewable commit and follows red test -> smallest implementation -> focused
 verification -> diff review. Do not create all entities first and endpoints later.
 
-### Checkpoint 2.0 — Entry gate and decisions
+### Checkpoint 2.0 — Entry gate and decisions — Completed 2026-09-05
+
+Evidence and locked decisions: [`stage-2-entry-gate-and-decisions.md`](stage-2-entry-gate-and-decisions.md).
+Executable test inventory: [`stage-2-traceability-checklist.md`](stage-2-traceability-checklist.md).
 
 Deliverables:
 
@@ -289,7 +292,8 @@ Deliverables:
 3. Create a Stage 2 traceability checklist mapping every planned test to requirement/rule/acceptance
    IDs.
 
-Exit: no open decision can change the first migration or public request/response shape.
+Exit: met. The Stage 1 gate is green (75 tests), EF reports no model drift, and no open decision can
+change the first migration or public request/response shape.
 
 ### Checkpoint 2.1 — `CreateProperty` vertical slice
 
