@@ -1,17 +1,17 @@
 # Testing strategy
 
-Runbook này là baseline sau phần implementation của Checkpoint 1.10. Mỗi test project có một boundary riêng; không đưa
+Runbook này là baseline sau Checkpoint 2.1. Mỗi test project có một boundary riêng; không đưa
 database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
 
 ## 1. Vai trò từng project
 
 | Project | Boundary | Docker | Baseline hiện tại |
 |---|---|---:|---:|
-| `Domain.UnitTests` | Pure domain conventions/invariants | Không | 2 |
-| `Application.UnitTests` | Application pipeline, capability catalog, safe logging, denied audit và error behavior | Không | 13 |
-| `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 10 |
+| `Domain.UnitTests` | Pure domain conventions/invariants | Không | 14 |
+| `Application.UnitTests` | Application pipeline, capability catalog, validation, safe logging, denied audit và error behavior | Không | 17 |
+| `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 12 |
 | `Web.FunctionalTests` | Web error/authentication/correlation/CORS/HTTPS/health contract qua HTTP in-process | Không | 23 |
-| `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 22 |
+| `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 31 |
 | `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 1 |
 | `TestAppHost` | Aspire fixture support, không phải test suite | Có | — |
 
@@ -49,7 +49,9 @@ string do Aspire inject. Test hiện xác nhận PostgreSQL readiness health, an
 restart/seed idempotency, database reset, Identity lifecycle, data-driven capability union, protected Owner,
 concurrent access change và stale bearer invalidation.
 Suite này còn kiểm chứng audit success/denied/rollback, actor access snapshot, payload safety và
-append-only guard qua EF/PostgreSQL trigger.
+append-only guard qua EF/PostgreSQL trigger. Checkpoint 2.1 bổ sung CreateProperty qua HTTP,
+protected-Owner global scope, normalized duplicate race, named constraints, `xmin` response version,
+atomic Property-bound audit và OpenAPI request/response shape.
 
 Infrastructure integration fixture cũng dùng `TestAppHost`, nhưng tạo `ApplicationDbContext` trực
 tiếp. Test này kiểm chứng Npgsql adapter, connectivity và latest migration mà không đi qua Web.

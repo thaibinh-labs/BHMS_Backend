@@ -65,7 +65,36 @@ public class WebSecurityAndHealthTests
             .ShouldBe("GET,POST");
         response.Headers.GetValues("Access-Control-Allow-Headers")
             .ShouldHaveSingleItem()
-            .ShouldBe("authorization,content-type", StringCompareShould.IgnoreCase);
+            .ShouldBe(
+                "authorization,content-type,x-correlation-id",
+                StringCompareShould.IgnoreCase);
+    }
+
+    [Test]
+    public async Task ViteDevelopmentOriginShouldAllowAuthenticatedGetAndPostRequests()
+    {
+        using var client = CreateHttpsClient();
+
+        foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post })
+        {
+            using var request = CreatePreflight(
+                ProblemDetailsWebApiFactory.ViteDevelopmentOrigin,
+                method);
+            using var response = await client.SendAsync(request);
+
+            response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            response.Headers.GetValues("Access-Control-Allow-Origin")
+                .ShouldHaveSingleItem()
+                .ShouldBe(ProblemDetailsWebApiFactory.ViteDevelopmentOrigin);
+            response.Headers.GetValues("Access-Control-Allow-Methods")
+                .ShouldHaveSingleItem()
+                .ShouldBe("GET,POST");
+            response.Headers.GetValues("Access-Control-Allow-Headers")
+                .ShouldHaveSingleItem()
+                .ShouldBe(
+                    "authorization,content-type,x-correlation-id",
+                    StringCompareShould.IgnoreCase);
+        }
     }
 
     [Test]
@@ -156,7 +185,9 @@ public class WebSecurityAndHealthTests
         var request = new HttpRequestMessage(HttpMethod.Options, "/api/Users/login?useCookies=false");
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", method.Method);
-        request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+        request.Headers.Add(
+            "Access-Control-Request-Headers",
+            "authorization,content-type,x-correlation-id");
         return request;
     }
 }

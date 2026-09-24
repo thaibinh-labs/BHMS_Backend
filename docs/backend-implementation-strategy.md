@@ -1133,8 +1133,11 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
     separate denied path và append-only guards đã build; PostgreSQL assertions bị Docker chặn.
 12. `1.11`: Hoàn thành transaction/concurrency learning lab.
 13. `1.12`: Review platform gate từ database rỗng.
-14. `Stage 2`: Bắt đầu `CreateProperty`; lúc này mới triển khai PropertyScope persistence/filter,
-    business concurrency token và business migration đầu tiên.
+14. `[Completed] Stage 2.0`: Entry gate, technical/API decisions và executable traceability
+    checklist đã được khóa ngày 2026-09-05.
+15. `[Completed] Stage 2.1`: `CreateProperty` vertical slice, first business migration, protected-
+    Owner global-scope authorization, Property-bound audit và PostgreSQL `xmin` evidence đã xanh
+    ngày 2026-09-06. PropertyScope persistence/filter vẫn chờ Checkpoint 2.2.
 
 ## 13. Definition of Done cho Backend P1
 

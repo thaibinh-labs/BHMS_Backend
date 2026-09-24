@@ -6,6 +6,8 @@ using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
+using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
@@ -26,6 +28,16 @@ public class ApplicationDbContext : IdentityDbContext<
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+
+    public DbSet<Property> Properties => Set<Property>();
+
+    public async Task<IApplicationTransaction> BeginSerializableTransactionAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return new ApplicationTransaction(await Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken));
+    }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

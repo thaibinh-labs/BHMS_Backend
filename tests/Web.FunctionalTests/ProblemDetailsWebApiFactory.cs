@@ -10,6 +10,7 @@ namespace BHMS_Backend.Web.FunctionalTests;
 internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Program>
 {
     internal const string AllowedOrigin = "https://app.bhms.test";
+    internal const string ViteDevelopmentOrigin = "http://localhost:3000";
 
     internal CollectingLogSink LogSink { get; } = new();
     internal ObservabilityProbeState ProbeState { get; } = new();
@@ -22,6 +23,7 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
                 BHMS_Backend.Shared.Services.DatabaseConnectionString,
                 "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=health-check-secret;Timeout=1;Command Timeout=1")
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
+            .UseSetting("Cors:AllowedOrigins:1", ViteDevelopmentOrigin)
             .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty)
             .UseSetting("https_port", "443");
 

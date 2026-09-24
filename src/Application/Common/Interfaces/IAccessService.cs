@@ -13,6 +13,10 @@ public interface IAccessService
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasGlobalPropertyAccessAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
     Task<bool> HasCapabilityAsync(
         Guid userId,
         string capability,

@@ -48,6 +48,9 @@ internal sealed class ConfigureBrowserCorsPolicy(IOptions<BrowserCorsOptions> br
         options.AddPolicy(BrowserCorsPolicy.Name, policy =>
             policy.WithOrigins(browserOptions.Value.AllowedOrigins)
                 .WithMethods(HttpMethods.Get, HttpMethods.Post)
-                .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType));
+                .WithHeaders(
+                    HeaderNames.Authorization,
+                    HeaderNames.ContentType,
+                    "X-Correlation-ID"));
     }
 }

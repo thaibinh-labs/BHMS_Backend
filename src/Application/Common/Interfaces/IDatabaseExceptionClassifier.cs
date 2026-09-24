@@ -1,0 +1,6 @@
+namespace BHMS_Backend.Application.Common.Interfaces;
+
+public interface IDatabaseExceptionClassifier
+{
+    bool IsUniqueConstraintViolation(Exception exception, string constraintName);
+}

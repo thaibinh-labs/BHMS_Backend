@@ -53,6 +53,7 @@ public static class DependencyInjection
                 timeout: TimeSpan.FromSeconds(3));
 
         builder.Services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+        builder.Services.AddSingleton<IDatabaseExceptionClassifier, PostgreSqlDatabaseExceptionClassifier>();
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 

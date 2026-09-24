@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,6 +22,9 @@ public class Users : IEndpointGroup
             .RequireRateLimiting(IdentityRateLimitPolicy.Name);
 
         groupBuilder.MapPost(Logout, "logout")
+            .RequireAuthorization();
+
+        groupBuilder.MapGet(Me, "me")
             .RequireAuthorization();
     }
 
@@ -93,6 +97,45 @@ public class Users : IEndpointGroup
             authenticationScheme: IdentityConstants.BearerScheme);
     }
 
+    [EndpointSummary("Current user")]
+    [EndpointDescription("Returns the authenticated active user's server-derived identity and effective access.")]
+    public static async Task<Results<Ok<CurrentUserResponse>, ChallengeHttpResult>> Me(
+        IUser currentUser,
+        UserManager<ApplicationUser> userManager,
+        IAccessService accessService,
+        CancellationToken cancellationToken)
+    {
+        if (currentUser.Id is not { } userId)
+        {
+            return TypedResults.Challenge();
+        }
+
+        var user = await userManager.FindByIdAsync(userId.ToString("D"));
+        if (user is not { IsActive: true })
+        {
+            return TypedResults.Challenge();
+        }
+
+        var access = await accessService.GetAccessSnapshotAsync(user.Id, cancellationToken);
+        var roles = access.Roles
+            .Select(role => role.Name)
+            .Where(role => !string.IsNullOrWhiteSpace(role))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(role => role, StringComparer.Ordinal)
+            .ToArray();
+        var capabilities = access.Capabilities
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(capability => capability, StringComparer.Ordinal)
+            .ToArray();
+
+        return TypedResults.Ok(new CurrentUserResponse(
+            user.Id,
+            user.UserName ?? user.Email ?? user.Id.ToString("D"),
+            roles,
+            capabilities,
+            user.IsActive));
+    }
+
     [EndpointSummary("Log out")]
     [EndpointDescription("Confirms logout for a bearer client; the client must discard its tokens.")]
     public static Ok Logout([FromBody] object empty)
@@ -100,3 +143,10 @@ public class Users : IEndpointGroup
         return TypedResults.Ok();
     }
 }
+
+public sealed record CurrentUserResponse(
+    Guid Id,
+    string DisplayName,
+    IReadOnlyList<string> Roles,
+    IReadOnlyList<string> Capabilities,
+    bool IsActive);

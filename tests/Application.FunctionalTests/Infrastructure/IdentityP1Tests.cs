@@ -3,10 +3,12 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Infrastructure.Auditing;
+using BHMS_Backend.Web.Endpoints;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -86,6 +88,53 @@ public class IdentityP1Tests : TestBase
     }
 
     [Test]
+    public async Task CurrentUserShouldReturnServerDerivedActiveRolesAndCapabilities()
+    {
+        await SeedDefaultProfilesAsync();
+        var userId = await CreateUserAsync("current-user@local", Roles.Manager, isActive: true);
+
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await userManager.FindByIdAsync(userId.ToString("D"));
+            user.ShouldNotBeNull();
+            (await userManager.AddToRoleAsync(user, Roles.CashierAccountant)).Succeeded.ShouldBeTrue();
+        }
+
+        using var loginResponse = await LoginAsync("current-user@local", ValidPassword);
+        var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
+        tokens.ShouldNotBeNull();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/Users/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        using var response = await FunctionalTestSetup.Client.SendAsync(request);
+        var actor = await response.Content.ReadFromJsonAsync<CurrentUserResponse>();
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        actor.ShouldNotBeNull();
+        actor.Id.ShouldBe(userId);
+        actor.DisplayName.ShouldBe("current-user@local");
+        actor.IsActive.ShouldBeTrue();
+        actor.Roles.ShouldBe([Roles.CashierAccountant, Roles.Manager]);
+        actor.Capabilities.ShouldBe(
+            CapabilityCatalog.DefaultRoleMappings[Roles.Manager]
+                .Union(CapabilityCatalog.DefaultRoleMappings[Roles.CashierAccountant])
+                .OrderBy(capability => capability, StringComparer.Ordinal)
+                .ToArray());
+    }
+
+    [Test]
+    public async Task AnonymousCurrentUserShouldReturnAuthenticationProblemDetails()
+    {
+        using var response = await FunctionalTestSetup.Client.GetAsync("/api/Users/me");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        problem.ShouldNotBeNull();
+        problem.Extensions["code"].ShouldBe("authentication_required");
+    }
+
+    [Test]
     public async Task LoginFailureShouldNotRevealWhetherAccountExistsOrIsInactive()
     {
         await SeedDefaultProfilesAsync();
@@ -137,9 +186,15 @@ public class IdentityP1Tests : TestBase
             "Bearer",
             tokens.AccessToken);
         using var authenticatedResponse = await FunctionalTestSetup.Client.SendAsync(logoutRequest);
+        using var currentUserRequest = new HttpRequestMessage(HttpMethod.Get, "/api/Users/me");
+        currentUserRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            tokens.AccessToken);
+        using var currentUserResponse = await FunctionalTestSetup.Client.SendAsync(currentUserRequest);
 
         refreshResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         authenticatedResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        currentUserResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Test]

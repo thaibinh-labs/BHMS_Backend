@@ -110,6 +110,25 @@ public sealed class AccessService : IAccessService
             capabilities);
     }
 
+    public Task<bool> HasGlobalPropertyAccessAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        return (
+            from user in _context.Users
+            join userRole in _context.UserRoles on user.Id equals userRole.UserId
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where user.Id == userId
+                && user.IsActive
+                && userRole.IsActive
+                && role.IsActive
+                && role.IsDefault
+                && role.IsProtected
+                && role.Name == Roles.Owner
+            select user.Id)
+            .AnyAsync(cancellationToken);
+    }
+
     public async Task<(Result Result, Guid RoleId)> CreateRoleAsync(
         Guid actorUserId,
         string roleName,

@@ -295,7 +295,7 @@ Deliverables:
 Exit: met. The Stage 1 gate is green (75 tests), EF reports no model drift, and no open decision can
 change the first migration or public request/response shape.
 
-### Checkpoint 2.1 — `CreateProperty` vertical slice
+### Checkpoint 2.1 — `CreateProperty` vertical slice — Completed 2026-09-06
 
 Trace: `REQ-PROP-001`, `BR-PROP-001`, `BR-PROP-007`, `WF-PROP-001`, foundation of
 `AC-MG01-001`.
@@ -313,8 +313,9 @@ Deliverables:
 7. Add PostgreSQL functional tests for success, normalized duplicate race, invalid fields, missing
    capability, non-global creator, audit atomicity, and response version.
 
-Exit: an authorized global actor can create and retrieve the persisted business identity; duplicate
-creation returns stable `409`; no Property-bound audit has a null Property ID.
+Exit: met. An authorized global actor can create and retrieve the persisted business identity;
+normalized duplicate creation returns stable `409`; successful Property-bound audit has the
+authoritative non-null Property ID; all 10 Checkpoint 2.1 traceability checks are green.
 
 ### Checkpoint 2.2 — Persisted PropertyScope and assignment
 

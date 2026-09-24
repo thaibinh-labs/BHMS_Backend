@@ -10,4 +10,5 @@ public static class AuditReasonCode
     public const string SelfAssignment = "access.self_assignment";
     public const string TargetNotFound = "access.target_not_found";
     public const string InvalidAssignment = "access.invalid_assignment";
+    public const string GlobalPropertyScopeRequired = "access.global_property_scope_required";
 }

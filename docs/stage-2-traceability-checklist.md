@@ -27,16 +27,16 @@ Application, or Infrastructure unit test.
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-21-01` | DU | Property uses GUID v7, preserves trimmed display code, computes uppercase normalized code, and starts active. | `REQ-PROP-001`; `BR-PROP-001`; `WF-PROP-001`; `AC-MG01-001` |
-| [ ] | `S2-21-02` | DU/AU | Required code/name, field limits, empty-after-trim, and control characters are rejected by the correct field. | `REQ-PROP-001`; `WF-PROP-001`; `AC-MG01-003`; `S2-D02`–`S2-D03` |
-| [ ] | `S2-21-03` | AF | Global actor creates Property through HTTP and receives `201` with ID, display code, `active`, and nonzero version. | `REQ-PROP-001`; `WF-PROP-001`; `AC-MG01-001`; `S2-D08`–`S2-D11` |
-| [ ] | `S2-21-04` | AF | Missing `property.create` is denied before the handler and creates no Property. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-002`, `BR-PERM-009`; `WF-AUTH-001` |
-| [ ] | `S2-21-05` | AF | Actor with `property.create` but without protected-Owner global scope is denied. | `REQ-PERM-004`; `BR-USER-003`; `BR-PERM-001`, `BR-PERM-011`; `WF-AUTH-001`; `S2-D11` |
-| [ ] | `S2-21-06` | AF | Concurrent codes differing only by case/outer whitespace produce one Property and one stable duplicate `409`. | `BR-PROP-001`; `WF-PROP-001`; `AC-MG01-003`; `S2-D01`–`S2-D03` |
-| [ ] | `S2-21-07` | II | Property table has named code uniqueness/status checks and `xmin` row-version mapping. | `BR-PROP-001`; `S2-D08`; P1 DoD database invariant |
-| [ ] | `S2-21-08` | AF | Successful creation and Property-bound audit commit atomically with authoritative non-null Property ID and safe resource snapshot. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-007`; `WF-AUDIT-001` |
-| [ ] | `S2-21-09` | AF | Forced audit/save failure rolls back Property and leaves no false success audit; denied creation audit contains no submitted payload. | `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`, `BR-AUDIT-006`; `WF-AUDIT-001`; `AC-MG06-006` |
-| [ ] | `S2-21-10` | WU | `/api/v1/properties` route, request/response schema, `201`, authorization, and ProblemDetails metadata appear in OpenAPI. | `WF-PROP-001`; `S2-D09`; P1 DoD API contract |
+| [x] | `S2-21-01` | DU | Property uses GUID v7, preserves trimmed display code, computes uppercase normalized code, and starts active. | `REQ-PROP-001`; `BR-PROP-001`; `WF-PROP-001`; `AC-MG01-001` |
+| [x] | `S2-21-02` | DU/AU | Required code/name, field limits, empty-after-trim, and control characters are rejected by the correct field. | `REQ-PROP-001`; `WF-PROP-001`; `AC-MG01-003`; `S2-D02`–`S2-D03` |
+| [x] | `S2-21-03` | AF | Global actor creates Property through HTTP and receives `201` with ID, display code, `active`, and nonzero version. | `REQ-PROP-001`; `WF-PROP-001`; `AC-MG01-001`; `S2-D08`–`S2-D11` |
+| [x] | `S2-21-04` | AF | Missing `property.create` is denied before the handler and creates no Property. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-002`, `BR-PERM-009`; `WF-AUTH-001` |
+| [x] | `S2-21-05` | AF | Actor with `property.create` but without protected-Owner global scope is denied. | `REQ-PERM-004`; `BR-USER-003`; `BR-PERM-001`, `BR-PERM-011`; `WF-AUTH-001`; `S2-D11` |
+| [x] | `S2-21-06` | AF | Concurrent codes differing only by case/outer whitespace produce one Property and one stable duplicate `409`. | `BR-PROP-001`; `WF-PROP-001`; `AC-MG01-003`; `S2-D01`–`S2-D03` |
+| [x] | `S2-21-07` | II | Property table has named code uniqueness/status checks and `xmin` row-version mapping. | `BR-PROP-001`; `S2-D08`; P1 DoD database invariant |
+| [x] | `S2-21-08` | AF | Successful creation and Property-bound audit commit atomically with authoritative non-null Property ID and safe resource snapshot. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-007`; `WF-AUDIT-001` |
+| [x] | `S2-21-09` | AF | Forced audit/save failure rolls back Property and leaves no false success audit; denied creation audit contains no submitted payload. | `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`, `BR-AUDIT-006`; `WF-AUDIT-001`; `AC-MG06-006` |
+| [x] | `S2-21-10` | WU | `/api/v1/properties` route, request/response schema, `201`, authorization, and ProblemDetails metadata appear in OpenAPI. | `WF-PROP-001`; `S2-D09`; P1 DoD API contract |
 
 ## 4. Checkpoint 2.2 — persisted PropertyScope and assignment
 

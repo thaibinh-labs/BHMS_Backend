@@ -34,6 +34,8 @@ Các forward-only platform migration sau baseline hiện gồm:
 - `CapabilityAuthorization`: data-driven role/capability assignments;
 - `AuditFoundation`: append-only `AuditEvents`, constraints/indexes và PostgreSQL mutation trigger;
 - `GuidEntityKeys`: chuyển Domain/Identity/audit reference IDs sang PostgreSQL `uuid`.
+- `CreateProperty`: first Stage 2 business table with normalized-code uniqueness, named
+  nonblank/status checks, audit metadata, and PostgreSQL `xmin` optimistic concurrency.
 
 `AuditFoundation` có hand-written trigger SQL ngoài phần model-generated của EF. Khi tạo forward-fix,
 phải kiểm tra cả model snapshot lẫn trigger behavior trên PostgreSQL thật.

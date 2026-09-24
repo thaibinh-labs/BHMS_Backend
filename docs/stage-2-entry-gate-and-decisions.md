@@ -116,10 +116,11 @@ database lengths/checks are the race/bypass defense.
 - A check-then-write transaction must re-read the actor access snapshot and authoritative scope. If
   a whole-transaction retry is later justified, every attempt performs that refresh again.
 
-The first business migration adds only `Properties` and its model metadata. The table has `uuid Id`
+Checkpoint 2.1's first business migration adds only `Properties` and its model metadata. The table has `uuid Id`
 as its primary key; display/normalized code columns of length 32; name, optional address, and
 optional description using the limits above; canonical `active`/`inactive` status with named check
-constraint `CK_Properties_Status`; technical `Created`, `CreatedBy`, `LastModified`, and
+constraints `CK_Properties_Status`, `CK_Properties_Code_NotBlank`, and
+`CK_Properties_Name_NotBlank`; technical `Created`, `CreatedBy`, `LastModified`, and
 `LastModifiedBy` columns; and explicit `uint Version` mapped to PostgreSQL `xmin`. The unique index
 is named `UX_Properties_NormalizedCode`. It does not add Building, Floor, Room, PropertyScope, or
 future-module placeholders. Property create audit uses the existing audit table and includes the
