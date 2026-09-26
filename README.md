@@ -27,6 +27,10 @@ reviewed SQL or a migration bundle, never Web startup. See
 
 The template includes [EditorConfig](https://editorconfig.org/) support to help maintain consistent coding styles for multiple developers working on the same project across various editors and IDEs. The **.editorconfig** file defines the coding styles applicable to this solution.
 
+## Commit messages
+
+Use the shared [BHMS Commit Convention](../BHMS_Specifications/00-foundation/commit-convention.md) for every commit. It defines the shared Conventional Commits format, backend vertical-slice and migration guidance, and traceability footers.
+
 ## Code Scaffolding
 
 The template includes support to scaffold new commands and queries.
