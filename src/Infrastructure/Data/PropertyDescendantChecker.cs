@@ -10,5 +10,6 @@ internal sealed class PropertyDescendantChecker(ApplicationDbContext context) : 
 {
     public async Task<bool> HasActiveDescendantsAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
         await context.Buildings.AnyAsync(x => x.PropertyId == propertyId && x.Status == Domain.Properties.PropertyStatus.Active, cancellationToken)
-        || await context.Floors.AnyAsync(x => x.PropertyId == propertyId && x.Status == Domain.Properties.PropertyStatus.Active, cancellationToken);
+        || await context.Floors.AnyAsync(x => x.PropertyId == propertyId && x.Status == Domain.Properties.PropertyStatus.Active, cancellationToken)
+        || await context.Rooms.AnyAsync(x => x.PropertyId == propertyId && x.Status != Domain.Properties.RoomStatus.Inactive, cancellationToken);
 }

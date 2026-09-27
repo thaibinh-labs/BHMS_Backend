@@ -34,6 +34,9 @@ public sealed class PropertyManagementTests : TestBase
         var outside = await AddPropertyAsync("HIER-2", "Outside House");
         await AssignScopesAsync(owner.UserId, managerId, [property.Id]);
         var managerToken = await LoginAsync("hierarchy-manager@local");
+        var cashierId = await CreateUserAsync("hierarchy-cashier@local", Roles.CashierAccountant);
+        await AssignScopesAsync(owner.UserId, cashierId, [property.Id]);
+        var cashierToken = await LoginAsync("hierarchy-cashier@local");
         var root = $"/api/v1/properties/{property.Id:D}";
         using var buildingResponse = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings", new { Code = " b1 ", Name = " Main " });
         buildingResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await buildingResponse.Content.ReadAsStringAsync());
@@ -48,6 +51,112 @@ public sealed class PropertyManagementTests : TestBase
         var originalFloorVersion = floor.Version;
         using var duplicateFloor = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors", new { Code = "F1", Name = "Duplicate" });
         duplicateFloor.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        var roomPayload = new { PropertyId = property.Id, BuildingId = (Guid?)null, FloorId = (Guid?)null,
+            Code = "ROOM-01", TypeLabel = "Studio", Area = (decimal?)null, CurrentRentAmount = 1_500_000L,
+            Currency = "VND", Capacity = 2, Status = "available" };
+        using var directRoomResponse = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload);
+        directRoomResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await directRoomResponse.Content.ReadAsStringAsync());
+        var directRoom = (await directRoomResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!;
+        directRoom.BuildingId.ShouldBeNull();
+        directRoom.Version.ShouldBeGreaterThan(0u);
+        var buildingRoomPayload = roomPayload with { Code = "ROOM-02", BuildingId = building.Id };
+        using var buildingRoomResponse = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", buildingRoomPayload);
+        buildingRoomResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await buildingRoomResponse.Content.ReadAsStringAsync());
+        var floorRoomPayload = roomPayload with { Code = "ROOM-03", BuildingId = building.Id, FloorId = floor.Id };
+        using var floorRoomResponse = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", floorRoomPayload);
+        floorRoomResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await floorRoomResponse.Content.ReadAsStringAsync());
+        var floorRoom = (await floorRoomResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!;
+        floorRoom.BuildingId.ShouldBe(building.Id);
+        floorRoom.FloorId.ShouldBe(floor.Id);
+        using var duplicateRoom = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { BuildingId = building.Id });
+        duplicateRoom.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var floorWithoutBuilding = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-04", FloorId = floor.Id });
+        floorWithoutBuilding.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var invalidArea = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-05", Area = 1.234m });
+        invalidArea.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var invalidCapacity = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-05", Capacity = 0 });
+        invalidCapacity.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var invalidRent = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-05", CurrentRentAmount = -1 });
+        invalidRent.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var invalidCurrency = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-05", Currency = "USD" });
+        invalidCurrency.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var invalidType = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-05", TypeLabel = " " });
+        invalidType.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var invalidCode = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = " " });
+        invalidCode.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var missingCapability = await SendJsonAsync(cashierToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-05" });
+        missingCapability.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        using var outOfScopeCreate = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { PropertyId = outside.Id, Code = "ROOM-06" });
+        outOfScopeCreate.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var outsideRoomCreate = await SendJsonAsync(owner.Token, HttpMethod.Post, "/api/v1/rooms", roomPayload with { PropertyId = outside.Id, Code = "ROOM-OUT" });
+        outsideRoomCreate.StatusCode.ShouldBe(HttpStatusCode.Created);
+        using var firstPage = await GetAsync(managerToken, "/api/v1/rooms?search=room&page=1&pageSize=2");
+        firstPage.StatusCode.ShouldBe(HttpStatusCode.OK, await firstPage.Content.ReadAsStringAsync());
+        var firstRoomPage = (await firstPage.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!;
+        firstRoomPage.TotalCount.ShouldBe(3);
+        firstRoomPage.Items.Select(x => x.Code).ShouldBe(["ROOM-01", "ROOM-02"]);
+        firstRoomPage.Items.All(x => x.CurrentOccupantCount is null).ShouldBeTrue();
+        using var secondPage = await GetAsync(managerToken, "/api/v1/rooms?search=room&page=2&pageSize=2");
+        (await secondPage.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!.Items.Single().Code.ShouldBe("ROOM-03");
+        using var ownerRoomPage = await GetAsync(owner.Token, "/api/v1/rooms?search=room");
+        (await ownerRoomPage.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!.TotalCount.ShouldBe(4);
+        using var floorFilter = await GetAsync(managerToken, $"/api/v1/rooms?propertyId={property.Id:D}&buildingId={building.Id:D}&floorId={floor.Id:D}&typeLabel=studio&status=available&availableOnly=true");
+        var filteredRoomPage = (await floorFilter.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!;
+        filteredRoomPage.TotalCount.ShouldBe(1);
+        filteredRoomPage.Items.Single().FloorCode.ShouldBe("f1");
+        filteredRoomPage.Items.Single().IsAvailable.ShouldBeTrue();
+        using var roomDetail = await GetAsync(managerToken, $"/api/v1/rooms/{floorRoom.Id:D}");
+        roomDetail.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var detail = (await roomDetail.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDetailDto>())!;
+        detail.Room.BuildingCode.ShouldBe("b1");
+        detail.Room.FloorCode.ShouldBe("f1");
+        detail.Occupants.ShouldBeNull();
+        detail.ContractHistory.ShouldBeNull();
+        detail.Meters.ShouldBeNull();
+        using var hiddenRoom = await GetAsync(managerToken, $"/api/v1/rooms/{(await outsideRoomCreate.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!.Id:D}");
+        using var missingRoom = await GetAsync(managerToken, $"/api/v1/rooms/{Guid.CreateVersion7():D}");
+        hiddenRoom.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var hiddenProblem = JsonDocument.Parse(await hiddenRoom.Content.ReadAsStringAsync());
+        using var missingProblem = JsonDocument.Parse(await missingRoom.Content.ReadAsStringAsync());
+        hiddenProblem.RootElement.GetProperty("code").GetString().ShouldBe(missingProblem.RootElement.GetProperty("code").GetString());
+        using var invalidFilters = await GetAsync(managerToken, "/api/v1/rooms?status=unknown&pageSize=101");
+        invalidFilters.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var secondBuildingResponse = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings", new { Code = "B2", Name = "Second" });
+        using (secondBuildingResponse)
+        {
+            secondBuildingResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
+            var secondBuilding = (await secondBuildingResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+            using var sameFloorCodeOtherBuilding = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{secondBuilding.Id:D}/floors", new { Code = "F1", Name = "Other branch first floor" });
+            sameFloorCodeOtherBuilding.StatusCode.ShouldBe(HttpStatusCode.Created);
+            var branchFloor = (await sameFloorCodeOtherBuilding.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+            using var crossBuildingDuplicateRoom = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { BuildingId = secondBuilding.Id });
+            crossBuildingDuplicateRoom.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+            using var dbScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+            var db = dbScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Rooms.Add(BHMS_Backend.Domain.Properties.Room.Create(property.Id, "DB-BRANCH", "Studio", null, 0, 1,
+                buildingId: secondBuilding.Id, floorId: floor.Id));
+            await Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            using var crossPropertyScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+            var crossPropertyDb = crossPropertyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            crossPropertyDb.Rooms.Add(BHMS_Backend.Domain.Properties.Room.Create(outside.Id, "DB-PROPERTY", "Studio", null, 0, 1,
+                buildingId: building.Id));
+            await Should.ThrowAsync<DbUpdateException>(() => crossPropertyDb.SaveChangesAsync());
+        }
+        using (var verifyRooms = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var persistedRooms = verifyRooms.ServiceProvider.GetRequiredService<ApplicationDbContext>().Rooms;
+            (await persistedRooms.CountAsync()).ShouldBe(4);
+            (await persistedRooms.CountAsync(x => x.PropertyId == property.Id)).ShouldBe(3);
+        }
+        using (var auditScope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var roomAudits = await auditScope.ServiceProvider.GetRequiredService<ApplicationDbContext>().AuditEvents
+                .Where(x => x.Action == "property.room.create" && x.Outcome == "Succeeded"
+                    && x.PropertyId == property.Id).ToListAsync();
+            roomAudits.Count.ShouldBe(3);
+            roomAudits.All(x => x.PropertyId == property.Id && x.ResourceType == "Room").ShouldBeTrue();
+        }
         using var propertyBlocked = await PostLifecycleAsync(owner.Token, property.Id, "deactivate", property.Version, "Has active hierarchy");
         propertyBlocked.StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
@@ -67,6 +176,8 @@ public sealed class PropertyManagementTests : TestBase
         var inactiveFloor = (await inactiveFloorResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
         using var inactiveBuildingResponse = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/deactivate", new { Version = building.Version, Reason = "Building closure" });
         inactiveBuildingResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await inactiveBuildingResponse.Content.ReadAsStringAsync());
+        using var inactiveAncestorRoom = await SendJsonAsync(managerToken, HttpMethod.Post, "/api/v1/rooms", roomPayload with { Code = "ROOM-07", BuildingId = building.Id });
+        inactiveAncestorRoom.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var inactiveBuilding = (await inactiveBuildingResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
         using var blockedFloorReactivate = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors/{floor.Id:D}/reactivate", new { Version = inactiveFloor.Version, Reason = "Parent inactive" });
         blockedFloorReactivate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -290,6 +401,130 @@ public sealed class PropertyManagementTests : TestBase
         audit.Outcome.ShouldBe("Denied");
         audit.ReasonCode.ShouldBe("property.active_descendants");
         audit.ChangesJson.ShouldBe("[]");
+    }
+
+    [Test]
+    public async Task RoomUpdateAndLifecycleProtectScopeVersionAndHierarchy()
+    {
+        var owner = await CreateUserAndTokenAsync("room-management-owner@local", Roles.Owner);
+        var managerId = await CreateUserAsync("room-management-manager@local", Roles.Manager);
+        var property = await AddPropertyAsync("RM-1", "Room Management House");
+        var outside = await AddPropertyAsync("RM-2", "Other House");
+        await AssignScopesAsync(owner.UserId, managerId, [property.Id]);
+        var manager = await LoginAsync("room-management-manager@local");
+        var root = $"/api/v1/properties/{property.Id:D}";
+        using var buildingResponse = await SendJsonAsync(manager, HttpMethod.Post, $"{root}/buildings", new { Code = "B1", Name = "Main" });
+        var building = (await buildingResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var floorResponse = await SendJsonAsync(manager, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors", new { Code = "F1", Name = "First" });
+        var floor = (await floorResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var roomResponse = await SendJsonAsync(manager, HttpMethod.Post, "/api/v1/rooms", new
+        {
+            PropertyId = property.Id, BuildingId = building.Id, FloorId = floor.Id,
+            Code = "201", TypeLabel = "Studio", Area = (decimal?)null,
+            CurrentRentAmount = 1_000_000L, Currency = "VND", Capacity = 1, Status = "available",
+        });
+        roomResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var room = (await roomResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!;
+        var originalRoomVersion = room.Version;
+
+        using var update = await SendJsonAsync(manager, HttpMethod.Put, $"/api/v1/rooms/{room.Id:D}", new
+        {
+            TypeLabel = "Premium Studio", Area = 28.50m, CurrentRentAmount = 2_000_000L,
+            Capacity = 3, BuildingId = building.Id, FloorId = floor.Id, Version = room.Version,
+            Code = "CHANGED", CurrentOccupantCount = 999, Status = "occupied",
+        });
+        update.StatusCode.ShouldBe(HttpStatusCode.OK, await update.Content.ReadAsStringAsync());
+        room = (await update.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!;
+        room.Code.ShouldBe("201");
+        room.Status.ShouldBe("available");
+        room.TypeLabel.ShouldBe("Premium Studio");
+        room.Area.ShouldBe(28.50m);
+        room.CurrentRentAmount.ShouldBe(2_000_000L);
+        room.Capacity.ShouldBe(3);
+        var updatedVersion = room.Version;
+
+        using var staleUpdate = await SendJsonAsync(manager, HttpMethod.Put, $"/api/v1/rooms/{room.Id:D}", new
+        {
+            TypeLabel = "Lost update", Area = room.Area, CurrentRentAmount = 1L,
+            Capacity = 1, BuildingId = building.Id, FloorId = floor.Id, Version = originalRoomVersion,
+        });
+        staleUpdate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var invalidUpdate = await SendJsonAsync(manager, HttpMethod.Put, $"/api/v1/rooms/{room.Id:D}", new
+        {
+            TypeLabel = "Invalid", Area = 0m, CurrentRentAmount = -1L,
+            Capacity = 0, BuildingId = building.Id, FloorId = floor.Id, Version = updatedVersion,
+        });
+        invalidUpdate.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        using var outsideBuildingResponse = await SendJsonAsync(owner.Token, HttpMethod.Post, $"/api/v1/properties/{outside.Id:D}/buildings", new { Code = "OB1", Name = "Outside" });
+        var outsideBuilding = (await outsideBuildingResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var crossPropertyMove = await SendJsonAsync(manager, HttpMethod.Put, $"/api/v1/rooms/{room.Id:D}", new
+        {
+            TypeLabel = room.TypeLabel, Area = room.Area, CurrentRentAmount = room.CurrentRentAmount,
+            Capacity = room.Capacity, BuildingId = outsideBuilding.Id, FloorId = (Guid?)null, Version = updatedVersion,
+        });
+        crossPropertyMove.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        using var deactivate = await SendJsonAsync(manager, HttpMethod.Post, $"/api/v1/rooms/{room.Id:D}/deactivate", new { Version = updatedVersion, Reason = "Stop renting" });
+        deactivate.StatusCode.ShouldBe(HttpStatusCode.OK, await deactivate.Content.ReadAsStringAsync());
+        room = (await deactivate.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!;
+        room.Status.ShouldBe("inactive");
+        var inactiveRoomVersion = room.Version;
+        using var inactiveAvailability = await GetAsync(manager, "/api/v1/rooms?availableOnly=true");
+        (await inactiveAvailability.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!.Items
+            .Any(item => item.Id == room.Id).ShouldBeFalse();
+        using var staleReactivate = await SendJsonAsync(manager, HttpMethod.Post, $"/api/v1/rooms/{room.Id:D}/reactivate", new { Version = updatedVersion, Reason = "Stale request" });
+        staleReactivate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        using var floorOff = await SendJsonAsync(manager, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors/{floor.Id:D}/deactivate", new { Version = floor.Version, Reason = "Close floor" });
+        floorOff.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var buildingOff = await SendJsonAsync(manager, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/deactivate", new { Version = building.Version, Reason = "Close building" });
+        buildingOff.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var inactiveParentReactivate = await SendJsonAsync(manager, HttpMethod.Post, $"/api/v1/rooms/{room.Id:D}/reactivate", new { Version = inactiveRoomVersion, Reason = "Parent remains inactive" });
+        inactiveParentReactivate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var buildingOffDto = (await buildingOff.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var buildingOn = await SendJsonAsync(manager, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/reactivate", new { Version = buildingOffDto.Version, Reason = "Reopen building" });
+        buildingOn.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var floorOffDto = (await floorOff.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var floorOn = await SendJsonAsync(manager, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors/{floor.Id:D}/reactivate", new { Version = floorOffDto.Version, Reason = "Reopen floor" });
+        floorOn.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var roomOn = await SendJsonAsync(manager, HttpMethod.Post, $"/api/v1/rooms/{room.Id:D}/reactivate", new { Version = inactiveRoomVersion, Reason = "Resume renting" });
+        roomOn.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await roomOn.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!.Status.ShouldBe("available");
+        using var availableRooms = await GetAsync(manager, "/api/v1/rooms?availableOnly=true");
+        (await availableRooms.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!.Items
+            .Any(item => item.Id == room.Id).ShouldBeTrue();
+
+        var cashierId = await CreateUserAsync("room-management-cashier@local", Roles.CashierAccountant);
+        await AssignScopesAsync(owner.UserId, cashierId, [property.Id]);
+        var cashier = await LoginAsync("room-management-cashier@local");
+        using var cashierRoomList = await GetAsync(cashier, "/api/v1/rooms?search=201");
+        (await cashierRoomList.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!
+            .Items.Select(item => item.Id).ShouldBe([room.Id]);
+        using var deniedUpdate = await SendJsonAsync(cashier, HttpMethod.Put, $"/api/v1/rooms/{room.Id:D}", new
+        {
+            TypeLabel = room.TypeLabel, Area = room.Area, CurrentRentAmount = room.CurrentRentAmount,
+            Capacity = room.Capacity, BuildingId = building.Id, FloorId = floor.Id, Version = room.Version,
+        });
+        deniedUpdate.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        using var deniedLifecycle = await SendJsonAsync(cashier, HttpMethod.Post, $"/api/v1/rooms/{room.Id:D}/deactivate", new
+        {
+            Version = room.Version, Reason = "Unauthorized",
+        });
+        deniedLifecycle.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        using var hiddenUpdate = await SendJsonAsync(manager, HttpMethod.Put, $"/api/v1/rooms/{Guid.CreateVersion7():D}", new
+        {
+            TypeLabel = "Hidden", Area = (decimal?)null, CurrentRentAmount = 0L,
+            Capacity = 1, BuildingId = (Guid?)null, FloorId = (Guid?)null, Version = 1u,
+        });
+        hiddenUpdate.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var auditsScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var audits = await auditsScope.ServiceProvider.GetRequiredService<ApplicationDbContext>().AuditEvents
+            .Where(x => x.ResourceId == room.Id && x.PropertyId == property.Id).ToListAsync();
+        audits.Any(x => x.Action == "property.room.update" && x.Outcome == "Succeeded" && x.ChangesJson.Contains("CurrentRentAmount", StringComparison.Ordinal)).ShouldBeTrue();
+        audits.Any(x => x.Action == "property.room.deactivate" && x.Outcome == "Succeeded" && x.ChangesJson.Contains("Stop renting", StringComparison.Ordinal)).ShouldBeTrue();
+        audits.Any(x => x.Action == "property.room.reactivate" && x.Outcome == "Succeeded" && x.ChangesJson.Contains("Resume renting", StringComparison.Ordinal)).ShouldBeTrue();
     }
 
     private static async Task<(Guid UserId, string Token)> CreateUserAndTokenAsync(string email, string role)

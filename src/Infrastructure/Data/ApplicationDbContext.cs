@@ -32,6 +32,7 @@ public class ApplicationDbContext : IdentityDbContext<
     public DbSet<Property> Properties => Set<Property>();
     public DbSet<Building> Buildings => Set<Building>();
     public DbSet<Floor> Floors => Set<Floor>();
+    public DbSet<Room> Rooms => Set<Room>();
 
     public void SetOriginalPropertyVersion(Property property, uint version)
     {
@@ -53,6 +54,13 @@ public class ApplicationDbContext : IdentityDbContext<
         var entry = Entry(floor);
         entry.Property(candidate => candidate.Version).OriginalValue = version;
         entry.Property(candidate => candidate.Name).IsModified = true;
+    }
+
+    public void SetOriginalRoomVersion(Room room, uint version)
+    {
+        var entry = Entry(room);
+        entry.Property(candidate => candidate.Version).OriginalValue = version;
+        entry.Property(candidate => candidate.TypeLabel).IsModified = true;
     }
 
     public DbSet<UserPropertyScope> UserPropertyScopes => Set<UserPropertyScope>();
@@ -87,6 +95,17 @@ public class ApplicationDbContext : IdentityDbContext<
             entry.Property<string>("NormalizedCode").CurrentValue = entry.Entity.Code.NormalizedValue;
         foreach (var entry in ChangeTracker.Entries<Floor>().Where(x => x.State == EntityState.Added))
             entry.Property<string>("NormalizedCode").CurrentValue = entry.Entity.Code.NormalizedValue;
+        foreach (var entry in ChangeTracker.Entries<Room>().Where(x => x.State == EntityState.Added))
+        {
+            entry.Property<string>("NormalizedCode").CurrentValue = entry.Entity.Code.NormalizedValue;
+            entry.Property<string>("NormalizedTypeLabel").CurrentValue = entry.Entity.TypeLabel.ToUpperInvariant();
+        }
+        foreach (var entry in ChangeTracker.Entries<Room>().Where(x => x.State == EntityState.Modified
+            && x.Property(candidate => candidate.TypeLabel).IsModified))
+        {
+            entry.Property<string>("NormalizedTypeLabel").CurrentValue = entry.Entity.TypeLabel.ToUpperInvariant();
+            entry.Property<string>("NormalizedTypeLabel").IsModified = true;
+        }
     }
 
     private void ValidateAuditAppendOnly()

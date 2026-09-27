@@ -116,47 +116,51 @@ serialization-race scenarios have dedicated evidence.
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-26-01` | DU | Money rejects negative/non-VND input; area is optional positive decimal; capacity is at least one. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003`; `S2-D05`–`S2-D06` |
-| [ ] | `S2-26-02` | DU | Room validates code/type limits and may start only `available` or `inactive`. | `REQ-ROOM-001`–`REQ-ROOM-004`; `BR-ROOM-012`; `WF-ROOM-001` |
-| [ ] | `S2-26-03` | AF | Room can be created directly under an active Property. | `REQ-PROP-002`; `REQ-ROOM-001`; `WF-ROOM-001`; `AC-MG01-001` |
-| [ ] | `S2-26-04` | AF | Room can be created under an active Building without a Floor. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
-| [ ] | `S2-26-05` | AF | Room can be created under an active matching Property/Building/Floor branch. | `REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
-| [ ] | `S2-26-06` | AF/II | Floor-without-Building and cross-Property/cross-Building branches are rejected by Application and PostgreSQL. | `REQ-PROP-003`; `BR-PROP-003`; `REQ-PERM-007`; `BR-PERM-004`; `AC-MG01-002` |
-| [ ] | `S2-26-07` | AF | Any inactive selected ancestor prevents creation of an available Room. | `BR-PROP-005`; `WF-ROOM-001` |
-| [ ] | `S2-26-08` | AF | Property-wide duplicate Room code conflicts even when the Rooms are in different Buildings. | `BR-ROOM-001`; `WF-ROOM-001`; `AC-MG01-003`; `DEC-022` |
-| [ ] | `S2-26-09` | AF | Invalid capacity, rent, area, type, or code returns field errors and creates no partial data. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
-| [ ] | `S2-26-10` | AF | Missing `property.manage` or out-of-scope parent is denied without leaking the hierarchy. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
-| [ ] | `S2-26-11` | II | Room named checks, Property-wide uniqueness, composite hierarchy foreign keys, filter indexes, restrictive deletes, and `xmin` are present. | `REQ-PROP-003`; `BR-ROOM-001`–`BR-ROOM-004`; `S2-D08` |
+| [x] | `S2-26-01` | DU | Money rejects negative/non-VND input; area is optional positive decimal; capacity is at least one. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003`; `S2-D05`–`S2-D06` |
+| [x] | `S2-26-02` | DU | Room validates code/type limits and may start only `available` or `inactive`. | `REQ-ROOM-001`–`REQ-ROOM-004`; `BR-ROOM-012`; `WF-ROOM-001` |
+| [x] | `S2-26-03` | AF | Room can be created directly under an active Property. | `REQ-PROP-002`; `REQ-ROOM-001`; `WF-ROOM-001`; `AC-MG01-001` |
+| [x] | `S2-26-04` | AF | Room can be created under an active Building without a Floor. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
+| [x] | `S2-26-05` | AF | Room can be created under an active matching Property/Building/Floor branch. | `REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
+| [x] | `S2-26-06` | AF/II | Floor-without-Building and cross-Property/cross-Building branches are rejected by Application and PostgreSQL. | `REQ-PROP-003`; `BR-PROP-003`; `REQ-PERM-007`; `BR-PERM-004`; `AC-MG01-002` |
+| [x] | `S2-26-07` | AF | Any inactive selected ancestor prevents creation of an available Room. | `BR-PROP-005`; `WF-ROOM-001` |
+| [x] | `S2-26-08` | AF | Property-wide duplicate Room code conflicts even when the Rooms are in different Buildings. | `BR-ROOM-001`; `WF-ROOM-001`; `AC-MG01-003`; `DEC-022` |
+| [x] | `S2-26-09` | AF | Invalid capacity, rent, area, type, or code returns field errors and creates no partial data. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
+| [x] | `S2-26-10` | AF | Missing `property.manage` or out-of-scope parent is denied without leaking the hierarchy. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
+| [x] | `S2-26-11` | II | Room named checks, Property-wide uniqueness, composite hierarchy foreign keys, filter indexes, restrictive deletes, and `xmin` are present. | `REQ-PROP-003`; `BR-ROOM-001`–`BR-ROOM-004`; `S2-D08` |
 | [ ] | `S2-26-12` | AF | CreateRoom returns current version and commits one authoritative Property-bound audit; forced audit failure rolls back Room. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-007`; `WF-AUDIT-001` |
+
+Checkpoint 2.6 is implemented and the listed domain, branch, validation, scope, persistence, and
+success-audit behavior is covered. `S2-26-12` remains open only for a dedicated forced-audit-failure
+rollback test; the successful create response, version, and Property-bound audit are verified.
 
 ## 9. Checkpoint 2.7 — Room update and lifecycle
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-27-01` | DU/AU | Update accepts only type, area, current rent, capacity, allowed location IDs, and version; it has no code, occupant count, or arbitrary status setter. | `REQ-ROOM-003`; `BR-ROOM-005`, `BR-ROOM-012`; `WF-ROOM-002`; `S2-D13` |
-| [ ] | `S2-27-02` | AF | Current-rent update changes only the Room proposal boundary and exposes no Contract-history mutation. | `REQ-ROOM-003`; `BR-ROOM-006`; `AC-MG01-004` |
-| [ ] | `S2-27-03` | AF | Invalid capacity/area/rent/type returns field errors and does not partially update Room. | `REQ-ROOM-002`–`REQ-ROOM-003`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
-| [ ] | `S2-27-04` | AF | Same-Property relocation validates the whole authoritative branch; cross-Property or inactive-parent relocation fails. | `REQ-PROP-003`; `BR-PROP-003`–`BR-PROP-005`; `REQ-PERM-007`; `WF-ROOM-002` |
-| [ ] | `S2-27-05` | DU/AF | Available Room can deactivate and inactive Room can reactivate only beneath active hierarchy. | `REQ-ROOM-006`; `BR-ROOM-011`–`BR-ROOM-012`; `WF-ROOM-003`; `AC-MG01-006` |
-| [ ] | `S2-27-06` | DU | Pending/occupied and every unsupported Room transition are rejected by the MG-01 state contract. | `REQ-ROOM-004`–`REQ-ROOM-006`; `BR-ROOM-008`–`BR-ROOM-012`; `AC-MG01-005`–`AC-MG01-006` |
-| [ ] | `S2-27-07` | AF | Stale update/deactivate/reactivate version returns `409` with no lost update. | `WF-ROOM-002`–`WF-ROOM-003`; `S2-D08`; P1 DoD concurrency |
-| [ ] | `S2-27-08` | AF | Missing capability/out-of-scope Room update or lifecycle request returns non-disclosing denial. | `REQ-PERM-004`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
+| [x] | `S2-27-01` | DU/AU | Update accepts only type, area, current rent, capacity, allowed location IDs, and version; it has no code, occupant count, or arbitrary status setter. | `REQ-ROOM-003`; `BR-ROOM-005`, `BR-ROOM-012`; `WF-ROOM-002`; `S2-D13` |
+| [x] | `S2-27-02` | AF | Current-rent update changes only the Room proposal boundary and exposes no Contract-history mutation. | `REQ-ROOM-003`; `BR-ROOM-006`; `AC-MG01-004` |
+| [x] | `S2-27-03` | AF | Invalid capacity/area/rent/type returns field errors and does not partially update Room. | `REQ-ROOM-002`–`REQ-ROOM-003`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
+| [x] | `S2-27-04` | AF | Same-Property relocation validates the whole authoritative branch; cross-Property or inactive-parent relocation fails. | `REQ-PROP-003`; `BR-PROP-003`–`BR-PROP-005`; `REQ-PERM-007`; `WF-ROOM-002` |
+| [x] | `S2-27-05` | DU/AF | Available Room can deactivate and inactive Room can reactivate only beneath active hierarchy. | `REQ-ROOM-006`; `BR-ROOM-011`–`BR-ROOM-012`; `WF-ROOM-003`; `AC-MG01-006` |
+| [x] | `S2-27-06` | DU | Pending/occupied and every unsupported Room transition are rejected by the MG-01 state contract. | `REQ-ROOM-004`–`REQ-ROOM-006`; `BR-ROOM-008`–`BR-ROOM-012`; `AC-MG01-005`–`AC-MG01-006` |
+| [x] | `S2-27-07` | AF | Stale update/deactivate/reactivate version returns `409` with no lost update. | `WF-ROOM-002`–`WF-ROOM-003`; `S2-D08`; P1 DoD concurrency |
+| [x] | `S2-27-08` | AF | Missing capability/out-of-scope Room update or lifecycle request returns non-disclosing denial. | `REQ-PERM-004`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
 | [ ] | `S2-27-09` | AF | Successful mutation audits changed fields/reason/resource code atomically; failure/denial leaves no false success audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`, `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`, `BR-AUDIT-005`–`BR-AUDIT-007` |
-| [ ] | `S2-27-10` | WU | Room update and explicit lifecycle routes are mapped; no DELETE or generic status endpoint exists. | `REQ-ROOM-003`, `REQ-ROOM-006`; `BR-ROOM-012`; `S2-D10` |
+| [x] | `S2-27-10` | WU | Room update and explicit lifecycle routes are mapped; no DELETE or generic status endpoint exists. | `REQ-ROOM-003`, `REQ-ROOM-006`; `BR-ROOM-012`; `S2-D10` |
 
 ## 10. Checkpoint 2.8 — scoped Room search, detail, and availability
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-28-01` | AF | Owner sees all Rooms; assigned Manager/Cashier/custom-equivalent actors see only Rooms in their scope. | `REQ-ROOM-008`; `REQ-PERM-004`–`REQ-PERM-005`; `AC-MG06-001` |
-| [ ] | `S2-28-02` | AF | Scope applies before Room filter, normalized search, total count, stable sort, and pagination. | `REQ-ROOM-008`; `BR-PERM-003`; `WF-ROOM-004`; `AC-MG06-001` |
-| [ ] | `S2-28-03` | AF | Property, Building, Floor, type-label, status, and code filters work alone and in representative combinations. | `REQ-ROOM-008`; `WF-ROOM-004` |
-| [ ] | `S2-28-04` | AF | Stable normalized Property/Room code plus ID ordering prevents duplicates/omissions across pages. | `REQ-ROOM-008`; `WF-ROOM-004`; `S2-D16` |
-| [ ] | `S2-28-05` | AF | `availableOnly` returns exactly canonical `available` Rooms; inactive/pending/occupied are excluded. | `REQ-ROOM-004`–`REQ-ROOM-005`; `BR-ROOM-008`–`BR-ROOM-010`; `AC-MG01-005`–`AC-MG01-006` |
-| [ ] | `S2-28-06` | AF | Direct-Property, Building-only, and Floor Rooms project the correct optional location. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-001`–`AC-MG01-002` |
-| [ ] | `S2-28-07` | AF | Missing and out-of-scope Room detail share `404`; list/count reveal no out-of-scope existence. | `REQ-PERM-005`; `BR-PERM-003`, `BR-PERM-010`; `AC-MG06-001` |
-| [ ] | `S2-28-08` | AF | Invalid filters/page bounds return field errors; maximum page size is enforced. | `WF-ROOM-004`; `S2-D16` |
-| [ ] | `S2-28-09` | AF | SQL projection is no-tracking and represents occupant count/Occupants/Contracts/Meters as unavailable, not fabricated values. | `REQ-ROOM-007`, `REQ-ROOM-009`; `BR-ROOM-005`; `S2-D15` |
+| [x] | `S2-28-01` | AF | Owner sees all Rooms; assigned Manager/Cashier/custom-equivalent actors see only Rooms in their scope. | `REQ-ROOM-008`; `REQ-PERM-004`–`REQ-PERM-005`; `AC-MG06-001` |
+| [x] | `S2-28-02` | AF | Scope applies before Room filter, normalized search, total count, stable sort, and pagination. | `REQ-ROOM-008`; `BR-PERM-003`; `WF-ROOM-004`; `AC-MG06-001` |
+| [x] | `S2-28-03` | AF | Property, Building, Floor, type-label, status, and code filters work alone and in representative combinations. | `REQ-ROOM-008`; `WF-ROOM-004` |
+| [x] | `S2-28-04` | AF | Stable normalized Property/Room code plus ID ordering prevents duplicates/omissions across pages. | `REQ-ROOM-008`; `WF-ROOM-004`; `S2-D16` |
+| [x] | `S2-28-05` | AF | `availableOnly` returns exactly canonical `available` Rooms; inactive/pending/occupied are excluded. | `REQ-ROOM-004`–`REQ-ROOM-005`; `BR-ROOM-008`–`BR-ROOM-010`; `AC-MG01-005`–`AC-MG01-006` |
+| [x] | `S2-28-06` | AF | Direct-Property, Building-only, and Floor Rooms project the correct optional location. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-001`–`AC-MG01-002` |
+| [x] | `S2-28-07` | AF | Missing and out-of-scope Room detail share `404`; list/count reveal no out-of-scope existence. | `REQ-PERM-005`; `BR-PERM-003`, `BR-PERM-010`; `AC-MG06-001` |
+| [x] | `S2-28-08` | AF | Invalid filters/page bounds return field errors; maximum page size is enforced. | `WF-ROOM-004`; `S2-D16` |
+| [x] | `S2-28-09` | AF | SQL projection is no-tracking and represents occupant count/Occupants/Contracts/Meters as unavailable, not fabricated values. | `REQ-ROOM-007`, `REQ-ROOM-009`; `BR-ROOM-005`; `S2-D15` |
 
 ## 11. Checkpoint 2.9 — Stage 2 integration and release gate
 
