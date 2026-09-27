@@ -19,4 +19,11 @@ internal sealed class PostgreSqlDatabaseExceptionClassifier : IDatabaseException
             || exception.InnerException is not null
             && IsUniqueConstraintViolation(exception.InnerException, constraintName);
     }
+
+    public bool IsSerializationFailure(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
+            || exception.InnerException is not null && IsSerializationFailure(exception.InnerException);
+    }
 }

@@ -11,4 +11,8 @@ public static class AuditReasonCode
     public const string TargetNotFound = "access.target_not_found";
     public const string InvalidAssignment = "access.invalid_assignment";
     public const string GlobalPropertyScopeRequired = "access.global_property_scope_required";
+    public const string PropertyScopeBeyondActor = "access.property_scope_beyond_actor";
+    public const string InactiveProperty = "access.inactive_property";
+    public const string ActiveDescendants = "property.active_descendants";
+    public const string InvalidLifecycleTransition = "property.invalid_lifecycle_transition";
 }

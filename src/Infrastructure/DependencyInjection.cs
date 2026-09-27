@@ -3,6 +3,8 @@ using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Data.Interceptors;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Infrastructure.Auditing;
+using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Properties.Commands.PropertyLifecycle;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -84,6 +86,10 @@ public static class DependencyInjection
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IIdentityService, IdentityService>();
         builder.Services.AddScoped<IAccessService, AccessService>();
+        builder.Services.AddScoped<IPropertyScopeResolver, PropertyScopeResolver>();
+        builder.Services.AddScoped<IPropertyDescendantChecker, PropertyDescendantChecker>();
+        builder.Services.AddScoped<PropertyLifecycleService>();
+        builder.Services.AddScoped<IPropertyVersionReader, PropertyVersionReader>();
         builder.Services.AddScoped<IAuditService, AuditService>();
     }
 }

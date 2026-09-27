@@ -10,6 +10,7 @@ public static class AuditActorKind
 {
     public const string System = "System";
     public const string User = "User";
+    public const string UserPropertyScope = "UserPropertyScope";
 }
 
 public static class AuditResourceType

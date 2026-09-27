@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
@@ -131,7 +132,7 @@ public class IdentityP1Tests : TestBase
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         problem.ShouldNotBeNull();
-        problem.Extensions["code"].ShouldBe("authentication_required");
+        ((JsonElement)problem.Extensions["code"]!).GetString().ShouldBe("authentication_required");
     }
 
     [Test]

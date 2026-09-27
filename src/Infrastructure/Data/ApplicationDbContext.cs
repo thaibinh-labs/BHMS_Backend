@@ -31,6 +31,16 @@ public class ApplicationDbContext : IdentityDbContext<
 
     public DbSet<Property> Properties => Set<Property>();
 
+    public void SetOriginalPropertyVersion(Property property, uint version)
+    {
+        var entry = Entry(property);
+        entry.Property(candidate => candidate.Version).OriginalValue = version;
+        // Ensure even an idempotent update checks the caller's xmin token.
+        entry.Property(candidate => candidate.Name).IsModified = true;
+    }
+
+    public DbSet<UserPropertyScope> UserPropertyScopes => Set<UserPropertyScope>();
+
     public async Task<IApplicationTransaction> BeginSerializableTransactionAsync(
         CancellationToken cancellationToken = default)
     {

@@ -262,10 +262,19 @@ public class CreatePropertyTests : TestBase
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         json.ShouldContain("/api/v1/properties");
+        json.ShouldContain("/api/v1/properties/{id}");
+        json.ShouldContain("/api/v1/properties/{id}/deactivate");
+        json.ShouldContain("/api/v1/properties/{id}/reactivate");
+        json.ShouldContain("UpdatePropertyRequest");
+        json.ShouldContain("/api/v1/users/{id}/property-scope");
+        json.ShouldContain("SetUserPropertyScopesRequest");
         json.ShouldContain("CreatePropertyRequest");
         json.ShouldContain("CreatePropertyResult");
         json.ShouldNotContain("auditAction", Case.Insensitive);
         json.ShouldNotContain("normalizedCode", Case.Insensitive);
+        using var document = JsonDocument.Parse(json);
+        document.RootElement.GetProperty("paths").GetProperty("/api/v1/properties/{id}")
+            .TryGetProperty("delete", out _).ShouldBeFalse();
     }
 
     private static async Task<string> CreateUserAndAccessTokenAsync(string email, string role)

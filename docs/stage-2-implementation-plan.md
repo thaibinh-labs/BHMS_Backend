@@ -333,8 +333,9 @@ Deliverables:
 6. Test global Owner scope, multi-Property assignment, inactive assignment, multiple-role union not
    expanding scope, stale bearer invalidation, atomic rollback, and denied-audit minimization.
 
-Exit: PropertyScope is server-resolved, persisted, mutable through one authorized use case, and has
-positive/negative PostgreSQL evidence.
+Exit: met. PropertyScope is server-resolved, persisted, and mutable through one authorized use case;
+positive/negative PostgreSQL evidence is covered by the five `PropertyScopeTests`. All 14
+Checkpoint 2.2 traceability rows are checked in `stage-2-traceability-checklist.md`.
 
 ### Checkpoint 2.3 — Scoped Property reads and updates
 
@@ -349,8 +350,9 @@ Deliverables:
 4. Add tests proving scope-before-filter/count, out-of-scope `404`, Cashier read, Manager update only
    inside scope, successful audit, stale-client `409`, and no lost update.
 
-Exit: Owner, assigned Manager, and assigned Cashier see only their correct read model; updates cannot
-cross scope or silently overwrite concurrent changes.
+Exit: met. Owner, assigned Manager, and assigned Cashier see only their correct read model; updates
+cannot cross scope or silently overwrite concurrent changes. All eight Checkpoint 2.3 traceability
+checks are green.
 
 ### Checkpoint 2.4 — Property lifecycle
 
@@ -364,8 +366,11 @@ Deliverables:
 4. Use a serializable transaction to protect the descendant check from concurrent child creation.
 5. Add lifecycle, concurrency, rollback, reason, and audit tests.
 
-Exit: no hard-delete surface exists; parent lifecycle transitions cannot race active descendant
-creation without a stable conflict.
+Exit: the Property lifecycle API and command behavior are implemented. The active-descendant checker
+is registered and called inside a serializable transaction. Its current adapter returns no
+descendants because the schema has no Building, Floor, or Room rows. `S2-24-04` and `S2-24-05` remain
+open until Checkpoint 2.5 adds hierarchy storage and can exercise descendant blocking and the
+concurrent child-creation race.
 
 ### Checkpoint 2.5 — Building and Floor hierarchy slices
 

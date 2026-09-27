@@ -78,4 +78,30 @@ public class PropertyTests
                 "Name",
                 description: new string('D', Property.DescriptionMaxLength + 1)));
     }
+
+    [Test]
+    public void DetailsShouldUpdateWhileCodeRemainsImmutable()
+    {
+        var property = Property.Create("P-01", "Before");
+
+        property.UpdateDetails(" After ", "  Address ", "   ");
+
+        property.Code.Value.ShouldBe("P-01");
+        property.Name.ShouldBe("After");
+        property.Address.ShouldBe("Address");
+        property.Description.ShouldBeNull();
+    }
+
+    [Test]
+    public void LifecycleShouldOnlyAllowActiveInactiveTransitions()
+    {
+        var property = Property.Create("P-01", "House");
+
+        property.Deactivate().ShouldBeTrue();
+        property.Status.ShouldBe(PropertyStatus.Inactive);
+        property.Deactivate().ShouldBeFalse();
+        property.Reactivate().ShouldBeTrue();
+        property.Status.ShouldBe(PropertyStatus.Active);
+        property.Reactivate().ShouldBeFalse();
+    }
 }

@@ -21,17 +21,20 @@ public sealed class AccessService : IAccessService
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IAuditService _auditService;
+    private readonly IPropertyScopeResolver _propertyScopeResolver;
 
     public AccessService(
         ApplicationDbContext context,
         RoleManager<ApplicationRole> roleManager,
         UserManager<ApplicationUser> userManager,
-        IAuditService auditService)
+        IAuditService auditService,
+        IPropertyScopeResolver propertyScopeResolver)
     {
         _context = context;
         _roleManager = roleManager;
         _userManager = userManager;
         _auditService = auditService;
+        _propertyScopeResolver = propertyScopeResolver;
     }
 
     public async Task<IReadOnlySet<string>> GetCapabilitiesAsync(
@@ -570,6 +573,130 @@ public sealed class AccessService : IAccessService
         }
 
         throw new InvalidOperationException("User role assignment retry loop exited unexpectedly.");
+    }
+
+    public async Task<Result> SetUserPropertyScopesAsync(
+        Guid actorUserId,
+        Guid userId,
+        IReadOnlyCollection<Guid> propertyIds,
+        CancellationToken cancellationToken = default)
+    {
+        var requestedIds = propertyIds.ToHashSet();
+        var action = AuditAction.SetUserPropertyScopes;
+        if (actorUserId == userId)
+        {
+            var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
+            var result = Result.Failure(AuditReasonCode.SelfAssignment,
+                ["A User cannot change their own Property scope."]);
+            await WriteDeniedAsync(actor, action, Capabilities.AccessUsersManage,
+                AuditResourceType.User, userId, result.ErrorCode!, cancellationToken);
+            return result;
+        }
+
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            try
+            {
+                var actor = await GetAccessSnapshotAsync(actorUserId, cancellationToken);
+                Result? denial = null;
+                if (!actor.Capabilities.Contains(Capabilities.AccessUsersManage, StringComparer.Ordinal))
+                    denial = Result.Failure(AuditReasonCode.MissingCapability,
+                        ["The actor lacks the capability to manage User access."]);
+
+                var actorScope = denial is null
+                    ? await _propertyScopeResolver.ResolveAsync(actorUserId, cancellationToken)
+                    : new PropertyScope(false, new HashSet<Guid>());
+                if (denial is null && !actorScope.HasGlobalAccess
+                    && requestedIds.Any(id => !actorScope.PropertyIds.Contains(id)))
+                    denial = Result.Failure(AuditReasonCode.PropertyScopeBeyondActor,
+                        ["The actor cannot assign a Property outside their own scope."]);
+
+                var target = denial is null
+                    ? await _context.Users.SingleOrDefaultAsync(user => user.Id == userId, cancellationToken)
+                    : null;
+                if (denial is null && target is null)
+                    denial = Result.Failure(AuditReasonCode.TargetNotFound, ["User account was not found."]);
+
+                var targetIsOwner = target is not null && await (
+                    from assignment in _context.UserRoles
+                    join role in _context.Roles on assignment.RoleId equals role.Id
+                    where assignment.UserId == userId && assignment.IsActive && role.IsActive
+                        && role.IsDefault && role.IsProtected && role.Name == Roles.Owner
+                    select role.Id).AnyAsync(cancellationToken);
+                if (denial is null && targetIsOwner && requestedIds.Count > 0)
+                    denial = Result.Failure(AuditReasonCode.ProtectedOwner,
+                        ["The protected Owner has global scope and cannot receive explicit Property assignments."]);
+
+                var currentAssignments = denial is null
+                    ? await _context.UserPropertyScopes
+                        .Where(scope => scope.UserId == userId).ToListAsync(cancellationToken)
+                    : [];
+                var existingActivePropertyIds = currentAssignments
+                    .Where(scope => scope.IsActive)
+                    .Select(scope => scope.PropertyId)
+                    .ToHashSet();
+                var requestedProperties = denial is null
+                    ? await _context.Properties.Where(property => requestedIds.Contains(property.Id))
+                        .ToListAsync(cancellationToken)
+                    : [];
+                if (denial is null && requestedProperties.Count != requestedIds.Count)
+                    denial = Result.Failure(AuditReasonCode.TargetNotFound,
+                        ["One or more Properties were not found or are outside the actor's scope."]);
+                if (denial is null && requestedProperties.Any(property =>
+                    property.Status != Domain.Properties.PropertyStatus.Active
+                    && !existingActivePropertyIds.Contains(property.Id)))
+                    denial = Result.Failure(AuditReasonCode.InactiveProperty,
+                        ["Newly assigned Properties must be active."]);
+
+                if (denial is not null)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    await WriteDeniedAsync(actor, action, Capabilities.AccessUsersManage,
+                        AuditResourceType.User, userId, denial.ErrorCode!, cancellationToken);
+                    return denial;
+                }
+
+                var rows = currentAssignments;
+                var before = rows.Where(scope => scope.IsActive).Select(scope => scope.PropertyId).ToArray();
+                var byProperty = rows.ToDictionary(scope => scope.PropertyId);
+                var now = DateTimeOffset.UtcNow;
+                foreach (var row in rows)
+                {
+                    row.IsActive = requestedIds.Contains(row.PropertyId);
+                    row.DeactivatedAtUtc = row.IsActive ? null : now;
+                    row.DeactivatedByUserId = row.IsActive ? null : actorUserId;
+                }
+                _context.UserPropertyScopes.AddRange(requestedIds.Where(id => !byProperty.ContainsKey(id))
+                    .Select(id => new UserPropertyScope
+                    {
+                        UserId = userId, PropertyId = id, IsActive = true,
+                        AssignedAtUtc = now, AssignedByUserId = actorUserId,
+                    }));
+
+                _auditService.StageSucceeded(new AuditEventDraft(actor, action,
+                    Capabilities.AccessUsersManage, AuditResourceType.User, userId, null, null,
+                    [new AuditFieldChange("PropertyIds", JoinStable(before), JoinStable(requestedIds))]));
+                var stampResult = await _userManager.UpdateSecurityStampAsync(target!);
+                if (!stampResult.Succeeded)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    _context.ChangeTracker.Clear();
+                    return stampResult.ToApplicationResult();
+                }
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return Result.Success();
+            }
+            catch (Exception exception) when (IsSerializationFailure(exception))
+            {
+                _context.ChangeTracker.Clear();
+                if (attempt == 3)
+                    return Result.Failure(["User Property scope changed concurrently. Retry the operation."]);
+            }
+        }
+        throw new InvalidOperationException("Property scope retry loop exited unexpectedly.");
     }
 
     private static Result ValidateGrant(
