@@ -1,13 +1,14 @@
 using BHMS_Backend.Application.Common.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
 /// <summary>
-/// Checkpoint 2.4 has no persisted Building, Floor, or Room entities yet, so a Property cannot
-/// currently have a descendant row. The hierarchy checkpoint extends this checker with those tables.
+/// Checks persisted hierarchy rows before a Property lifecycle transition.
 /// </summary>
-internal sealed class PropertyDescendantChecker : IPropertyDescendantChecker
+internal sealed class PropertyDescendantChecker(ApplicationDbContext context) : IPropertyDescendantChecker
 {
-    public Task<bool> HasActiveDescendantsAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(false);
+    public async Task<bool> HasActiveDescendantsAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
+        await context.Buildings.AnyAsync(x => x.PropertyId == propertyId && x.Status == Domain.Properties.PropertyStatus.Active, cancellationToken)
+        || await context.Floors.AnyAsync(x => x.PropertyId == propertyId && x.Status == Domain.Properties.PropertyStatus.Active, cancellationToken);
 }

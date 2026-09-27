@@ -11,12 +11,15 @@ public sealed class BusinessCode : ValueObject
     private BusinessCode(string value)
     {
         Value = value;
-        NormalizedValue = value.ToUpperInvariant();
     }
 
     public string Value { get; private set; } = string.Empty;
 
-    public string NormalizedValue { get; private set; } = string.Empty;
+    public string NormalizedValue
+    {
+        get => Value.ToUpperInvariant();
+        private set { }
+    }
 
     public static BusinessCode Create(string value)
     {

@@ -26,6 +26,59 @@ public sealed class PropertyManagementTests : TestBase
     private const string Password = "PropertyTests1234!";
 
     [Test]
+    public async Task BuildingAndFloorHierarchySupportsScopedCrudAndLifecycleGuards()
+    {
+        var owner = await CreateUserAndTokenAsync("hierarchy-owner@local", Roles.Owner);
+        var managerId = await CreateUserAsync("hierarchy-manager@local", Roles.Manager);
+        var property = await AddPropertyAsync("HIER-1", "Hierarchy House");
+        var outside = await AddPropertyAsync("HIER-2", "Outside House");
+        await AssignScopesAsync(owner.UserId, managerId, [property.Id]);
+        var managerToken = await LoginAsync("hierarchy-manager@local");
+        var root = $"/api/v1/properties/{property.Id:D}";
+        using var buildingResponse = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings", new { Code = " b1 ", Name = " Main " });
+        buildingResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await buildingResponse.Content.ReadAsStringAsync());
+        var building = (await buildingResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        building.Code.ShouldBe("b1");
+        using var duplicateBuilding = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings", new { Code = "B1", Name = "Duplicate" });
+        duplicateBuilding.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var floorResponse = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors", new { Code = " f1 ", Name = " First " });
+        floorResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await floorResponse.Content.ReadAsStringAsync());
+        var floor = (await floorResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        floor.BuildingId.ShouldBe(building.Id);
+        var originalFloorVersion = floor.Version;
+        using var duplicateFloor = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors", new { Code = "F1", Name = "Duplicate" });
+        duplicateFloor.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var propertyBlocked = await PostLifecycleAsync(owner.Token, property.Id, "deactivate", property.Version, "Has active hierarchy");
+        propertyBlocked.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        using var list = await GetAsync(managerToken, $"{root}/buildings/{building.Id:D}/floors");
+        list.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await list.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto[]>())!.Single().Id.ShouldBe(floor.Id);
+        using var update = await SendJsonAsync(managerToken, HttpMethod.Put, $"{root}/buildings/{building.Id:D}/floors/{floor.Id:D}", new { Name = " First Updated ", Version = floor.Version });
+        update.StatusCode.ShouldBe(HttpStatusCode.OK, await update.Content.ReadAsStringAsync());
+        floor = (await update.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var staleUpdate = await SendJsonAsync(managerToken, HttpMethod.Put, $"{root}/buildings/{building.Id:D}/floors/{floor.Id:D}", new { Name = "Stale value", Version = originalFloorVersion });
+        staleUpdate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        using var blockedBuilding = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/deactivate", new { Version = building.Version, Reason = "Has active floor" });
+        blockedBuilding.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var inactiveFloorResponse = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors/{floor.Id:D}/deactivate", new { Version = floor.Version, Reason = "Floor closure" });
+        inactiveFloorResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await inactiveFloorResponse.Content.ReadAsStringAsync());
+        var inactiveFloor = (await inactiveFloorResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var inactiveBuildingResponse = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/deactivate", new { Version = building.Version, Reason = "Building closure" });
+        inactiveBuildingResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await inactiveBuildingResponse.Content.ReadAsStringAsync());
+        var inactiveBuilding = (await inactiveBuildingResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!;
+        using var blockedFloorReactivate = await SendJsonAsync(managerToken, HttpMethod.Post, $"{root}/buildings/{building.Id:D}/floors/{floor.Id:D}/reactivate", new { Version = inactiveFloor.Version, Reason = "Parent inactive" });
+        blockedFloorReactivate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var readBuilding = await GetAsync(managerToken, $"{root}/buildings/{building.Id:D}");
+        readBuilding.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await readBuilding.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.HierarchyDto>())!.Status.ShouldBe("inactive");
+        using var outOfScope = await GetAsync(managerToken, $"/api/v1/properties/{outside.Id:D}/buildings/{building.Id:D}");
+        outOfScope.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        inactiveBuilding.Status.ShouldBe("inactive");
+    }
+
+    [Test]
     public async Task ListAndDetailApplyAuthoritativeScopeBeforeFiltersAndCounts()
     {
         var ownerId = await CreateUserAsync("read-owner@local", Roles.Owner);
@@ -317,6 +370,13 @@ public sealed class PropertyManagementTests : TestBase
     private static Task<HttpResponseMessage> GetAsync(string token, string path)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return FunctionalTestSetup.Client.SendAsync(request);
+    }
+
+    private static Task<HttpResponseMessage> SendJsonAsync(string token, HttpMethod method, string path, object body)
+    {
+        var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return FunctionalTestSetup.Client.SendAsync(request);
     }

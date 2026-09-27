@@ -23,5 +23,6 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(AuthorizationBehaviour<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehaviour<,>));
         });
+        builder.Services.AddScoped<BHMS_Backend.Application.Properties.HierarchyCommandService>();
     }
 }

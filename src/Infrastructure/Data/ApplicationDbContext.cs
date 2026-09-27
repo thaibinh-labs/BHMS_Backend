@@ -30,12 +30,28 @@ public class ApplicationDbContext : IdentityDbContext<
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     public DbSet<Property> Properties => Set<Property>();
+    public DbSet<Building> Buildings => Set<Building>();
+    public DbSet<Floor> Floors => Set<Floor>();
 
     public void SetOriginalPropertyVersion(Property property, uint version)
     {
         var entry = Entry(property);
         entry.Property(candidate => candidate.Version).OriginalValue = version;
         // Ensure even an idempotent update checks the caller's xmin token.
+        entry.Property(candidate => candidate.Name).IsModified = true;
+    }
+
+    public void SetOriginalBuildingVersion(Building building, uint version)
+    {
+        var entry = Entry(building);
+        entry.Property(candidate => candidate.Version).OriginalValue = version;
+        entry.Property(candidate => candidate.Name).IsModified = true;
+    }
+
+    public void SetOriginalFloorVersion(Floor floor, uint version)
+    {
+        var entry = Entry(floor);
+        entry.Property(candidate => candidate.Version).OriginalValue = version;
         entry.Property(candidate => candidate.Name).IsModified = true;
     }
 
@@ -51,6 +67,7 @@ public class ApplicationDbContext : IdentityDbContext<
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        StampHierarchyNormalizedCodes();
         ValidateAuditAppendOnly();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
@@ -58,9 +75,18 @@ public class ApplicationDbContext : IdentityDbContext<
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
+        StampHierarchyNormalizedCodes();
         ValidateAuditAppendOnly();
         await ValidateAccessInvariantsAsync(cancellationToken);
         return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void StampHierarchyNormalizedCodes()
+    {
+        foreach (var entry in ChangeTracker.Entries<Building>().Where(x => x.State == EntityState.Added))
+            entry.Property<string>("NormalizedCode").CurrentValue = entry.Entity.Code.NormalizedValue;
+        foreach (var entry in ChangeTracker.Entries<Floor>().Where(x => x.State == EntityState.Added))
+            entry.Property<string>("NormalizedCode").CurrentValue = entry.Entity.Code.NormalizedValue;
     }
 
     private void ValidateAuditAppendOnly()

@@ -22,6 +22,131 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PropertyId", "Id")
+                        .HasName("AK_Buildings_PropertyId_Id");
+
+                    b.HasIndex("PropertyId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Buildings_Property_NormalizedCode");
+
+                    b.ToTable("Buildings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Buildings_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND \"NormalizedCode\" = upper(btrim(\"Code\"))");
+
+                            t.HasCheckConstraint("CK_Buildings_Name_NotBlank", "length(btrim(\"Name\")) > 0");
+
+                            t.HasCheckConstraint("CK_Buildings_Status", "\"Status\" IN ('active', 'inactive')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Floor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuildingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PropertyId", "BuildingId", "Id")
+                        .HasName("AK_Floors_PropertyId_BuildingId_Id");
+
+                    b.HasIndex("PropertyId", "BuildingId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Floors_Building_NormalizedCode");
+
+                    b.ToTable("Floors", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Floors_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND \"NormalizedCode\" = upper(btrim(\"Code\"))");
+
+                            t.HasCheckConstraint("CK_Floors_Name_NotBlank", "length(btrim(\"Name\")) > 0");
+
+                            t.HasCheckConstraint("CK_Floors_Status", "\"Status\" IN ('active', 'inactive')");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Property", b =>
                 {
                     b.Property<Guid>("Id")
@@ -467,6 +592,69 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("BHMS_Backend.Domain.Properties.BusinessCode", "Code", b1 =>
+                        {
+                            b1.Property<Guid>("BuildingId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("Code");
+
+                            b1.HasKey("BuildingId");
+
+                            b1.ToTable("Buildings");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BuildingId");
+                        });
+
+                    b.Navigation("Code")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Floor", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Building", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId", "BuildingId")
+                        .HasPrincipalKey("PropertyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("BHMS_Backend.Domain.Properties.BusinessCode", "Code", b1 =>
+                        {
+                            b1.Property<Guid>("FloorId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("Code");
+
+                            b1.HasKey("FloorId");
+
+                            b1.ToTable("Floors");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FloorId");
+                        });
+
+                    b.Navigation("Code")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Property", b =>

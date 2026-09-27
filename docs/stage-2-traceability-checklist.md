@@ -77,22 +77,21 @@ Application, or Infrastructure unit test.
 | [x] | `S2-24-01` | DU | Property permits only active-to-inactive and inactive-to-active transitions. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023` |
 | [x] | `S2-24-02` | AU | Lifecycle request requires a nonblank reason within the locked limit and a version. | `REQ-AUDIT-003`; `BR-AUDIT-005`; `S2-D08`, `S2-D14` |
 | [x] | `S2-24-03` | AF | Deactivate/reactivate requires `property.create`, global scope, and target visibility. | `REQ-PERM-004`; `BR-PERM-001`–`BR-PERM-002`; `WF-AUTH-001`; `S2-D11` |
-| [ ] | `S2-24-04` | AF | Property with any active Building, Floor, or Room cannot be deactivated. | `REQ-PROP-004`; `BR-PROP-006`; `DEC-023` |
+| [x] | `S2-24-04` | AF | Property with any active Building, Floor, or Room cannot be deactivated. | `REQ-PROP-004`; `BR-PROP-006`; `DEC-023` |
 | [ ] | `S2-24-05` | AF | Serializable parent-deactivation versus child-creation race has one valid winner and stable conflict for the loser. | `BR-PROP-005`–`BR-PROP-006`; P1 DoD concurrency |
 | [x] | `S2-24-06` | AF | Stale lifecycle version returns `409` and leaves status unchanged. | `REQ-PROP-004`; `S2-D08`; P1 DoD concurrency |
 | [x] | `S2-24-07` | AF | Successful transition and reason/resource snapshot audit commit atomically. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-005`, `BR-AUDIT-007` |
 | [x] | `S2-24-08` | AF | Dependency/scope denial rolls back, records only a safe denied audit, and never records success. | `REQ-AUDIT-008`; `BR-AUDIT-002`, `BR-AUDIT-006`; `WF-AUDIT-001` |
 | [x] | `S2-24-09` | WU | Explicit deactivate/reactivate endpoints exist and no Property DELETE endpoint is mapped. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023`; `S2-D10` |
 
-`S2-24-04` and `S2-24-05` remain open: this checkpoint has no persisted Building, Floor, or Room
-entities, so active descendants and the parent/child creation race cannot yet be represented in the
-database. Checkpoint 2.5 must extend `IPropertyDescendantChecker` and add PostgreSQL evidence for both.
+`S2-24-04` is verified by the Checkpoint 2.5 hierarchy functional slice. `S2-24-05` remains open
+until a PostgreSQL concurrency test proves the parent-deactivation versus child-creation race.
 
 ## 7. Checkpoint 2.5 — Building and Floor hierarchy slices
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-25-01` | DU | Building and Floor normalize codes, validate required fields, start active, and enforce valid lifecycle transitions. | `REQ-PROP-001`–`REQ-PROP-004`; `BR-PROP-002`; `WF-PROP-001` |
+| [x] | `S2-25-01` | DU | Building and Floor normalize codes, validate required fields, start active, and enforce valid lifecycle transitions. | `REQ-PROP-001`–`REQ-PROP-004`; `BR-PROP-002`; `WF-PROP-001` |
 | [ ] | `S2-25-02` | AF | Scoped Manager creates/reads/updates Building under an active authoritative Property. | `REQ-PROP-002`, `REQ-PROP-005`; `BR-PROP-005`; `WF-PROP-001`; `AC-MG01-002` |
 | [ ] | `S2-25-03` | AF | Building code duplicate within one Property conflicts; the same code in another Property succeeds. | `BR-PROP-002`; `WF-PROP-001`; `AC-MG01-002` |
 | [ ] | `S2-25-04` | AF/II | Missing, inactive, or cross-scope Property prevents Building creation; restrictive/composite database keys reject bypass. | `REQ-PROP-003`; `REQ-PERM-007`; `BR-PROP-005`; `BR-PERM-004`; `AC-MG01-002` |
@@ -104,7 +103,14 @@ database. Checkpoint 2.5 must extend `IPropertyDescendantChecker` and add Postgr
 | [ ] | `S2-25-10` | AF | Missing capability and out-of-scope Building/Floor operations are denied without existence disclosure. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
 | [ ] | `S2-25-11` | AF | Floor stale version, active-descendant deactivation, and inactive-parent reactivation guards are enforced. | `REQ-PROP-004`; `BR-PROP-005`–`BR-PROP-006`; `DEC-023`; `S2-D08` |
 | [ ] | `S2-25-12` | AF | Every hierarchy mutation writes one atomic audit with authoritative Property ID; rollback/denial writes no false success. | `REQ-AUDIT-001`–`REQ-AUDIT-003`, `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002` |
-| [ ] | `S2-25-13` | WU | Nested lowercase plural routes and explicit lifecycle actions exist; Building/Floor DELETE routes do not. | `REQ-PROP-002`, `REQ-PROP-004`; `DEC-023`; `S2-D09`–`S2-D10` |
+| [x] | `S2-25-13` | WU | Nested lowercase plural routes and explicit lifecycle actions exist; Building/Floor DELETE routes do not. | `REQ-PROP-002`, `REQ-PROP-004`; `DEC-023`; `S2-D09`–`S2-D10` |
+
+Checkpoint 2.5 implementation now provides Building/Floor domain and EF models, nested routes,
+scoped read/write handlers, lifecycle guards, and a migration. Its first PostgreSQL functional slice
+covers scoped Manager access, duplicate codes within a parent, Floor updates and stale versions,
+active-descendant guards, inactive-parent reactivation, and Property descendant blocking. Remaining
+rows stay open until their listed alternate-parent, direct-constraint-bypass, denial-audit, and
+serialization-race scenarios have dedicated evidence.
 
 ## 8. Checkpoint 2.6 — CreateRoom vertical slice
 
