@@ -59,12 +59,22 @@ public sealed class ListRoomsQueryHandler(IApplicationDbContext db, IUser user,
                     join property in db.Properties.AsNoTracking() on room.PropertyId equals property.Id
                     from building in db.Buildings.AsNoTracking().Where(x => x.Id == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
                     from floor in db.Floors.AsNoTracking().Where(x => x.Id == room.FloorId && x.BuildingId == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
-                    select new { room, property, building, floor };
+                    select new
+                    {
+                        room,
+                        property,
+                        building,
+                        floor
+                    };
 
-        if (!scope.HasGlobalAccess) query = query.Where(x => propertyIds.Contains(x.room.PropertyId));
-        if (request.PropertyId is Guid pid) query = query.Where(x => x.room.PropertyId == pid);
-        if (request.BuildingId is Guid bid) query = query.Where(x => x.room.BuildingId == bid);
-        if (request.FloorId is Guid fid) query = query.Where(x => x.room.FloorId == fid);
+        if (!scope.HasGlobalAccess)
+            query = query.Where(x => propertyIds.Contains(x.room.PropertyId));
+        if (request.PropertyId is Guid pid)
+            query = query.Where(x => x.room.PropertyId == pid);
+        if (request.BuildingId is Guid bid)
+            query = query.Where(x => x.room.BuildingId == bid);
+        if (request.FloorId is Guid fid)
+            query = query.Where(x => x.room.FloorId == fid);
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var search = request.Search.Trim().ToUpperInvariant();
@@ -81,7 +91,8 @@ public sealed class ListRoomsQueryHandler(IApplicationDbContext db, IUser user,
             var status = RoomStatusExtensions.FromCanonicalValue(request.Status);
             query = query.Where(x => x.room.Status == status);
         }
-        if (request.AvailableOnly) query = query.Where(x => x.room.Status == RoomStatus.Available);
+        if (request.AvailableOnly)
+            query = query.Where(x => x.room.Status == RoomStatus.Available);
 
         var totalCount = await query.CountAsync(cancellationToken);
         var offset = checked((request.Page - 1) * request.PageSize);
@@ -112,8 +123,15 @@ public sealed class GetRoomQueryHandler(IApplicationDbContext db, IUser user,
                     join property in db.Properties.AsNoTracking() on room.PropertyId equals property.Id
                     from building in db.Buildings.AsNoTracking().Where(x => x.Id == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
                     from floor in db.Floors.AsNoTracking().Where(x => x.Id == room.FloorId && x.BuildingId == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
-                    select new { room, property, building, floor };
-        if (!scope.HasGlobalAccess) query = query.Where(x => propertyIds.Contains(x.room.PropertyId));
+                    select new
+                    {
+                        room,
+                        property,
+                        building,
+                        floor
+                    };
+        if (!scope.HasGlobalAccess)
+            query = query.Where(x => propertyIds.Contains(x.room.PropertyId));
         var row = await query.SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("Room", request.Id.ToString("D"));
         return new RoomDetailDto(ListRoomsQueryHandler.Project(row.room, row.property, row.building, row.floor),

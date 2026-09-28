@@ -28,22 +28,30 @@ public sealed class CreateRoomCommandValidator : AbstractValidator<CreateRoomCom
     public CreateRoomCommandValidator()
     {
         RuleFor(x => x.PropertyId).NotEmpty().OverridePropertyName("propertyId");
+
         RuleFor(x => x.Code).Cascade(CascadeMode.Stop).Must(x => !string.IsNullOrWhiteSpace(x))
             .WithMessage("Code is required.").Must(x => x.Trim().Length <= BusinessCode.MaxLength)
             .WithMessage($"Code must not exceed {BusinessCode.MaxLength} characters.")
             .Must(x => !x.Any(char.IsControl)).WithMessage("Code cannot contain control characters.").OverridePropertyName("code");
+
         RuleFor(x => x.TypeLabel).Cascade(CascadeMode.Stop).Must(x => !string.IsNullOrWhiteSpace(x))
             .WithMessage("Type label is required.").Must(x => x.Trim().Length <= Room.TypeLabelMaxLength)
             .WithMessage($"Type label must not exceed {Room.TypeLabelMaxLength} characters.")
             .Must(x => !x.Any(char.IsControl)).WithMessage("Type label cannot contain control characters.").OverridePropertyName("typeLabel");
+
         RuleFor(x => x.FloorId).Must((command, floorId) => !floorId.HasValue || command.BuildingId.HasValue)
             .WithMessage("A Floor requires a Building.").OverridePropertyName("floorId");
+
         RuleFor(x => x.Area).Must(x => !x.HasValue || (x.Value > 0 && x.Value <= 99_999_999.99m && decimal.Round(x.Value, 2) == x.Value))
             .WithMessage("Area must be greater than zero and fit decimal(10,2).").OverridePropertyName("area");
+
         RuleFor(x => x.CurrentRentAmount).GreaterThanOrEqualTo(0).OverridePropertyName("currentRentAmount");
+
         RuleFor(x => x.Currency).Must(x => string.Equals(x?.Trim(), "VND", StringComparison.OrdinalIgnoreCase))
             .WithMessage("Only VND is supported.").OverridePropertyName("currency");
+
         RuleFor(x => x.Capacity).GreaterThanOrEqualTo(Room.CapacityMinimum).OverridePropertyName("capacity");
+
         RuleFor(x => x.Status).Must(x => x is "available" or "inactive")
             .WithMessage("A new Room must be available or inactive.").OverridePropertyName("status");
     }
@@ -125,8 +133,11 @@ public sealed class CreateRoomCommandHandler(IApplicationDbContext db, IUser use
         var room = Room.Create(request.PropertyId, request.Code, request.TypeLabel, request.Area,
             request.CurrentRentAmount, request.Capacity, request.BuildingId, request.FloorId,
             request.Currency, status);
+
         request.AuditResourceId = room.Id;
+
         db.Rooms.Add(room);
+
         audit.StageSucceeded(new AuditEventDraft(actor, request.AuditAction, Capabilities.PropertyManage,
             request.AuditResourceType, room.Id, room.PropertyId, null,
             [new("Code", null, room.Code.Value), new("TypeLabel", null, room.TypeLabel),
@@ -134,6 +145,7 @@ public sealed class CreateRoomCommandHandler(IApplicationDbContext db, IUser use
              new("CurrentRentAmount", null, room.CurrentRent.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)),
              new("Capacity", null, room.Capacity.ToString(System.Globalization.CultureInfo.InvariantCulture)),
              new("Status", null, room.Status.ToCanonicalValue())]));
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);

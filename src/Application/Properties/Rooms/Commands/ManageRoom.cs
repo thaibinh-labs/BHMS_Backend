@@ -19,10 +19,22 @@ public sealed record UpdateRoomCommand(Guid Id, string TypeLabel, decimal? Area,
 
 public interface IRoomLifecycleCommand : IAuditedRequest
 {
-    Guid Id { get; }
-    uint Version { get; }
-    string Reason { get; }
-    bool Activate { get; }
+    Guid Id
+    {
+        get;
+    }
+    uint Version
+    {
+        get;
+    }
+    string Reason
+    {
+        get;
+    }
+    bool Activate
+    {
+        get;
+    }
 }
 
 public sealed record DeactivateRoomCommand(Guid Id, uint Version, string Reason)
@@ -203,15 +215,19 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
         {
             var building = await db.Buildings.Where(x => x.Id == bid && x.PropertyId == propertyId)
                 .Select(x => (PropertyStatus?)x.Status).SingleOrDefaultAsync(ct);
-            if (building is null) return AuditReasonCode.InvalidAssignment;
-            if (building != PropertyStatus.Active) return AuditReasonCode.InactiveProperty;
+            if (building is null)
+                return AuditReasonCode.InvalidAssignment;
+            if (building != PropertyStatus.Active)
+                return AuditReasonCode.InactiveProperty;
         }
         if (floorId is Guid fid)
         {
             var floor = await db.Floors.Where(x => x.Id == fid && x.PropertyId == propertyId && x.BuildingId == buildingId)
                 .Select(x => (PropertyStatus?)x.Status).SingleOrDefaultAsync(ct);
-            if (floor is null) return AuditReasonCode.InvalidAssignment;
-            if (floor != PropertyStatus.Active) return AuditReasonCode.InactiveProperty;
+            if (floor is null)
+                return AuditReasonCode.InvalidAssignment;
+            if (floor != PropertyStatus.Active)
+                return AuditReasonCode.InactiveProperty;
         }
         return null;
     }
@@ -235,7 +251,10 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
         Add("FloorId", before.Floor?.ToString("D"), after.FloorId?.ToString("D"));
         return changes;
         void Add(string name, string? oldValue, string? newValue)
-        { if (!string.Equals(oldValue, newValue, StringComparison.Ordinal)) changes.Add(new AuditFieldChange(name, oldValue, newValue)); }
+        {
+            if (!string.Equals(oldValue, newValue, StringComparison.Ordinal))
+                changes.Add(new AuditFieldChange(name, oldValue, newValue));
+        }
     }
 
     internal static RoomDto Map(Room room) => new(room.Id, room.PropertyId, room.BuildingId, room.FloorId,
@@ -244,8 +263,14 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
 }
 
 public sealed class UpdateRoomCommandHandler(RoomManagementService service) : IRequestHandler<UpdateRoomCommand, RoomDto>
-{ public Task<RoomDto> Handle(UpdateRoomCommand request, CancellationToken ct) => service.Update(request, ct); }
+{
+    public Task<RoomDto> Handle(UpdateRoomCommand request, CancellationToken ct) => service.Update(request, ct);
+}
 public sealed class DeactivateRoomCommandHandler(RoomManagementService service) : IRequestHandler<DeactivateRoomCommand, RoomDto>
-{ public Task<RoomDto> Handle(DeactivateRoomCommand request, CancellationToken ct) => service.Lifecycle(request, ct); }
+{
+    public Task<RoomDto> Handle(DeactivateRoomCommand request, CancellationToken ct) => service.Lifecycle(request, ct);
+}
 public sealed class ReactivateRoomCommandHandler(RoomManagementService service) : IRequestHandler<ReactivateRoomCommand, RoomDto>
-{ public Task<RoomDto> Handle(ReactivateRoomCommand request, CancellationToken ct) => service.Lifecycle(request, ct); }
+{
+    public Task<RoomDto> Handle(ReactivateRoomCommand request, CancellationToken ct) => service.Lifecycle(request, ct);
+}
