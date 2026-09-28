@@ -18,25 +18,80 @@ public sealed class Rooms : IEndpointGroup
         group.MapPost(ReactivateRoom, "{id:guid}/reactivate").RequireAuthorization();
     }
 
-    public static async Task<Ok<RoomPage>> ListRooms([AsParameters] RoomListRequest request, ISender sender, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new ListRoomsQuery(request.Search, request.PropertyId, request.BuildingId,
-            request.FloorId, request.TypeLabel, request.Status, request.AvailableOnly, request.Page, request.PageSize), cancellationToken));
+    public static async Task<Ok<RoomPage>> ListRooms(
+        [AsParameters] RoomListRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var query = new ListRoomsQuery(
+            request.Search,
+            request.PropertyId,
+            request.BuildingId,
+            request.FloorId,
+            request.TypeLabel,
+            request.Status,
+            request.AvailableOnly,
+            request.Page,
+            request.PageSize);
+        var roomPage = await sender.Send(query, cancellationToken);
 
-    public static async Task<Ok<RoomDetailDto>> GetRoom(Guid id, ISender sender, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new GetRoomQuery(id), cancellationToken));
+        return TypedResults.Ok(roomPage);
+    }
 
-    public static async Task<Ok<RoomDto>> UpdateRoom(Guid id, [FromBody] UpdateRoomRequest request,
-        ISender sender, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new UpdateRoomCommand(id, request.TypeLabel, request.Area,
-            request.CurrentRentAmount, request.Capacity, request.BuildingId, request.FloorId, request.Version), cancellationToken));
+    public static async Task<Ok<RoomDetailDto>> GetRoom(
+        Guid id,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var query = new GetRoomQuery(id);
+        var roomDetail = await sender.Send(query, cancellationToken);
 
-    public static async Task<Ok<RoomDto>> DeactivateRoom(Guid id, [FromBody] RoomLifecycleRequest request,
-        ISender sender, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new DeactivateRoomCommand(id, request.Version, request.Reason), cancellationToken));
+        return TypedResults.Ok(roomDetail);
+    }
 
-    public static async Task<Ok<RoomDto>> ReactivateRoom(Guid id, [FromBody] RoomLifecycleRequest request,
-        ISender sender, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new ReactivateRoomCommand(id, request.Version, request.Reason), cancellationToken));
+    public static async Task<Ok<RoomDto>> UpdateRoom(
+        Guid id,
+        [FromBody] UpdateRoomRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var command = new UpdateRoomCommand(
+            id,
+            request.TypeLabel,
+            request.Area,
+            request.CurrentRentAmount,
+            request.Capacity,
+            request.BuildingId,
+            request.FloorId,
+            request.Version);
+        var room = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(room);
+    }
+
+    public static async Task<Ok<RoomDto>> DeactivateRoom(
+        Guid id,
+        [FromBody] RoomLifecycleRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var command = new DeactivateRoomCommand(id, request.Version, request.Reason);
+        var room = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(room);
+    }
+
+    public static async Task<Ok<RoomDto>> ReactivateRoom(
+        Guid id,
+        [FromBody] RoomLifecycleRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var command = new ReactivateRoomCommand(id, request.Version, request.Reason);
+        var room = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(room);
+    }
 
     [EndpointSummary("Create Room")]
     [EndpointDescription("Creates an available or inactive Room under an active Property and optional matching Building/Floor hierarchy.")]
@@ -45,9 +100,18 @@ public sealed class Rooms : IEndpointGroup
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CreateRoomCommand(request.PropertyId, request.BuildingId,
-            request.FloorId, request.Code, request.TypeLabel, request.Area, request.CurrentRentAmount,
-            request.Currency, request.Capacity, request.Status), cancellationToken);
+        var command = new CreateRoomCommand(
+            request.PropertyId,
+            request.BuildingId,
+            request.FloorId,
+            request.Code,
+            request.TypeLabel,
+            request.Area,
+            request.CurrentRentAmount,
+            request.Currency,
+            request.Capacity,
+            request.Status);
+        var result = await sender.Send(command, cancellationToken);
         return TypedResults.Created($"/api/v1/rooms/{result.Id:D}", result);
     }
 }
@@ -64,11 +128,24 @@ public sealed record CreateRoomRequest(
     int Capacity,
     string Status);
 
-public sealed record UpdateRoomRequest(string TypeLabel, decimal? Area, long CurrentRentAmount,
-    int Capacity, Guid? BuildingId, Guid? FloorId, uint Version);
+public sealed record UpdateRoomRequest(
+    string TypeLabel,
+    decimal? Area,
+    long CurrentRentAmount,
+    int Capacity,
+    Guid? BuildingId,
+    Guid? FloorId,
+    uint Version);
 
 public sealed record RoomLifecycleRequest(uint Version, string Reason);
 
-public sealed record RoomListRequest(string? Search = null, Guid? PropertyId = null,
-    Guid? BuildingId = null, Guid? FloorId = null, string? TypeLabel = null, string? Status = null,
-    bool AvailableOnly = false, int Page = 1, int PageSize = 20);
+public sealed record RoomListRequest(
+    string? Search = null,
+    Guid? PropertyId = null,
+    Guid? BuildingId = null,
+    Guid? FloorId = null,
+    string? TypeLabel = null,
+    string? Status = null,
+    bool AvailableOnly = false,
+    int Page = 1,
+    int PageSize = 20);

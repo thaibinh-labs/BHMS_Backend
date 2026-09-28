@@ -7,16 +7,38 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Application.Properties;
 
-public sealed record ListRoomsQuery(string? Search = null, Guid? PropertyId = null, Guid? BuildingId = null,
-    Guid? FloorId = null, string? TypeLabel = null, string? Status = null, bool AvailableOnly = false,
-    int Page = 1, int PageSize = 20) : IRequest<RoomPage>;
+public sealed record ListRoomsQuery(
+    string? Search = null,
+    Guid? PropertyId = null,
+    Guid? BuildingId = null,
+    Guid? FloorId = null,
+    string? TypeLabel = null,
+    string? Status = null,
+    bool AvailableOnly = false,
+    int Page = 1,
+    int PageSize = 20) : IRequest<RoomPage>;
 
 public sealed record GetRoomQuery(Guid Id) : IRequest<RoomDetailDto>;
 
-public sealed record RoomListItemDto(Guid Id, Guid PropertyId, string PropertyCode, string PropertyName,
-    Guid? BuildingId, string? BuildingCode, Guid? FloorId, string? FloorCode,
-    string Code, string TypeLabel, decimal? Area, long CurrentRentAmount, string Currency,
-    int Capacity, int? CurrentOccupantCount, string Status, bool IsAvailable, uint Version);
+public sealed record RoomListItemDto(
+    Guid Id,
+    Guid PropertyId,
+    string PropertyCode,
+    string PropertyName,
+    Guid? BuildingId,
+    string? BuildingCode,
+    Guid? FloorId,
+    string? FloorCode,
+    string Code,
+    string TypeLabel,
+    decimal? Area,
+    long CurrentRentAmount,
+    string Currency,
+    int Capacity,
+    int? CurrentOccupantCount,
+    string Status,
+    bool IsAvailable,
+    uint Version);
 
 public sealed record RoomDetailDto(RoomListItemDto Room, JsonElement? Occupants,
     JsonElement? ContractHistory, JsonElement? Meters);
@@ -28,13 +50,23 @@ public sealed class ListRoomsQueryValidator : AbstractValidator<ListRoomsQuery>
 {
     public ListRoomsQueryValidator()
     {
-        RuleFor(x => x.Search).Must(x => x is null || x.Trim().Length <= 100).WithMessage("Search must not exceed 100 characters.").OverridePropertyName("search");
+        RuleFor(x => x.Search)
+            .Must(x => x is null || x.Trim().Length <= 100)
+            .WithMessage("Search must not exceed 100 characters.")
+            .OverridePropertyName("search");
         RuleFor(x => x.TypeLabel).Must(x => x is null || (x.Trim().Length is > 0 and <= Room.TypeLabelMaxLength))
-            .WithMessage($"Type label filter must contain 1 to {Room.TypeLabelMaxLength} characters.").OverridePropertyName("typeLabel");
+            .WithMessage($"Type label filter must contain 1 to {Room.TypeLabelMaxLength} characters.")
+            .OverridePropertyName("typeLabel");
         RuleFor(x => x.Status).Must(x => x is null || x is "available" or "pending_move_in" or "occupied" or "inactive")
             .WithMessage("Status is invalid.").OverridePropertyName("status");
-        RuleFor(x => x.Page).InclusiveBetween(1, int.MaxValue / 100).WithMessage("Page is outside the supported range.").OverridePropertyName("page");
-        RuleFor(x => x.PageSize).InclusiveBetween(1, 100).WithMessage("Page size must be between 1 and 100.").OverridePropertyName("pageSize");
+        RuleFor(x => x.Page)
+            .InclusiveBetween(1, int.MaxValue / 100)
+            .WithMessage("Page is outside the supported range.")
+            .OverridePropertyName("page");
+        RuleFor(x => x.PageSize)
+            .InclusiveBetween(1, 100)
+            .WithMessage("Page size must be between 1 and 100.")
+            .OverridePropertyName("pageSize");
         RuleFor(x => x.PropertyId).Must(x => !x.HasValue || x.Value != Guid.Empty).OverridePropertyName("propertyId");
         RuleFor(x => x.BuildingId).Must(x => !x.HasValue || x.Value != Guid.Empty).OverridePropertyName("buildingId");
         RuleFor(x => x.FloorId).Must(x => !x.HasValue || x.Value != Guid.Empty).OverridePropertyName("floorId");
@@ -57,8 +89,15 @@ public sealed class ListRoomsQueryHandler(IApplicationDbContext db, IUser user,
         var propertyIds = scope.PropertyIds.ToArray();
         var query = from room in db.Rooms.AsNoTracking()
                     join property in db.Properties.AsNoTracking() on room.PropertyId equals property.Id
-                    from building in db.Buildings.AsNoTracking().Where(x => x.Id == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
-                    from floor in db.Floors.AsNoTracking().Where(x => x.Id == room.FloorId && x.BuildingId == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
+                    from building in db.Buildings.AsNoTracking()
+                        .Where(building => building.Id == room.BuildingId
+                            && building.PropertyId == room.PropertyId)
+                        .DefaultIfEmpty()
+                    from floor in db.Floors.AsNoTracking()
+                        .Where(floor => floor.Id == room.FloorId
+                            && floor.BuildingId == room.BuildingId
+                            && floor.PropertyId == room.PropertyId)
+                        .DefaultIfEmpty()
                     select new
                     {
                         room,
@@ -121,8 +160,15 @@ public sealed class GetRoomQueryHandler(IApplicationDbContext db, IUser user,
         var propertyIds = scope.PropertyIds.ToArray();
         var query = from room in db.Rooms.AsNoTracking().Where(x => x.Id == request.Id)
                     join property in db.Properties.AsNoTracking() on room.PropertyId equals property.Id
-                    from building in db.Buildings.AsNoTracking().Where(x => x.Id == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
-                    from floor in db.Floors.AsNoTracking().Where(x => x.Id == room.FloorId && x.BuildingId == room.BuildingId && x.PropertyId == room.PropertyId).DefaultIfEmpty()
+                    from building in db.Buildings.AsNoTracking()
+                        .Where(building => building.Id == room.BuildingId
+                            && building.PropertyId == room.PropertyId)
+                        .DefaultIfEmpty()
+                    from floor in db.Floors.AsNoTracking()
+                        .Where(floor => floor.Id == room.FloorId
+                            && floor.BuildingId == room.BuildingId
+                            && floor.PropertyId == room.PropertyId)
+                        .DefaultIfEmpty()
                     select new
                     {
                         room,

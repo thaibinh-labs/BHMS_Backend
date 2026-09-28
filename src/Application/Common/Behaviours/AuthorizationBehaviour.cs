@@ -23,7 +23,10 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
         _auditService = auditService;
     }
 
-    public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    public async Task<TResponse> Handle(
+        TRequest request,
+        RequestHandlerDelegate<TResponse> next,
+        CancellationToken cancellationToken)
     {
         var authorizeAttributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>();
 
@@ -56,7 +59,7 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
                 {
                     if (request is IAuditedRequest auditedRequest)
                     {
-                        await _auditService.WriteDeniedAsync(new AuditEventDraft(
+                        var deniedEvent = new AuditEventDraft(
                             actor!,
                             auditedRequest.AuditAction,
                             attribute.Capability,
@@ -65,7 +68,8 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
                             auditedRequest.AuditPropertyId,
                             auditedRequest.AuditWorkflowReference,
                             Array.Empty<AuditFieldChange>(),
-                            AuditReasonCode.MissingCapability), cancellationToken);
+                            AuditReasonCode.MissingCapability);
+                        await _auditService.WriteDeniedAsync(deniedEvent, cancellationToken);
                     }
 
                     throw new ForbiddenAccessException();

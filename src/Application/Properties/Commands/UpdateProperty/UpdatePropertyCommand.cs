@@ -33,11 +33,15 @@ public sealed class UpdatePropertyCommandValidator : AbstractValidator<UpdatePro
             .WithMessage($"Name must not exceed {Property.NameMaxLength} characters.")
             .Must(value => !value.Any(char.IsControl))
             .WithMessage("Name cannot contain control characters.").OverridePropertyName("name");
-        RuleFor(command => command.Address).Cascade(CascadeMode.Stop).Must(value => value is null || value.Trim().Length <= Property.AddressMaxLength)
+        RuleFor(command => command.Address)
+            .Cascade(CascadeMode.Stop)
+            .Must(value => value is null || value.Trim().Length <= Property.AddressMaxLength)
             .WithMessage($"Address must not exceed {Property.AddressMaxLength} characters.")
             .Must(value => value is null || !value.Any(char.IsControl))
             .WithMessage("Address cannot contain control characters.").OverridePropertyName("address");
-        RuleFor(command => command.Description).Cascade(CascadeMode.Stop).Must(value => value is null || value.Trim().Length <= Property.DescriptionMaxLength)
+        RuleFor(command => command.Description)
+            .Cascade(CascadeMode.Stop)
+            .Must(value => value is null || value.Trim().Length <= Property.DescriptionMaxLength)
             .WithMessage($"Description must not exceed {Property.DescriptionMaxLength} characters.")
             .Must(value => value is null || !value.Any(char.IsControl))
             .WithMessage("Description cannot contain control characters.").OverridePropertyName("description");

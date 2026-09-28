@@ -25,12 +25,16 @@ public sealed class UserPropertyScopes : IEndpointGroup
         CancellationToken cancellationToken)
     {
         if (currentUser.Id is not { } actorId)
+        {
             return Results.Unauthorized();
+        }
 
         var result = await accessService.SetUserPropertyScopesAsync(
             actorId, id, request.PropertyIds, cancellationToken);
         if (result.Succeeded)
+        {
             return Results.NoContent();
+        }
 
         var status = result.ErrorCode switch
         {
@@ -49,8 +53,16 @@ public sealed class UserPropertyScopes : IEndpointGroup
             StatusCodes.Status400BadRequest => "validation_failed",
             _ => "conflict",
         };
-        return Results.Problem(statusCode: status, title: "Property scope could not be updated.",
-            extensions: new Dictionary<string, object?> { ["code"] = code, ["errors"] = result.Errors });
+        var extensions = new Dictionary<string, object?>
+        {
+            ["code"] = code,
+            ["errors"] = result.Errors
+        };
+
+        return Results.Problem(
+            statusCode: status,
+            title: "Property scope could not be updated.",
+            extensions: extensions);
     }
 }
 

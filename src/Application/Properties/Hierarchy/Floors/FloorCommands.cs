@@ -8,7 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Application.Properties;
 
-public sealed record CreateFloorCommand(Guid PropertyId, Guid BuildingId, string Code, string Name) : IRequest<HierarchyDto>, IAuditedRequest
+public sealed record CreateFloorCommand(
+    Guid PropertyId,
+    Guid BuildingId,
+    string Code,
+    string Name)
+    : IRequest<HierarchyDto>, IAuditedRequest
 {
     public string AuditAction => "property.floor.create";
     public string AuditResourceType => "Floor";
@@ -26,7 +31,13 @@ public sealed class CreateFloorValidator : AbstractValidator<CreateFloorCommand>
     }
 }
 
-public sealed record UpdateFloorCommand(Guid PropertyId, Guid BuildingId, Guid Id, string Name, uint Version) : IRequest<HierarchyDto>, IAuditedRequest
+public sealed record UpdateFloorCommand(
+    Guid PropertyId,
+    Guid BuildingId,
+    Guid Id,
+    string Name,
+    uint Version)
+    : IRequest<HierarchyDto>, IAuditedRequest
 {
     public string AuditAction => "property.floor.update";
     public string AuditResourceType => "Floor";
@@ -44,7 +55,14 @@ public sealed class UpdateFloorValidator : AbstractValidator<UpdateFloorCommand>
     }
 }
 
-public sealed record FloorLifecycleCommand(Guid PropertyId, Guid BuildingId, Guid Id, uint Version, string Reason, bool Activate) : IRequest<HierarchyDto>, IAuditedRequest
+public sealed record FloorLifecycleCommand(
+    Guid PropertyId,
+    Guid BuildingId,
+    Guid Id,
+    uint Version,
+    string Reason,
+    bool Activate)
+    : IRequest<HierarchyDto>, IAuditedRequest
 {
     public string AuditAction => Activate ? "property.floor.reactivate" : "property.floor.deactivate";
     public string AuditResourceType => "Floor";

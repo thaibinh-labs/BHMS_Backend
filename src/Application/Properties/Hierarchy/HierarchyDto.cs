@@ -8,4 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Application.Properties;
 
-public sealed record HierarchyDto(Guid Id, Guid PropertyId, Guid? BuildingId, string Code, string Name, string Status, uint Version);
+public sealed record HierarchyDto(
+    Guid Id,
+    Guid PropertyId,
+    Guid? BuildingId,
+    string Code,
+    string Name,
+    string Status,
+    uint Version);

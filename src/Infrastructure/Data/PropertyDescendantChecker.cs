@@ -8,8 +8,33 @@ namespace BHMS_Backend.Infrastructure.Data;
 /// </summary>
 internal sealed class PropertyDescendantChecker(ApplicationDbContext context) : IPropertyDescendantChecker
 {
-    public async Task<bool> HasActiveDescendantsAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
-        await context.Buildings.AnyAsync(x => x.PropertyId == propertyId && x.Status == Domain.Properties.PropertyStatus.Active, cancellationToken)
-        || await context.Floors.AnyAsync(x => x.PropertyId == propertyId && x.Status == Domain.Properties.PropertyStatus.Active, cancellationToken)
-        || await context.Rooms.AnyAsync(x => x.PropertyId == propertyId && x.Status != Domain.Properties.RoomStatus.Inactive, cancellationToken);
+    public async Task<bool> HasActiveDescendantsAsync(
+        Guid propertyId,
+        CancellationToken cancellationToken = default)
+    {
+        var hasActiveBuilding = await context.Buildings.AnyAsync(
+            building => building.PropertyId == propertyId
+                && building.Status == Domain.Properties.PropertyStatus.Active,
+            cancellationToken);
+
+        if (hasActiveBuilding)
+        {
+            return true;
+        }
+
+        var hasActiveFloor = await context.Floors.AnyAsync(
+            floor => floor.PropertyId == propertyId
+                && floor.Status == Domain.Properties.PropertyStatus.Active,
+            cancellationToken);
+
+        if (hasActiveFloor)
+        {
+            return true;
+        }
+
+        return await context.Rooms.AnyAsync(
+            room => room.PropertyId == propertyId
+                && room.Status != Domain.Properties.RoomStatus.Inactive,
+            cancellationToken);
+    }
 }

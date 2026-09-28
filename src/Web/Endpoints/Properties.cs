@@ -46,17 +46,31 @@ public sealed class Properties : IEndpointGroup
     public static async Task<Ok<PropertyPage>> List(
         [AsParameters] ListPropertiesRequest request,
         ISender sender,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new ListPropertiesQuery(
-            request.Search, request.Status, request.Page, request.PageSize), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var query = new ListPropertiesQuery(
+            request.Search,
+            request.Status,
+            request.Page,
+            request.PageSize);
+
+        var propertyPage = await sender.Send(query, cancellationToken);
+
+        return TypedResults.Ok(propertyPage);
+    }
 
     [EndpointSummary("Get Property")]
     [EndpointDescription("Returns a Property visible in the caller's authoritative Property scope.")]
     public static async Task<Ok<PropertyDto>> Get(
         Guid id,
         ISender sender,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new GetPropertyQuery(id), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var query = new GetPropertyQuery(id);
+        var property = await sender.Send(query, cancellationToken);
+
+        return TypedResults.Ok(property);
+    }
 
     [EndpointSummary("Update Property")]
     [EndpointDescription("Updates Property details while preserving its immutable code and enforcing the supplied version.")]
@@ -64,9 +78,18 @@ public sealed class Properties : IEndpointGroup
         Guid id,
         [FromBody] UpdatePropertyRequest request,
         ISender sender,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new UpdatePropertyCommand(
-            id, request.Name, request.Address, request.Description, request.Version), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var command = new UpdatePropertyCommand(
+            id,
+            request.Name,
+            request.Address,
+            request.Description,
+            request.Version);
+        var property = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(property);
+    }
 
     [EndpointSummary("Deactivate Property")]
     [EndpointDescription("Deactivates a Property after verifying global management scope and absence of active descendants.")]
@@ -74,9 +97,16 @@ public sealed class Properties : IEndpointGroup
         Guid id,
         [FromBody] PropertyLifecycleRequest request,
         ISender sender,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new DeactivatePropertyCommand(
-            id, request.Version, request.Reason), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var command = new DeactivatePropertyCommand(
+            id,
+            request.Version,
+            request.Reason);
+        var property = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(property);
+    }
 
     [EndpointSummary("Reactivate Property")]
     [EndpointDescription("Reactivates an inactive Property with a required business reason and current version.")]
@@ -84,9 +114,16 @@ public sealed class Properties : IEndpointGroup
         Guid id,
         [FromBody] PropertyLifecycleRequest request,
         ISender sender,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(await sender.Send(new ReactivatePropertyCommand(
-            id, request.Version, request.Reason), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var command = new ReactivatePropertyCommand(
+            id,
+            request.Version,
+            request.Reason);
+        var property = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(property);
+    }
 }
 
 public sealed record CreatePropertyRequest(

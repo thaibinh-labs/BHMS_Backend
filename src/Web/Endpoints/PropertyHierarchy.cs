@@ -9,18 +9,30 @@ public sealed class PropertyHierarchy : IEndpointGroup
     public static string? RoutePrefix => "/api/v1/properties/{propertyId:guid}";
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/buildings", ListBuildings).RequireAuthorization();
-        group.MapGet("/buildings/{id:guid}", GetBuilding).RequireAuthorization();
-        group.MapPost("/buildings", CreateBuilding).RequireAuthorization();
-        group.MapPut("/buildings/{id:guid}", UpdateBuilding).RequireAuthorization();
-        group.MapPost("/buildings/{id:guid}/deactivate", DeactivateBuilding).RequireAuthorization();
-        group.MapPost("/buildings/{id:guid}/reactivate", ReactivateBuilding).RequireAuthorization();
-        group.MapGet("/buildings/{buildingId:guid}/floors", ListFloors).RequireAuthorization();
-        group.MapGet("/buildings/{buildingId:guid}/floors/{id:guid}", GetFloor).RequireAuthorization();
-        group.MapPost("/buildings/{buildingId:guid}/floors", CreateFloor).RequireAuthorization();
-        group.MapPut("/buildings/{buildingId:guid}/floors/{id:guid}", UpdateFloor).RequireAuthorization();
-        group.MapPost("/buildings/{buildingId:guid}/floors/{id:guid}/deactivate", DeactivateFloor).RequireAuthorization();
-        group.MapPost("/buildings/{buildingId:guid}/floors/{id:guid}/reactivate", ReactivateFloor).RequireAuthorization();
+        group.MapGet("/buildings", ListBuildings)
+            .RequireAuthorization();
+        group.MapGet("/buildings/{id:guid}", GetBuilding)
+            .RequireAuthorization();
+        group.MapPost("/buildings", CreateBuilding)
+            .RequireAuthorization();
+        group.MapPut("/buildings/{id:guid}", UpdateBuilding)
+            .RequireAuthorization();
+        group.MapPost("/buildings/{id:guid}/deactivate", DeactivateBuilding)
+            .RequireAuthorization();
+        group.MapPost("/buildings/{id:guid}/reactivate", ReactivateBuilding)
+            .RequireAuthorization();
+        group.MapGet("/buildings/{buildingId:guid}/floors", ListFloors)
+            .RequireAuthorization();
+        group.MapGet("/buildings/{buildingId:guid}/floors/{id:guid}", GetFloor)
+            .RequireAuthorization();
+        group.MapPost("/buildings/{buildingId:guid}/floors", CreateFloor)
+            .RequireAuthorization();
+        group.MapPut("/buildings/{buildingId:guid}/floors/{id:guid}", UpdateFloor)
+            .RequireAuthorization();
+        group.MapPost("/buildings/{buildingId:guid}/floors/{id:guid}/deactivate", DeactivateFloor)
+            .RequireAuthorization();
+        group.MapPost("/buildings/{buildingId:guid}/floors/{id:guid}/reactivate", ReactivateFloor)
+            .RequireAuthorization();
     }
     private static async Task<Ok<HierarchyDto>> GetBuilding(
         Guid propertyId,
@@ -49,6 +61,7 @@ public sealed class PropertyHierarchy : IEndpointGroup
         HierarchyCommandService service,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await service.ListFloors(propertyId, buildingId, cancellationToken));
+
     private static async Task<Created<HierarchyDto>> CreateBuilding(
         Guid propertyId,
         [FromBody] HierarchyCreateRequest request,

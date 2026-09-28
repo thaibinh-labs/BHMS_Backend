@@ -19,22 +19,10 @@ public sealed record UpdateRoomCommand(Guid Id, string TypeLabel, decimal? Area,
 
 public interface IRoomLifecycleCommand : IAuditedRequest
 {
-    Guid Id
-    {
-        get;
-    }
-    uint Version
-    {
-        get;
-    }
-    string Reason
-    {
-        get;
-    }
-    bool Activate
-    {
-        get;
-    }
+    Guid Id { get; }
+    uint Version { get; }
+    string Reason { get; }
+    bool Activate { get; }
 }
 
 public sealed record DeactivateRoomCommand(Guid Id, uint Version, string Reason)
@@ -67,8 +55,14 @@ public sealed class UpdateRoomCommandValidator : AbstractValidator<UpdateRoomCom
         RuleFor(x => x.TypeLabel).Cascade(CascadeMode.Stop).Must(x => !string.IsNullOrWhiteSpace(x))
             .WithMessage("Type label is required.").Must(x => x.Trim().Length <= Room.TypeLabelMaxLength)
             .WithMessage($"Type label must not exceed {Room.TypeLabelMaxLength} characters.")
-            .Must(x => !x.Any(char.IsControl)).WithMessage("Type label cannot contain control characters.").OverridePropertyName("typeLabel");
-        RuleFor(x => x.Area).Must(x => !x.HasValue || (x.Value > 0 && x.Value <= 99_999_999.99m && decimal.Round(x.Value, 2) == x.Value))
+            .Must(x => !x.Any(char.IsControl))
+            .WithMessage("Type label cannot contain control characters.")
+            .OverridePropertyName("typeLabel");
+        RuleFor(x => x.Area)
+            .Must(x => !x.HasValue
+                || (x.Value > 0
+                    && x.Value <= 99_999_999.99m
+                    && decimal.Round(x.Value, 2) == x.Value))
             .WithMessage("Area must be greater than zero and fit decimal(10,2).").OverridePropertyName("area");
         RuleFor(x => x.CurrentRentAmount).GreaterThanOrEqualTo(0).OverridePropertyName("currentRentAmount");
         RuleFor(x => x.Capacity).GreaterThanOrEqualTo(Room.CapacityMinimum).OverridePropertyName("capacity");
@@ -151,7 +145,9 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
             {
                 await tx.RollbackAsync(ct);
                 await Deny(actor, request, parentFailure, ct);
-                throw new ConflictException(ConflictKind.Lifecycle, "The selected hierarchy is missing, inconsistent, or inactive.");
+                throw new ConflictException(
+                    ConflictKind.Lifecycle,
+                    "The selected hierarchy is missing, inconsistent, or inactive.");
             }
             var before = Snapshot(room);
             room.UpdateDetails(command.TypeLabel, command.Area, command.CurrentRentAmount, command.Capacity,
@@ -169,7 +165,9 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
                 {
                     await tx.RollbackAsync(ct);
                     await Deny(actor, request, parentFailure, ct);
-                    throw new ConflictException(ConflictKind.Lifecycle, "An inactive or inconsistent hierarchy prevents Room reactivation.");
+                    throw new ConflictException(
+                        ConflictKind.Lifecycle,
+                        "An inactive or inconsistent hierarchy prevents Room reactivation.");
                 }
             }
             var beforeStatus = room.Status.ToCanonicalValue();
@@ -197,14 +195,19 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
         {
             await tx.RollbackAsync(ct);
             await tx.DisposeAsync();
-            var current = await db.Rooms.AsNoTracking().Where(x => x.Id == id).Select(x => (uint?)x.Version).SingleOrDefaultAsync(ct);
+            var current = await db.Rooms.AsNoTracking()
+                .Where(room => room.Id == id)
+                .Select(room => (uint?)room.Version)
+                .SingleOrDefaultAsync(ct);
             throw new ConflictException(ConflictKind.Concurrency, "The Room changed. Reload it and retry.",
                 current?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
         catch (Exception exception) when (classifier.IsSerializationFailure(exception))
         {
             await tx.RollbackAsync(ct);
-            throw new ConflictException(ConflictKind.Lifecycle, "The Room hierarchy changed concurrently. Reload it and retry.");
+            throw new ConflictException(
+                ConflictKind.Lifecycle,
+                "The Room hierarchy changed concurrently. Reload it and retry.");
         }
         return Map(room);
     }
@@ -222,7 +225,10 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
         }
         if (floorId is Guid fid)
         {
-            var floor = await db.Floors.Where(x => x.Id == fid && x.PropertyId == propertyId && x.BuildingId == buildingId)
+            var floor = await db.Floors
+                .Where(candidate => candidate.Id == fid
+                    && candidate.PropertyId == propertyId
+                    && candidate.BuildingId == buildingId)
                 .Select(x => (PropertyStatus?)x.Status).SingleOrDefaultAsync(ct);
             if (floor is null)
                 return AuditReasonCode.InvalidAssignment;
@@ -244,9 +250,18 @@ public sealed class RoomManagementService(IApplicationDbContext db, IUser user, 
     {
         var changes = new List<AuditFieldChange>();
         Add("TypeLabel", before.Type, after.TypeLabel);
-        Add("Area", before.Area?.ToString(System.Globalization.CultureInfo.InvariantCulture), after.Area?.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        Add("CurrentRentAmount", before.Rent.ToString(System.Globalization.CultureInfo.InvariantCulture), after.CurrentRent.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        Add("Capacity", before.Capacity.ToString(System.Globalization.CultureInfo.InvariantCulture), after.Capacity.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add(
+            "Area",
+            before.Area?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            after.Area?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add(
+            "CurrentRentAmount",
+            before.Rent.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            after.CurrentRent.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add(
+            "Capacity",
+            before.Capacity.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            after.Capacity.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("BuildingId", before.Building?.ToString("D"), after.BuildingId?.ToString("D"));
         Add("FloorId", before.Floor?.ToString("D"), after.FloorId?.ToString("D"));
         return changes;

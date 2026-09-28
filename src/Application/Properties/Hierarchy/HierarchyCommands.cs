@@ -19,27 +19,46 @@ internal interface IHierarchyMutation : IAuditedRequest
 }
 
 [Authorize(Capabilities.PropertyManage)]
-public sealed class HierarchyCommandService(IApplicationDbContext db, IUser user, IAccessService access, IPropertyScopeResolver scopes,
-    IDatabaseExceptionClassifier classifier, IAuditService audit)
+public sealed class HierarchyCommandService(
+    IApplicationDbContext db,
+    IUser user,
+    IAccessService access,
+    IPropertyScopeResolver scopes,
+    IDatabaseExceptionClassifier classifier,
+    IAuditService audit)
 {
-    public async Task<HierarchyDto> CreateBuilding(CreateBuildingCommand request, CancellationToken ct) =>
-        await Create(request, request.PropertyId, null, ct);
-    public async Task<HierarchyDto> CreateFloor(CreateFloorCommand request, CancellationToken ct) =>
-        await Create(request, request.PropertyId, request.BuildingId, ct);
+    public async Task<HierarchyDto> CreateBuilding(CreateBuildingCommand request, CancellationToken cancellationToken) =>
+        await Create(request, request.PropertyId, null, cancellationToken);
+    public async Task<HierarchyDto> CreateFloor(CreateFloorCommand request, CancellationToken cancellationToken) =>
+        await Create(request, request.PropertyId, request.BuildingId, cancellationToken);
 
-    public async Task<HierarchyDto> UpdateBuilding(UpdateBuildingCommand r, CancellationToken ct)
+    public async Task<HierarchyDto> UpdateBuilding(UpdateBuildingCommand request, CancellationToken cancellationToken)
     {
-        var actor = await Authorize(r, r.PropertyId, ct);
-        var entity = await db.Buildings.SingleOrDefaultAsync(x => x.Id == r.Id && x.PropertyId == r.PropertyId, ct);
+        var actor = await Authorize(request, request.PropertyId, cancellationToken);
+        var entity = await db.Buildings.SingleOrDefaultAsync(
+            building => building.Id == request.Id
+                && building.PropertyId == request.PropertyId,
+            cancellationToken);
         if (entity is null)
-            throw new NotFoundException("Building", r.Id.ToString("D"));
+            throw new NotFoundException("Building", request.Id.ToString("D"));
         var before = entity.Name;
-        entity.UpdateDetails(r.Name);
-        db.SetOriginalBuildingVersion(entity, r.Version);
-        audit.StageSucceeded(new(actor, r.AuditAction, Capabilities.PropertyManage, r.AuditResourceType, r.Id, r.PropertyId, null, before == entity.Name ? [] : [new("Name", before, entity.Name)]));
+        entity.UpdateDetails(request.Name);
+        db.SetOriginalBuildingVersion(entity, request.Version);
+        IReadOnlyCollection<AuditFieldChange> changes = before == entity.Name
+            ? []
+            : [new AuditFieldChange("Name", before, entity.Name)];
+        audit.StageSucceeded(new AuditEventDraft(
+            actor,
+            request.AuditAction,
+            Capabilities.PropertyManage,
+            request.AuditResourceType,
+            request.Id,
+            request.PropertyId,
+            null,
+            changes));
         try
         {
-            await db.SaveChangesAsync(ct);
+            await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -47,19 +66,34 @@ public sealed class HierarchyCommandService(IApplicationDbContext db, IUser user
         }
         return Map(entity);
     }
-    public async Task<HierarchyDto> UpdateFloor(UpdateFloorCommand r, CancellationToken ct)
+    public async Task<HierarchyDto> UpdateFloor(UpdateFloorCommand request, CancellationToken cancellationToken)
     {
-        var actor = await Authorize(r, r.PropertyId, ct);
-        var entity = await db.Floors.SingleOrDefaultAsync(x => x.Id == r.Id && x.PropertyId == r.PropertyId && x.BuildingId == r.BuildingId, ct);
+        var actor = await Authorize(request, request.PropertyId, cancellationToken);
+        var entity = await db.Floors.SingleOrDefaultAsync(
+            floor => floor.Id == request.Id
+                && floor.PropertyId == request.PropertyId
+                && floor.BuildingId == request.BuildingId,
+            cancellationToken);
         if (entity is null)
-            throw new NotFoundException("Floor", r.Id.ToString("D"));
+            throw new NotFoundException("Floor", request.Id.ToString("D"));
         var before = entity.Name;
-        entity.UpdateDetails(r.Name);
-        db.SetOriginalFloorVersion(entity, r.Version);
-        audit.StageSucceeded(new(actor, r.AuditAction, Capabilities.PropertyManage, r.AuditResourceType, r.Id, r.PropertyId, null, before == entity.Name ? [] : [new("Name", before, entity.Name)]));
+        entity.UpdateDetails(request.Name);
+        db.SetOriginalFloorVersion(entity, request.Version);
+        IReadOnlyCollection<AuditFieldChange> changes = before == entity.Name
+            ? []
+            : [new AuditFieldChange("Name", before, entity.Name)];
+        audit.StageSucceeded(new AuditEventDraft(
+            actor,
+            request.AuditAction,
+            Capabilities.PropertyManage,
+            request.AuditResourceType,
+            request.Id,
+            request.PropertyId,
+            null,
+            changes));
         try
         {
-            await db.SaveChangesAsync(ct);
+            await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -67,113 +101,178 @@ public sealed class HierarchyCommandService(IApplicationDbContext db, IUser user
         }
         return Map(entity);
     }
-    public async Task<HierarchyDto> LifecycleBuilding(BuildingLifecycleCommand r, CancellationToken ct)
+    public async Task<HierarchyDto> LifecycleBuilding(BuildingLifecycleCommand request, CancellationToken cancellationToken)
     {
-        var actor = await Authorize(r, r.PropertyId, ct);
-        await using var tx = await db.BeginSerializableTransactionAsync(ct);
-        var entity = await db.Buildings.SingleOrDefaultAsync(x => x.Id == r.Id && x.PropertyId == r.PropertyId, ct);
+        var actor = await Authorize(request, request.PropertyId, cancellationToken);
+        await using var tx = await db.BeginSerializableTransactionAsync(cancellationToken);
+        var entity = await db.Buildings.SingleOrDefaultAsync(
+            building => building.Id == request.Id
+                && building.PropertyId == request.PropertyId,
+            cancellationToken);
         if (entity is null)
         {
-            await tx.RollbackAsync(ct);
-            throw new NotFoundException("Building", r.Id.ToString("D"));
+            await tx.RollbackAsync(cancellationToken);
+            throw new NotFoundException("Building", request.Id.ToString("D"));
         }
-        if (!r.Activate && await db.Floors.AnyAsync(x => x.BuildingId == r.Id && x.Status == PropertyStatus.Active, ct))
+        if (!request.Activate && await db.Floors.AnyAsync(
+            floor => floor.BuildingId == request.Id
+                && floor.Status == PropertyStatus.Active,
+            cancellationToken))
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Lifecycle, "A Building with active Floors cannot be deactivated.");
         }
-        if (r.Activate && !await db.Properties.AnyAsync(x => x.Id == r.PropertyId && x.Status == PropertyStatus.Active, ct))
+        if (request.Activate && !await db.Properties.AnyAsync(
+            property => property.Id == request.PropertyId
+                && property.Status == PropertyStatus.Active,
+            cancellationToken))
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Lifecycle, "An inactive Property prevents reactivation.");
         }
-        if (!(r.Activate ? entity.Reactivate() : entity.Deactivate()))
+        if (!(request.Activate ? entity.Reactivate() : entity.Deactivate()))
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Lifecycle, "The Building is already in the requested state.");
         }
-        db.SetOriginalBuildingVersion(entity, r.Version);
-        audit.StageSucceeded(new(actor, r.AuditAction, Capabilities.PropertyManage, r.AuditResourceType, r.Id, r.PropertyId, null, [new("Reason", null, r.Reason.Trim()), new("Status", r.Activate ? "inactive" : "active", entity.Status.ToCanonicalValue())]));
+        db.SetOriginalBuildingVersion(entity, request.Version);
+        audit.StageSucceeded(new AuditEventDraft(
+            actor,
+            request.AuditAction,
+            Capabilities.PropertyManage,
+            request.AuditResourceType,
+            request.Id,
+            request.PropertyId,
+            null,
+            [
+                new AuditFieldChange("Reason", null, request.Reason.Trim()),
+                new AuditFieldChange(
+                    "Status",
+                    request.Activate ? "inactive" : "active",
+                    entity.Status.ToCanonicalValue())
+            ]));
         try
         {
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Concurrency, "The Building changed. Reload it and retry.");
         }
         return Map(entity);
     }
-    public async Task<HierarchyDto> LifecycleFloor(FloorLifecycleCommand r, CancellationToken ct)
+    public async Task<HierarchyDto> LifecycleFloor(FloorLifecycleCommand request, CancellationToken cancellationToken)
     {
-        var actor = await Authorize(r, r.PropertyId, ct);
-        await using var tx = await db.BeginSerializableTransactionAsync(ct);
-        var entity = await db.Floors.SingleOrDefaultAsync(x => x.Id == r.Id && x.PropertyId == r.PropertyId && x.BuildingId == r.BuildingId, ct);
+        var actor = await Authorize(request, request.PropertyId, cancellationToken);
+        await using var tx = await db.BeginSerializableTransactionAsync(cancellationToken);
+        var entity = await db.Floors.SingleOrDefaultAsync(
+            floor => floor.Id == request.Id
+                && floor.PropertyId == request.PropertyId
+                && floor.BuildingId == request.BuildingId,
+            cancellationToken);
         if (entity is null)
         {
-            await tx.RollbackAsync(ct);
-            throw new NotFoundException("Floor", r.Id.ToString("D"));
+            await tx.RollbackAsync(cancellationToken);
+            throw new NotFoundException("Floor", request.Id.ToString("D"));
         }
-        if (r.Activate && !await db.Buildings.AnyAsync(x => x.Id == r.BuildingId && x.PropertyId == r.PropertyId && x.Status == PropertyStatus.Active, ct))
+        if (request.Activate && !await db.Buildings.AnyAsync(
+            building => building.Id == request.BuildingId
+                && building.PropertyId == request.PropertyId
+                && building.Status == PropertyStatus.Active,
+            cancellationToken))
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Lifecycle, "An inactive Building prevents reactivation.");
         }
-        if (!(r.Activate ? entity.Reactivate() : entity.Deactivate()))
+        if (!(request.Activate ? entity.Reactivate() : entity.Deactivate()))
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Lifecycle, "The Floor is already in the requested state.");
         }
-        db.SetOriginalFloorVersion(entity, r.Version);
-        audit.StageSucceeded(new(actor, r.AuditAction, Capabilities.PropertyManage, r.AuditResourceType, r.Id, r.PropertyId, null, [new("Reason", null, r.Reason.Trim()), new("Status", r.Activate ? "inactive" : "active", entity.Status.ToCanonicalValue())]));
+        db.SetOriginalFloorVersion(entity, request.Version);
+        audit.StageSucceeded(new AuditEventDraft(
+            actor,
+            request.AuditAction,
+            Capabilities.PropertyManage,
+            request.AuditResourceType,
+            request.Id,
+            request.PropertyId,
+            null,
+            [
+                new AuditFieldChange("Reason", null, request.Reason.Trim()),
+                new AuditFieldChange(
+                    "Status",
+                    request.Activate ? "inactive" : "active",
+                    entity.Status.ToCanonicalValue())
+            ]));
         try
         {
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Concurrency, "The Floor changed. Reload it and retry.");
         }
         return Map(entity);
     }
 
-    public async Task<HierarchyDto> GetBuilding(Guid propertyId, Guid id, CancellationToken ct)
+    public async Task<HierarchyDto> GetBuilding(Guid propertyId, Guid id, CancellationToken cancellationToken)
     {
-        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, ct);
-        var x = await db.Buildings.AsNoTracking().SingleOrDefaultAsync(v => v.PropertyId == propertyId && v.Id == id, ct);
-        return x is null ? throw new NotFoundException("Building", id.ToString("D")) : Map(x);
+        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, cancellationToken);
+        var building = await db.Buildings.AsNoTracking().SingleOrDefaultAsync(
+            candidate => candidate.PropertyId == propertyId && candidate.Id == id,
+            cancellationToken);
+        return building is null
+            ? throw new NotFoundException("Building", id.ToString("D"))
+            : Map(building);
     }
-    public async Task<IReadOnlyList<HierarchyDto>> ListBuildings(Guid propertyId, CancellationToken ct)
+    public async Task<IReadOnlyList<HierarchyDto>> ListBuildings(Guid propertyId, CancellationToken cancellationToken)
     {
-        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, ct);
-        var rows = await db.Buildings.AsNoTracking().Where(x => x.PropertyId == propertyId).ToListAsync(ct);
+        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, cancellationToken);
+        var rows = await db.Buildings.AsNoTracking().Where(x => x.PropertyId == propertyId).ToListAsync(cancellationToken);
         return rows.OrderBy(x => x.Code.NormalizedValue, StringComparer.Ordinal).Select(Map).ToArray();
     }
-    public async Task<HierarchyDto> GetFloor(Guid propertyId, Guid buildingId, Guid id, CancellationToken ct)
+    public async Task<HierarchyDto> GetFloor(Guid propertyId, Guid buildingId, Guid id, CancellationToken cancellationToken)
     {
-        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, ct);
-        var x = await db.Floors.AsNoTracking().SingleOrDefaultAsync(v => v.PropertyId == propertyId && v.BuildingId == buildingId && v.Id == id, ct);
+        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, cancellationToken);
+        var x = await db.Floors.AsNoTracking().SingleOrDefaultAsync(
+            floor => floor.PropertyId == propertyId
+                && floor.BuildingId == buildingId
+                && floor.Id == id,
+            cancellationToken);
         return x is null ? throw new NotFoundException("Floor", id.ToString("D")) : Map(x);
     }
-    public async Task<IReadOnlyList<HierarchyDto>> ListFloors(Guid propertyId, Guid buildingId, CancellationToken ct)
+    public async Task<IReadOnlyList<HierarchyDto>> ListFloors(
+        Guid propertyId,
+        Guid buildingId,
+        CancellationToken cancellationToken)
     {
-        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, ct);
-        var rows = await db.Floors.AsNoTracking().Where(x => x.PropertyId == propertyId && x.BuildingId == buildingId).ToListAsync(ct);
+        await Authorize(new HierarchyAccessRequest(propertyId), propertyId, cancellationToken);
+        var rows = await db.Floors.AsNoTracking()
+            .Where(floor => floor.PropertyId == propertyId && floor.BuildingId == buildingId)
+            .ToListAsync(cancellationToken);
         return rows.OrderBy(x => x.Code.NormalizedValue, StringComparer.Ordinal).Select(Map).ToArray();
     }
-    public async Task<HierarchyDto> Create(IAuditedRequest request, Guid propertyId, Guid? buildingId, CancellationToken ct)
+    public async Task<HierarchyDto> Create(
+        IAuditedRequest request,
+        Guid propertyId,
+        Guid? buildingId,
+        CancellationToken cancellationToken)
     {
-        var actor = await Authorize(request, propertyId, ct);
-        await using var tx = await db.BeginSerializableTransactionAsync(ct);
-        var property = await db.Properties.SingleOrDefaultAsync(x => x.Id == propertyId && x.Status == PropertyStatus.Active, ct);
+        var actor = await Authorize(request, propertyId, cancellationToken);
+        await using var tx = await db.BeginSerializableTransactionAsync(cancellationToken);
+        var property = await db.Properties.SingleOrDefaultAsync(
+            candidate => candidate.Id == propertyId
+                && candidate.Status == PropertyStatus.Active,
+            cancellationToken);
         if (property is null)
         {
-            await tx.RollbackAsync(ct);
-            await Deny(actor, request, AuditReasonCode.TargetNotFound, ct);
+            await tx.RollbackAsync(cancellationToken);
+            await Deny(actor, request, AuditReasonCode.TargetNotFound, cancellationToken);
             throw new NotFoundException("Property", propertyId.ToString("D"));
         }
         if (buildingId is null)
@@ -181,66 +280,112 @@ public sealed class HierarchyCommandService(IApplicationDbContext db, IUser user
             var cmd = (CreateBuildingCommand)request;
             var entity = Building.Create(propertyId, cmd.Code, cmd.Name);
             db.Buildings.Add(entity);
-            audit.StageSucceeded(new(actor, request.AuditAction, Capabilities.PropertyManage, request.AuditResourceType, entity.Id, propertyId, null, [new("Code", null, entity.Code.Value), new("Name", null, entity.Name)]));
+            audit.StageSucceeded(new AuditEventDraft(
+                actor,
+                request.AuditAction,
+                Capabilities.PropertyManage,
+                request.AuditResourceType,
+                entity.Id,
+                propertyId,
+                null,
+                [
+                    new AuditFieldChange("Code", null, entity.Code.Value),
+                    new AuditFieldChange("Name", null, entity.Name)
+                ]));
             try
             {
-                await db.SaveChangesAsync(ct);
-                await tx.CommitAsync(ct);
+                await db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
             }
-            catch (Exception e) when (classifier.IsUniqueConstraintViolation(e, DatabaseConstraintNames.BuildingNormalizedCodeUnique))
+            catch (Exception exception) when (classifier.IsUniqueConstraintViolation(
+                exception,
+                DatabaseConstraintNames.BuildingNormalizedCodeUnique))
             {
-                await tx.RollbackAsync(ct);
+                await tx.RollbackAsync(cancellationToken);
                 throw new ConflictException(ConflictKind.Duplicate, "A Building with this code already exists in the Property.");
             }
             return Map(entity);
         }
-        var parent = await db.Buildings.SingleOrDefaultAsync(x => x.Id == buildingId && x.PropertyId == propertyId && x.Status == PropertyStatus.Active, ct);
+        var parent = await db.Buildings.SingleOrDefaultAsync(
+            building => building.Id == buildingId
+                && building.PropertyId == propertyId
+                && building.Status == PropertyStatus.Active,
+            cancellationToken);
         if (parent is null)
         {
-            await tx.RollbackAsync(ct);
-            await Deny(actor, request, AuditReasonCode.TargetNotFound, ct);
+            await tx.RollbackAsync(cancellationToken);
+            await Deny(actor, request, AuditReasonCode.TargetNotFound, cancellationToken);
             throw new NotFoundException("Building", buildingId.Value.ToString("D"));
         }
         var floorCmd = (CreateFloorCommand)request;
         var floor = Floor.Create(propertyId, buildingId.Value, floorCmd.Code, floorCmd.Name);
         db.Floors.Add(floor);
-        audit.StageSucceeded(new(actor, request.AuditAction, Capabilities.PropertyManage, request.AuditResourceType, floor.Id, propertyId, null, [new("Code", null, floor.Code.Value), new("Name", null, floor.Name)]));
+        audit.StageSucceeded(new AuditEventDraft(
+            actor,
+            request.AuditAction,
+            Capabilities.PropertyManage,
+            request.AuditResourceType,
+            floor.Id,
+            propertyId,
+            null,
+            [
+                new AuditFieldChange("Code", null, floor.Code.Value),
+                new AuditFieldChange("Name", null, floor.Name)
+            ]));
         try
         {
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
         }
         catch (Exception e) when (classifier.IsUniqueConstraintViolation(e, DatabaseConstraintNames.FloorNormalizedCodeUnique))
         {
-            await tx.RollbackAsync(ct);
+            await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Duplicate, "A Floor with this code already exists in the Building.");
         }
         return Map(floor);
     }
-    private async Task<AuditActorSnapshot> Authorize(IAuditedRequest request, Guid propertyId, CancellationToken ct)
+    private async Task<AuditActorSnapshot> Authorize(
+        IAuditedRequest request,
+        Guid propertyId,
+        CancellationToken cancellationToken)
     {
         var id = user.Id ?? throw new UnauthorizedAccessException();
-        var actor = await access.GetAccessSnapshotAsync(id, ct);
+        var actor = await access.GetAccessSnapshotAsync(id, cancellationToken);
         if (!actor.Capabilities.Contains(Capabilities.PropertyManage))
         {
-            await Deny(actor, request, AuditReasonCode.MissingCapability, ct);
+            await Deny(actor, request, AuditReasonCode.MissingCapability, cancellationToken);
             throw new ForbiddenAccessException();
         }
-        var scope = await scopes.ResolveAsync(id, ct);
+        var scope = await scopes.ResolveAsync(id, cancellationToken);
         if (!scope.HasGlobalAccess && !scope.PropertyIds.Contains(propertyId))
         {
-            await Deny(actor, request, AuditReasonCode.TargetNotFound, ct);
+            await Deny(actor, request, AuditReasonCode.TargetNotFound, cancellationToken);
             throw new NotFoundException("Property", propertyId.ToString("D"));
         }
         return actor;
     }
-    private Task Deny(AuditActorSnapshot actor, IAuditedRequest req, string reason, CancellationToken ct) =>
+    private Task Deny(AuditActorSnapshot actor, IAuditedRequest request, string reason, CancellationToken cancellationToken) =>
         audit.WriteDeniedAsync(
-            new(actor, req.AuditAction, Capabilities.PropertyManage, req.AuditResourceType,
-                req.AuditResourceId, req.AuditPropertyId, null, Array.Empty<AuditFieldChange>(), reason),
-            ct);
-    private static HierarchyDto Map(Building x) => new(x.Id, x.PropertyId, null, x.Code.Value, x.Name, x.Status.ToCanonicalValue(), x.Version);
-    private static HierarchyDto Map(Floor x) => new(x.Id, x.PropertyId, x.BuildingId, x.Code.Value, x.Name, x.Status.ToCanonicalValue(), x.Version);
+            new(actor, request.AuditAction, Capabilities.PropertyManage, request.AuditResourceType,
+                request.AuditResourceId, request.AuditPropertyId, null, Array.Empty<AuditFieldChange>(), reason),
+            cancellationToken);
+    private static HierarchyDto Map(Building building) => new(
+        building.Id,
+        building.PropertyId,
+        null,
+        building.Code.Value,
+        building.Name,
+        building.Status.ToCanonicalValue(),
+        building.Version);
+
+    private static HierarchyDto Map(Floor floor) => new(
+        floor.Id,
+        floor.PropertyId,
+        floor.BuildingId,
+        floor.Code.Value,
+        floor.Name,
+        floor.Status.ToCanonicalValue(),
+        floor.Version);
 }
 
 public sealed record HierarchyAccessRequest(Guid PropertyId) : IAuditedRequest

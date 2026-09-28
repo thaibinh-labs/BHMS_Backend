@@ -54,11 +54,15 @@ internal static class PropertyLifecycleValidation
     internal static void Apply<T>(AbstractValidator<T> validator)
         where T : IPropertyLifecycleCommand
     {
-        validator.RuleFor(command => command.Reason).Cascade(CascadeMode.Stop).Must(reason => !string.IsNullOrWhiteSpace(reason))
-            .WithMessage("Reason is required.").Must(reason => reason.Trim().Length <= 500)
+        validator.RuleFor(command => command.Reason)
+            .Cascade(CascadeMode.Stop)
+            .Must(reason => !string.IsNullOrWhiteSpace(reason))
+            .WithMessage("Reason is required.")
+            .Must(reason => reason.Trim().Length <= 500)
             .WithMessage("Reason must not exceed 500 characters.")
             .Must(reason => !reason.Any(char.IsControl))
-            .WithMessage("Reason cannot contain control characters.").OverridePropertyName("reason");
+            .WithMessage("Reason cannot contain control characters.")
+            .OverridePropertyName("reason");
         validator.RuleFor(command => command.Version).GreaterThan(0u)
             .WithMessage("Version is required.").OverridePropertyName("version");
     }

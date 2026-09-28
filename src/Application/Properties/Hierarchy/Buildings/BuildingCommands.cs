@@ -8,7 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Application.Properties;
 
-public sealed record CreateBuildingCommand(Guid PropertyId, string Code, string Name) : IRequest<HierarchyDto>, IAuditedRequest
+public sealed record CreateBuildingCommand(
+    Guid PropertyId,
+    string Code,
+    string Name)
+    : IRequest<HierarchyDto>, IAuditedRequest
 {
     public string AuditAction => "property.building.create";
     public string AuditResourceType => "Building";
@@ -26,7 +30,12 @@ public sealed class CreateBuildingValidator : AbstractValidator<CreateBuildingCo
     }
 }
 
-public sealed record UpdateBuildingCommand(Guid PropertyId, Guid Id, string Name, uint Version) : IRequest<HierarchyDto>, IAuditedRequest
+public sealed record UpdateBuildingCommand(
+    Guid PropertyId,
+    Guid Id,
+    string Name,
+    uint Version)
+    : IRequest<HierarchyDto>, IAuditedRequest
 {
     public string AuditAction => "property.building.update";
     public string AuditResourceType => "Building";
@@ -44,7 +53,13 @@ public sealed class UpdateBuildingValidator : AbstractValidator<UpdateBuildingCo
     }
 }
 
-public sealed record BuildingLifecycleCommand(Guid PropertyId, Guid Id, uint Version, string Reason, bool Activate) : IRequest<HierarchyDto>, IAuditedRequest
+public sealed record BuildingLifecycleCommand(
+    Guid PropertyId,
+    Guid Id,
+    uint Version,
+    string Reason,
+    bool Activate)
+    : IRequest<HierarchyDto>, IAuditedRequest
 {
     public string AuditAction => Activate ? "property.building.reactivate" : "property.building.deactivate";
     public string AuditResourceType => "Building";

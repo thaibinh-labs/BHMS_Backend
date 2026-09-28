@@ -32,17 +32,26 @@ public sealed class CreateRoomCommandValidator : AbstractValidator<CreateRoomCom
         RuleFor(x => x.Code).Cascade(CascadeMode.Stop).Must(x => !string.IsNullOrWhiteSpace(x))
             .WithMessage("Code is required.").Must(x => x.Trim().Length <= BusinessCode.MaxLength)
             .WithMessage($"Code must not exceed {BusinessCode.MaxLength} characters.")
-            .Must(x => !x.Any(char.IsControl)).WithMessage("Code cannot contain control characters.").OverridePropertyName("code");
+            .Must(x => !x.Any(char.IsControl))
+            .WithMessage("Code cannot contain control characters.")
+            .OverridePropertyName("code");
 
         RuleFor(x => x.TypeLabel).Cascade(CascadeMode.Stop).Must(x => !string.IsNullOrWhiteSpace(x))
             .WithMessage("Type label is required.").Must(x => x.Trim().Length <= Room.TypeLabelMaxLength)
             .WithMessage($"Type label must not exceed {Room.TypeLabelMaxLength} characters.")
-            .Must(x => !x.Any(char.IsControl)).WithMessage("Type label cannot contain control characters.").OverridePropertyName("typeLabel");
+            .Must(x => !x.Any(char.IsControl))
+            .WithMessage("Type label cannot contain control characters.")
+            .OverridePropertyName("typeLabel");
 
-        RuleFor(x => x.FloorId).Must((command, floorId) => !floorId.HasValue || command.BuildingId.HasValue)
+        RuleFor(x => x.FloorId)
+            .Must((command, floorId) => !floorId.HasValue || command.BuildingId.HasValue)
             .WithMessage("A Floor requires a Building.").OverridePropertyName("floorId");
 
-        RuleFor(x => x.Area).Must(x => !x.HasValue || (x.Value > 0 && x.Value <= 99_999_999.99m && decimal.Round(x.Value, 2) == x.Value))
+        RuleFor(x => x.Area)
+            .Must(x => !x.HasValue
+                || (x.Value > 0
+                    && x.Value <= 99_999_999.99m
+                    && decimal.Round(x.Value, 2) == x.Value))
             .WithMessage("Area must be greater than zero and fit decimal(10,2).").OverridePropertyName("area");
 
         RuleFor(x => x.CurrentRentAmount).GreaterThanOrEqualTo(0).OverridePropertyName("currentRentAmount");
@@ -97,7 +106,10 @@ public sealed class CreateRoomCommandHandler(IApplicationDbContext db, IUser use
 
         if (request.BuildingId is Guid buildingId)
         {
-            var building = await db.Buildings.SingleOrDefaultAsync(x => x.Id == buildingId && x.PropertyId == request.PropertyId, cancellationToken);
+            var building = await db.Buildings.SingleOrDefaultAsync(
+                candidate => candidate.Id == buildingId
+                    && candidate.PropertyId == request.PropertyId,
+                cancellationToken);
             if (building is null)
             {
                 await tx.RollbackAsync(cancellationToken);
@@ -114,7 +126,11 @@ public sealed class CreateRoomCommandHandler(IApplicationDbContext db, IUser use
 
         if (request.FloorId is Guid floorId)
         {
-            var floor = await db.Floors.SingleOrDefaultAsync(x => x.Id == floorId && x.PropertyId == request.PropertyId && x.BuildingId == request.BuildingId, cancellationToken);
+            var floor = await db.Floors.SingleOrDefaultAsync(
+                candidate => candidate.Id == floorId
+                    && candidate.PropertyId == request.PropertyId
+                    && candidate.BuildingId == request.BuildingId,
+                cancellationToken);
             if (floor is null)
             {
                 await tx.RollbackAsync(cancellationToken);
@@ -151,7 +167,9 @@ public sealed class CreateRoomCommandHandler(IApplicationDbContext db, IUser use
             await db.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
         }
-        catch (Exception exception) when (classifier.IsUniqueConstraintViolation(exception, DatabaseConstraintNames.RoomNormalizedCodeUnique))
+        catch (Exception exception) when (classifier.IsUniqueConstraintViolation(
+            exception,
+            DatabaseConstraintNames.RoomNormalizedCodeUnique))
         {
             await tx.RollbackAsync(cancellationToken);
             throw new ConflictException(ConflictKind.Duplicate, "A Room with this code already exists in the Property.");
@@ -159,16 +177,31 @@ public sealed class CreateRoomCommandHandler(IApplicationDbContext db, IUser use
         catch (Exception exception) when (classifier.IsSerializationFailure(exception))
         {
             await tx.RollbackAsync(cancellationToken);
-            throw new ConflictException(ConflictKind.Lifecycle, "The Property hierarchy changed during Room creation. Reload it and retry.");
+            throw new ConflictException(
+                ConflictKind.Lifecycle,
+                "The Property hierarchy changed during Room creation. Reload it and retry.");
         }
 
         return Map(room);
     }
 
-    private Task DenyAsync(AuditActorSnapshot actor, CreateRoomCommand request, string reason, CancellationToken cancellationToken) =>
-        audit.WriteDeniedAsync(new AuditEventDraft(actor, request.AuditAction, Capabilities.PropertyManage,
-            request.AuditResourceType, request.AuditResourceId, request.PropertyId, null,
-            Array.Empty<AuditFieldChange>(), reason), cancellationToken);
+    private Task DenyAsync(
+        AuditActorSnapshot actor,
+        CreateRoomCommand request,
+        string reason,
+        CancellationToken cancellationToken) =>
+        audit.WriteDeniedAsync(
+            new AuditEventDraft(
+                actor,
+                request.AuditAction,
+                Capabilities.PropertyManage,
+                request.AuditResourceType,
+                request.AuditResourceId,
+                request.PropertyId,
+                null,
+                Array.Empty<AuditFieldChange>(),
+                reason),
+            cancellationToken);
 
     private static RoomDto Map(Room room) => new(room.Id, room.PropertyId, room.BuildingId, room.FloorId,
         room.Code.Value, room.TypeLabel, room.Area, room.CurrentRent.Amount, room.CurrentRent.Currency,
