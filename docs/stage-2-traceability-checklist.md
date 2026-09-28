@@ -127,11 +127,10 @@ serialization-race scenarios have dedicated evidence.
 | [x] | `S2-26-09` | AF | Invalid capacity, rent, area, type, or code returns field errors and creates no partial data. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
 | [x] | `S2-26-10` | AF | Missing `property.manage` or out-of-scope parent is denied without leaking the hierarchy. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
 | [x] | `S2-26-11` | II | Room named checks, Property-wide uniqueness, composite hierarchy foreign keys, filter indexes, restrictive deletes, and `xmin` are present. | `REQ-PROP-003`; `BR-ROOM-001`–`BR-ROOM-004`; `S2-D08` |
-| [ ] | `S2-26-12` | AF | CreateRoom returns current version and commits one authoritative Property-bound audit; forced audit failure rolls back Room. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-007`; `WF-AUDIT-001` |
+| [x] | `S2-26-12` | AF | CreateRoom returns current version and commits one authoritative Property-bound audit; forced audit failure rolls back Room. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-007`; `WF-AUDIT-001` |
 
-Checkpoint 2.6 is implemented and the listed domain, branch, validation, scope, persistence, and
-success-audit behavior is covered. `S2-26-12` remains open only for a dedicated forced-audit-failure
-rollback test; the successful create response, version, and Property-bound audit are verified.
+Checkpoint 2.6 is implemented; its domain, branch, validation, scope, persistence, success-audit,
+and forced audit-failure rollback behavior is covered by the listed tests.
 
 ## 9. Checkpoint 2.7 — Room update and lifecycle
 
@@ -145,7 +144,7 @@ rollback test; the successful create response, version, and Property-bound audit
 | [x] | `S2-27-06` | DU | Pending/occupied and every unsupported Room transition are rejected by the MG-01 state contract. | `REQ-ROOM-004`–`REQ-ROOM-006`; `BR-ROOM-008`–`BR-ROOM-012`; `AC-MG01-005`–`AC-MG01-006` |
 | [x] | `S2-27-07` | AF | Stale update/deactivate/reactivate version returns `409` with no lost update. | `WF-ROOM-002`–`WF-ROOM-003`; `S2-D08`; P1 DoD concurrency |
 | [x] | `S2-27-08` | AF | Missing capability/out-of-scope Room update or lifecycle request returns non-disclosing denial. | `REQ-PERM-004`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
-| [ ] | `S2-27-09` | AF | Successful mutation audits changed fields/reason/resource code atomically; failure/denial leaves no false success audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`, `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`, `BR-AUDIT-005`–`BR-AUDIT-007` |
+| [x] | `S2-27-09` | AF | Successful mutation audits changed fields/reason/resource code atomically; failure/denial leaves no false success audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`, `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`, `BR-AUDIT-005`–`BR-AUDIT-007` |
 | [x] | `S2-27-10` | WU | Room update and explicit lifecycle routes are mapped; no DELETE or generic status endpoint exists. | `REQ-ROOM-003`, `REQ-ROOM-006`; `BR-ROOM-012`; `S2-D10` |
 
 ## 10. Checkpoint 2.8 — scoped Room search, detail, and availability
@@ -166,18 +165,25 @@ rollback test; the successful create response, version, and Property-bound audit
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-29-01` | AF/II | All Stage 2 migrations apply to an empty database and upgrade the Stage 1 schema without data loss. | `DEC-072`; P1 DoD migration gate |
-| [ ] | `S2-29-02` | AF | Web restart against persisted Stage 2 data preserves business rows, scopes, versions, and seed idempotency. | P1 DoD migration gate |
-| [ ] | `S2-29-03` | AF | Concurrent normalized duplicate creation has one winner and stable duplicate conflict. | `BR-PROP-001`, `BR-PROP-002`, `BR-ROOM-001`; `AC-MG01-003` |
-| [ ] | `S2-29-04` | AF | Concurrent stale-version writes never silently overwrite the winning value. | `WF-ROOM-002`; P1 DoD concurrency |
-| [ ] | `S2-29-05` | AF | Parent-deactivation/child-creation race preserves the active-descendant invariant. | `BR-PROP-005`–`BR-PROP-006`; `DEC-023` |
-| [ ] | `S2-29-06` | AF | Concurrent scope change and business request uses a fresh actor snapshot and cannot commit stale authority. | `REQ-PERM-010`; `BR-PERM-013`; `WF-AUTH-001`; `DEC-072` |
-| [ ] | `S2-29-07` | WU/AF | OpenAPI and ProblemDetails expose the locked routes/status/error/version contracts without persistence entities. | P1 DoD API contract; `S2-D08`–`S2-D10` |
-| [ ] | `S2-29-08` | AF | Audit can be queried by authoritative Property/resource/action while applying viewer PropertyScope. | `REQ-AUDIT-002`, `REQ-AUDIT-006`–`REQ-AUDIT-007`; `BR-PERM-007`; `WF-AUDIT-002` |
-| [ ] | `S2-29-09` | AU/WU | Logs, traces, errors, and audit do not contain credentials, submitted bodies, or sensitive proof values. | `REQ-PRIVACY-006`; `REQ-AUDIT-008`; `BR-AUDIT-006`; `AC-MG06-006` |
-| [ ] | `S2-29-10` | WU/AF | Liveness remains process-only and readiness reflects PostgreSQL health with Stage 2 registered. | Stage 1 health contract; P1 DoD |
-| [ ] | `S2-29-11` | Solution | Build, every test project, EF pending-model check, migration SQL review, `git diff --check`, and worktree review pass. | P1 DoD |
-| [ ] | `S2-29-12` | Documentation | Stage 2-owned portions of `AC-MG01-001`–`AC-MG01-006` and `AC-MG06-001` are linked to passing tests; downstream-owned clauses remain explicitly deferred. | `AC-MG01-001`–`AC-MG01-006`; `AC-MG06-001` |
+| [x] | `S2-29-01` | AF/II | All Stage 2 migrations apply to an empty database and upgrade the Stage 1 schema without data loss. | `DEC-072`; P1 DoD migration gate |
+| [x] | `S2-29-02` | AF | Web restart against persisted Stage 2 data preserves business rows, scopes, versions, and seed idempotency. | P1 DoD migration gate |
+| [x] | `S2-29-03` | AF | Concurrent normalized duplicate creation has one winner and stable duplicate conflict. | `BR-PROP-001`, `BR-PROP-002`, `BR-ROOM-001`; `AC-MG01-003` |
+| [x] | `S2-29-04` | AF | Concurrent stale-version writes never silently overwrite the winning value. | `WF-ROOM-002`; P1 DoD concurrency |
+| [x] | `S2-29-05` | AF | Parent-deactivation/child-creation race preserves the active-descendant invariant. | `BR-PROP-005`–`BR-PROP-006`; `DEC-023` |
+| [x] | `S2-29-06` | AF | Concurrent scope change and business request uses a fresh actor snapshot and cannot commit stale authority. | `REQ-PERM-010`; `BR-PERM-013`; `WF-AUTH-001`; `DEC-072` |
+| [x] | `S2-29-07` | WU/AF | OpenAPI and ProblemDetails expose the locked routes/status/error/version contracts without persistence entities. | P1 DoD API contract; `S2-D08`–`S2-D10` |
+| [x] | `S2-29-08` | AF | Audit can be queried by authoritative Property/resource/action while applying viewer PropertyScope. | `REQ-AUDIT-002`, `REQ-AUDIT-006`–`REQ-AUDIT-007`; `BR-PERM-007`; `WF-AUDIT-002` |
+| [x] | `S2-29-09` | AU/WU | Logs, traces, errors, and audit do not contain credentials, submitted bodies, or sensitive proof values. | `REQ-PRIVACY-006`; `REQ-AUDIT-008`; `BR-AUDIT-006`; `AC-MG06-006` |
+| [x] | `S2-29-10` | WU/AF | Liveness remains process-only and readiness reflects PostgreSQL health with Stage 2 registered. | Stage 1 health contract; P1 DoD |
+| [x] | `S2-29-11` | Solution | Build, every test project, EF pending-model check, migration SQL review, `git diff --check`, and worktree review pass. | P1 DoD |
+| [x] | `S2-29-12` | Documentation | Stage 2-owned portions of `AC-MG01-001`–`AC-MG01-006` and `AC-MG06-001` are linked to passing tests; downstream-owned clauses remain explicitly deferred. | `AC-MG01-001`–`AC-MG01-006`; `AC-MG06-001` |
+
+Checkpoint 2.9 verification uses Aspire PostgreSQL and an isolated temporary PostgreSQL database for
+empty-database migration plus Stage 1 upgrade/data preservation. Functional tests cover concurrent
+Room duplicate, stale-write, hierarchy race, scope revocation, restart persistence, and scoped audit
+search. OpenAPI, health, and observability contracts are also exercised. The idempotent migration
+script was generated and reviewed; downstream Contract/Occupancy/Meter evidence remains deferred to
+its owning stages as listed below.
 
 ## 12. Explicitly deferred evidence
 

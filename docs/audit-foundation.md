@@ -1,8 +1,10 @@
 # Audit foundation
 
 Tài liệu này là runbook/as-built record cho Checkpoint 1.10. Boundary hiện tại là business
-`AuditEvent` cho các platform mutation: bootstrap Owner, User status, Role creation, Role capability
-mapping và User role assignment. Audit query/detail API và Property-bound audit thuộc các stage sau.
+`AuditEvent` cho platform mutation: bootstrap Owner, User status, Role creation, Role capability
+mapping và User role assignment. Stage 2 adds a bounded Property-scoped audit search for MG-01
+Property and Room events. Cross-module workflow-chain detail and broader audit search remain in the
+later audit/report stages.
 
 ## 1. Hai write path
 
@@ -60,7 +62,7 @@ EF guard.
 
 `AuditEvents` dùng `jsonb` cho actor roles, capabilities và safe field changes. Check constraints khóa
 quan hệ outcome/reason và bắt buộc User actor có actor ID. Index phục vụ time, actor, resource,
-workflow và future Property audit query.
+workflow và Property-scoped audit search trong Stage 2.
 
 ## 4. Failure classification
 

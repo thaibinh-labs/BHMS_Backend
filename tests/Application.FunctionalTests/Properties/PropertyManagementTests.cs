@@ -10,6 +10,7 @@ using BHMS_Backend.Application.Properties.Commands.PropertyLifecycle;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Application.Properties.Queries;
+using BHMS_Backend.Application.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -24,6 +25,220 @@ namespace BHMS_Backend.Application.FunctionalTests.Properties;
 public sealed class PropertyManagementTests : TestBase
 {
     private const string Password = "PropertyTests1234!";
+
+    [Test]
+    public async Task ConcurrentNormalizedRoomDuplicateHasOneWinnerAndStableConflict()
+    {
+        var owner = await CreateUserAndTokenAsync("room-duplicate-owner@local", Roles.Owner);
+        var managerId = await CreateUserAsync("room-duplicate-manager@local", Roles.Manager);
+        var property = await AddPropertyAsync("ROOM-DUP-P", "Duplicate Room House");
+        await AssignScopesAsync(owner.UserId, managerId, [property.Id]);
+        var manager = await LoginAsync("room-duplicate-manager@local");
+
+        var responses = await Task.WhenAll(
+            SendJsonAsync(manager, HttpMethod.Post, "/api/v1/rooms", new
+            {
+                PropertyId = property.Id, BuildingId = (Guid?)null, FloorId = (Guid?)null,
+                Code = "  r-01 ", TypeLabel = "Studio", Area = (decimal?)null,
+                CurrentRentAmount = 100L, Currency = "VND", Capacity = 1, Status = "available",
+            }),
+            SendJsonAsync(manager, HttpMethod.Post, "/api/v1/rooms", new
+            {
+                PropertyId = property.Id, BuildingId = (Guid?)null, FloorId = (Guid?)null,
+                Code = "R-01", TypeLabel = "Studio", Area = (decimal?)null,
+                CurrentRentAmount = 100L, Currency = "VND", Capacity = 1, Status = "available",
+            }));
+
+        try
+        {
+            responses.Count(response => response.StatusCode == HttpStatusCode.Created).ShouldBe(1);
+            var conflict = responses.Single(response => response.StatusCode == HttpStatusCode.Conflict);
+            using var problem = JsonDocument.Parse(await conflict.Content.ReadAsStringAsync());
+            problem.RootElement.GetProperty("code").GetString().ShouldBe("duplicate_resource");
+
+            var created = (await responses.Single(response => response.StatusCode == HttpStatusCode.Created)
+                .Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!;
+            var concurrentUpdates = await Task.WhenAll(
+                SendJsonAsync(manager, HttpMethod.Put, $"/api/v1/rooms/{created.Id:D}", new
+                {
+                    TypeLabel = "Winner A", Area = (decimal?)null, CurrentRentAmount = 101L,
+                    Capacity = 1, BuildingId = (Guid?)null, FloorId = (Guid?)null, Version = created.Version,
+                }),
+                SendJsonAsync(manager, HttpMethod.Put, $"/api/v1/rooms/{created.Id:D}", new
+                {
+                    TypeLabel = "Winner B", Area = (decimal?)null, CurrentRentAmount = 102L,
+                    Capacity = 1, BuildingId = (Guid?)null, FloorId = (Guid?)null, Version = created.Version,
+                }));
+            try
+            {
+                concurrentUpdates.Count(response => response.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+                concurrentUpdates.Count(response => response.StatusCode == HttpStatusCode.Conflict).ShouldBe(1);
+                var winningResponse = concurrentUpdates.Single(response => response.StatusCode == HttpStatusCode.OK);
+                var winningRoom = (await winningResponse.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomDto>())!;
+                using var verifyScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+                var verifyContext = verifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var persisted = await verifyContext.Rooms.AsNoTracking().SingleAsync(room => room.Id == created.Id);
+                persisted.TypeLabel.ShouldBe(winningRoom.TypeLabel);
+                persisted.CurrentRent.Amount.ShouldBe(winningRoom.CurrentRentAmount);
+            }
+            finally
+            {
+                foreach (var response in concurrentUpdates) response.Dispose();
+            }
+
+            using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            (await context.Rooms.CountAsync(room => room.PropertyId == property.Id)).ShouldBe(1);
+            (await context.AuditEvents.CountAsync(item => item.Action == "property.room.create"
+                && item.PropertyId == property.Id && item.Outcome == "Succeeded")).ShouldBe(1);
+        }
+        finally
+        {
+            foreach (var response in responses) response.Dispose();
+        }
+    }
+
+    [Test]
+    public async Task ConcurrentPropertyDeactivationAndRoomCreationPreserveActiveDescendantInvariant()
+    {
+        var owner = await CreateUserAndTokenAsync("room-race-owner@local", Roles.Owner);
+        var managerId = await CreateUserAsync("room-race-manager@local", Roles.Manager);
+        var property = await AddPropertyAsync("ROOM-RACE-P", "Room Race House");
+        await AssignScopesAsync(owner.UserId, managerId, [property.Id]);
+        var manager = await LoginAsync("room-race-manager@local");
+        var createRoom = SendJsonAsync(manager, HttpMethod.Post, "/api/v1/rooms", new
+        {
+            PropertyId = property.Id, BuildingId = (Guid?)null, FloorId = (Guid?)null,
+            Code = "R-01", TypeLabel = "Studio", Area = (decimal?)null,
+            CurrentRentAmount = 100L, Currency = "VND", Capacity = 1, Status = "available",
+        });
+        var deactivateProperty = PostLifecycleAsync(owner.Token, property.Id, "deactivate",
+            property.Version, "Concurrent closure");
+        using var createResponse = await createRoom;
+        using var propertyResponse = await deactivateProperty;
+        createResponse.StatusCode.ShouldBeOneOf(HttpStatusCode.Created, HttpStatusCode.Conflict);
+        propertyResponse.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Conflict);
+
+        using var verifyScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = verifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var currentProperty = await context.Properties.AsNoTracking().SingleAsync(item => item.Id == property.Id);
+        var availableRooms = await context.Rooms.AsNoTracking()
+            .CountAsync(item => item.PropertyId == property.Id && item.Status == RoomStatus.Available);
+        if (currentProperty.Status == PropertyStatus.Inactive)
+        {
+            availableRooms.ShouldBe(0);
+        }
+    }
+
+    [Test]
+    public async Task RoomCreateUpdateAndLifecycleAuditFailuresRollbackBusinessChanges()
+    {
+        var ownerId = await TestApp.RunAsUserAsync("room-audit-owner@local", "RoomAuditOwner1234!", [Roles.Owner]);
+        var managerId = await CreateUserAsync("room-audit-manager@local", Roles.Manager);
+        var property = await AddPropertyAsync("ROOM-AUDIT-P", "Room Audit House");
+        await AssignScopesAsync(ownerId, managerId, [property.Id]);
+        var room = Room.Create(property.Id, "SAFE-1", "Studio", null, 100L, 1);
+        await TestApp.AddAsync(room);
+
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var services = scope.ServiceProvider;
+            var handler = new CreateRoomCommandHandler(
+                services.GetRequiredService<IApplicationDbContext>(), services.GetRequiredService<IUser>(),
+                services.GetRequiredService<IAccessService>(), services.GetRequiredService<IPropertyScopeResolver>(),
+                services.GetRequiredService<IDatabaseExceptionClassifier>(), new RejectingRoomAuditService());
+            await Should.ThrowAsync<InvalidOperationException>(() => handler.Handle(
+                new CreateRoomCommand(property.Id, null, null, "ROLLBACK", "Studio", null, 100L, "VND", 1, "available"),
+                CancellationToken.None));
+        }
+
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var services = scope.ServiceProvider;
+            var management = new RoomManagementService(
+                services.GetRequiredService<IApplicationDbContext>(), services.GetRequiredService<IUser>(),
+                services.GetRequiredService<IAccessService>(), services.GetRequiredService<IPropertyScopeResolver>(),
+                new RejectingRoomAuditService(), services.GetRequiredService<IDatabaseExceptionClassifier>());
+            await Should.ThrowAsync<InvalidOperationException>(() => management.Update(
+                new UpdateRoomCommand(room.Id, "Changed", null, 200L, 2, null, null, room.Version), CancellationToken.None));
+        }
+
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var services = scope.ServiceProvider;
+            var management = new RoomManagementService(
+                services.GetRequiredService<IApplicationDbContext>(), services.GetRequiredService<IUser>(),
+                services.GetRequiredService<IAccessService>(), services.GetRequiredService<IPropertyScopeResolver>(),
+                new RejectingRoomAuditService(), services.GetRequiredService<IDatabaseExceptionClassifier>());
+            await Should.ThrowAsync<InvalidOperationException>(() => management.Lifecycle(
+                new DeactivateRoomCommand(room.Id, room.Version, "Injected audit failure"), CancellationToken.None));
+        }
+
+        using var verifyScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = verifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.Rooms.CountAsync(item => item.PropertyId == property.Id)).ShouldBe(1);
+        var persistedRoom = await context.Rooms.AsNoTracking().SingleAsync(item => item.Id == room.Id);
+        persistedRoom.TypeLabel.ShouldBe("Studio");
+        persistedRoom.CurrentRent.Amount.ShouldBe(100L);
+        persistedRoom.Status.ShouldBe(RoomStatus.Available);
+        (await context.AuditEvents.AnyAsync(item => item.ResourceId == room.Id
+            && item.Outcome == "Succeeded")).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ScopeRevocationSerializesBehindInFlightRoomMutationAndBlocksTheNextRequest()
+    {
+        var ownerId = await TestApp.RunAsUserAsync("scope-race-owner@local", "ScopeRaceOwner1234!", [Roles.Owner]);
+        var managerId = await CreateUserAsync("scope-race-manager@local", Roles.Manager);
+        var property = await AddPropertyAsync("SCOPE-RACE-P", "Scope Race House");
+        await AssignScopesAsync(ownerId, managerId, [property.Id]);
+        var room = Room.Create(property.Id, "S-01", "Studio", null, 100L, 1);
+        await TestApp.AddAsync(room);
+
+        using var mutationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var services = mutationScope.ServiceProvider;
+        var blockingAudit = new BlockingRoomAuditService(services.GetRequiredService<IAuditService>());
+        var management = new RoomManagementService(services.GetRequiredService<IApplicationDbContext>(),
+            new FixedRoomUser(managerId), services.GetRequiredService<IAccessService>(),
+            services.GetRequiredService<IPropertyScopeResolver>(), blockingAudit,
+            services.GetRequiredService<IDatabaseExceptionClassifier>());
+        var mutation = management.Update(new UpdateRoomCommand(room.Id, "In-flight update", null, 200L,
+            1, null, null, room.Version), CancellationToken.None);
+        await blockingAudit.Staged.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var revocationStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var revocation = Task.Run(async () =>
+        {
+            using var revokeScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+            revocationStarted.TrySetResult();
+            return await revokeScope.ServiceProvider.GetRequiredService<IAccessService>()
+                .SetUserPropertyScopesAsync(ownerId, managerId, Array.Empty<Guid>());
+        });
+        await revocationStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(300);
+        revocation.IsCompleted.ShouldBeFalse("scope revocation must wait for the transaction holding the authority snapshot");
+        blockingAudit.Release.TrySetResult();
+
+        var updated = await mutation;
+        updated.TypeLabel.ShouldBe("In-flight update");
+        (await revocation).Succeeded.ShouldBeTrue();
+
+        var managerToken = await LoginAsync("scope-race-manager@local");
+        using var afterRevocation = await SendJsonAsync(managerToken, HttpMethod.Put, $"/api/v1/rooms/{room.Id:D}", new
+        {
+            TypeLabel = "Must be hidden", Area = (decimal?)null, CurrentRentAmount = 300L,
+            Capacity = 1, BuildingId = (Guid?)null, FloorId = (Guid?)null, Version = updated.Version,
+        });
+        afterRevocation.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        using var verifyScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = verifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var persisted = await context.Rooms.AsNoTracking().SingleAsync(item => item.Id == room.Id);
+        persisted.TypeLabel.ShouldBe("In-flight update");
+        persisted.CurrentRent.Amount.ShouldBe(200L);
+        (await context.UserPropertyScopes.AnyAsync(item => item.UserId == managerId
+            && item.PropertyId == property.Id && item.IsActive)).ShouldBeFalse();
+    }
 
     [Test]
     public async Task BuildingAndFloorHierarchySupportsScopedCrudAndLifecycleGuards()
@@ -101,6 +316,22 @@ public sealed class PropertyManagementTests : TestBase
         (await secondPage.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!.Items.Single().Code.ShouldBe("ROOM-03");
         using var ownerRoomPage = await GetAsync(owner.Token, "/api/v1/rooms?search=room");
         (await ownerRoomPage.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!.TotalCount.ShouldBe(4);
+        using var scopedAudit = await GetAsync(managerToken,
+            "/api/v1/audit-events?resourceType=Room&action=property.room.create&outcome=Succeeded");
+        scopedAudit.StatusCode.ShouldBe(HttpStatusCode.OK, await scopedAudit.Content.ReadAsStringAsync());
+        var scopedAuditPage = (await scopedAudit.Content.ReadFromJsonAsync<BHMS_Backend.Application.Common.Interfaces.AuditReadPage>())!;
+        scopedAuditPage.TotalCount.ShouldBe(3);
+        using var globalAudit = await GetAsync(owner.Token,
+            "/api/v1/audit-events?resourceType=Room&action=property.room.create&outcome=Succeeded");
+        (await globalAudit.Content.ReadFromJsonAsync<BHMS_Backend.Application.Common.Interfaces.AuditReadPage>())!
+            .TotalCount.ShouldBe(4);
+        using var hiddenAuditProperty = await GetAsync(managerToken,
+            $"/api/v1/audit-events?propertyId={outside.Id:D}");
+        hiddenAuditProperty.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var auditCapabilityDenied = await GetAsync(cashierToken, "/api/v1/audit-events");
+        auditCapabilityDenied.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        using var invalidAuditPage = await GetAsync(managerToken, "/api/v1/audit-events?pageSize=101");
+        invalidAuditPage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         using var floorFilter = await GetAsync(managerToken, $"/api/v1/rooms?propertyId={property.Id:D}&buildingId={building.Id:D}&floorId={floor.Id:D}&typeLabel=studio&status=available&availableOnly=true");
         var filteredRoomPage = (await floorFilter.Content.ReadFromJsonAsync<BHMS_Backend.Application.Properties.RoomPage>())!;
         filteredRoomPage.TotalCount.ShouldBe(1);
@@ -525,6 +756,10 @@ public sealed class PropertyManagementTests : TestBase
         audits.Any(x => x.Action == "property.room.update" && x.Outcome == "Succeeded" && x.ChangesJson.Contains("CurrentRentAmount", StringComparison.Ordinal)).ShouldBeTrue();
         audits.Any(x => x.Action == "property.room.deactivate" && x.Outcome == "Succeeded" && x.ChangesJson.Contains("Stop renting", StringComparison.Ordinal)).ShouldBeTrue();
         audits.Any(x => x.Action == "property.room.reactivate" && x.Outcome == "Succeeded" && x.ChangesJson.Contains("Resume renting", StringComparison.Ordinal)).ShouldBeTrue();
+        var deniedRoomAudits = await auditsScope.ServiceProvider.GetRequiredService<ApplicationDbContext>().AuditEvents
+            .Where(item => item.ResourceId == room.Id && item.Outcome == "Denied").ToListAsync();
+        deniedRoomAudits.Count.ShouldBeGreaterThanOrEqualTo(4);
+        deniedRoomAudits.All(item => item.PropertyId is null && item.ChangesJson == "[]").ShouldBeTrue();
     }
 
     private static async Task<(Guid UserId, string Token)> CreateUserAndTokenAsync(string email, string role)
@@ -556,6 +791,36 @@ public sealed class PropertyManagementTests : TestBase
     private static async Task<Guid> CreateUserAsync(string email, string role)
     {
         return await TestApp.RunAsUserAsync(email, Password, [role]);
+    }
+
+    private sealed class RejectingRoomAuditService : IAuditService
+    {
+        public void StageSucceeded(AuditEventDraft auditEvent) =>
+            throw new InvalidOperationException("Injected audit failure.");
+
+        public Task WriteDeniedAsync(AuditEventDraft auditEvent, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Injected audit failure.");
+    }
+
+    private sealed class FixedRoomUser(Guid userId) : IUser
+    {
+        public Guid? Id => userId;
+    }
+
+    private sealed class BlockingRoomAuditService(IAuditService inner) : IAuditService
+    {
+        public TaskCompletionSource Staged { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void StageSucceeded(AuditEventDraft auditEvent)
+        {
+            Staged.TrySetResult();
+            Release.Task.GetAwaiter().GetResult();
+            inner.StageSucceeded(auditEvent);
+        }
+
+        public Task WriteDeniedAsync(AuditEventDraft auditEvent, CancellationToken cancellationToken = default) =>
+            inner.WriteDeniedAsync(auditEvent, cancellationToken);
     }
 
     private static async Task<Guid> CreatePropertyCreatorAsync(string email)

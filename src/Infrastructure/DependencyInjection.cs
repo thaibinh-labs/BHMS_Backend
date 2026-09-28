@@ -91,5 +91,6 @@ public static class DependencyInjection
         builder.Services.AddScoped<PropertyLifecycleService>();
         builder.Services.AddScoped<IPropertyVersionReader, PropertyVersionReader>();
         builder.Services.AddScoped<IAuditService, AuditService>();
+        builder.Services.AddScoped<IAuditReadStore, AuditReadStore>();
     }
 }

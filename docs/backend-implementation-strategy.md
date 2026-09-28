@@ -984,6 +984,10 @@ Thứ tự:
 6. Tạo `UserPropertyScope` persistence và mở rộng capability authorization thành resource authorization.
 7. Bắt buộc Property-bound AuditEvent có authoritative Property ID.
 
+Stage 2 exposes a bounded `audit.read` search for Property-bound MG-01 events and applies the
+viewer's persisted PropertyScope before filters and totals. Cross-module workflow-chain detail and
+broader audit/report search remain in Stage 7.
+
 Exit gate:
 
 - `AC-MG01-001`–`AC-MG01-006` pass.

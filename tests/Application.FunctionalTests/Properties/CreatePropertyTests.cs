@@ -270,11 +270,26 @@ public class CreatePropertyTests : TestBase
         json.ShouldContain("SetUserPropertyScopesRequest");
         json.ShouldContain("CreatePropertyRequest");
         json.ShouldContain("CreatePropertyResult");
+        json.ShouldContain("/api/v1/rooms");
+        json.ShouldContain("/api/v1/rooms/{id}");
+        json.ShouldContain("/api/v1/rooms/{id}/deactivate");
+        json.ShouldContain("/api/v1/rooms/{id}/reactivate");
+        json.ShouldContain("UpdateRoomRequest");
+        json.ShouldContain("RoomDetailDto");
+        json.ShouldContain("/api/v1/audit-events");
         json.ShouldNotContain("auditAction", Case.Insensitive);
         json.ShouldNotContain("normalizedCode", Case.Insensitive);
         using var document = JsonDocument.Parse(json);
         document.RootElement.GetProperty("paths").GetProperty("/api/v1/properties/{id}")
             .TryGetProperty("delete", out _).ShouldBeFalse();
+        var roomPath = document.RootElement.GetProperty("paths").GetProperty("/api/v1/rooms/{id}");
+        roomPath.TryGetProperty("put", out _).ShouldBeTrue();
+        roomPath.TryGetProperty("delete", out _).ShouldBeFalse();
+        var roomCreate = document.RootElement.GetProperty("paths").GetProperty("/api/v1/rooms");
+        roomCreate.TryGetProperty("post", out _).ShouldBeTrue();
+        var auditPath = document.RootElement.GetProperty("paths").GetProperty("/api/v1/audit-events");
+        auditPath.TryGetProperty("get", out _).ShouldBeTrue();
+        auditPath.TryGetProperty("delete", out _).ShouldBeFalse();
     }
 
     private static async Task<string> CreateUserAndAccessTokenAsync(string email, string role)
