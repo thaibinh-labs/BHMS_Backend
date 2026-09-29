@@ -1,4 +1,5 @@
 using BHMS_Backend.Infrastructure.Data;
+using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -59,5 +60,26 @@ public class DatabaseConnectivityTests
         committedMigrations.ShouldNotBeEmpty();
         appliedMigrations.ShouldBe(committedMigrations);
         (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task UserPropertyScopeShouldUseCompositeIdentityAndRestrictiveRelationships()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(_connectionString)
+            .Options;
+        await using var context = new ApplicationDbContext(options);
+        await context.Database.MigrateAsync();
+
+        var entity = context.Model.FindEntityType(typeof(UserPropertyScope));
+        entity.ShouldNotBeNull();
+        entity.FindPrimaryKey()!.Properties.Select(property => property.Name)
+            .ShouldBe(
+                [nameof(UserPropertyScope.UserId), nameof(UserPropertyScope.PropertyId)],
+                ignoreOrder: false);
+        var foreignKeys = entity.GetForeignKeys().ToArray();
+        foreignKeys.Length.ShouldBe(2);
+        foreignKeys.All(foreignKey => foreignKey.DeleteBehavior == DeleteBehavior.Restrict)
+            .ShouldBeTrue();
     }
 }

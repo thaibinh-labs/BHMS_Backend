@@ -19,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
-public class IdentityP1Tests : TestBase
+public class IdentityTests : TestBase
 {
     private const string ValidPassword = "IdentityP1Testing1234!";
 
@@ -131,7 +131,7 @@ public class IdentityP1Tests : TestBase
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         problem.ShouldNotBeNull();
-        problem.Extensions["code"].ShouldBe("authentication_required");
+        problem.Extensions["code"]?.ToString().ShouldBe("authentication_required");
     }
 
     [Test]

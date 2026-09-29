@@ -15,6 +15,11 @@ Checkpoint này trả lời hai câu hỏi:
 `PropertyAssignment`, query filter hoặc scope persistence; các phần đó thuộc Stage 2. Capability union
 không tạo hoặc mở rộng PropertyScope.
 
+Stage 2 update (2026-09-28): Checkpoint 2.2 now implements this contract with persisted
+`UserPropertyScope` rows and one bounded `access.users.manage` assignment use case. The paragraph
+above remains the historical Checkpoint 1.9 boundary; current behavior is recorded in
+`stage-2-implementation-plan.md` and `stage-2-traceability-checklist.md`.
+
 Role/User administration chưa có public Minimal API. AuditEvent foundation đã được triển khai ở
 Checkpoint 1.10, nhưng không expose access mutation ra HTTP trước khi PostgreSQL
 success/denied/rollback evidence chạy xanh. Xem [`audit-foundation.md`](audit-foundation.md).

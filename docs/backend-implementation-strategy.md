@@ -1137,7 +1137,15 @@ Backlog này là thứ tự checkpoint, không phải một pull request duy nh�
     checklist đã được khóa ngày 2026-09-05.
 15. `[Completed] Stage 2.1`: `CreateProperty` vertical slice, first business migration, protected-
     Owner global-scope authorization, Property-bound audit và PostgreSQL `xmin` evidence đã xanh
-    ngày 2026-09-06. PropertyScope persistence/filter vẫn chờ Checkpoint 2.2.
+    ngày 2026-09-06.
+16. `[Completed] Stage 2.2`: persisted `UserPropertyScope`, bounded assignment API, authoritative
+    resolver, access invalidation và atomic/minimized audit evidence đã xanh ngày 2026-09-28.
+17. `[Completed] Stage 2.3`: scoped Property list/detail/update, immutable code, scope-before-count,
+    PostgreSQL `xmin` stale-write conflict và update rollback/audit evidence đã xanh ngày 2026-09-28.
+18. `[Current-schema implementation complete] Stage 2.4`: explicit Property deactivate/reactivate,
+    global authorization, required reason/resource snapshot, optimistic concurrency, rollback và
+    no-DELETE contract đã xanh ngày 2026-09-28. Active-descendant và parent/child race evidence vẫn
+    chờ Building/Floor/Room persistence ở Checkpoints 2.5/2.6.
 
 ## 13. Definition of Done cho Backend P1
 

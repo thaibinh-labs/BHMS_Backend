@@ -39,4 +39,10 @@ public interface IAccessService
         Guid userId,
         IReadOnlyCollection<Guid> roleIds,
         CancellationToken cancellationToken = default);
+
+    Task<Result> SetUserPropertyScopesAsync(
+        Guid actorUserId,
+        Guid userId,
+        IReadOnlyCollection<Guid> propertyIds,
+        CancellationToken cancellationToken = default);
 }

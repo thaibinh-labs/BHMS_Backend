@@ -36,6 +36,11 @@ Các forward-only platform migration sau baseline hiện gồm:
 - `GuidEntityKeys`: chuyển Domain/Identity/audit reference IDs sang PostgreSQL `uuid`.
 - `CreateProperty`: first Stage 2 business table with normalized-code uniqueness, named
   nonblank/status checks, audit metadata, and PostgreSQL `xmin` optimistic concurrency.
+- `PropertyScopeAndAuditReasons`: history-preserving `UserPropertyScopes` association with
+  restrictive User/Property foreign keys, plus minimized lifecycle business-reason and resource-
+  reference audit columns.
+- `PropertyScopeAndLifecycleAudit`: database checks that keep business reasons on successful events
+  and require successful Property lifecycle events to retain both reason and resource reference.
 
 `AuditFoundation` có hand-written trigger SQL ngoài phần model-generated của EF. Khi tạo forward-fix,
 phải kiểm tra cả model snapshot lẫn trigger behavior trên PostgreSQL thật.

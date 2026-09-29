@@ -42,7 +42,12 @@ app.UseMiddleware<ActiveAccountMiddleware>();
 app.UseAuthorization();
 
 app.MapOpenApi();
-app.MapScalarApiReference();
+app.MapScalarApiReference(options =>
+{
+    options
+        .AddPreferredSecuritySchemes("Bearer")
+        .EnablePersistentAuthentication();
+});
 
 app.Map("/", () => Results.Redirect("/scalar"));
 

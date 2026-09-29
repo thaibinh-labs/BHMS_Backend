@@ -7,5 +7,9 @@ public static class AuditAction
     public const string CreateRole = "access.role.create";
     public const string SetRoleCapabilities = "access.role.capabilities.set";
     public const string SetUserRoles = "access.user.roles.set";
+    public const string SetUserPropertyScopes = "access.user.property_scopes.set";
     public const string CreateProperty = "property.create";
+    public const string UpdateProperty = "property.update";
+    public const string DeactivateProperty = "property.deactivate";
+    public const string ReactivateProperty = "property.reactivate";
 }

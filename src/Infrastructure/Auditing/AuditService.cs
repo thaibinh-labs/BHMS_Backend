@@ -53,7 +53,7 @@ public sealed class AuditService : IAuditService
 
     private AuditEvent CreateEvent(AuditEventDraft draft, string outcome)
     {
-        ValidateDraft(draft);
+        ValidateDraft(draft, outcome);
 
         var roles = draft.Actor.Roles
             .OrderBy(role => role.Id)
@@ -81,12 +81,14 @@ public sealed class AuditService : IAuditService
             draft.PropertyId,
             outcome,
             draft.ReasonCode,
+            draft.BusinessReason,
+            draft.ResourceReference,
             JsonSerializer.Serialize(changes, SerializerOptions),
             draft.WorkflowReference,
             string.IsNullOrEmpty(traceId) ? null : traceId);
     }
 
-    private static void ValidateDraft(AuditEventDraft draft)
+    private static void ValidateDraft(AuditEventDraft draft, string outcome)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(draft.Actor.Kind);
         ArgumentException.ThrowIfNullOrWhiteSpace(draft.Action);
@@ -95,6 +97,32 @@ public sealed class AuditService : IAuditService
             && draft.Actor.Id is null)
         {
             throw new ArgumentException("A User audit actor requires an actor ID.", nameof(draft));
+        }
+
+        if (!string.Equals(outcome, AuditOutcome.Succeeded, StringComparison.Ordinal)
+            && draft.BusinessReason is not null)
+        {
+            throw new ArgumentException(
+                "Only a successful audit event can contain a business reason.",
+                nameof(draft));
+        }
+
+        var isPropertyLifecycle = string.Equals(
+                draft.Action,
+                AuditAction.DeactivateProperty,
+                StringComparison.Ordinal)
+            || string.Equals(
+                draft.Action,
+                AuditAction.ReactivateProperty,
+                StringComparison.Ordinal);
+        if (isPropertyLifecycle
+            && string.Equals(outcome, AuditOutcome.Succeeded, StringComparison.Ordinal)
+            && (string.IsNullOrWhiteSpace(draft.BusinessReason)
+                || string.IsNullOrWhiteSpace(draft.ResourceReference)))
+        {
+            throw new ArgumentException(
+                "A successful Property lifecycle audit requires a business reason and resource reference.",
+                nameof(draft));
         }
     }
 }

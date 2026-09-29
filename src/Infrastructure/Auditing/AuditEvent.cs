@@ -18,6 +18,8 @@ public sealed class AuditEvent
         Guid? propertyId,
         string outcome,
         string? reasonCode,
+        string? businessReason,
+        string? resourceReference,
         string changesJson,
         string? workflowReference,
         string? traceId)
@@ -35,6 +37,8 @@ public sealed class AuditEvent
         PropertyId = propertyId;
         Outcome = outcome;
         ReasonCode = reasonCode;
+        BusinessReason = businessReason;
+        ResourceReference = resourceReference;
         ChangesJson = changesJson;
         WorkflowReference = workflowReference;
         TraceId = traceId;
@@ -53,6 +57,8 @@ public sealed class AuditEvent
     public Guid? PropertyId { get; private set; }
     public string Outcome { get; private set; } = string.Empty;
     public string? ReasonCode { get; private set; }
+    public string? BusinessReason { get; private set; }
+    public string? ResourceReference { get; private set; }
     public string ChangesJson { get; private set; } = "[]";
     public string? WorkflowReference { get; private set; }
     public string? TraceId { get; private set; }

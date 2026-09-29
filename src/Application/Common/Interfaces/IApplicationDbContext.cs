@@ -6,6 +6,8 @@ public interface IApplicationDbContext
 {
     DbSet<Property> Properties { get; }
 
+    void SetOriginalPropertyVersion(Property property, uint version);
+
     Task<IApplicationTransaction> BeginSerializableTransactionAsync(
         CancellationToken cancellationToken = default);
 

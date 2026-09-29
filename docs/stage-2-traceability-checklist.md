@@ -42,47 +42,52 @@ Application, or Infrastructure unit test.
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-22-01` | II | `UserPropertyScope` has restrictive user/Property foreign keys and unique `(UserId, PropertyId)` storage. | `REQ-PERM-004`; `BR-USER-003`, `BR-PERM-001`; `DEC-053` |
-| [ ] | `S2-22-02` | IU/AF | Active protected Owner resolves global scope without explicit Property rows. | `BR-USER-003`; `BR-PERM-011`; `AC-MG06-003`; `DEC-053`, `DEC-070` |
-| [ ] | `S2-22-03` | AF | Non-global user resolves exactly the union of active assigned Property IDs across multiple Properties. | `REQ-PERM-004`, `REQ-PERM-012`; `BR-PERM-001`, `BR-PERM-012`; `AC-MG06-001` |
-| [ ] | `S2-22-04` | AF | Inactive assignment removes access from new requests without deleting assignment history. | `REQ-PERM-004`; `BR-PERM-014`; `WF-AUTH-001`; `AC-MG06-001` |
-| [ ] | `S2-22-05` | AF | Multiple-role capability union never adds a Property ID. | `REQ-PERM-012`; `BR-PERM-012`; `AC-MG06-003`; `DEC-072` |
-| [ ] | `S2-22-06` | AF | Scope assignment requires `access.users.manage`; `access.roles.manage` alone is insufficient. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-002`; `WF-PERM-001`; `S2-D12` |
-| [ ] | `S2-22-07` | AF | Non-global actor cannot assign a Property outside their own authoritative scope. | `REQ-PERM-004`, `REQ-PERM-007`; `BR-PERM-001`, `BR-PERM-004`; `WF-PERM-001` |
-| [ ] | `S2-22-08` | AF | Newly assigned Property must exist and be active; missing/out-of-scope targets do not disclose existence. | `REQ-PERM-004`; `BR-PERM-006`, `BR-PERM-010`; `WF-PERM-001` |
-| [ ] | `S2-22-09` | AF | Reassignment reactivates the existing row and removal deactivates it; neither inserts duplicates nor hard-deletes history. | `BR-PERM-014`; `WF-PERM-001`; `DEC-053` |
-| [ ] | `S2-22-10` | AF | User cannot change their own scope, and protected Owner behavior preserves the global-scope invariant. | `BR-USER-004`–`BR-USER-005`; `REQ-PERM-011`; `AC-MG06-003` |
-| [ ] | `S2-22-11` | AF | Successful scope change rotates the target security stamp and existing bearer access is rejected. | `REQ-PERM-010`; `BR-PERM-013`; `WF-PERM-001`; `AC-MG06-003`; `DEC-072` |
-| [ ] | `S2-22-12` | AF | Scope change plus audit is atomic; forced failure restores the previous active set. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`; `WF-AUDIT-001` |
-| [ ] | `S2-22-13` | AF | Denied scope change records stable minimized before/after IDs without secrets or submitted entity graphs. | `REQ-AUDIT-008`; `BR-AUDIT-002`, `BR-AUDIT-006`; `AC-MG06-006` |
-| [ ] | `S2-22-14` | WU | Bounded `PUT /api/v1/users/{id}/property-scope` is mapped; unrelated User CRUD is absent. | `WF-PERM-001`; `S2-D09`, `S2-D12` |
+| [x] | `S2-22-01` | II | `UserPropertyScope` has restrictive user/Property foreign keys and unique `(UserId, PropertyId)` storage. | `REQ-PERM-004`; `BR-USER-003`, `BR-PERM-001`; `DEC-053` |
+| [x] | `S2-22-02` | IU/AF | Active protected Owner resolves global scope without explicit Property rows. | `BR-USER-003`; `BR-PERM-011`; `AC-MG06-003`; `DEC-053`, `DEC-070` |
+| [x] | `S2-22-03` | AF | Non-global user resolves exactly the union of active assigned Property IDs across multiple Properties. | `REQ-PERM-004`, `REQ-PERM-012`; `BR-PERM-001`, `BR-PERM-012`; `AC-MG06-001` |
+| [x] | `S2-22-04` | AF | Inactive assignment removes access from new requests without deleting assignment history. | `REQ-PERM-004`; `BR-PERM-014`; `WF-AUTH-001`; `AC-MG06-001` |
+| [x] | `S2-22-05` | AF | Multiple-role capability union never adds a Property ID. | `REQ-PERM-012`; `BR-PERM-012`; `AC-MG06-003`; `DEC-072` |
+| [x] | `S2-22-06` | AF | Scope assignment requires `access.users.manage`; `access.roles.manage` alone is insufficient. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-002`; `WF-PERM-001`; `S2-D12` |
+| [x] | `S2-22-07` | AF | Non-global actor cannot assign a Property outside their own authoritative scope. | `REQ-PERM-004`, `REQ-PERM-007`; `BR-PERM-001`, `BR-PERM-004`; `WF-PERM-001` |
+| [x] | `S2-22-08` | AF | Newly assigned Property must exist and be active; missing/out-of-scope targets do not disclose existence. | `REQ-PERM-004`; `BR-PERM-006`, `BR-PERM-010`; `WF-PERM-001` |
+| [x] | `S2-22-09` | AF | Reassignment reactivates the existing row and removal deactivates it; neither inserts duplicates nor hard-deletes history. | `BR-PERM-014`; `WF-PERM-001`; `DEC-053` |
+| [x] | `S2-22-10` | AF | User cannot change their own scope, and protected Owner behavior preserves the global-scope invariant. | `BR-USER-004`–`BR-USER-005`; `REQ-PERM-011`; `AC-MG06-003` |
+| [x] | `S2-22-11` | AF | Successful scope change rotates the target security stamp and existing bearer access is rejected. | `REQ-PERM-010`; `BR-PERM-013`; `WF-PERM-001`; `AC-MG06-003`; `DEC-072` |
+| [x] | `S2-22-12` | AF | Scope change plus audit is atomic; forced failure restores the previous active set. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`; `WF-AUDIT-001` |
+| [x] | `S2-22-13` | AF | Denied scope change records stable minimized before/after IDs without secrets or submitted entity graphs. | `REQ-AUDIT-008`; `BR-AUDIT-002`, `BR-AUDIT-006`; `AC-MG06-006` |
+| [x] | `S2-22-14` | WU | Bounded `PUT /api/v1/users/{id}/property-scope` is mapped; unrelated User CRUD is absent. | `WF-PERM-001`; `S2-D09`, `S2-D12` |
 
 ## 5. Checkpoint 2.3 — scoped Property reads and updates
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-23-01` | AF | Owner sees all Properties; assigned Manager/Cashier and custom-equivalent role see only assigned Properties. | `REQ-PROP-005`; `REQ-PERM-004`–`REQ-PERM-005`; `AC-MG06-001` |
-| [ ] | `S2-23-02` | AF | Scope is applied before Property search, status filter, total count, sort, and pagination. | `REQ-PROP-005`, `REQ-PERM-005`; `BR-PERM-003`; `AC-MG06-001` |
-| [ ] | `S2-23-03` | AF | Missing and out-of-scope Property detail share the same `404` contract. | `REQ-PERM-004`; `BR-PERM-010`; `WF-AUTH-001`; `AC-MG06-001` |
-| [ ] | `S2-23-04` | AF | Assigned Manager with `property.manage` updates allowed fields inside scope; Cashier/read-only actor cannot. | `REQ-PROP-001`; `REQ-PERM-004`; `WF-PROP-001`; `AC-MG06-001` |
-| [ ] | `S2-23-05` | AU/AF | Update rejects code mutation, invalid fields, and omitted/stale version. | `REQ-PROP-001`; `BR-PROP-001`; `WF-PROP-001`; `S2-D08`, `S2-D13` |
-| [ ] | `S2-23-06` | AF | Stale Property version returns `409 concurrency_conflict`, includes readable current version, and does not overwrite newer values. | `WF-PROP-001`; P1 DoD concurrency; `S2-D08` |
-| [ ] | `S2-23-07` | AF | Successful update returns the refreshed version and commits one minimized Property-bound audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`; `WF-AUDIT-001` |
-| [ ] | `S2-23-08` | AF | Failed/denied update leaves business state unchanged and does not create a success audit. | `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`; `WF-AUDIT-001` |
+| [x] | `S2-23-01` | AF | Owner sees all Properties; assigned Manager/Cashier and custom-equivalent role see only assigned Properties. | `REQ-PROP-005`; `REQ-PERM-004`–`REQ-PERM-005`; `AC-MG06-001` |
+| [x] | `S2-23-02` | AF | Scope is applied before Property search, status filter, total count, sort, and pagination. | `REQ-PROP-005`, `REQ-PERM-005`; `BR-PERM-003`; `AC-MG06-001` |
+| [x] | `S2-23-03` | AF | Missing and out-of-scope Property detail share the same `404` contract. | `REQ-PERM-004`; `BR-PERM-010`; `WF-AUTH-001`; `AC-MG06-001` |
+| [x] | `S2-23-04` | AF | Assigned Manager with `property.manage` updates allowed fields inside scope; Cashier/read-only actor cannot. | `REQ-PROP-001`; `REQ-PERM-004`; `WF-PROP-001`; `AC-MG06-001` |
+| [x] | `S2-23-05` | AU/AF | Update rejects code mutation, invalid fields, and omitted/stale version. | `REQ-PROP-001`; `BR-PROP-001`; `WF-PROP-001`; `S2-D08`, `S2-D13` |
+| [x] | `S2-23-06` | AF | Stale Property version returns `409 concurrency_conflict`, includes readable current version, and does not overwrite newer values. | `WF-PROP-001`; P1 DoD concurrency; `S2-D08` |
+| [x] | `S2-23-07` | AF | Successful update returns the refreshed version and commits one minimized Property-bound audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`; `WF-AUDIT-001` |
+| [x] | `S2-23-08` | AF | Failed/denied update leaves business state unchanged and does not create a success audit. | `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`; `WF-AUDIT-001` |
 
 ## 6. Checkpoint 2.4 — Property lifecycle
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-24-01` | DU | Property permits only active-to-inactive and inactive-to-active transitions. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023` |
-| [ ] | `S2-24-02` | AU | Lifecycle request requires a nonblank reason within the locked limit and a version. | `REQ-AUDIT-003`; `BR-AUDIT-005`; `S2-D08`, `S2-D14` |
-| [ ] | `S2-24-03` | AF | Deactivate/reactivate requires `property.create`, global scope, and target visibility. | `REQ-PERM-004`; `BR-PERM-001`–`BR-PERM-002`; `WF-AUTH-001`; `S2-D11` |
+| [x] | `S2-24-01` | DU | Property permits only active-to-inactive and inactive-to-active transitions. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023` |
+| [x] | `S2-24-02` | AU | Lifecycle request requires a nonblank reason within the locked limit and a version. | `REQ-AUDIT-003`; `BR-AUDIT-005`; `S2-D08`, `S2-D14` |
+| [x] | `S2-24-03` | AF | Deactivate/reactivate requires `property.create`, global scope, and target visibility. | `REQ-PERM-004`; `BR-PERM-001`–`BR-PERM-002`; `WF-AUTH-001`; `S2-D11` |
 | [ ] | `S2-24-04` | AF | Property with any active Building, Floor, or Room cannot be deactivated. | `REQ-PROP-004`; `BR-PROP-006`; `DEC-023` |
 | [ ] | `S2-24-05` | AF | Serializable parent-deactivation versus child-creation race has one valid winner and stable conflict for the loser. | `BR-PROP-005`–`BR-PROP-006`; P1 DoD concurrency |
-| [ ] | `S2-24-06` | AF | Stale lifecycle version returns `409` and leaves status unchanged. | `REQ-PROP-004`; `S2-D08`; P1 DoD concurrency |
-| [ ] | `S2-24-07` | AF | Successful transition and reason/resource snapshot audit commit atomically. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-005`, `BR-AUDIT-007` |
+| [x] | `S2-24-06` | AF | Stale lifecycle version returns `409` and leaves status unchanged. | `REQ-PROP-004`; `S2-D08`; P1 DoD concurrency |
+| [x] | `S2-24-07` | AF | Successful transition and reason/resource snapshot audit commit atomically. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-005`, `BR-AUDIT-007` |
 | [ ] | `S2-24-08` | AF | Dependency/scope denial rolls back, records only a safe denied audit, and never records success. | `REQ-AUDIT-008`; `BR-AUDIT-002`, `BR-AUDIT-006`; `WF-AUDIT-001` |
-| [ ] | `S2-24-09` | WU | Explicit deactivate/reactivate endpoints exist and no Property DELETE endpoint is mapped. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023`; `S2-D10` |
+| [x] | `S2-24-09` | WU | Explicit deactivate/reactivate endpoints exist and no Property DELETE endpoint is mapped. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023`; `S2-D10` |
+
+`S2-24-04`, `S2-24-05`, and the dependency-denial portion of `S2-24-08` remain open because
+Building, Floor, and Room persistence/creation do not exist before Checkpoints 2.5/2.6. Scope
+denial, rollback, and safe denied lifecycle audit are already covered; the checklist deliberately
+does not treat a missing child table as descendant or race evidence.
 
 ## 7. Checkpoint 2.5 — Building and Floor hierarchy slices
 

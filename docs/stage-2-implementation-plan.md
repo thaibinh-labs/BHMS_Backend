@@ -23,10 +23,10 @@ Source-of-truth inputs:
 - `BHMS_Specifications/00-foundation/traceability-matrix.md`;
 - `docs/backend-implementation-strategy.md`, Stage 2 and the vertical-slice Definition of Done.
 
-## 2. Current baseline and entry gate
+## 2. Baseline at Stage 2 entry and entry gate
 
-The current repository has the required platform pieces, but no business entity or persisted
-PropertyScope yet:
+At the Stage 2 entry gate, the repository had the required platform pieces, but no business entity
+or persisted PropertyScope yet:
 
 - GUID v7 domain and Identity keys are established;
 - stable `property.create`, `property.read`, and `property.manage` capabilities already exist;
@@ -317,7 +317,7 @@ Exit: met. An authorized global actor can create and retrieve the persisted busi
 normalized duplicate creation returns stable `409`; successful Property-bound audit has the
 authoritative non-null Property ID; all 10 Checkpoint 2.1 traceability checks are green.
 
-### Checkpoint 2.2 — Persisted PropertyScope and assignment
+### Checkpoint 2.2 — Persisted PropertyScope and assignment — Completed 2026-09-28
 
 Trace: `REQ-PERM-004`–`REQ-PERM-006`, `REQ-PERM-010`, `REQ-PERM-012`, `BR-PERM-001`–
 `BR-PERM-004`, `WF-PERM-001`, `WF-AUTH-001`, MG-06 portion of `AC-MG06-001`.
@@ -336,7 +336,12 @@ Deliverables:
 Exit: PropertyScope is server-resolved, persisted, mutable through one authorized use case, and has
 positive/negative PostgreSQL evidence.
 
-### Checkpoint 2.3 — Scoped Property reads and updates
+Evidence: all 14 Checkpoint 2.2 traceability rows are green, including restrictive PostgreSQL
+storage, active protected-Owner global resolution, multi-Property history-preserving assignment,
+capability-versus-scope separation, bearer invalidation, atomic rollback, minimized denial audit,
+and the bounded assignment route.
+
+### Checkpoint 2.3 — Scoped Property reads and updates — Completed 2026-09-28
 
 Trace: `REQ-PROP-001`, `REQ-PROP-005`, `BR-PROP-001`, `WF-PROP-001`, `AC-MG01-001`,
 MG-06 scope portion of `AC-MG06-001`.
@@ -352,7 +357,12 @@ Deliverables:
 Exit: Owner, assigned Manager, and assigned Cashier see only their correct read model; updates cannot
 cross scope or silently overwrite concurrent changes.
 
-### Checkpoint 2.4 — Property lifecycle
+Evidence: all eight Checkpoint 2.3 traceability rows are green. Scope is applied before search,
+status, count, ordering, and pagination; detail and mutation queries are non-disclosing; immutable
+code/update validation, refreshed `xmin`, stale-write conflict, atomic audit, and rollback paths have
+focused executable coverage.
+
+### Checkpoint 2.4 — Property lifecycle — Current-schema implementation completed 2026-09-28
 
 Trace: `REQ-PROP-004`, `BR-PROP-005`–`BR-PROP-007`, `DEC-023`.
 
@@ -364,8 +374,18 @@ Deliverables:
 4. Use a serializable transaction to protect the descendant check from concurrent child creation.
 5. Add lifecycle, concurrency, rollback, reason, and audit tests.
 
-Exit: no hard-delete surface exists; parent lifecycle transitions cannot race active descendant
-creation without a stable conflict.
+Implementation dependency: Checkpoints 2.5 and 2.6 introduce the Building, Floor, and Room tables
+that the active-descendant guard must query. The Property lifecycle endpoint, domain transition,
+version check, transaction boundary, and audit contract can be implemented here, but descendant
+blocking and the parent/child race cannot be verified before those tables and child creation paths
+exist. Keep `S2-24-04`, `S2-24-05`, and the dependency-denial portion of `S2-24-08` open until their
+consuming hierarchy checkpoints provide that production evidence; do not represent a missing child
+table as a completed dependency check.
+
+Current-schema exit: domain transitions, reason/version validation, global authorization,
+optimistic concurrency, lifecycle audit reason/resource snapshots, rollback, safe scope denial, and
+the no-DELETE route contract are executable. The full checkpoint exit remains open only for active
+descendant and parent/child race evidence owned by Checkpoints 2.5/2.6.
 
 ### Checkpoint 2.5 — Building and Floor hierarchy slices
 

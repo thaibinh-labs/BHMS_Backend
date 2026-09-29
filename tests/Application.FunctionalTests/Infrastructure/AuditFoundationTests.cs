@@ -61,7 +61,9 @@ public class AuditFoundationTests : TestBase
                 context,
                 scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>(),
                 scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
-                new RejectingAuditService());
+                new RejectingAuditService(),
+                scope.ServiceProvider.GetRequiredService<TimeProvider>(),
+                scope.ServiceProvider.GetRequiredService<IPropertyScopeResolver>());
 
             await Should.ThrowAsync<InvalidOperationException>(() => service.CreateRoleAsync(
                 ownerId,

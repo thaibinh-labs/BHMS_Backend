@@ -78,4 +78,35 @@ public class PropertyTests
                 "Name",
                 description: new string('D', Property.DescriptionMaxLength + 1)));
     }
+
+    [Test]
+    public void LifecycleShouldAllowOnlyActiveInactiveTransitions()
+    {
+        var property = Property.Create("P-01", "Green House");
+
+        property.Deactivate();
+        property.Status.ShouldBe(PropertyStatus.Inactive);
+        Should.Throw<InvalidOperationException>(() => property.Deactivate());
+        property.Reactivate();
+        property.Status.ShouldBe(PropertyStatus.Active);
+        Should.Throw<InvalidOperationException>(() => property.Reactivate());
+    }
+
+    [Test]
+    public void UpdateDetailsShouldNormalizeEditableFieldsWithoutChangingCode()
+    {
+        var property = Property.Create("P-01", "Original");
+
+        property.UpdateDetails(" Updated ", " ", " Description ");
+
+        property.Name.ShouldBe("Updated");
+        property.Address.ShouldBeNull();
+        property.Description.ShouldBe("Description");
+        property.Code.Value.ShouldBe("P-01");
+        Should.Throw<ArgumentException>(() => property.UpdateDetails(" ", null, null));
+        Should.Throw<ArgumentException>(() => property.UpdateDetails(
+            "A second name", null, new string('D', Property.DescriptionMaxLength + 1)));
+        property.Name.ShouldBe("Updated");
+        property.Description.ShouldBe("Description");
+    }
 }

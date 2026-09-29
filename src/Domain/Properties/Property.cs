@@ -48,6 +48,37 @@ public sealed class Property : BaseAuditableEntity
             NormalizeOptional(description, DescriptionMaxLength, nameof(description)));
     }
 
+    public void UpdateDetails(string name, string? address, string? description)
+    {
+        var normalizedName = NormalizeRequired(name, NameMaxLength, nameof(name));
+        var normalizedAddress = NormalizeOptional(address, AddressMaxLength, nameof(address));
+        var normalizedDescription = NormalizeOptional(description, DescriptionMaxLength, nameof(description));
+
+        Name = normalizedName;
+        Address = normalizedAddress;
+        Description = normalizedDescription;
+    }
+
+    public void Deactivate()
+    {
+        if (Status != PropertyStatus.Active)
+        {
+            throw new InvalidOperationException("Only an active Property can be deactivated.");
+        }
+
+        Status = PropertyStatus.Inactive;
+    }
+
+    public void Reactivate()
+    {
+        if (Status != PropertyStatus.Inactive)
+        {
+            throw new InvalidOperationException("Only an inactive Property can be reactivated.");
+        }
+
+        Status = PropertyStatus.Active;
+    }
+
     private static string NormalizeRequired(string value, int maxLength, string parameterName)
     {
         if (string.IsNullOrWhiteSpace(value))

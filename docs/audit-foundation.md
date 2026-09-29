@@ -37,6 +37,9 @@ safe resource metadata của contract; các property payload khác không đư�
 - canonical action, required capability, resource type/ID và optional Property ID;
 - `Succeeded` hoặc `Denied`; denied bắt buộc có stable reason code;
 - explicit minimal field changes do từng use case cung cấp;
+- optional minimized business reason chỉ cho successful sensitive lifecycle action, tách biệt với
+  machine-readable denial `ReasonCode`;
+- optional stable resource reference snapshot để lịch sử vẫn hiểu được khi resource inactive;
 - optional workflow reference và W3C TraceId.
 
 Không có foreign key từ audit tới User/Role/resource. Audit phải giữ được historical identifiers sau
@@ -59,8 +62,10 @@ setter; `ApplicationDbContext` và `AuditDbContext` reject tracked `Modified`/`D
 EF guard.
 
 `AuditEvents` dùng `jsonb` cho actor roles, capabilities và safe field changes. Check constraints khóa
-quan hệ outcome/reason và bắt buộc User actor có actor ID. Index phục vụ time, actor, resource,
-workflow và future Property audit query.
+quan hệ outcome/reason, bắt buộc User actor có actor ID, và yêu cầu successful Property lifecycle
+event có nonblank business reason/resource reference. Denied lifecycle event giữ `ReasonCode` riêng
+và không giả business reason. Index phục vụ time, actor, resource, workflow và future Property audit
+query.
 
 ## 4. Failure classification
 

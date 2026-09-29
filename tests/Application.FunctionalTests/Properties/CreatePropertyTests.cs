@@ -259,13 +259,25 @@ public class CreatePropertyTests : TestBase
     {
         using var response = await FunctionalTestSetup.Client.GetAsync("/openapi/v1.json");
         var json = await response.Content.ReadAsStringAsync();
+        using var document = JsonDocument.Parse(json);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         json.ShouldContain("/api/v1/properties");
+        json.ShouldContain("/api/v1/properties/{propertyId}");
+        json.ShouldContain("/api/v1/properties/{propertyId}/deactivate");
+        json.ShouldContain("/api/v1/properties/{propertyId}/reactivate");
+        json.ShouldContain("/api/v1/users/{userId}/property-scope");
         json.ShouldContain("CreatePropertyRequest");
         json.ShouldContain("CreatePropertyResult");
+        json.ShouldContain("UpdatePropertyRequest");
+        json.ShouldContain("PropertyLifecycleRequest");
+        json.ShouldContain("SetUserPropertyScopesRequest");
         json.ShouldNotContain("auditAction", Case.Insensitive);
         json.ShouldNotContain("normalizedCode", Case.Insensitive);
+        document.RootElement.GetProperty("paths")
+            .GetProperty("/api/v1/properties/{propertyId}")
+            .TryGetProperty("delete", out _)
+            .ShouldBeFalse();
     }
 
     private static async Task<string> CreateUserAndAccessTokenAsync(string email, string role)

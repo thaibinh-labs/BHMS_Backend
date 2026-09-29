@@ -17,6 +17,15 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
             table.HasCheckConstraint(
                 "CK_AuditEvents_UserActor",
                 "\"ActorKind\" <> 'User' OR \"ActorId\" IS NOT NULL");
+            table.HasCheckConstraint(
+                "CK_AuditEvents_BusinessReason_Succeeded",
+                "\"BusinessReason\" IS NULL OR \"Outcome\" = 'Succeeded'");
+            table.HasCheckConstraint(
+                "CK_AuditEvents_PropertyLifecycleSnapshot",
+                "\"Action\" NOT IN ('property.deactivate', 'property.reactivate') OR " +
+                "\"Outcome\" <> 'Succeeded' OR " +
+                "(length(btrim(\"BusinessReason\")) > 0 " +
+                "AND length(btrim(\"ResourceReference\")) > 0)");
         });
 
         builder.HasKey(auditEvent => auditEvent.Id);
@@ -28,6 +37,8 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
         builder.Property(auditEvent => auditEvent.ResourceType).HasMaxLength(128);
         builder.Property(auditEvent => auditEvent.Outcome).HasMaxLength(32);
         builder.Property(auditEvent => auditEvent.ReasonCode).HasMaxLength(128);
+        builder.Property(auditEvent => auditEvent.BusinessReason).HasMaxLength(500);
+        builder.Property(auditEvent => auditEvent.ResourceReference).HasMaxLength(256);
         builder.Property(auditEvent => auditEvent.ChangesJson).HasColumnType("jsonb");
         builder.Property(auditEvent => auditEvent.WorkflowReference).HasMaxLength(128);
         builder.Property(auditEvent => auditEvent.TraceId).HasMaxLength(32);

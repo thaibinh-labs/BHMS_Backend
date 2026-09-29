@@ -1,18 +1,18 @@
 # Testing strategy
 
-Runbook này là baseline sau Checkpoint 2.1. Mỗi test project có một boundary riêng; không đưa
+Runbook này là baseline sau current-schema Checkpoint 2.4. Mỗi test project có một boundary riêng; không đưa
 database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
 
 ## 1. Vai trò từng project
 
 | Project | Boundary | Docker | Baseline hiện tại |
 |---|---|---:|---:|
-| `Domain.UnitTests` | Pure domain conventions/invariants | Không | 14 |
-| `Application.UnitTests` | Application pipeline, capability catalog, validation, safe logging, denied audit và error behavior | Không | 17 |
+| `Domain.UnitTests` | Pure domain conventions/invariants | Không | 16 |
+| `Application.UnitTests` | Application pipeline, capability catalog, validation, safe logging, denied audit và error behavior | Không | 24 |
 | `Infrastructure.UnitTests` | Infrastructure configuration không I/O | Không | 12 |
-| `Web.FunctionalTests` | Web error/authentication/correlation/CORS/HTTPS/health contract qua HTTP in-process | Không | 23 |
-| `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 31 |
-| `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 1 |
+| `Web.FunctionalTests` | Web error/authentication/correlation/CORS/HTTPS/health contract qua HTTP in-process | Không | 24 |
+| `Application.FunctionalTests` | Web + Application + Infrastructure qua HTTP/DI | Có | 47 |
+| `Infrastructure.IntegrationTests` | Adapter/migration trực tiếp với PostgreSQL | Có | 2 |
 | `TestAppHost` | Aspire fixture support, không phải test suite | Có | — |
 
 Domain chưa có business Value Object thật, nên baseline không tạo type giả để khóa một convention
@@ -51,7 +51,10 @@ concurrent access change và stale bearer invalidation.
 Suite này còn kiểm chứng audit success/denied/rollback, actor access snapshot, payload safety và
 append-only guard qua EF/PostgreSQL trigger. Checkpoint 2.1 bổ sung CreateProperty qua HTTP,
 protected-Owner global scope, normalized duplicate race, named constraints, `xmin` response version,
-atomic Property-bound audit và OpenAPI request/response shape.
+atomic Property-bound audit và OpenAPI request/response shape. Checkpoints 2.2–2.4 bổ sung persisted
+PropertyScope assignment/history, scope-before-filter/count/page, scoped Property detail/update,
+security-stamp invalidation, stale-version conflicts, lifecycle reason/resource snapshots, no-DELETE
+surface, và rollback/denied-audit evidence. Descendant/race tests vẫn chờ hierarchy tables ở 2.5/2.6.
 
 Infrastructure integration fixture cũng dùng `TestAppHost`, nhưng tạo `ApplicationDbContext` trực
 tiếp. Test này kiểm chứng Npgsql adapter, connectivity và latest migration mà không đi qua Web.

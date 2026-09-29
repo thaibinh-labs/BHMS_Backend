@@ -48,4 +48,6 @@ public sealed record AuditEventDraft(
     Guid? PropertyId,
     string? WorkflowReference,
     IReadOnlyCollection<AuditFieldChange> Changes,
-    string? ReasonCode = null);
+    string? ReasonCode = null,
+    string? BusinessReason = null,
+    string? ResourceReference = null);

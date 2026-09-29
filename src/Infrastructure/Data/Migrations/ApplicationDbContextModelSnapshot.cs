@@ -103,6 +103,10 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("BusinessReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("ChangesJson")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -128,6 +132,10 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.Property<Guid?>("ResourceId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ResourceReference")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<string>("ResourceType")
                         .IsRequired()
@@ -158,7 +166,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.ToTable("AuditEvents", null, t =>
                         {
+                            t.HasCheckConstraint("CK_AuditEvents_BusinessReason_Succeeded", "\"BusinessReason\" IS NULL OR \"Outcome\" = 'Succeeded'");
+
                             t.HasCheckConstraint("CK_AuditEvents_OutcomeReason", "(\"Outcome\" = 'Succeeded' AND \"ReasonCode\" IS NULL) OR (\"Outcome\" = 'Denied' AND \"ReasonCode\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_AuditEvents_PropertyLifecycleSnapshot", "\"Action\" NOT IN ('property.deactivate', 'property.reactivate') OR \"Outcome\" <> 'Succeeded' OR (length(btrim(\"BusinessReason\")) > 0 AND length(btrim(\"ResourceReference\")) > 0)");
 
                             t.HasCheckConstraint("CK_AuditEvents_UserActor", "\"ActorKind\" <> 'User' OR \"ActorId\" IS NOT NULL");
                         });
@@ -351,6 +363,36 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.ToTable("RolePermissions", (string)null);
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("LastModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LastModifiedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "PropertyId");
+
+                    b.HasIndex("PropertyId", "IsActive");
+
+                    b.ToTable("UserPropertyScopes", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.Property<int>("Id")
@@ -506,6 +548,21 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Navigation("Permission");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BHMS_Backend.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
