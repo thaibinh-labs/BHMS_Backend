@@ -23,6 +23,8 @@ public class ApplicationDbContext : IdentityDbContext<
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
+    public DbSet<UserPropertyGrant> UserPropertyGrants => Set<UserPropertyGrant>();
+
     public DbSet<PermissionDefinition> PermissionDefinitions => Set<PermissionDefinition>();
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
@@ -49,15 +51,20 @@ public class ApplicationDbContext : IdentityDbContext<
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ValidateAuditAppendOnly();
+        // EF also exposes synchronous writes. Apply the same guards at that compatibility
+        // boundary so callers cannot bypass them; normal application writes use SaveChangesAsync.
+        ValidateAccessInvariantsAsync(CancellationToken.None).GetAwaiter().GetResult();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override async Task<int> SaveChangesAsync(
-        CancellationToken cancellationToken = default)
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        SaveChangesAsync(true, cancellationToken);
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ValidateAuditAppendOnly();
         await ValidateAccessInvariantsAsync(cancellationToken);
-        return await base.SaveChangesAsync(cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     private void ValidateAuditAppendOnly()
@@ -72,13 +79,44 @@ public class ApplicationDbContext : IdentityDbContext<
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 
     private async Task ValidateAccessInvariantsAsync(
         CancellationToken cancellationToken)
     {
+        foreach (var entry in ChangeTracker.Entries<ApplicationRole>().Where(entry => entry.State is EntityState.Added or EntityState.Modified))
+        {
+            if (entry.Entity.IsDefault && entry.Entity.PropertyId is not null
+                || !entry.Entity.IsDefault && entry.Entity.IsActive && entry.Entity.PropertyId is null)
+            {
+                throw new InvalidOperationException("Default roles are global; active custom roles require Property ownership.");
+            }
+            if (entry.State == EntityState.Modified && entry.Entity.PropertyId != entry.OriginalValues.GetValue<Guid?>(nameof(ApplicationRole.PropertyId)))
+            {
+                throw new InvalidOperationException("Role ownership cannot be changed.");
+            }
+        }
+
+        foreach (var entry in ChangeTracker.Entries<UserPropertyScope>().Where(entry =>
+            (entry.State is EntityState.Added or EntityState.Modified) && entry.Entity.IsActive))
+        {
+            var membership = entry.Entity;
+            var role = await Roles.AsNoTracking().SingleOrDefaultAsync(role => role.Id == membership.RoleId, cancellationToken);
+            if (role is null || !role.IsActive || role.IsProtected
+                || !(role.PropertyId == membership.PropertyId && !role.IsDefault
+                    || role.PropertyId == null && role.IsDefault && role.Name is BHMS_Backend.Domain.Constants.Roles.Manager or BHMS_Backend.Domain.Constants.Roles.CashierAccountant))
+            {
+                throw new InvalidOperationException("Active membership requires one assignable role in the same Property.");
+            }
+        }
+
+        if (ChangeTracker.Entries<UserPropertyGrant>().Any(entry => (entry.State is EntityState.Added or EntityState.Modified)
+            && entry.Entity.IsActive && !CapabilityCatalog.IsPropertyEligible(entry.Entity.CapabilityKey)))
+        {
+            throw new InvalidOperationException("Individual grants must reference known property-eligible capabilities.");
+        }
+
         if (ChangeTracker.Entries<PermissionDefinition>()
             .Any(entry => entry.State == EntityState.Added
                 && !CapabilityCatalog.IsKnown(entry.Entity.Key)))

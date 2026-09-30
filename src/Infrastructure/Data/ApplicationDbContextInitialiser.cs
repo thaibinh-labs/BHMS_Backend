@@ -252,20 +252,7 @@ public class ApplicationDbContextInitialiser
         }
     }
 
-    private Task<bool> HasActiveOwnerAsync()
-    {
-        return (
-            from user in _context.Users
-            join userRole in _context.UserRoles on user.Id equals userRole.UserId
-            join role in _context.Roles on userRole.RoleId equals role.Id
-            where user.IsActive
-                && userRole.IsActive
-                && role.IsActive
-                && role.IsProtected
-                && role.Name == Roles.Owner
-            select user.Id)
-            .AnyAsync();
-    }
+    private Task<bool> HasActiveOwnerAsync() => ProtectedOwnerResolver.ActiveUsers(_context).AnyAsync();
 
     private static void EnsureSucceeded(IdentityResult result, string operation)
     {

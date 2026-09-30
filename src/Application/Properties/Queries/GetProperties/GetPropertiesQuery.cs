@@ -2,7 +2,7 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Properties.Queries.GetProperties;
 
-[Authorize(Capabilities.PropertyRead)]
+[Authorize(Capabilities.PropertyRead, AuthorizationScope.PropertyCollection)]
 public sealed record GetPropertiesQuery(string? Search, string? Status, int Page = 1, int PageSize = 20)
     : IRequest<PropertyPage>;
 

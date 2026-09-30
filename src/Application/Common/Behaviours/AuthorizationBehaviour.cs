@@ -6,7 +6,7 @@ using BHMS_Backend.Application.Common.Auditing;
 
 namespace BHMS_Backend.Application.Common.Behaviours;
 
-public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> 
+public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     private readonly IUser _user;
@@ -44,14 +44,47 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
                     throw new ForbiddenAccessException();
                 }
 
-                var hasCapability = request is IAuditedRequest
-                    ? (actor ??= await _accessService.GetAccessSnapshotAsync(
-                        userId.Value,
-                        cancellationToken)).Capabilities.Contains(attribute.Capability)
-                    : await _accessService.HasCapabilityAsync(
-                        userId.Value,
-                        attribute.Capability,
-                        cancellationToken);
+                bool hasCapability;
+                Guid? propertyId = null;
+                if (attribute.Scope == AuthorizationScope.Property)
+                {
+                    if (request is not IPropertyRequest propertyRequest) { throw new ForbiddenAccessException(); }
+                    propertyId = propertyRequest.PropertyId;
+                    try
+                    {
+                        var access = await _accessService.GetPropertyAccessAsync(userId.Value, propertyId.Value, cancellationToken);
+                        actor = access.ToAuditActor(userId.Value);
+                        hasCapability = access.EffectiveCapabilities.Contains(attribute.Capability);
+                    }
+                    catch (NotFoundException) when (request is IAuditedRequest)
+                    {
+                        var deniedRequest = (IAuditedRequest)request;
+                        var deniedActor = await _accessService.GetAccessSnapshotAsync(userId.Value, cancellationToken);
+                        await _auditService.WriteDeniedAsync(new AuditEventDraft(deniedActor, deniedRequest.AuditAction,
+                            attribute.Capability, deniedRequest.AuditResourceType, deniedRequest.AuditResourceId, propertyId,
+                            deniedRequest.AuditWorkflowReference, [], AuditReasonCode.TargetNotFound), cancellationToken);
+                        throw;
+                    }
+                }
+                else if (attribute.Scope == AuthorizationScope.PropertyCollection)
+                {
+                    // The collection handler applies capability-aware scope before count and paging.
+                    hasCapability = true;
+                }
+                else
+                {
+                    if (request is IAuditedRequest)
+                    {
+                        // A property snapshot can never establish global authority.
+                        actor = await _accessService.GetAccessSnapshotAsync(userId.Value, cancellationToken);
+                        hasCapability = actor.Capabilities.Contains(attribute.Capability);
+                    }
+                    else
+                    {
+                        hasCapability = await _accessService.HasCapabilityAsync(userId.Value, attribute.Capability, cancellationToken);
+                    }
+                }
+
                 if (!hasCapability)
                 {
                     if (request is IAuditedRequest auditedRequest)
@@ -62,7 +95,7 @@ public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRe
                             attribute.Capability,
                             auditedRequest.AuditResourceType,
                             auditedRequest.AuditResourceId,
-                            auditedRequest.AuditPropertyId,
+                            propertyId ?? auditedRequest.AuditPropertyId,
                             auditedRequest.AuditWorkflowReference,
                             Array.Empty<AuditFieldChange>(),
                             AuditReasonCode.MissingCapability), cancellationToken);

@@ -1,5 +1,8 @@
 # Capability authorization: data-driven RBAC trước PropertyScope
 
+> Authorization amendment (2026-09-29): [DEC-074 property authorization plan](property-authorization-plan.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
+
+
 Tài liệu này là runbook/as-built record cho Checkpoint 1.9. Nguồn contract là `DEC-070`–`DEC-072`,
 `REQ-PERM-001`–`REQ-PERM-012`, `BR-PERM-001`–`BR-PERM-014` và `AC-MG06-003` trong
 `BHMS_Specifications`.

@@ -1,10 +1,80 @@
-using BHMS_Backend.Application.Common.Models;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Models;
 
 namespace BHMS_Backend.Application.Common.Interfaces;
 
 public interface IAccessService
 {
+    Task<PropertyAccess> GetPropertyAccessAsync(
+        Guid userId,
+        Guid propertyId,
+        CancellationToken cancellationToken = default);
+
+    Task<PropertyScope> GetPropertyScopeAsync(
+        Guid userId,
+        string capability,
+        CancellationToken cancellationToken = default);
+
+    Task<UserAccessDocument> GetUserAccessAsync(
+        Guid actorId,
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<PropertyAccess> GetMemberAccessAsync(
+        Guid actorId,
+        Guid propertyId,
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<UserAccessDocument> SetUserAccessAsync(
+        Guid actorId,
+        Guid userId,
+        Guid version,
+        bool isOwner,
+        IReadOnlyCollection<PropertyAccessAssignment> assignments,
+        CancellationToken cancellationToken = default);
+
+    Task<PropertyAccess> SetMemberAccessAsync(
+        Guid actorId,
+        Guid propertyId,
+        Guid userId,
+        Guid version,
+        Guid? roleId,
+        IReadOnlyCollection<string> grants,
+        CancellationToken cancellationToken = default);
+
+    Task<RoleAccessDocument> CreatePropertyRoleAsync(
+        Guid actorId,
+        Guid propertyId,
+        string name,
+        IReadOnlyCollection<string> capabilities,
+        CancellationToken cancellationToken = default);
+
+    Task<RoleAccessDocument> UpdateRoleAsync(
+        Guid actorId,
+        Guid roleId,
+        Guid version,
+        IReadOnlyCollection<string> capabilities,
+        bool isActive,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyCollection<RoleAccessDocument>> GetRolesAsync(
+        Guid actorId,
+        Guid? propertyId,
+        CancellationToken cancellationToken = default);
+
+    Task<AccessPage<AccessUserItem>> GetUsersAsync(Guid actorId, Guid? propertyId, string? search,
+        int page, int pageSize, CancellationToken cancellationToken = default);
+
+    Task<Guid> GetAccessVersionAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task ResetDevelopmentAccessAsync(
+        Guid actorId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlySet<string>> GetCapabilitiesAsync(
         Guid userId,
         CancellationToken cancellationToken = default);
@@ -22,27 +92,4 @@ public interface IAccessService
         string capability,
         CancellationToken cancellationToken = default);
 
-    Task<(Result Result, Guid RoleId)> CreateRoleAsync(
-        Guid actorUserId,
-        string roleName,
-        IReadOnlyCollection<string> capabilities,
-        CancellationToken cancellationToken = default);
-
-    Task<Result> SetRoleCapabilitiesAsync(
-        Guid actorUserId,
-        Guid roleId,
-        IReadOnlyCollection<string> capabilities,
-        CancellationToken cancellationToken = default);
-
-    Task<Result> SetUserRolesAsync(
-        Guid actorUserId,
-        Guid userId,
-        IReadOnlyCollection<Guid> roleIds,
-        CancellationToken cancellationToken = default);
-
-    Task<Result> SetUserPropertyScopesAsync(
-        Guid actorUserId,
-        Guid userId,
-        IReadOnlyCollection<Guid> propertyIds,
-        CancellationToken cancellationToken = default);
 }

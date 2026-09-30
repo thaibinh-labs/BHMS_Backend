@@ -78,8 +78,26 @@ public class DatabaseConnectivityTests
                 [nameof(UserPropertyScope.UserId), nameof(UserPropertyScope.PropertyId)],
                 ignoreOrder: false);
         var foreignKeys = entity.GetForeignKeys().ToArray();
-        foreignKeys.Length.ShouldBe(2);
+        foreignKeys.Length.ShouldBe(3);
+        foreignKeys.ShouldContain(key => key.PrincipalEntityType.ClrType == typeof(ApplicationRole));
+        var grant = context.Model.FindEntityType(typeof(UserPropertyGrant));
+        grant.ShouldNotBeNull();
+        grant.FindPrimaryKey()!.Properties.Count.ShouldBe(3);
         foreignKeys.All(foreignKey => foreignKey.DeleteBehavior == DeleteBehavior.Restrict)
             .ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task AuthorizationMigrationShouldRollbackAndReapplyOnPostgreSql()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(_connectionString).Options;
+        await using var context = new ApplicationDbContext(options);
+        await context.Database.MigrateAsync();
+        var migrations = context.Database.GetMigrations().ToArray();
+        var migrator = Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(context);
+        await migrator.MigrateAsync(migrations[^2]);
+        (await context.Database.GetAppliedMigrationsAsync()).ShouldNotContain(migrations[^1]);
+        await migrator.MigrateAsync(migrations[^1]);
+        (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
     }
 }

@@ -182,9 +182,19 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("AccessVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -209,11 +219,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<Guid?>("PropertyId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedName")
                         .IsUnique()
                         .HasDatabaseName("RoleNameIndex");
+
+                    b.HasIndex("PropertyId");
 
                     b.ToTable("AspNetRoles", (string)null);
                 });
@@ -226,6 +241,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
+
+                    b.Property<Guid>("AccessVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -363,6 +384,40 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.ToTable("RolePermissions", (string)null);
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyGrant", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CapabilityKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("LastModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LastModifiedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "PropertyId", "CapabilityKey");
+
+                    b.HasIndex("CapabilityKey");
+
+                    b.ToTable("UserPropertyGrants");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -386,7 +441,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<Guid>("LastModifiedByUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("UserId", "PropertyId");
+
+                    b.HasIndex("RoleId");
 
                     b.HasIndex("PropertyId", "IsActive");
 
@@ -516,6 +576,14 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.ApplicationRole", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.ApplicationUserRole", b =>
                 {
                     b.HasOne("BHMS_Backend.Infrastructure.Identity.ApplicationRole", null)
@@ -550,11 +618,32 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyGrant", b =>
+                {
+                    b.HasOne("BHMS_Backend.Infrastructure.Identity.PermissionDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("CapabilityKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
                         .WithMany()
                         .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BHMS_Backend.Infrastructure.Identity.ApplicationRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

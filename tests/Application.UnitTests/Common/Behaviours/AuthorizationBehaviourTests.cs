@@ -1,3 +1,4 @@
+using Ardalis.GuardClauses;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -130,6 +131,76 @@ public class AuthorizationBehaviourTests
             new PropertyReadRequest(),
             _ => Task.FromResult("handled"),
             CancellationToken.None));
+    }
+
+    [Test]
+    public async Task PropertyRequestShouldResolveOnlyRequestedContextWithoutGlobalCapabilityUnion()
+    {
+        _accessService.Setup(service => service.GetPropertyAccessAsync(ActorId, ResourceId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PropertyAccess(ResourceId, RoleId, "Local", [Capabilities.PropertyRead], [], [Capabilities.PropertyRead], Guid.NewGuid(), false));
+        var result = await CreateBehaviour<ContextReadRequest>().Handle(new ContextReadRequest(ResourceId), _ => Task.FromResult("handled"), CancellationToken.None);
+        result.ShouldBe("handled");
+        _accessService.Verify(service => service.GetPropertyAccessAsync(ActorId, ResourceId, It.IsAny<CancellationToken>()), Times.Once);
+        _accessService.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task PropertyRequestWithoutAuthoritativeContextShouldFailClosed()
+    {
+        await Should.ThrowAsync<ForbiddenAccessException>(() => CreateBehaviour<MissingContextRequest>()
+            .Handle(new MissingContextRequest(), _ => Task.FromResult("handled"), CancellationToken.None));
+        _accessService.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public void ManagementKeysShouldBePropertyEligibleWhileOwnerBusinessKeysRemainProtected()
+    {
+        CapabilityCatalog.IsPropertyEligible(Capabilities.AccessUsersManage).ShouldBeTrue();
+        CapabilityCatalog.IsPropertyEligible(Capabilities.AccessRolesManage).ShouldBeTrue();
+        foreach (var key in CapabilityCatalog.OwnerOnlyKeys) { CapabilityCatalog.IsPropertyEligible(key).ShouldBeFalse(); }
+        CapabilityCatalog.IsPropertyEligible("unknown.capability").ShouldBeFalse();
+    }
+
+    [Authorize(Capabilities.PropertyRead, AuthorizationScope.Property)]
+    private sealed record ContextReadRequest(Guid PropertyId) : IPropertyRequest;
+
+    [Authorize(Capabilities.PropertyRead, AuthorizationScope.Property)]
+    private sealed record MissingContextRequest;
+
+    [Test]
+    public async Task MixedScopesShouldNeverUsePropertyManagementGrantsAsGlobalAuthority()
+    {
+        _accessService.Setup(service => service.GetPropertyAccessAsync(ActorId, ResourceId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PropertyAccess(ResourceId, RoleId, "Local admin", [Capabilities.PropertyRead, Capabilities.AccessUsersManage], [],
+                [Capabilities.PropertyRead, Capabilities.AccessUsersManage], Guid.NewGuid(), false));
+        _accessService.Setup(service => service.GetAccessSnapshotAsync(ActorId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AuditActorSnapshot(AuditActorKind.User, ActorId, [], []));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => CreateBehaviour<MixedScopeRequest>()
+            .Handle(new MixedScopeRequest(ResourceId), _ => Task.FromResult("handled"), CancellationToken.None));
+    }
+
+    [Test]
+    public async Task HiddenPropertyMutationShouldWriteMinimizedDeniedAuditAndRemainNotFound()
+    {
+        _accessService.Setup(service => service.GetPropertyAccessAsync(ActorId, ResourceId, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new NotFoundException("Property", ResourceId.ToString()));
+        _accessService.Setup(service => service.GetAccessSnapshotAsync(ActorId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AuditActorSnapshot(AuditActorKind.User, ActorId, [], []));
+        await Should.ThrowAsync<NotFoundException>(() => CreateBehaviour<MixedScopeRequest>()
+            .Handle(new MixedScopeRequest(ResourceId), _ => Task.FromResult("handled"), CancellationToken.None));
+        _auditService.Verify(service => service.WriteDeniedAsync(It.Is<AuditEventDraft>(draft => draft.PropertyId == ResourceId
+            && draft.ReasonCode == AuditReasonCode.TargetNotFound && draft.Changes.Count == 0), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Authorize(Capabilities.PropertyRead, AuthorizationScope.Property)]
+    [Authorize(Capabilities.AccessUsersManage, AuthorizationScope.Global)]
+    private sealed record MixedScopeRequest(Guid PropertyId) : IPropertyRequest, IAuditedRequest
+    {
+        public string AuditAction => "access.mixed";
+        public string AuditResourceType => "Property";
+        public Guid? AuditResourceId => PropertyId;
+        public Guid? AuditPropertyId => PropertyId;
+        public string? AuditWorkflowReference => null;
     }
 
     private AuthorizationBehaviour<TRequest, string> CreateBehaviour<TRequest>()

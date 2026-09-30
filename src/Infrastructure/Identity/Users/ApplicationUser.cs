@@ -9,5 +9,7 @@ public class ApplicationUser : IdentityUser<Guid>
         Id = Guid.CreateVersion7();
     }
 
+    public Guid AccessVersion { get; set; } = Guid.NewGuid();
+
     public bool IsActive { get; set; } = true;
 }

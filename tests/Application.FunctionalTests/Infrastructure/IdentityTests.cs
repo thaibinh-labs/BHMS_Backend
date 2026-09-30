@@ -115,12 +115,9 @@ public class IdentityTests : TestBase
         actor.Id.ShouldBe(userId);
         actor.DisplayName.ShouldBe("current-user@local");
         actor.IsActive.ShouldBeTrue();
-        actor.Roles.ShouldBe([Roles.CashierAccountant, Roles.Manager]);
-        actor.Capabilities.ShouldBe(
-            CapabilityCatalog.DefaultRoleMappings[Roles.Manager]
-                .Union(CapabilityCatalog.DefaultRoleMappings[Roles.CashierAccountant])
-                .OrderBy(capability => capability, StringComparer.Ordinal)
-                .ToArray());
+        actor.HasGlobalPropertyAccess.ShouldBeFalse();
+        actor.GlobalCapabilities.ShouldBeEmpty();
+        actor.AccessVersion.ShouldNotBe(Guid.Empty);
     }
 
     [Test]
@@ -211,7 +208,7 @@ public class IdentityTests : TestBase
         var owner = await userManager.FindByIdAsync(ownerId.ToString("D"));
 
         deactivate.Succeeded.ShouldBeFalse();
-        deactivate.Errors.ShouldContain(IdentityService.LastActiveOwnerError);
+        deactivate.ErrorCode.ShouldBe(AuditReasonCode.MissingCapability);
         owner.ShouldNotBeNull();
         owner.IsActive.ShouldBeTrue();
         (await userManager.IsInRoleAsync(owner, Roles.Owner)).ShouldBeTrue();

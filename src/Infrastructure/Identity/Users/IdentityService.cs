@@ -52,10 +52,15 @@ public class IdentityService : IIdentityService
 
             try
             {
+                foreach (var lockedUserId in new[] { actorUserId, userId }.Distinct().Order())
+                {
+                    await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {lockedUserId} FOR UPDATE", cancellationToken);
+                }
                 var actor = await _accessService.GetAccessSnapshotAsync(
                     actorUserId,
                     cancellationToken);
-                if (!actor.Capabilities.Contains(Capabilities.AccessUsersManage))
+                if (actorUserId == userId || !await _accessService.HasGlobalPropertyAccessAsync(actorUserId, cancellationToken)
+                    || !actor.Capabilities.Contains(Capabilities.AccessUsersManage))
                 {
                     var denial = Result.Failure(
                         AuditReasonCode.MissingCapability,
@@ -93,7 +98,35 @@ public class IdentityService : IIdentityService
                     return denial;
                 }
 
+                if (isActive && !await HasActiveProtectedOwnerAssignmentAsync(userId))
+                {
+                    // Reactivation checks membership independently of the currently inactive account.
+                    var readable = await (from scope in _context.UserPropertyScopes
+                                          join role in _context.Roles on scope.RoleId equals role.Id
+                                          where scope.UserId == userId && scope.IsActive && role.IsActive && !role.IsProtected
+                                              && (role.PropertyId == scope.PropertyId && !role.IsDefault
+                                                  || role.IsDefault && role.PropertyId == null
+                                                      && (role.Name == BHMS_Backend.Domain.Constants.Roles.Manager || role.Name == BHMS_Backend.Domain.Constants.Roles.CashierAccountant))
+                                              && ((from mapping in _context.RolePermissions
+                                                   join permission in _context.PermissionDefinitions on mapping.PermissionKey equals permission.Key
+                                                   where mapping.RoleId == role.Id && mapping.IsActive && permission.IsActive && !permission.IsDeprecated
+                                                       && permission.Key == Capabilities.PropertyRead
+                                                   select mapping.RoleId).Any()
+                                                  || (from grant in _context.UserPropertyGrants
+                                                      join permission in _context.PermissionDefinitions on grant.CapabilityKey equals permission.Key
+                                                      where grant.UserId == userId && grant.PropertyId == scope.PropertyId && grant.IsActive
+                                                          && permission.IsActive && !permission.IsDeprecated && permission.Key == Capabilities.PropertyRead
+                                                      select grant.UserId).Any())
+                                          select scope.PropertyId).AnyAsync(cancellationToken);
+                    if (!readable)
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        await WriteDeniedAsync(actor, userId, AuditReasonCode.InvalidAssignment, cancellationToken);
+                        return Result.Failure(AuditReasonCode.InvalidAssignment, ["Staff reactivation requires a valid property assignment."]);
+                    }
+                }
                 var before = user.IsActive;
+                user.AccessVersion = Guid.NewGuid();
                 user.IsActive = isActive;
                 var result = await _userManager.UpdateSecurityStampAsync(user);
                 if (!result.Succeeded)
@@ -150,37 +183,15 @@ public class IdentityService : IIdentityService
             reasonCode), cancellationToken);
     }
 
-    private async Task<int> CountActiveOwnersAsync()
-    {
-        return await (
-            from user in _context.Users
-            join userRole in _context.UserRoles on user.Id equals userRole.UserId
-            join role in _context.Roles on userRole.RoleId equals role.Id
-            where user.IsActive
-                && userRole.IsActive
-                && role.IsActive
-                && role.IsProtected
-            select user.Id)
-            .Distinct()
-            .CountAsync();
-    }
+    private Task<int> CountActiveOwnersAsync() => ProtectedOwnerResolver.ActiveUsers(_context)
+        .Select(user => user.Id).Distinct().CountAsync();
 
-    private Task<bool> HasActiveProtectedOwnerAssignmentAsync(Guid userId)
-    {
-        return (
-            from userRole in _context.UserRoles
-            join role in _context.Roles on userRole.RoleId equals role.Id
-            where userRole.UserId == userId
-                && userRole.IsActive
-                && role.IsActive
-                && role.IsProtected
-            select userRole.UserId)
-            .AnyAsync();
-    }
+    private Task<bool> HasActiveProtectedOwnerAssignmentAsync(Guid userId) => ProtectedOwnerResolver.Assignments(_context)
+        .AnyAsync(assignment => assignment.UserId == userId);
 
     private static bool IsSerializationFailure(Exception exception)
     {
-        return exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
+        return exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected }
             || (exception.InnerException is not null
                 && IsSerializationFailure(exception.InnerException));
     }

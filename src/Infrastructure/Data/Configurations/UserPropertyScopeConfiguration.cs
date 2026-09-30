@@ -10,11 +10,7 @@ internal sealed class UserPropertyScopeConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable("UserPropertyScopes");
         builder.HasKey(scope => new { scope.UserId, scope.PropertyId });
-        builder.Property(scope => scope.IsActive).IsRequired();
-        builder.Property(scope => scope.CreatedAtUtc).IsRequired();
-        builder.Property(scope => scope.CreatedByUserId).IsRequired();
-        builder.Property(scope => scope.LastModifiedAtUtc).IsRequired();
-        builder.Property(scope => scope.LastModifiedByUserId).IsRequired();
+        builder.Property(scope => scope.RoleId).IsRequired();
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(scope => scope.UserId)
@@ -23,6 +19,7 @@ internal sealed class UserPropertyScopeConfiguration : IEntityTypeConfiguration<
             .WithMany()
             .HasForeignKey(scope => scope.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ApplicationRole>().WithMany().HasForeignKey(scope => scope.RoleId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(scope => new { scope.PropertyId, scope.IsActive });
     }
 }

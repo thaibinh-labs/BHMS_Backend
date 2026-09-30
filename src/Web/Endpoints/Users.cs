@@ -116,24 +116,26 @@ public class Users : IEndpointGroup
             return TypedResults.Challenge();
         }
 
-        var access = await accessService.GetAccessSnapshotAsync(user.Id, cancellationToken);
-        var roles = access.Roles
-            .Select(role => role.Name)
-            .Where(role => !string.IsNullOrWhiteSpace(role))
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(role => role, StringComparer.Ordinal)
+        var access = await accessService.GetAccessSnapshotAsync(
+            user.Id,
+            cancellationToken);
+        var hasGlobalPropertyAccess = await accessService.HasGlobalPropertyAccessAsync(
+            user.Id,
+            cancellationToken);
+        var globalCapabilities = access.Capabilities
+            .Order(StringComparer.Ordinal)
             .ToArray();
-        var capabilities = access.Capabilities
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(capability => capability, StringComparer.Ordinal)
-            .ToArray();
+        var accessVersion = await accessService.GetAccessVersionAsync(
+            user.Id,
+            cancellationToken);
 
         return TypedResults.Ok(new CurrentUserResponse(
             user.Id,
             user.UserName ?? user.Email ?? user.Id.ToString("D"),
-            roles,
-            capabilities,
-            user.IsActive));
+            user.IsActive,
+            hasGlobalPropertyAccess,
+            globalCapabilities,
+            accessVersion));
     }
 
     [EndpointSummary("Log out")]
@@ -147,6 +149,7 @@ public class Users : IEndpointGroup
 public sealed record CurrentUserResponse(
     Guid Id,
     string DisplayName,
-    IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Capabilities,
-    bool IsActive);
+    bool IsActive,
+    bool HasGlobalPropertyAccess,
+    IReadOnlyCollection<string> GlobalCapabilities,
+    Guid AccessVersion);

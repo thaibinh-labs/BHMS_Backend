@@ -1,5 +1,8 @@
 # Stage 2 implementation plan — MG-01 Property/Room and MG-06 PropertyScope
 
+> Authorization amendment (2026-09-29): [DEC-074 property authorization plan](property-authorization-plan.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
+
+
 ## 1. Outcome and boundary
 
 Stage 2 delivers the first production business module on top of the Stage 1 platform:
@@ -254,12 +257,12 @@ Use lowercase plural resource routes under the prefix selected in Section 3. The
 | Create Property | `POST /api/v1/properties` | `property.create` | Global management scope |
 | List/detail Property | `GET /api/v1/properties`, `GET /api/v1/properties/{id}` | `property.read` | Scope applied in query |
 | Update Property | `PUT /api/v1/properties/{id}` | `property.manage` | Target Property in scope |
-| Deactivate/reactivate Property | `POST /api/v1/properties/{id}/deactivate|reactivate` | `property.create` | Global plus target visibility |
+| Deactivate/reactivate Property | `POST /api/v1/properties/{id}/deactivate\|reactivate` | `property.create` | Global plus target visibility |
 | Manage Buildings | Routes nested under Property | `property.manage` | Parent Property in scope |
 | Manage Floors | Routes nested under Building | `property.manage` | Authoritative Building Property in scope |
 | Create/list Rooms | `POST/GET /api/v1/rooms` | manage/read | Body/filter Property constrained by scope |
 | Room detail/update | `GET/PUT /api/v1/rooms/{id}` | read/manage | Authoritative Room Property in scope |
-| Room lifecycle | `POST /api/v1/rooms/{id}/deactivate|reactivate` | `property.manage` | Authoritative Room Property in scope |
+| Room lifecycle | `POST /api/v1/rooms/{id}/deactivate\|reactivate` | `property.manage` | Authoritative Room Property in scope |
 | Availability | `GET /api/v1/rooms?availableOnly=true...` | `property.read` | Scope before every filter/count/page |
 | Assign user scope | `PUT /api/v1/users/{id}/property-scope` | `access.users.manage` | Assigned set constrained by actor scope |
 

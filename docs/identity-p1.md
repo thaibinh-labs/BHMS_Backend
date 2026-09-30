@@ -1,5 +1,8 @@
 # Identity P1: authentication, bootstrap và account lifecycle
 
+> Authorization amendment (2026-09-29): [DEC-074 property authorization plan](property-authorization-plan.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
+
+
 Tài liệu này là runbook/as-built record cho Checkpoint 1.8. Boundary hiện tại gồm authentication
 surface, bootstrap Owner, trạng thái account và last-active-Owner guard. Access model đã được amend
 ngày 2026-08-20 và đã được triển khai ở Checkpoint 1.9: ba role P1 là protected/default profiles

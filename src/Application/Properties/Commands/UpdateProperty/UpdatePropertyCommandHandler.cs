@@ -23,7 +23,8 @@ public sealed class UpdatePropertyCommandHandler(
     {
         var actorId = currentUser.Id ?? throw new UnauthorizedAccessException();
         await using var transaction = await context.BeginSerializableTransactionAsync(cancellationToken);
-        var actor = await accessService.GetAccessSnapshotAsync(actorId, cancellationToken);
+        var access = await accessService.GetPropertyAccessAsync(actorId, request.PropertyId, cancellationToken);
+        var actor = access.ToAuditActor(actorId);
         if (!actor.Capabilities.Contains(Capabilities.PropertyManage))
         {
             await transaction.RollbackAsync(cancellationToken);

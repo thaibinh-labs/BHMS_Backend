@@ -121,3 +121,8 @@ CI phải inject `ConnectionStrings__BHMS-BackendDb` từ secret store cho desig
 - Restart Web không mất data và seed không duplicate.
 - Functional reset không xóa `__EFMigrationsHistory`.
 - Build/test xanh trước khi merge.
+
+
+## DEC-074 authorization transition
+
+The forward PropertyRolesAndDelegatedAccess migration preserves records/history and adds required membership RoleId, role ownership, grants and opaque revisions. Normal migrations/startup do not reset accounts or infer roles. See the [explicit Development reset/rebuild runbook](property-authorization-plan.md#forward-migration-and-explicit-development-reset); it is not a production data conversion policy.

@@ -3,5 +3,5 @@ using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 
 namespace BHMS_Backend.Application.Properties.Queries.GetProperty;
 
-[Authorize(Capabilities.PropertyRead)]
-public sealed record GetPropertyQuery(Guid PropertyId) : IRequest<CreatePropertyResult>;
+[Authorize(Capabilities.PropertyRead, AuthorizationScope.Property)]
+public sealed record GetPropertyQuery(Guid PropertyId) : IRequest<CreatePropertyResult>, IPropertyRequest;

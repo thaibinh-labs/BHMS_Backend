@@ -144,7 +144,7 @@ public class CreatePropertyTests : TestBase
 
         (await context.Properties.AnyAsync()).ShouldBeFalse();
         auditEvent.Outcome.ShouldBe(AuditOutcome.Denied);
-        auditEvent.ReasonCode.ShouldBe(AuditReasonCode.GlobalPropertyScopeRequired);
+        auditEvent.ReasonCode.ShouldBe(AuditReasonCode.MissingCapability);
         auditEvent.ResourceId.ShouldBeNull();
         auditEvent.PropertyId.ShouldBeNull();
         auditEvent.ChangesJson.ShouldBe("[]");
@@ -266,12 +266,12 @@ public class CreatePropertyTests : TestBase
         json.ShouldContain("/api/v1/properties/{propertyId}");
         json.ShouldContain("/api/v1/properties/{propertyId}/deactivate");
         json.ShouldContain("/api/v1/properties/{propertyId}/reactivate");
-        json.ShouldContain("/api/v1/users/{userId}/property-scope");
         json.ShouldContain("CreatePropertyRequest");
         json.ShouldContain("CreatePropertyResult");
         json.ShouldContain("UpdatePropertyRequest");
         json.ShouldContain("PropertyLifecycleRequest");
-        json.ShouldContain("SetUserPropertyScopesRequest");
+        json.ShouldNotContain("/api/v1/users/{userId}/property-scope");
+        json.ShouldNotContain("SetUserPropertyScopesRequest");
         json.ShouldNotContain("auditAction", Case.Insensitive);
         json.ShouldNotContain("normalizedCode", Case.Insensitive);
         document.RootElement.GetProperty("paths")
@@ -310,7 +310,7 @@ public class CreatePropertyTests : TestBase
         var role = new ApplicationRole
         {
             Name = "PropertyCreator",
-            IsActive = true,
+            IsActive = false,
             IsDefault = false,
             IsProtected = false,
         };
@@ -323,6 +323,7 @@ public class CreatePropertyTests : TestBase
             IsActive = true,
         });
         await context.SaveChangesAsync();
+        await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"AspNetRoles\" SET \"IsActive\" = TRUE WHERE \"Id\" = {role.Id}");
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = new ApplicationUser

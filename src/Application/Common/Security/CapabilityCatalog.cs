@@ -86,5 +86,14 @@ public static class CapabilityCatalog
             ], StringComparer.Ordinal),
         };
 
+    public static IReadOnlySet<string> OwnerOnlyKeys { get; } = new HashSet<string>(
+        [
+            Capabilities.PropertyCreate,
+            Capabilities.InvoiceCorrect,
+            Capabilities.PaymentCorrect
+        ], StringComparer.Ordinal);
+
+    public static bool IsPropertyEligible(string key) => IsKnown(key) && !OwnerOnlyKeys.Contains(key);
+
     public static bool IsKnown(string capability) => KnownKeys.Contains(capability);
 }

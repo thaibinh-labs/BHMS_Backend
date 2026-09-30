@@ -1,5 +1,8 @@
 # Stage 2 executable traceability checklist
 
+> Authorization amendment (2026-09-29): [DEC-074 property authorization plan](property-authorization-plan.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
+
+
 ## 1. How to use this checklist
 
 This is the test inventory locked by Checkpoint 2.0. Each row is an executable behavior that must

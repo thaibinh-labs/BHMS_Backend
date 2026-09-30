@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -15,255 +17,186 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
 public class CapabilityAuthorizationTests : TestBase
 {
-    private const string ValidPassword = "CapabilityTesting1234!";
+    private const string Password = "CapabilityTesting1234!";
 
     [Test]
-    public async Task DefaultProfilesAndCustomRoleShouldResolveMultiRoleCapabilityUnion()
+    public async Task ManagerAndCustomRoleWithAdditiveGrantsShouldRemainIsolated()
     {
-        await SeedAccessModelAsync();
-        var ownerId = await CreateUserAsync("union-owner@local", Roles.Owner);
-        var targetUserId = await CreateUserAsync("union-user@local");
-
+        var owner = await UserAsync("owner", Roles.Owner);
+        var staff = await UserAsync("staff", Roles.Manager, Roles.CashierAccountant);
+        var a = await PropertyAsync("A"); var b = await PropertyAsync("B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var accessService = scope.ServiceProvider.GetRequiredService<IAccessService>();
-        var managerRoleId = await GetRoleIdAsync(scope, Roles.Manager);
-        var createCustomRole = await accessService.CreateRoleAsync(
-            ownerId,
-            "FrontDeskOperator",
-            [Capabilities.PropertyRead, Capabilities.PaymentCorrect]);
-
-        createCustomRole.Result.Succeeded.ShouldBeTrue();
-        (await accessService.SetUserRolesAsync(
-            ownerId,
-            targetUserId,
-            [managerRoleId, createCustomRole.RoleId])).Succeeded.ShouldBeTrue();
-
-        var capabilities = await accessService.GetCapabilitiesAsync(targetUserId);
-        capabilities.ShouldBe(
-            CapabilityCatalog.DefaultRoleMappings[Roles.Manager]
-                .Append(Capabilities.PaymentCorrect)
-                .ToHashSet(StringComparer.Ordinal),
-            ignoreOrder: true);
-        capabilities.ShouldNotContain(Capabilities.AccessRolesManage);
-        (await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-            .UserRoles.CountAsync(assignment =>
-                assignment.UserId == targetUserId && assignment.IsActive)).ShouldBe(2);
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var manager = await RoleAsync(scope, Roles.Manager);
+        var custom = await service.CreatePropertyRoleAsync(owner, b, "Front desk", [Capabilities.PropertyRead]);
+        await service.SetUserAccessAsync(owner, staff, await service.GetAccessVersionAsync(staff), false,
+            [new(a, manager.Id, []), new(b, custom.Id, [Capabilities.AuditRead])]);
+        var accessA = await service.GetPropertyAccessAsync(staff, a);
+        var accessB = await service.GetPropertyAccessAsync(staff, b);
+        accessA.EffectiveCapabilities.ShouldContain(Capabilities.PropertyManage);
+        accessB.EffectiveCapabilities.ShouldNotContain(Capabilities.PropertyManage);
+        accessB.EffectiveCapabilities.ShouldContain(Capabilities.AuditRead);
+        accessA.ExtraCapabilities.ShouldBeEmpty();
+        accessB.RoleName.ShouldBe("Front desk");
+        (await service.GetCapabilitiesAsync(staff)).ShouldBeEmpty();
+        var removed = await service.SetMemberAccessAsync(owner, b, staff, accessB.AccessVersion, custom.Id, []);
+        removed.EffectiveCapabilities.ShouldBe([Capabilities.PropertyRead]);
+        await Should.ThrowAsync<ValidationException>(() => service.SetUserAccessAsync(owner, staff, removed.AccessVersion, false,
+            [new(a, manager.Id, []), new(a, manager.Id, [])]));
     }
 
     [Test]
-    public async Task UnknownCapabilityShouldBeRejectedWithoutCreatingDatabaseMetadata()
+    public async Task UnknownAndOwnerOnlyCapabilitiesShouldBeRejectedInMappingsAndGrants()
     {
-        await SeedAccessModelAsync();
-        var ownerId = await CreateUserAsync("catalog-owner@local", Roles.Owner);
-
+        var owner = await UserAsync("catalog-owner", Roles.Owner);
+        var staff = await UserAsync("catalog-staff"); var p = await PropertyAsync("CATALOG");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var accessService = scope.ServiceProvider.GetRequiredService<IAccessService>();
-        var result = await accessService.CreateRoleAsync(
-            ownerId,
-            "UnknownCapabilityRole",
-            ["unknown.capability"]);
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        foreach (var key in new[] { "unknown.capability", Capabilities.PropertyCreate, Capabilities.InvoiceCorrect, Capabilities.PaymentCorrect })
+        {
+            await Should.ThrowAsync<ValidationException>(() => service.CreatePropertyRoleAsync(owner, p, "Forbidden", [key]));
+            var cashier = await RoleAsync(scope, Roles.CashierAccountant);
+            var revision = await service.GetAccessVersionAsync(staff);
+            await Should.ThrowAsync<ValidationException>(() => service.SetUserAccessAsync(owner, staff,
+                revision, false, [new(p, cashier.Id, [key])]));
+        }
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
-        result.Result.Succeeded.ShouldBeFalse();
-        result.Result.Errors.ShouldContain(AccessService.UnknownCapabilityError);
-        (await context.PermissionDefinitions
-            .AnyAsync(permission => permission.Key == "unknown.capability")).ShouldBeFalse();
-        (await context.Roles
-            .AnyAsync(role => role.Name == "UnknownCapabilityRole")).ShouldBeFalse();
+        (await context.PermissionDefinitions.AnyAsync(item => item.Key == "unknown.capability")).ShouldBeFalse();
+        (await context.UserPropertyScopes.AnyAsync()).ShouldBeFalse();
     }
 
     [Test]
-    public async Task ProtectedOwnerShouldRejectRenameAndCriticalCapabilityRemoval()
+    public async Task DelegatesShouldManageExistingMembersAndLocalRolesWithoutEscalation()
     {
-        await SeedAccessModelAsync();
-        var ownerId = await CreateUserAsync("protected-owner@local", Roles.Owner);
-
-        var withoutRoleManagement = CapabilityCatalog.DefaultRoleMappings[Roles.Owner]
-            .Where(capability => capability != Capabilities.AccessRolesManage)
-            .ToArray();
-        using (var mappingScope = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            var ownerRole = await mappingScope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>()
-                .Roles.SingleAsync(role => role.Name == Roles.Owner);
-            var accessService = mappingScope.ServiceProvider.GetRequiredService<IAccessService>();
-            var mappingResult = await accessService.SetRoleCapabilitiesAsync(
-                ownerId,
-                ownerRole.Id,
-                withoutRoleManagement);
-            mappingResult.Succeeded.ShouldBeFalse();
-        }
-
-        using (var deleteScope = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            var roleManager = deleteScope.ServiceProvider
-                .GetRequiredService<RoleManager<ApplicationRole>>();
-            var ownerRole = await roleManager.FindByNameAsync(Roles.Owner);
-            ownerRole.ShouldNotBeNull();
-            await Should.ThrowAsync<InvalidOperationException>(() =>
-                roleManager.DeleteAsync(ownerRole));
-        }
-
-        using (var persistenceScope = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            var context = persistenceScope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-            var ownerRoleId = await context.Roles
-                .Where(role => role.Name == Roles.Owner)
-                .Select(role => role.Id)
-                .SingleAsync();
-            var criticalMapping = await context.RolePermissions.SingleAsync(mapping =>
-                mapping.RoleId == ownerRoleId
-                && mapping.PermissionKey == Capabilities.AccessUsersManage);
-            criticalMapping.IsActive = false;
-            await Should.ThrowAsync<InvalidOperationException>(() => context.SaveChangesAsync());
-        }
-
-        using (var renameScope = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            var roleManager = renameScope.ServiceProvider
-                .GetRequiredService<RoleManager<ApplicationRole>>();
-            var ownerRole = await roleManager.FindByNameAsync(Roles.Owner);
-            ownerRole.ShouldNotBeNull();
-            ownerRole.Name = "RenamedOwner";
-            var renameResult = await roleManager.UpdateAsync(ownerRole);
-            renameResult.Succeeded.ShouldBeFalse();
-            renameResult.Errors.Select(error => error.Code)
-                .ShouldContain("ProtectedOwnerInvariant");
-        }
+        var owner = await UserAsync("delegate-owner", Roles.Owner);
+        var admin = await UserAsync("delegate-admin"); var staff = await UserAsync("delegate-staff");
+        var newcomer = await UserAsync("delegate-newcomer");
+        var p = await PropertyAsync("DELEGATE-P"); var q = await PropertyAsync("DELEGATE-Q");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var cashier = await RoleAsync(scope, Roles.CashierAccountant);
+        var adminCaps = new[] { Capabilities.PropertyRead, Capabilities.AccessUsersManage, Capabilities.AccessRolesManage, Capabilities.AuditRead };
+        var adminRole = await service.CreatePropertyRoleAsync(owner, p, "Administrator", adminCaps);
+        await service.SetUserAccessAsync(owner, admin, await service.GetAccessVersionAsync(admin), false, [new(p, adminRole.Id, [])]);
+        await service.SetUserAccessAsync(owner, staff, await service.GetAccessVersionAsync(staff), false,
+            [new(p, cashier.Id, []), new(q, cashier.Id, [])]);
+        var local = await service.CreatePropertyRoleAsync(admin, p, "Reader", [Capabilities.PropertyRead]);
+        var delegated = await service.SetMemberAccessAsync(admin, p, staff, await service.GetAccessVersionAsync(staff), local.Id, [Capabilities.AuditRead]);
+        delegated.EffectiveCapabilities.ShouldContain(Capabilities.AuditRead);
+        (await service.GetPropertyAccessAsync(staff, q)).RoleId.ShouldBe(cashier.Id);
+        var members = await service.GetUsersAsync(admin, p, null, 1, 20);
+        members.Items.Select(item => item.Id).ShouldContain(staff);
+        members.Items.Select(item => item.Id).ShouldNotContain(newcomer);
+        await Should.ThrowAsync<NotFoundException>(() => service.SetMemberAccessAsync(admin, p, newcomer,
+            service.GetAccessVersionAsync(newcomer).GetAwaiter().GetResult(), local.Id, []));
+        await Should.ThrowAsync<NotFoundException>(() => service.CreatePropertyRoleAsync(admin, q, "Other", [Capabilities.PropertyRead]));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => service.GetUsersAsync(admin, null, null, 1, 20));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => service.SetMemberAccessAsync(admin, p, staff, delegated.AccessVersion,
+            local.Id, [Capabilities.PropertyManage]));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => service.UpdateRoleAsync(admin, adminRole.Id, adminRole.Version,
+            [Capabilities.PropertyRead, Capabilities.AccessUsersManage], true));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => service.UpdateRoleAsync(admin, cashier.Id, cashier.AccessVersion,
+            [Capabilities.PropertyRead], true));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => service.SetMemberAccessAsync(admin, p, admin,
+            service.GetAccessVersionAsync(admin).GetAwaiter().GetResult(), local.Id, []));
+        (await scope.ServiceProvider.GetRequiredService<IIdentityService>().SetActiveAsync(admin, staff, false)).Succeeded.ShouldBeFalse();
     }
 
     [Test]
-    public async Task ConcurrentRoleChangesShouldKeepOneActiveProtectedOwner()
+    public async Task ProtectedOwnerShouldRejectRenameDeletionAndCriticalCapabilityRemoval()
     {
-        await SeedAccessModelAsync();
-        var firstOwnerId = await CreateUserAsync("access-owner-1@local", Roles.Owner);
-        var secondOwnerId = await CreateUserAsync("access-owner-2@local", Roles.Owner);
-        var administratorId = await CreateUserAsync("access-admin@local");
-
-        Guid managerRoleId;
-        Guid administratorRoleId;
-        using (var setupScope = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            var accessService = setupScope.ServiceProvider.GetRequiredService<IAccessService>();
-            managerRoleId = await GetRoleIdAsync(setupScope, Roles.Manager);
-            var administratorCapabilities = CapabilityCatalog.DefaultRoleMappings[Roles.Manager]
-                .Append(Capabilities.AccessUsersManage)
-                .ToArray();
-            var createRole = await accessService.CreateRoleAsync(
-                firstOwnerId,
-                "AccessAdministrator",
-                administratorCapabilities);
-            createRole.Result.Succeeded.ShouldBeTrue();
-            administratorRoleId = createRole.RoleId;
-            (await accessService.SetUserRolesAsync(
-                firstOwnerId,
-                administratorId,
-                [administratorRoleId])).Succeeded.ShouldBeTrue();
-        }
-
-        using var firstScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        using var secondScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var firstService = firstScope.ServiceProvider.GetRequiredService<IAccessService>();
-        var secondService = secondScope.ServiceProvider.GetRequiredService<IAccessService>();
-        var results = await Task.WhenAll(
-            firstService.SetUserRolesAsync(administratorId, firstOwnerId, [managerRoleId]),
-            secondService.SetUserRolesAsync(administratorId, secondOwnerId, [managerRoleId]));
-
-        using var verificationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var context = verificationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var activeOwnerCount = await (
-            from user in context.Users
-            join assignment in context.UserRoles on user.Id equals assignment.UserId
-            join role in context.Roles on assignment.RoleId equals role.Id
-            where user.IsActive
-                && assignment.IsActive
-                && role.IsActive
-                && role.IsProtected
-            select user.Id)
-            .Distinct()
-            .CountAsync();
-
-        results.Count(result => result.Succeeded).ShouldBe(1);
-        results.Count(result => !result.Succeeded).ShouldBe(1);
-        activeOwnerCount.ShouldBe(1);
+        var owner = await UserAsync("protected-owner", Roles.Owner);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var role = await RoleAsync(scope, Roles.Owner);
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        await Should.ThrowAsync<ValidationException>(() => service.UpdateRoleAsync(owner, role.Id, role.AccessVersion,
+            CapabilityCatalog.DefaultRoleMappings[Roles.Owner].Where(key => key != Capabilities.AccessRolesManage).ToArray(), true));
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
+        await Should.ThrowAsync<InvalidOperationException>(() => roleManager.DeleteAsync(role));
+        role.Name = "RenamedOwner";
+        (await roleManager.UpdateAsync(role)).Succeeded.ShouldBeFalse();
     }
 
     [Test]
-    public async Task RolePermissionChangeShouldInvalidateExistingBearerAccess()
+    public async Task SharedMappingEditShouldInvalidateAllAssignedUsersAcrossPropertiesButNotUnrelatedUsers()
     {
-        await SeedAccessModelAsync();
-        var ownerId = await CreateUserAsync("stamp-owner@local", Roles.Owner);
-        await CreateUserAsync("stamp-manager@local", Roles.Manager);
-
-        using var loginResponse = await FunctionalTestSetup.Client.PostAsJsonAsync(
-            "/api/Users/login",
-            new { Email = "stamp-manager@local", Password = ValidPassword });
-        var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
-        loginResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        tokens.ShouldNotBeNull();
-
-        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        var owner = await UserAsync("stamp-owner", Roles.Owner);
+        var first = await UserAsync("stamp-first"); var second = await UserAsync("stamp-second"); var unrelated = await UserAsync("stamp-unrelated");
+        var a = await PropertyAsync("STAMP-A"); var b = await PropertyAsync("STAMP-B");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var manager = await RoleAsync(scope, Roles.Manager); var cashier = await RoleAsync(scope, Roles.CashierAccountant);
+        foreach (var assignment in new[] { (first, a, manager.Id), (second, b, manager.Id), (unrelated, a, cashier.Id) })
         {
-            var managerRole = await scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>()
-                .Roles.SingleAsync(role => role.Name == Roles.Manager);
-            var updatedCapabilities = CapabilityCatalog.DefaultRoleMappings[Roles.Manager]
-                .Where(capability => capability != Capabilities.PropertyManage)
-                .ToArray();
-            var accessService = scope.ServiceProvider.GetRequiredService<IAccessService>();
-            (await accessService.SetRoleCapabilitiesAsync(
-                ownerId,
-                managerRole.Id,
-                updatedCapabilities)).Succeeded.ShouldBeTrue();
+            await service.SetUserAccessAsync(owner, assignment.Item1, await service.GetAccessVersionAsync(assignment.Item1), false,
+                [new(assignment.Item2, assignment.Item3, [])]);
         }
-
-        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/Users/logout")
-        {
-            Content = JsonContent.Create(new { }),
-        };
-        logoutRequest.Headers.Authorization = new AuthenticationHeaderValue(
-            "Bearer",
-            tokens.AccessToken);
-        using var response = await FunctionalTestSetup.Client.SendAsync(logoutRequest);
-
+        var before = await service.GetAccessVersionAsync(unrelated);
+        var secondBefore = await service.GetAccessVersionAsync(second);
+        using var login = await FunctionalTestSetup.Client.PostAsJsonAsync("/api/Users/login", new { Email = "stamp-first@local", Password });
+        var tokens = await login.Content.ReadFromJsonAsync<AccessTokenResponse>(); tokens.ShouldNotBeNull();
+        var edited = await service.UpdateRoleAsync(owner, manager.Id, manager.AccessVersion, [Capabilities.PropertyRead], true);
+        edited.Capabilities.ShouldBe([Capabilities.PropertyRead]);
+        (await service.GetAccessVersionAsync(second)).ShouldNotBe(secondBefore);
+        (await service.GetAccessVersionAsync(unrelated)).ShouldBe(before);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/Users/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        using var response = await FunctionalTestSetup.Client.SendAsync(request);
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>().TrySeedAsync();
+        (await service.GetPropertyAccessAsync(first, a)).RoleCapabilities.ShouldBe([Capabilities.PropertyRead]);
+        await Should.ThrowAsync<ValidationException>(() => service.UpdateRoleAsync(owner, manager.Id, edited.Version, [], true));
     }
 
-    private static async Task SeedAccessModelAsync()
+    [Test]
+    public async Task ConcurrentOwnerDemotionsShouldKeepOneProtectedOwner()
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        await scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContextInitialiser>()
-            .TrySeedAsync();
-    }
-
-    private static async Task<Guid> CreateUserAsync(string email, params string[] roles)
-    {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = new ApplicationUser
+        var first = await UserAsync("owner-race-first", Roles.Owner); var second = await UserAsync("owner-race-second", Roles.Owner);
+        var p = await PropertyAsync("OWNER-RACE");
+        using var firstScope = FunctionalTestSetup.ScopeFactory.CreateScope(); using var secondScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var a = firstScope.ServiceProvider.GetRequiredService<IAccessService>(); var b = secondScope.ServiceProvider.GetRequiredService<IAccessService>();
+        var manager = await RoleAsync(firstScope, Roles.Manager);
+        async Task<bool> Demote(IAccessService service, Guid actor, Guid target)
         {
-            UserName = email,
-            Email = email,
-            IsActive = true,
-        };
-        (await userManager.CreateAsync(user, ValidPassword)).Succeeded.ShouldBeTrue();
-        if (roles.Length > 0)
-        {
-            (await userManager.AddToRolesAsync(user, roles)).Succeeded.ShouldBeTrue();
+            try { await service.SetUserAccessAsync(actor, target, await service.GetAccessVersionAsync(target), false, [new(p, manager.Id, [])]); return true; }
+            catch (Exception error) when (error is ForbiddenAccessException or ValidationException or ConflictException) { return false; }
         }
+        var results = await Task.WhenAll(Demote(a, first, second), Demote(b, second, first));
+        results.Count(success => success).ShouldBe(1);
+        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = verify.ServiceProvider.GetRequiredService<IAccessService>();
+        new[] { await service.HasGlobalPropertyAccessAsync(first), await service.HasGlobalPropertyAccessAsync(second) }.Count(value => value).ShouldBe(1);
+    }
 
+    [Test]
+    public async Task StaleAccessAndRoleRevisionsShouldFailWithoutOverwritingChanges()
+    {
+        var owner = await UserAsync("revision-owner", Roles.Owner); var staff = await UserAsync("revision-staff"); var p = await PropertyAsync("REVISION");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var role = await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead]);
+        var before = await service.GetAccessVersionAsync(staff);
+        await service.SetUserAccessAsync(owner, staff, before, false, [new(p, role.Id, [])]);
+        await Should.ThrowAsync<ConflictException>(() => service.SetMemberAccessAsync(owner, p, staff, before, role.Id, []));
+        await service.UpdateRoleAsync(owner, role.Id, role.Version, [Capabilities.PropertyRead, Capabilities.AuditRead], true);
+        await Should.ThrowAsync<ConflictException>(() => service.UpdateRoleAsync(owner, role.Id, role.Version, [Capabilities.PropertyRead], true));
+    }
+
+    internal static async Task<Guid> UserAsync(string name, params string[] roles)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>().TrySeedAsync();
+        var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser { UserName = name + "@local", Email = name + "@local", IsActive = true };
+        (await manager.CreateAsync(user, Password)).Succeeded.ShouldBeTrue();
+        if (roles.Length > 0) { (await manager.AddToRolesAsync(user, roles)).Succeeded.ShouldBeTrue(); }
         return user.Id;
     }
 
-    private static async Task<Guid> GetRoleIdAsync(IServiceScope scope, string roleName)
+    internal static async Task<Guid> PropertyAsync(string code)
     {
-        return await scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContext>()
-            .Roles
-            .Where(role => role.Name == roleName)
-            .Select(role => role.Id)
-            .SingleAsync();
+        var property = Property.Create(code, code); await TestApp.AddAsync(property); return property.Id;
     }
+
+    internal static Task<ApplicationRole> RoleAsync(IServiceScope scope, string name) =>
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Roles.SingleAsync(role => role.Name == name);
 }

@@ -46,7 +46,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var access = scope.ServiceProvider.GetRequiredService<IAccessService>();
-            (await access.SetUserPropertyScopesAsync(owner.Id, manager.Id, [propertyId])).Succeeded.ShouldBeTrue();
+            (await access.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [propertyId])).Succeeded.ShouldBeTrue();
             var resolved = await scope.ServiceProvider.GetRequiredService<IPropertyScopeResolver>()
                 .ResolveAsync(manager.Id);
             resolved.HasGlobalAccess.ShouldBeFalse();
@@ -66,7 +66,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
             $"/api/v1/users/{manager.Id:D}/property-scope", ownerToken);
         assignRequest.Content = JsonContent.Create(new { PropertyIds = new[] { propertyId } });
         using var assignResponse = await FunctionalTestSetup.Client.SendAsync(assignRequest);
-        assignResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        assignResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/Users/logout")
         {
@@ -88,9 +88,9 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
 
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
-        (await service.SetUserPropertyScopesAsync(owner.Id, manager.Id, [firstPropertyId])).Succeeded.ShouldBeTrue();
+        (await service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [firstPropertyId])).Succeeded.ShouldBeTrue();
 
-        var selfChange = await service.SetUserPropertyScopesAsync(owner.Id, owner.Id, []);
+        var selfChange = await service.AssignTestPropertyScopesAsync(owner.Id, owner.Id, []);
         selfChange.Succeeded.ShouldBeFalse();
         selfChange.ErrorCode.ShouldBe(AuditReasonCode.SelfAssignment);
 
@@ -98,7 +98,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         var property = await context.Properties.SingleAsync(candidate => candidate.Id == secondPropertyId);
         property.Deactivate();
         await context.SaveChangesAsync();
-        var inactiveReassignment = await service.SetUserPropertyScopesAsync(
+        var inactiveReassignment = await service.AssignTestPropertyScopesAsync(
             owner.Id, manager.Id, [firstPropertyId, secondPropertyId]);
         inactiveReassignment.Succeeded.ShouldBeFalse();
         (await context.UserPropertyScopes.CountAsync()).ShouldBe(1);
@@ -106,15 +106,15 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         retainedScope.PropertyId.ShouldBe(firstPropertyId);
         retainedScope.IsActive.ShouldBeTrue();
 
-        (await service.SetUserPropertyScopesAsync(
+        (await service.AssignTestPropertyScopesAsync(
             owner.Id, manager.Id, [firstPropertyId, thirdPropertyId])).Succeeded.ShouldBeTrue();
-        (await service.SetUserPropertyScopesAsync(
+        (await service.AssignTestPropertyScopesAsync(
             owner.Id, manager.Id, [firstPropertyId])).Succeeded.ShouldBeTrue();
         var scopeRows = await context.UserPropertyScopes.OrderBy(row => row.PropertyId).ToListAsync();
         scopeRows.Count.ShouldBe(2);
         scopeRows.Single(row => row.PropertyId == thirdPropertyId).IsActive.ShouldBeFalse();
 
-        (await service.SetUserPropertyScopesAsync(
+        (await service.AssignTestPropertyScopesAsync(
             owner.Id,
             manager.Id,
             [firstPropertyId, thirdPropertyId])).Succeeded.ShouldBeTrue();
@@ -123,10 +123,10 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         scopeRows.Single(row => row.PropertyId == thirdPropertyId).IsActive.ShouldBeTrue();
 
         var deniedAudit = await context.AuditEvents.SingleAsync(auditEvent =>
-            auditEvent.Action == AuditAction.SetUserPropertyScopes
+            auditEvent.Action == "access.user.replace"
             && auditEvent.Outcome == AuditOutcome.Denied
-            && auditEvent.ReasonCode == AuditReasonCode.InactiveProperty);
-        deniedAudit.ChangesJson.ShouldContain(secondPropertyId.ToString("D"));
+            && auditEvent.ReasonCode == AuditReasonCode.InvalidAssignment);
+        deniedAudit.ChangesJson.ShouldBe("[]");
         deniedAudit.ChangesJson.ShouldNotContain("SCOPE-3");
     }
 
@@ -147,9 +147,9 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
                 services.GetRequiredService<UserManager<ApplicationUser>>(),
                 new RejectingAuditService(),
                 services.GetRequiredService<TimeProvider>(),
-                services.GetRequiredService<IPropertyScopeResolver>());
+                services.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>());
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                service.SetUserPropertyScopesAsync(owner.Id, manager.Id, [propertyId]));
+                service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [propertyId]));
         }
 
         using var verification = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -158,7 +158,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         (await context.Users.Where(user => user.Id == manager.Id)
             .Select(user => user.SecurityStamp).SingleAsync()).ShouldBe(originalStamp);
         (await context.AuditEvents.AnyAsync(auditEvent =>
-            auditEvent.Action == AuditAction.SetUserPropertyScopes)).ShouldBeFalse();
+            auditEvent.Action == "access.user.replace")).ShouldBeFalse();
     }
 
     [Test]
@@ -171,7 +171,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             (await scope.ServiceProvider.GetRequiredService<IAccessService>()
-                .SetUserPropertyScopesAsync(owner.Id, manager.Id, [assignedPropertyId])).Succeeded.ShouldBeTrue();
+                .AssignTestPropertyScopesAsync(owner.Id, manager.Id, [assignedPropertyId])).Succeeded.ShouldBeTrue();
         }
         var managerToken = await IssueAccessTokenAsync(manager);
 

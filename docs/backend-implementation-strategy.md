@@ -1,5 +1,8 @@
 # BHMS Backend — Business Analysis và Implementation Strategy
 
+> Authorization amendment (2026-09-29): [DEC-074 property authorization plan](property-authorization-plan.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
+
+
 ## 1. Mục tiêu và phạm vi
 
 Tài liệu này chuyển `Specification v1` của BHMS thành phương án triển khai Backend trên nền

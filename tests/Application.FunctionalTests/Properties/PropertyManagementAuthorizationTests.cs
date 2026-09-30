@@ -29,7 +29,6 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
     public async Task OwnerCashierAndCustomReaderShouldReceiveOnlyTheirScopedReadModel()
     {
         await SeedAccessModelAsync();
-        await CreateRoleAsync("PropertyObserver", [Capabilities.PropertyRead]);
         var ownerId = await TestApp.RunAsUserAsync("read-model-owner@local", Password, [Roles.Owner]);
         var cashierId = await TestApp.RunAsUserAsync(
             "read-model-cashier@local",
@@ -38,17 +37,18 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         var observerId = await TestApp.RunAsUserAsync(
             "read-model-observer@local",
             Password,
-            ["PropertyObserver"]);
+            []);
         var first = await AddPropertyAsync("READ-MODEL-1", "First");
         var second = await AddPropertyAsync("READ-MODEL-2", "Second");
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
-            (await service.SetUserPropertyScopesAsync(ownerId, cashierId, [first.Id]))
+            (await service.AssignTestPropertyScopesAsync(ownerId, cashierId, [first.Id]))
                 .Succeeded.ShouldBeTrue();
-            (await service.SetUserPropertyScopesAsync(ownerId, observerId, [second.Id]))
-                .Succeeded.ShouldBeTrue();
+            var observerRole = await service.CreatePropertyRoleAsync(ownerId, second.Id, "PropertyObserver", [Capabilities.PropertyRead]);
+            await service.SetUserAccessAsync(ownerId, observerId, await service.GetAccessVersionAsync(observerId), false,
+                [new PropertyAccessAssignment(second.Id, observerRole.Id, [])]);
         }
 
         var ownerPage = await GetPageAsync(await IssueAccessTokenAsync(ownerId), "/api/v1/properties");
@@ -77,7 +77,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         {
             var services = scope.ServiceProvider;
             (await services.GetRequiredService<IAccessService>()
-                .SetUserPropertyScopesAsync(ownerId, managerId, [active.Id, inactive.Id]))
+                .AssignTestPropertyScopesAsync(ownerId, managerId, [active.Id, inactive.Id]))
                 .Succeeded.ShouldBeTrue();
             var context = services.GetRequiredService<ApplicationDbContext>();
             (await context.Properties.SingleAsync(item => item.Id == inactive.Id)).Deactivate();
@@ -116,7 +116,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             (await scope.ServiceProvider.GetRequiredService<IAccessService>()
-                .SetUserPropertyScopesAsync(ownerId, cashierId, [property.Id]))
+                .AssignTestPropertyScopesAsync(ownerId, cashierId, [property.Id]))
                 .Succeeded.ShouldBeTrue();
         }
 
@@ -150,20 +150,19 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
     public async Task LifecycleShouldRequireGlobalCreatorAndPersistSafeDeniedAudits()
     {
         await SeedAccessModelAsync();
-        await CreateRoleAsync("NonGlobalPropertyCreator", [Capabilities.PropertyCreate]);
         var ownerId = await TestApp.RunAsUserAsync("lifecycle-policy-owner@local", Password, [Roles.Owner]);
         var managerId = await TestApp.RunAsUserAsync("lifecycle-policy-manager@local", Password, [Roles.Manager]);
         var creatorId = await TestApp.RunAsUserAsync(
             "lifecycle-policy-creator@local",
             Password,
-            ["NonGlobalPropertyCreator"]);
+            [Roles.Manager]);
         var property = await AddPropertyAsync("LIFECYCLE-POLICY-1", "Lifecycle policy");
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
-            (await service.SetUserPropertyScopesAsync(ownerId, managerId, [property.Id]))
+            (await service.AssignTestPropertyScopesAsync(ownerId, managerId, [property.Id]))
                 .Succeeded.ShouldBeTrue();
-            (await service.SetUserPropertyScopesAsync(ownerId, creatorId, [property.Id]))
+            (await service.AssignTestPropertyScopesAsync(ownerId, creatorId, [property.Id]))
                 .Succeeded.ShouldBeTrue();
         }
 
@@ -283,22 +282,6 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         await scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>().TrySeedAsync();
-    }
-
-    private static async Task CreateRoleAsync(string name, IReadOnlyCollection<string> capabilities)
-    {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
-        var role = new ApplicationRole { Name = name, IsActive = true };
-        (await roleManager.CreateAsync(role)).Succeeded.ShouldBeTrue();
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        context.RolePermissions.AddRange(capabilities.Select(capability => new RolePermission
-        {
-            RoleId = role.Id,
-            PermissionKey = capability,
-            IsActive = true,
-        }));
-        await context.SaveChangesAsync();
     }
 
     private static async Task<Property> AddPropertyAsync(string code, string name)

@@ -78,3 +78,8 @@ Allowed browser origins, HTTPS/HSTS middleware, and health probe boundaries are 
 Authentication/bootstrap/account lifecycle are documented in
 [Identity P1](docs/identity-p1.md); data-driven RBAC and capability enforcement are documented in
 [Capability authorization](docs/capability-authorization.md).
+
+
+## Current property authorization
+
+[DEC-074 implementation plan and runbook](docs/property-authorization-plan.md) records editable default/local roles, additive grants, delegated property administration, protected global Owner access, breaking /me replacement and explicit Development maintenance. Legacy global staff role unions no longer authorize Property operations. Reporting and frontend work remain separate.
