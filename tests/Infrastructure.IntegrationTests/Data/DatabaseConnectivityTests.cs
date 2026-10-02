@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.IntegrationTests.Data;
 
-public class DatabaseConnectivityTests
+public partial class DatabaseConnectivityTests
 {
     private DistributedApplication? _app;
     private string _connectionString = null!;
@@ -95,9 +95,10 @@ public class DatabaseConnectivityTests
         await context.Database.MigrateAsync();
         var migrations = context.Database.GetMigrations().ToArray();
         var migrator = Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(context);
-        await migrator.MigrateAsync(migrations[^2]);
-        (await context.Database.GetAppliedMigrationsAsync()).ShouldNotContain(migrations[^1]);
-        await migrator.MigrateAsync(migrations[^1]);
+        var authorizationIndex = Array.FindIndex(migrations, migration => migration.EndsWith("_PropertyRolesAndDelegatedAccess", StringComparison.Ordinal));
+        await migrator.MigrateAsync(migrations[authorizationIndex - 1]);
+        (await context.Database.GetAppliedMigrationsAsync()).ShouldNotContain(migrations[authorizationIndex]);
+        await migrator.MigrateAsync();
         (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
     }
 }

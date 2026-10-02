@@ -1,0 +1,14 @@
+using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Security;
+
+namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.UpdateBuilding;
+
+[Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
+public sealed record UpdateBuildingCommand(Guid PropertyId, Guid BuildingId, string Name, uint Version) : IRequest<BuildingDto>, IPropertyRequest, IAuditedRequest
+{
+    public string AuditAction => Common.Auditing.AuditAction.UpdateBuilding;
+    public string AuditResourceType => Common.Auditing.AuditResourceType.Building;
+    public Guid? AuditResourceId => BuildingId;
+    public Guid? AuditPropertyId => PropertyId;
+    public string? AuditWorkflowReference => null;
+}

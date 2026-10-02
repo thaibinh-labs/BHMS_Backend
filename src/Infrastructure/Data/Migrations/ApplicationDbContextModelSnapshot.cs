@@ -22,6 +22,72 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PropertyId", "Id")
+                        .HasName("AK_Buildings_PropertyId_Id");
+
+                    b.HasIndex("PropertyId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Buildings_PropertyId_NormalizedCode");
+
+                    b.ToTable("Buildings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Buildings_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0");
+
+                            t.HasCheckConstraint("CK_Buildings_Name_NotBlank", "length(btrim(\"Name\")) > 0");
+
+                            t.HasCheckConstraint("CK_Buildings_Status", "\"Status\" IN ('active', 'inactive')");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Property", b =>
                 {
                     b.Property<Guid>("Id")
@@ -170,7 +236,7 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                             t.HasCheckConstraint("CK_AuditEvents_OutcomeReason", "(\"Outcome\" = 'Succeeded' AND \"ReasonCode\" IS NULL) OR (\"Outcome\" = 'Denied' AND \"ReasonCode\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_AuditEvents_PropertyLifecycleSnapshot", "\"Action\" NOT IN ('property.deactivate', 'property.reactivate') OR \"Outcome\" <> 'Succeeded' OR (length(btrim(\"BusinessReason\")) > 0 AND length(btrim(\"ResourceReference\")) > 0)");
+                            t.HasCheckConstraint("CK_AuditEvents_PropertyLifecycleSnapshot", "\"Action\" NOT IN ('property.deactivate', 'property.reactivate', 'building.deactivate', 'building.reactivate') OR \"Outcome\" <> 'Succeeded' OR (coalesce(length(btrim(\"BusinessReason\")), 0) > 0 AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)");
 
                             t.HasCheckConstraint("CK_AuditEvents_UserActor", "\"ActorKind\" <> 'User' OR \"ActorId\" IS NOT NULL");
                         });
@@ -539,6 +605,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Buildings_Properties_PropertyId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Property", b =>

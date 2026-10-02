@@ -1,0 +1,70 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Infrastructure.Identity;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace BHMS_Backend.Application.FunctionalTests.Properties;
+
+internal static class HierarchyTestSupport
+{
+    public static async Task<Property> AddPropertyAsync(string code)
+    {
+        var property = Property.Create(code, code);
+        await TestApp.AddAsync(property);
+        return property;
+    }
+
+    public static async Task<string> TokenAsync(Guid userId)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var services = scope.ServiceProvider;
+        var user = await services.GetRequiredService<UserManager<ApplicationUser>>().FindByIdAsync(userId.ToString("D"));
+        user.ShouldNotBeNull();
+        var principal = await services.GetRequiredService<SignInManager<ApplicationUser>>().CreateUserPrincipalAsync(user);
+        var options = services.GetRequiredService<IOptionsMonitor<BearerTokenOptions>>().Get(IdentityConstants.BearerScheme);
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        return options.BearerTokenProtector.Protect(new AuthenticationTicket(principal,
+            new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now.Add(options.BearerTokenExpiration) },
+            IdentityConstants.BearerScheme));
+    }
+
+    public static async Task AssignAsync(Guid ownerId, Guid userId, Property property,
+        string roleName, IReadOnlyCollection<string>? extraCapabilities = null)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var services = scope.ServiceProvider;
+        var role = await services.GetRequiredService<RoleManager<ApplicationRole>>().FindByNameAsync(roleName);
+        role.ShouldNotBeNull();
+        var access = services.GetRequiredService<IAccessService>();
+        await access.SetUserAccessAsync(ownerId, userId, await access.GetAccessVersionAsync(userId), false,
+            [new PropertyAccessAssignment(property.Id, role.Id, extraCapabilities ?? [])]);
+    }
+
+    public static async Task<HttpResponseMessage> SendAsync(string token, HttpMethod method, string path, object? body = null)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+        return await FunctionalTestSetup.Client.SendAsync(request);
+    }
+
+    public static async Task<T> ReadAsync<T>(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)
+        where T : class
+    {
+        response.StatusCode.ShouldBe(expected, await response.Content.ReadAsStringAsync());
+        var result = await response.Content.ReadFromJsonAsync<T>();
+        result.ShouldNotBeNull();
+        return result;
+    }
+}

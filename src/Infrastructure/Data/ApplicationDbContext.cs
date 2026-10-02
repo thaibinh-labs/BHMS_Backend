@@ -33,6 +33,13 @@ public class ApplicationDbContext : IdentityDbContext<
 
     public DbSet<Property> Properties => Set<Property>();
 
+    public DbSet<Building> Buildings => Set<Building>();
+
+    public void SetOriginalBuildingVersion(Building building, uint version)
+    {
+        Entry(building).Property(candidate => candidate.Version).OriginalValue = version;
+    }
+
     public DbSet<UserPropertyScope> UserPropertyScopes => Set<UserPropertyScope>();
 
     public void SetOriginalPropertyVersion(Property property, uint version)

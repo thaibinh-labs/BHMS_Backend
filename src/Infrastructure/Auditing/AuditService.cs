@@ -115,7 +115,8 @@ public sealed class AuditService : IAuditService
                 draft.Action,
                 AuditAction.ReactivateProperty,
                 StringComparison.Ordinal);
-        if (isPropertyLifecycle
+        var isBuildingLifecycle = draft.Action is AuditAction.DeactivateBuilding or AuditAction.ReactivateBuilding;
+        if ((isPropertyLifecycle || isBuildingLifecycle)
             && string.Equals(outcome, AuditOutcome.Succeeded, StringComparison.Ordinal)
             && (string.IsNullOrWhiteSpace(draft.BusinessReason)
                 || string.IsNullOrWhiteSpace(draft.ResourceReference)))

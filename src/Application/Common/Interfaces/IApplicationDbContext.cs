@@ -6,6 +6,10 @@ public interface IApplicationDbContext
 {
     DbSet<Property> Properties { get; }
 
+    DbSet<Building> Buildings { get; }
+
+    void SetOriginalBuildingVersion(Building building, uint version);
+
     void SetOriginalPropertyVersion(Property property, uint version);
 
     Task<IApplicationTransaction> BeginSerializableTransactionAsync(

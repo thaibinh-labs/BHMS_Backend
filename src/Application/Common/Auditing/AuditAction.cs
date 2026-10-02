@@ -10,4 +10,8 @@ public static class AuditAction
     public const string UpdateProperty = "property.update";
     public const string DeactivateProperty = "property.deactivate";
     public const string ReactivateProperty = "property.reactivate";
+    public const string CreateBuilding = "building.create";
+    public const string UpdateBuilding = "building.update";
+    public const string DeactivateBuilding = "building.deactivate";
+    public const string ReactivateBuilding = "building.reactivate";
 }

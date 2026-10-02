@@ -1,0 +1,94 @@
+using BHMS_Backend.Application.Common.Exceptions;
+using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
+using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
+using BHMS_Backend.Domain.Properties;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BHMS_Backend.Application.FunctionalTests.Properties;
+
+public sealed class HierarchyConcurrencyTests : TestBase
+{
+    [Test]
+    public async Task PropertyDeactivationAndBuildingCreationShouldHaveOneValidWinner()
+    {
+        await TestApp.RunAsOwnerAsync();
+        var property = await HierarchyTestSupport.AddPropertyAsync("RACE-PARENT");
+        var gate = new SaveGate();
+        var results = await Task.WhenAll(
+            CaptureAsync(async () =>
+            {
+                using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+                var services = scope.ServiceProvider;
+                var context = new PausingContext(services.GetRequiredService<IApplicationDbContext>(), gate);
+                var handler = new SetPropertyStatusCommandHandler(context, services.GetRequiredService<IUser>(),
+                    services.GetRequiredService<IAccessService>(), services.GetRequiredService<BHMS_Backend.Application.Common.Security.IPropertyScopeResolver>(),
+                    services.GetRequiredService<IAuditService>(), services.GetRequiredService<IDatabaseExceptionClassifier>());
+                await handler.Handle(new SetPropertyStatusCommand(property.Id, false, "Close", property.Version), CancellationToken.None);
+            }),
+            CaptureAsync(async () =>
+            {
+                using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+                var services = scope.ServiceProvider;
+                var context = new PausingContext(services.GetRequiredService<IApplicationDbContext>(), gate);
+                var handler = new CreateBuildingCommandHandler(context, services.GetRequiredService<IUser>(),
+                    services.GetRequiredService<IAccessService>(), services.GetRequiredService<IAuditService>(),
+                    services.GetRequiredService<IDatabaseExceptionClassifier>());
+                await handler.Handle(new CreateBuildingCommand(property.Id, "RACE", "Block"), CancellationToken.None);
+            })).WaitAsync(TimeSpan.FromSeconds(30));
+
+        results.Count(result => result is null).ShouldBe(1);
+        results.Single(result => result is not null).ShouldBe(ConflictKind.Concurrency);
+        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = verify.ServiceProvider.GetRequiredService<BHMS_Backend.Infrastructure.Data.ApplicationDbContext>();
+        var finalProperty = await db.Properties.AsNoTracking().SingleAsync(item => item.Id == property.Id);
+        var hasActiveBuilding = await db.Buildings.AnyAsync(item => item.PropertyId == property.Id && item.Status == PropertyStatus.Active);
+        (finalProperty.Status == PropertyStatus.Inactive && hasActiveBuilding).ShouldBeFalse();
+        (await db.AuditEvents.CountAsync(item => item.PropertyId == property.Id && item.Outcome == "Succeeded")).ShouldBe(1);
+    }
+
+    private static async Task<ConflictKind?> CaptureAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+            return null;
+        }
+        catch (ConflictException exception)
+        {
+            return exception.Kind;
+        }
+    }
+
+    internal sealed class SaveGate
+    {
+        private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _arrivals;
+
+        public async Task WaitAsync(CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref _arrivals) == 2)
+            {
+                _ready.TrySetResult();
+            }
+            await _ready.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
+        }
+    }
+
+    internal sealed class PausingContext(IApplicationDbContext inner, SaveGate gate) : IApplicationDbContext
+    {
+        public DbSet<Property> Properties => inner.Properties;
+        public DbSet<Building> Buildings => inner.Buildings;
+        public void SetOriginalPropertyVersion(Property property, uint version) => inner.SetOriginalPropertyVersion(property, version);
+        public void SetOriginalBuildingVersion(Building building, uint version) => inner.SetOriginalBuildingVersion(building, version);
+        public Task<IApplicationTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken = default)
+            => inner.BeginSerializableTransactionAsync(cancellationToken);
+        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            // Both real transactions finish their authoritative reads before either writes.
+            await gate.WaitAsync(cancellationToken);
+            return await inner.SaveChangesAsync(cancellationToken);
+        }
+    }
+}
