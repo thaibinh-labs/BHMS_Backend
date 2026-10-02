@@ -67,9 +67,11 @@ public sealed class SetPropertyStatusCommandHandler(
                 else
                 {
                     if (await context.Buildings.AnyAsync(building =>
-                        building.PropertyId == property.Id && building.Status == PropertyStatus.Active, cancellationToken))
+                        building.PropertyId == property.Id && building.Status == PropertyStatus.Active, cancellationToken)
+                        || await context.Floors.AnyAsync(floor =>
+                            floor.PropertyId == property.Id && floor.Status == PropertyStatus.Active, cancellationToken))
                     {
-                        throw new InvalidOperationException("Active Buildings prevent Property deactivation.");
+                        throw new InvalidOperationException("Active hierarchy descendants prevent Property deactivation.");
                     }
                     property.Deactivate();
                 }

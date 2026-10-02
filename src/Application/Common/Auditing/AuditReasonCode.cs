@@ -17,4 +17,5 @@ public static class AuditReasonCode
     public const string HierarchyParentInactive = "hierarchy.parent_inactive";
     public const string HierarchyActiveDescendants = "hierarchy.active_descendants";
     public const string BuildingLifecycleConflict = "building.lifecycle_conflict";
+    public const string FloorLifecycleConflict = "floor.lifecycle_conflict";
 }

@@ -390,7 +390,7 @@ optimistic concurrency, lifecycle audit reason/resource snapshots, rollback, saf
 the no-DELETE route contract are executable. The full checkpoint exit remains open only for active
 descendant and parent/child race evidence owned by Checkpoints 2.5/2.6.
 
-### Checkpoint 2.5 — Building and Floor hierarchy slices
+### Checkpoint 2.5 — Building and Floor hierarchy slices — Implemented 2026-10-02; Room evidence deferred
 
 Trace: `REQ-PROP-002`–`REQ-PROP-005`, `BR-PROP-002`–`BR-PROP-007`, `AC-MG01-002` setup.
 
@@ -406,6 +406,16 @@ Implement Building first, then Floor, each as an end-to-end sub-commit:
 
 Exit: optional hierarchy works without becoming mandatory for Room, and invalid branches are
 rejected by both Application and PostgreSQL.
+
+Evidence: [Checkpoint 2.5 hierarchy evidence](checkpoint-2.5-hierarchy-evidence.md).
+Building and Floor now have nested scoped CRUD/lifecycle routes, contextual DEC-074 access,
+serializable ancestor/descendant checks, xmin concurrency, atomic audit, and separate forward migrations.
+Property deactivation checks active Buildings and Floors; Building deactivation checks active Floors.
+Coordinated Property/Building and Building/Floor races have one valid winner and a stable concurrency conflict.
+
+Current-schema delivery is complete. `S2-25-06` and `S2-25-11` remain partially verified because
+Room descendants do not exist yet. `S2-24-04`, `S2-24-05`, and `S2-24-08` retain their Room-dependent
+portions for Checkpoint 2.6; no missing child table is treated as a completed dependency check.
 
 ### Checkpoint 2.6 — `CreateRoom` vertical slice
 

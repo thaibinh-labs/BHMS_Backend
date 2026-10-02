@@ -18,6 +18,7 @@ public static class AuditResourceType
     public const string User = "User";
     public const string Property = "Property";
     public const string Building = "Building";
+    public const string Floor = "Floor";
 }
 
 public sealed record AuditActorRole(Guid Id, string Name);

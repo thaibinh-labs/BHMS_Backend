@@ -34,6 +34,12 @@ public class ApplicationDbContext : IdentityDbContext<
     public DbSet<Property> Properties => Set<Property>();
 
     public DbSet<Building> Buildings => Set<Building>();
+    public DbSet<Floor> Floors => Set<Floor>();
+
+    public void SetOriginalFloorVersion(Floor floor, uint version)
+    {
+        Entry(floor).Property(candidate => candidate.Version).OriginalValue = version;
+    }
 
     public void SetOriginalBuildingVersion(Building building, uint version)
     {

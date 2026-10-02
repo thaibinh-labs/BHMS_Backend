@@ -41,6 +41,24 @@ Các forward-only platform migration sau baseline hiện gồm:
   reference audit columns.
 - `PropertyScopeAndLifecycleAudit`: database checks that keep business reasons on successful events
   and require successful Property lifecycle events to retain both reason and resource reference.
+- `BuildingHierarchy` (`20261002032811`): Buildings with Property-local normalized-code uniqueness,
+  restrictive Property FK, composite alternate key, named checks, and xmin. Extends lifecycle audit
+  enforcement to Building and makes missing reason/reference fail rather than pass through SQL NULL.
+- `FloorHierarchy` (`20261002034222`): Floors with Building-local normalized-code uniqueness,
+  composite (PropertyId, BuildingId) FK, restrictive deletion, display-order check, xmin, and Floor
+  lifecycle audit enforcement. No Room schema is introduced.
+
+Checkpoint 2.5 verification uses `Release` outputs to avoid DLL locks from an active Debug Web host.
+Use `--configuration Release --no-build` with EF after the Release solution build. Migration SQL is
+reviewed under ignored `artifacts/migrations/checkpoint25-hierarchy.sql`.
+The model-only EF commands used a process-local connection setting without credentials and did not
+connect to a database; PostgreSQL application/integration fixtures independently supply real Aspire
+connection strings. No runtime fallback configuration was added.
+
+Real PostgreSQL evidence covers empty-database migration, an isolated pre-2.5 upgrade preserving
+Property/Identity records, repeated migration, hierarchy persistence after context and Web-host restart,
+restrictive/composite-key bypass rejection, and lifecycle audit checks.
+See [Checkpoint 2.5 evidence](checkpoint-2.5-hierarchy-evidence.md) for commands and counts.
 
 `AuditFoundation` có hand-written trigger SQL ngoài phần model-generated của EF. Khi tạo forward-fix,
 phải kiểm tra cả model snapshot lẫn trigger behavior trên PostgreSQL thật.

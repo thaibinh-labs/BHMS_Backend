@@ -109,6 +109,9 @@ public sealed class BuildingHierarchyTests : TestBase
         await AssertProblemAsync(parentInactive, HttpStatusCode.Conflict, "lifecycle_conflict");
         using var deniedCreate = await HierarchyTestSupport.SendAsync(token, HttpMethod.Post, path, new { Code = "NEW", Name = "New" });
         await AssertProblemAsync(deniedCreate, HttpStatusCode.Conflict, "lifecycle_conflict");
+        using var deniedUpdate = await HierarchyTestSupport.SendAsync(token, HttpMethod.Put, $"{path}/{building.Id}",
+            new { Name = "Blocked update", inactive.Version });
+        await AssertProblemAsync(deniedUpdate, HttpStatusCode.Conflict, "lifecycle_conflict");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var audit = await context.AuditEvents.SingleAsync(item => item.ResourceId == building.Id && item.Action == AuditAction.DeactivateBuilding);

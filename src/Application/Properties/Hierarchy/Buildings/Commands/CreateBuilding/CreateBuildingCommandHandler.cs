@@ -30,7 +30,7 @@ public sealed class CreateBuildingCommandHandler(
                 candidate => candidate.Id == request.PropertyId, cancellationToken)
                 ?? throw new NotFoundException("Property", request.PropertyId.ToString("D"));
 
-            if (true && property.Status != PropertyStatus.Active)
+            if (property.Status != PropertyStatus.Active)
             {
                 denialReason = AuditReasonCode.HierarchyParentInactive;
                 throw new ConflictException(ConflictKind.Lifecycle, "The parent Property must be active.");

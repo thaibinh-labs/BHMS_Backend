@@ -17,7 +17,8 @@ public sealed class BuildingRouteTests
         var dataSource = factory.Services.GetService(typeof(EndpointDataSource)) as EndpointDataSource;
         dataSource.ShouldNotBeNull();
         var routes = dataSource.Endpoints.OfType<RouteEndpoint>()
-            .Where(endpoint => endpoint.RoutePattern.RawText!.Contains("/buildings")).ToArray();
+            .Where(endpoint => endpoint.RoutePattern.RawText!.Contains("/buildings")
+                && !endpoint.RoutePattern.RawText.Contains("/floors")).ToArray();
         routes.Length.ShouldBe(6);
         routes.All(endpoint => endpoint.RoutePattern.RawText!.StartsWith("/api/v1/properties/{propertyId:guid}/buildings")).ShouldBeTrue();
         routes.All(endpoint => endpoint.Metadata.GetMetadata<IAuthorizeData>() is not null).ShouldBeTrue();

@@ -116,13 +116,14 @@ public sealed class AuditService : IAuditService
                 AuditAction.ReactivateProperty,
                 StringComparison.Ordinal);
         var isBuildingLifecycle = draft.Action is AuditAction.DeactivateBuilding or AuditAction.ReactivateBuilding;
-        if ((isPropertyLifecycle || isBuildingLifecycle)
+        var isFloorLifecycle = draft.Action is AuditAction.DeactivateFloor or AuditAction.ReactivateFloor;
+        if ((isPropertyLifecycle || isBuildingLifecycle || isFloorLifecycle)
             && string.Equals(outcome, AuditOutcome.Succeeded, StringComparison.Ordinal)
             && (string.IsNullOrWhiteSpace(draft.BusinessReason)
                 || string.IsNullOrWhiteSpace(draft.ResourceReference)))
         {
             throw new ArgumentException(
-                "A successful Property lifecycle audit requires a business reason and resource reference.",
+                "A successful hierarchy lifecycle audit requires a business reason and resource reference.",
                 nameof(draft));
         }
     }

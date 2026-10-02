@@ -1,4 +1,5 @@
 using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -70,6 +71,9 @@ public class DatabaseMigrationTests : TestBase
     public async Task RestartShouldPreserveDataAndKeepSeedIdempotent()
     {
         const string email = "migration-persistence@local";
+        var property = Property.Create("RESTART-HIERARCHY", "Restart property");
+        var building = Building.Create(property.Id, "B", "Restart Building");
+        var floor = Floor.Create(property.Id, building.Id, "F", "Restart Floor", 1);
 
         await using (var firstFactory = new WebApiFactory(FunctionalTestSetup.ConnectionString))
         {
@@ -81,6 +85,11 @@ public class DatabaseMigrationTests : TestBase
                 "MigrationTest1234!");
 
             result.Succeeded.ShouldBeTrue();
+            var firstContext = firstScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            firstContext.Properties.Add(property);
+            firstContext.Buildings.Add(building);
+            firstContext.Floors.Add(floor);
+            await firstContext.SaveChangesAsync();
         }
 
         await using (var restartedFactory = new WebApiFactory(FunctionalTestSetup.ConnectionString))
@@ -90,6 +99,9 @@ public class DatabaseMigrationTests : TestBase
             var roleManager = restartedScope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
 
             (await context.Users.SingleOrDefaultAsync(user => user.Email == email)).ShouldNotBeNull();
+            (await context.Buildings.SingleAsync()).Id.ShouldBe(building.Id);
+            (await context.Floors.SingleAsync()).Id.ShouldBe(floor.Id);
+            (await context.Floors.SingleAsync()).Version.ShouldBe(floor.Version);
             var roleNames = await roleManager.Roles
                 .Where(role => role.Name != null)
                 .Select(role => role.Name!)

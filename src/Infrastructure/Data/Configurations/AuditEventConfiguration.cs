@@ -22,7 +22,7 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
                 "\"BusinessReason\" IS NULL OR \"Outcome\" = 'Succeeded'");
             table.HasCheckConstraint(
                 "CK_AuditEvents_PropertyLifecycleSnapshot",
-                "\"Action\" NOT IN ('property.deactivate', 'property.reactivate', 'building.deactivate', 'building.reactivate') OR " +
+                "\"Action\" NOT IN ('property.deactivate', 'property.reactivate', 'building.deactivate', 'building.reactivate', 'floor.deactivate', 'floor.reactivate') OR " +
                 "\"Outcome\" <> 'Succeeded' OR " +
                 "(coalesce(length(btrim(\"BusinessReason\")), 0) > 0 " +
                 "AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)");

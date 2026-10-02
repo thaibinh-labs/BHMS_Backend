@@ -14,4 +14,8 @@ public static class AuditAction
     public const string UpdateBuilding = "building.update";
     public const string DeactivateBuilding = "building.deactivate";
     public const string ReactivateBuilding = "building.reactivate";
+    public const string CreateFloor = "floor.create";
+    public const string UpdateFloor = "floor.update";
+    public const string DeactivateFloor = "floor.deactivate";
+    public const string ReactivateFloor = "floor.reactivate";
 }

@@ -10,11 +10,37 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Application.FunctionalTests.Properties;
 
 internal static class HierarchyTestSupport
 {
+    public static async Task<Building> AddBuildingAsync(Property property, string code)
+    {
+        var building = Building.Create(property.Id, code, code);
+        await TestApp.AddAsync(building);
+        return building;
+    }
+
+    internal sealed class FailAfterSaveContext(IApplicationDbContext inner) : IApplicationDbContext
+    {
+        public DbSet<Property> Properties => inner.Properties;
+        public DbSet<Building> Buildings => inner.Buildings;
+        public DbSet<Floor> Floors => inner.Floors;
+        public void SetOriginalPropertyVersion(Property property, uint version) => inner.SetOriginalPropertyVersion(property, version);
+        public void SetOriginalBuildingVersion(Building building, uint version) => inner.SetOriginalBuildingVersion(building, version);
+        public void SetOriginalFloorVersion(Floor floor, uint version) => inner.SetOriginalFloorVersion(floor, version);
+        public Task<IApplicationTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken = default)
+            => inner.BeginSerializableTransactionAsync(cancellationToken);
+        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            await inner.SaveChangesAsync(cancellationToken);
+            // Exercise rollback after the business record and success audit reached PostgreSQL.
+            throw new InvalidOperationException("Injected failure after SaveChanges and before commit.");
+        }
+    }
+
     public static async Task<Property> AddPropertyAsync(string code)
     {
         var property = Property.Create(code, code);

@@ -39,7 +39,7 @@ public sealed class UpdateBuildingCommandHandler(
                 throw new DbUpdateConcurrencyException();
             }
 
-            if (true && property.Status != PropertyStatus.Active)
+            if (property.Status != PropertyStatus.Active)
             {
                 denialReason = AuditReasonCode.HierarchyParentInactive;
                 throw new ConflictException(ConflictKind.Lifecycle, "The parent Property must be active.");

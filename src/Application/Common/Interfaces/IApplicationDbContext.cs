@@ -8,6 +8,10 @@ public interface IApplicationDbContext
 
     DbSet<Building> Buildings { get; }
 
+    DbSet<Floor> Floors { get; }
+
+    void SetOriginalFloorVersion(Floor floor, uint version);
+
     void SetOriginalBuildingVersion(Building building, uint version);
 
     void SetOriginalPropertyVersion(Property property, uint version);

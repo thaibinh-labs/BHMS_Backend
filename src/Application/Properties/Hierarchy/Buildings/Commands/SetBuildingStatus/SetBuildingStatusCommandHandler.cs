@@ -46,6 +46,13 @@ public sealed class SetBuildingStatusCommandHandler(
             }
 
             var beforeStatus = building.Status.ToCanonicalValue();
+            if (!request.Reactivate && await context.Floors.AnyAsync(floor =>
+                floor.PropertyId == property.Id && floor.BuildingId == building.Id
+                    && floor.Status == PropertyStatus.Active, cancellationToken))
+            {
+                denialReason = AuditReasonCode.HierarchyActiveDescendants;
+                throw new ConflictException(ConflictKind.Lifecycle, "Active Floors prevent Building deactivation.");
+            }
             try
             {
                 if (request.Reactivate)

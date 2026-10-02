@@ -1,0 +1,80 @@
+namespace BHMS_Backend.Domain.Properties;
+
+public sealed class Floor : BaseAuditableEntity
+{
+    public const int NameMaxLength = 200;
+
+    private Floor() { }
+
+    public Guid PropertyId { get; private set; }
+    public Guid BuildingId { get; private set; }
+    public BusinessCode Code { get; private set; } = null!;
+    public string NormalizedCode { get; private set; } = string.Empty;
+    public string Name { get; private set; } = string.Empty;
+    public int? DisplayOrder { get; private set; }
+    public PropertyStatus Status { get; private set; }
+    public uint Version { get; private set; }
+
+    public static Floor Create(Guid propertyId, Guid buildingId, string code, string name, int? displayOrder = null)
+    {
+        if (propertyId == Guid.Empty || buildingId == Guid.Empty)
+        {
+            throw new ArgumentException("A Property and Building are required.");
+        }
+        ValidateDisplayOrder(displayOrder);
+        var businessCode = BusinessCode.Create(code);
+        return new Floor
+        {
+            PropertyId = propertyId,
+            BuildingId = buildingId,
+            Code = businessCode,
+            NormalizedCode = businessCode.NormalizedValue,
+            Name = NormalizeName(name),
+            DisplayOrder = displayOrder,
+            Status = PropertyStatus.Active,
+        };
+    }
+
+    public void UpdateDetails(string name, int? displayOrder)
+    {
+        var normalizedName = NormalizeName(name);
+        ValidateDisplayOrder(displayOrder);
+        Name = normalizedName;
+        DisplayOrder = displayOrder;
+    }
+
+    public void Deactivate()
+    {
+        if (Status != PropertyStatus.Active)
+        {
+            throw new InvalidOperationException("Only an active Floor can be deactivated.");
+        }
+        Status = PropertyStatus.Inactive;
+    }
+
+    public void Reactivate()
+    {
+        if (Status != PropertyStatus.Inactive)
+        {
+            throw new InvalidOperationException("Only an inactive Floor can be reactivated.");
+        }
+        Status = PropertyStatus.Active;
+    }
+
+    private static string NormalizeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > NameMaxLength || name.Any(char.IsControl))
+        {
+            throw new ArgumentException("A name within the field limit without control characters is required.", nameof(name));
+        }
+        return name.Trim();
+    }
+
+    private static void ValidateDisplayOrder(int? displayOrder)
+    {
+        if (displayOrder < 0)
+        {
+            throw new ArgumentException("Display order cannot be negative.", nameof(displayOrder));
+        }
+    }
+}
