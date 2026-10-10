@@ -47,7 +47,7 @@ internal sealed class ConfigureBrowserCorsPolicy(IOptions<BrowserCorsOptions> br
     {
         options.AddPolicy(BrowserCorsPolicy.Name, policy =>
             policy.WithOrigins(browserOptions.Value.AllowedOrigins)
-                .WithMethods(HttpMethods.Get, HttpMethods.Post)
+                .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete)
                 .WithHeaders(
                     HeaderNames.Authorization,
                     HeaderNames.ContentType,
