@@ -59,7 +59,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         using var shared = await SendAsync(token, HttpMethod.Put, $"/api/v1/properties/{p}/roles/{cashierId}",
             new { Version = Guid.NewGuid(), IsActive = true, Capabilities = new[] { Capabilities.PropertyRead } });
         shared.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        using var me = await SendAsync(token, HttpMethod.Get, "/api/Users/me");
+        using var me = await SendAsync(token, HttpMethod.Get, "/api/v1/users/me");
         using var meJson = JsonDocument.Parse(await me.Content.ReadAsStringAsync());
         meJson.RootElement.TryGetProperty("roles", out _).ShouldBeFalse();
         meJson.RootElement.TryGetProperty("capabilities", out _).ShouldBeFalse();
@@ -111,7 +111,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope(); var services = scope.ServiceProvider; var context = services.GetRequiredService<ApplicationDbContext>();
         var service = services.GetRequiredService<IAccessService>(); var manager = await RoleAsync(scope, Roles.Manager);
         await service.SetUserAccessAsync(owner, staff, await service.GetAccessVersionAsync(staff), false, [new(p, manager.Id, [Capabilities.AuditRead])]);
-        (await services.GetRequiredService<IIdentityService>().SetActiveAsync(owner, inactiveOwner, false)).Succeeded.ShouldBeTrue();
+        (await new UserAccountTestClient(services).SetStatusAsync(owner, inactiveOwner, false)).IsActive.ShouldBeFalse();
         var auditCount = await context.AuditEvents.CountAsync();
         var production = new Mock<IHostEnvironment>(); production.SetupGet(env => env.EnvironmentName).Returns(Environments.Production);
         var forbidden = new AccessService(context, services.GetRequiredService<RoleManager<ApplicationRole>>(), services.GetRequiredService<UserManager<ApplicationUser>>(),
@@ -124,12 +124,12 @@ public sealed class PropertyDelegationContractTests : TestBase
         (await context.Users.SingleAsync(user => user.Id == staff)).IsActive.ShouldBeFalse();
         (await context.UserPropertyScopes.AnyAsync(item => item.IsActive)).ShouldBeFalse();
         (await context.AuditEvents.CountAsync()).ShouldBe(auditCount + 1);
-        var identity = services.GetRequiredService<IIdentityService>();
-        (await identity.SetActiveAsync(owner, staff, true)).Succeeded.ShouldBeFalse();
+        var identity = new UserAccountTestClient(services);
+        await Should.ThrowAsync<ConflictException>(() => identity.SetStatusAsync(owner, staff, true));
         await service.SetUserAccessAsync(owner, staff, await service.GetAccessVersionAsync(staff), false, [new(p, manager.Id, [])]);
-        (await identity.SetActiveAsync(owner, staff, true)).Succeeded.ShouldBeTrue();
+        (await identity.SetStatusAsync(owner, staff, true)).IsActive.ShouldBeTrue();
         (await service.GetPropertyAccessAsync(staff, p)).RoleId.ShouldBe(manager.Id);
-        (await identity.SetActiveAsync(owner, owner, false)).Succeeded.ShouldBeFalse();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => identity.SetStatusAsync(owner, owner, false));
     }
 
     [Test]
@@ -231,7 +231,7 @@ public sealed class PropertyDelegationContractTests : TestBase
 
     private static async Task<string> LoginAsync(string name)
     {
-        using var response = await FunctionalTestSetup.Client.PostAsJsonAsync("/api/Users/login", new { Email = name + "@local", Password = "CapabilityTesting1234!" });
+        using var response = await FunctionalTestSetup.Client.PostAsJsonAsync("/api/v1/users/login", new { Email = name + "@local", Password = "CapabilityTesting1234!" });
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<AccessTokenResponse>())!.AccessToken;
     }

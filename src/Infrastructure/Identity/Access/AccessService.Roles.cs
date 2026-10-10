@@ -196,7 +196,7 @@ public sealed partial class AccessService
                             "capabilities",
                             "Role change would leave an active staff account without readable access.");
                     }
-                    await InvalidateAsync(userId, cancellationToken);
+                    await InvalidateAsync(userId, actorId, cancellationToken);
                 }
 
                 Stage(actor, AuditAction.SetRoleCapabilities, Capabilities.AccessRolesManage, AuditResourceType.Role, roleId, role.PropertyId,
@@ -329,7 +329,8 @@ public sealed partial class AccessService
         {
             var normalized = search.Trim().ToUpperInvariant();
             query = query.Where(user => user.NormalizedUserName != null
-                && user.NormalizedUserName.Contains(normalized));
+                && user.NormalizedUserName.Contains(normalized)
+                || user.DisplayName != null && user.DisplayName.ToUpper().Contains(normalized));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
@@ -340,7 +341,7 @@ public sealed partial class AccessService
             .Take(pageSize)
             .Select(user => new AccessUserItem(
                 user.Id,
-                user.UserName ?? string.Empty,
+                user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString(),
                 user.IsActive,
                 ProtectedOwnerResolver.Assignments(context)
                     .Any(assignment => assignment.UserId == user.Id)))

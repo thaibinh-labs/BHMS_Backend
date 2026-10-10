@@ -2,6 +2,7 @@ using System.Reflection;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Observability;
 using Microsoft.Extensions.Hosting;
+using BHMS_Backend.Application.Users;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,7 @@ public static class DependencyInjection
 {
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
+        builder.Services.AddScoped<UserAccountMutationRunner>();
         builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
         builder.Services.AddOptions<UseCaseObservabilityOptions>()
             .Bind(builder.Configuration.GetSection(UseCaseObservabilityOptions.SectionName))

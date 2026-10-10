@@ -1,5 +1,9 @@
 # Audit foundation
 
+> User-management extension (2026-10-07): [user-account-management.md](user-account-management.md)
+> adds account creation/profile/password actions and required success/denied events. Audit-history
+> viewing remains deferred. The historical checkpoint inventory below is not the complete current surface.
+
 Tài liệu này là runbook/as-built record cho Checkpoint 1.10. Boundary hiện tại là business
 `AuditEvent` cho các platform mutation: bootstrap Owner, User status, Role creation, Role capability
 mapping và User role assignment. Audit query/detail API và Property-bound audit thuộc các stage sau.
@@ -105,3 +109,25 @@ healthy, chạy:
 dotnet test tests/Application.FunctionalTests --no-restore
 dotnet test tests/Infrastructure.IntegrationTests --no-restore
 ```
+
+## User account failure classification (2026-10-08)
+
+User account input follows the existing FluentValidation pipeline: malformed profile, reason,
+credential presence, and assignment shape return field validation errors without a denied audit.
+Authorization runs before validation and continues to audit protected-command denials.
+Application handlers own the account transaction and stage required success events atomically.
+Expected business/security failures roll back and dispose that transaction before writing denied
+through the independent audit context. No raw profile or credential values enter these events.
+
+| Failure | Stable reason |
+| --- | --- |
+| Identity password policy/current-password rejection | `identity.credential_rejected` |
+| Duplicate normalized login | `identity.duplicate_login` |
+| Stale account revision/optimistic concurrency | `identity.concurrency_conflict` |
+| Other minimized Identity validation rejection | `identity.identity_rejected` |
+| Self status change/administrative password reset | `access.self_assignment` |
+| Last active Owner lifecycle guard | `access.last_active_owner` |
+| Invalid operational assignment/readable reactivation | `access.invalid_assignment` |
+
+Existing missing-capability, global-scope, and target-not-found reasons remain available.
+Unexpected failures and exhausted Serializable/deadlock retries do not become denied events.

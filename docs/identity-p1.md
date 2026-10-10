@@ -1,5 +1,9 @@
 # Identity P1: authentication, bootstrap và account lifecycle
 
+> User-management extension (2026-10-07): [user-account-management.md](user-account-management.md)
+> documents the seven implemented account/profile/lifecycle/password APIs and their transaction,
+> revision, audit and session-invalidation contracts. The checkpoint surface below is historical.
+
 > Authorization amendment (2026-09-29): [DEC-074 property authorization plan](property-authorization-plan.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
 
 

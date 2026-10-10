@@ -6,6 +6,24 @@ namespace BHMS_Backend.Application.Common.Interfaces;
 
 public interface IAccessService
 {
+    Task<bool> HasProtectedOwnerAssignmentAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<int> CountActiveOwnersAsync(CancellationToken cancellationToken = default);
+
+    Task<bool> HasReadableMembershipAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    // Participates in the caller's account-creation transaction; never commits independently.
+    Task InitializeUserAccessAsync(
+        Guid actorId,
+        Guid userId,
+        bool isOwner,
+        IReadOnlyCollection<PropertyAccessAssignment> assignments,
+        CancellationToken cancellationToken = default);
+
     Task<PropertyAccess> GetPropertyAccessAsync(
         Guid userId,
         Guid propertyId,

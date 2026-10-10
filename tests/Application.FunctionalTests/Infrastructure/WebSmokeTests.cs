@@ -18,7 +18,7 @@ public class WebSmokeTests : TestBase
     public async Task ProtectedEndpointShouldRejectAnonymousRequest()
     {
         var response = await FunctionalTestSetup.Client.PostAsJsonAsync(
-            "/api/Users/logout",
+            "/api/v1/users/logout",
             new { });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

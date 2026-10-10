@@ -2,6 +2,7 @@ using System.Diagnostics;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
+using BHMS_Backend.Application.Users;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -112,6 +113,38 @@ public class RequestLoggerTests
             {
                 SlowRequestThresholdMilliseconds = slowThresholdMilliseconds,
             }));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AccountCommandsShouldKeepCredentialsOutOfStructuredLogsAndTraces(bool fail)
+    {
+        await CheckAccountCommandAsync(new CreateUserAccountCommand(
+            new("private-profile@example.com", "Private profile name"), new(Password), new(true, []), "Onboarding"), fail);
+        await CheckAccountCommandAsync(new ResetUserPasswordCommand(Guid.NewGuid(), Guid.NewGuid(), Password, "Recovery"), fail);
+        await CheckAccountCommandAsync(new ChangeOwnPasswordCommand(Guid.NewGuid(), Password, Token), fail);
+    }
+
+    private async Task CheckAccountCommandAsync<T>(T request, bool fail) where T : notnull
+    {
+        var logger = new CollectingLogger<T>();
+        Activity? exported = null;
+        using var listener = CreateListener(activity => exported = activity);
+        var behaviour = new LoggingBehaviour<T, string>(logger, _user.Object,
+            Options.Create(new UseCaseObservabilityOptions { SlowRequestThresholdMilliseconds = 10_000 }));
+        if (fail)
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() => behaviour.Handle(request,
+                _ => throw new InvalidOperationException(Password), CancellationToken.None));
+        }
+        else { await behaviour.Handle(request, _ => Task.FromResult("ok"), CancellationToken.None); }
+        AssertDoesNotContainSensitiveValues(logger.Entries);
+        var logs = string.Join(';', logger.Entries.Select(entry => entry.Message));
+        logs.ShouldNotContain("private-profile@example.com"); logs.ShouldNotContain("Private profile name");
+        exported.ShouldNotBeNull();
+        var tags = string.Join(';', exported.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
+        tags.ShouldNotContain(Password); tags.ShouldNotContain(Token);
+        tags.ShouldNotContain("private-profile@example.com"); tags.ShouldNotContain("Private profile name");
     }
 
     private static SensitiveRequest CreateSensitiveRequest() => new(

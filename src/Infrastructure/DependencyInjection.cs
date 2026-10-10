@@ -1,4 +1,4 @@
-﻿using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Data.Interceptors;
@@ -84,6 +84,7 @@ public static class DependencyInjection
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IIdentityService, IdentityService>();
+        builder.Services.AddScoped<IUserAccountStore, UserAccountStore>();
         builder.Services.AddScoped<IAccessService, AccessService>();
         builder.Services.AddScoped<IPropertyScopeResolver, PropertyScopeResolver>();
         builder.Services.AddScoped<IAuditService, AuditService>();

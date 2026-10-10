@@ -2,6 +2,10 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public static class AuditAction
 {
+    public const string CreateUser = "identity.user.create";
+    public const string UpdateUserProfile = "identity.user.profile.update";
+    public const string ResetUserPassword = "identity.user.password.reset";
+    public const string ChangeUserPassword = "identity.user.password.change";
     public const string BootstrapOwner = "identity.bootstrap_owner";
     public const string SetUserStatus = "identity.user.status.set";
     public const string CreateRole = "access.role.create";

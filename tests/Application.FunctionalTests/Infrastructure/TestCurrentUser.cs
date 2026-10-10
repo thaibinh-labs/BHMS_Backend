@@ -6,10 +6,16 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
 internal sealed class TestCurrentUser(IHttpContextAccessor httpContextAccessor) : IUser
 {
+    internal Guid? OverrideId { get; set; }
+
     public Guid? Id
     {
         get
         {
+            if (OverrideId is { } actorId)
+            {
+                return actorId;
+            }
             var claim = httpContextAccessor.HttpContext?.User
                 .FindFirstValue(ClaimTypes.NameIdentifier);
 

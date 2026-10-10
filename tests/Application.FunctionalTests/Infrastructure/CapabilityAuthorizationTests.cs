@@ -99,7 +99,8 @@ public class CapabilityAuthorizationTests : TestBase
             [Capabilities.PropertyRead], true));
         await Should.ThrowAsync<ForbiddenAccessException>(() => service.SetMemberAccessAsync(admin, p, admin,
             service.GetAccessVersionAsync(admin).GetAwaiter().GetResult(), local.Id, []));
-        (await scope.ServiceProvider.GetRequiredService<IIdentityService>().SetActiveAsync(admin, staff, false)).Succeeded.ShouldBeFalse();
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            new UserAccountTestClient(scope.ServiceProvider).SetStatusAsync(admin, staff, false));
     }
 
     [Test]
@@ -133,13 +134,13 @@ public class CapabilityAuthorizationTests : TestBase
         }
         var before = await service.GetAccessVersionAsync(unrelated);
         var secondBefore = await service.GetAccessVersionAsync(second);
-        using var login = await FunctionalTestSetup.Client.PostAsJsonAsync("/api/Users/login", new { Email = "stamp-first@local", Password });
+        using var login = await FunctionalTestSetup.Client.PostAsJsonAsync("/api/v1/users/login", new { Email = "stamp-first@local", Password });
         var tokens = await login.Content.ReadFromJsonAsync<AccessTokenResponse>(); tokens.ShouldNotBeNull();
         var edited = await service.UpdateRoleAsync(owner, manager.Id, manager.AccessVersion, [Capabilities.PropertyRead], true);
         edited.Capabilities.ShouldBe([Capabilities.PropertyRead]);
         (await service.GetAccessVersionAsync(second)).ShouldNotBe(secondBefore);
         (await service.GetAccessVersionAsync(unrelated)).ShouldBe(before);
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/Users/me");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
         using var response = await FunctionalTestSetup.Client.SendAsync(request);
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

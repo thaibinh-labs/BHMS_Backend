@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Exceptions;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -105,7 +106,7 @@ public class IdentityTests : TestBase
         var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
         tokens.ShouldNotBeNull();
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/Users/me");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
         using var response = await FunctionalTestSetup.Client.SendAsync(request);
         var actor = await response.Content.ReadFromJsonAsync<CurrentUserResponse>();
@@ -123,7 +124,7 @@ public class IdentityTests : TestBase
     [Test]
     public async Task AnonymousCurrentUserShouldReturnAuthenticationProblemDetails()
     {
-        using var response = await FunctionalTestSetup.Client.GetAsync("/api/Users/me");
+        using var response = await FunctionalTestSetup.Client.GetAsync("/api/v1/users/me");
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -168,14 +169,14 @@ public class IdentityTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var identityService = scope.ServiceProvider.GetRequiredService<IIdentityService>();
-            (await identityService.SetActiveAsync(actorId, targetUserId, false)).Succeeded.ShouldBeTrue();
+            var identityService = new UserAccountTestClient(scope.ServiceProvider);
+            (await identityService.SetStatusAsync(actorId, targetUserId, false)).IsActive.ShouldBeFalse();
         }
 
         using var refreshResponse = await FunctionalTestSetup.Client.PostAsJsonAsync(
-            "/api/Users/refresh",
+            "/api/v1/users/refresh",
             new { tokens.RefreshToken });
-        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/Users/logout")
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users/logout")
         {
             Content = JsonContent.Create(new { }),
         };
@@ -183,7 +184,7 @@ public class IdentityTests : TestBase
             "Bearer",
             tokens.AccessToken);
         using var authenticatedResponse = await FunctionalTestSetup.Client.SendAsync(logoutRequest);
-        using var currentUserRequest = new HttpRequestMessage(HttpMethod.Get, "/api/Users/me");
+        using var currentUserRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
         currentUserRequest.Headers.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             tokens.AccessToken);
@@ -201,14 +202,13 @@ public class IdentityTests : TestBase
         var ownerId = await CreateUserAsync("last-owner@local", Roles.Owner, isActive: true);
 
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var identityService = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var identityService = new UserAccountTestClient(scope.ServiceProvider);
 
-        var deactivate = await identityService.SetActiveAsync(ownerId, ownerId, false);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            identityService.SetStatusAsync(ownerId, ownerId, false));
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var owner = await userManager.FindByIdAsync(ownerId.ToString("D"));
 
-        deactivate.Succeeded.ShouldBeFalse();
-        deactivate.ErrorCode.ShouldBe(AuditReasonCode.MissingCapability);
         owner.ShouldNotBeNull();
         owner.IsActive.ShouldBeTrue();
         (await userManager.IsInRoleAsync(owner, Roles.Owner)).ShouldBeTrue();
@@ -223,12 +223,12 @@ public class IdentityTests : TestBase
 
         using var firstScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         using var secondScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var firstService = firstScope.ServiceProvider.GetRequiredService<IIdentityService>();
-        var secondService = secondScope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var firstService = new UserAccountTestClient(firstScope.ServiceProvider);
+        var secondService = new UserAccountTestClient(secondScope.ServiceProvider);
 
         var results = await Task.WhenAll(
-            firstService.SetActiveAsync(secondOwnerId, firstOwnerId, false),
-            secondService.SetActiveAsync(firstOwnerId, secondOwnerId, false));
+            TryDeactivateAsync(firstService, secondOwnerId, firstOwnerId),
+            TryDeactivateAsync(secondService, firstOwnerId, secondOwnerId));
 
         using var verificationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = verificationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -240,9 +240,22 @@ public class IdentityTests : TestBase
             select user.Id)
             .CountAsync();
 
-        results.Count(result => result.Succeeded).ShouldBe(1);
-        results.Count(result => !result.Succeeded).ShouldBe(1);
+        results.Count(result => result).ShouldBe(1);
+        results.Count(result => !result).ShouldBe(1);
         activeOwnerCount.ShouldBe(1);
+    }
+
+    private static async Task<bool> TryDeactivateAsync(UserAccountTestClient accounts, Guid actorId, Guid targetId)
+    {
+        try
+        {
+            await accounts.SetStatusAsync(actorId, targetId, false);
+            return true;
+        }
+        catch (Exception exception) when (exception is ForbiddenAccessException or ConflictException)
+        {
+            return false;
+        }
     }
 
     private static async Task SeedDefaultProfilesAsync()
@@ -279,7 +292,7 @@ public class IdentityTests : TestBase
     private static Task<HttpResponseMessage> LoginAsync(string email, string password)
     {
         return FunctionalTestSetup.Client.PostAsJsonAsync(
-            "/api/Users/login",
+            "/api/v1/users/login",
             new { Email = email, Password = password });
     }
 }

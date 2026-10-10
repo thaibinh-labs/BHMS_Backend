@@ -20,10 +20,25 @@ internal sealed class PostgreSqlDatabaseExceptionClassifier : IDatabaseException
             && IsUniqueConstraintViolation(exception.InnerException, constraintName);
     }
 
+    public bool IsDeadlock(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return exception is PostgresException
+        {
+            SqlState: PostgresErrorCodes.DeadlockDetected
+        }
+        || exception.InnerException is not null
+        && IsDeadlock(exception.InnerException);
+    }
+
     public bool IsSerializationFailure(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        return exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
-            || exception.InnerException is not null && IsSerializationFailure(exception.InnerException);
+        return exception is PostgresException
+        {
+            SqlState: PostgresErrorCodes.SerializationFailure
+        }
+        || exception.InnerException is not null
+        && IsSerializationFailure(exception.InnerException);
     }
 }

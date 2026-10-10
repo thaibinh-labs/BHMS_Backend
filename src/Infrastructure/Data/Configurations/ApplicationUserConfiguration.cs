@@ -8,6 +8,7 @@ internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Ap
 {
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
+        builder.Property(user => user.DisplayName).HasMaxLength(256);
         builder.Property(user => user.AccessVersion)
             .HasDefaultValueSql("gen_random_uuid()")
             .IsConcurrencyToken();

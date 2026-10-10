@@ -44,7 +44,7 @@ public class ProblemDetailsContractTests
     [Test]
     public async Task AnonymousRequestShouldReturnAuthenticationProblemDetails()
     {
-        var response = await _client.PostAsJsonAsync("/api/Users/logout", new { });
+        var response = await _client.PostAsJsonAsync("/api/v1/users/logout", new { });
 
         using var document = await AssertProblemDetails(
             response,

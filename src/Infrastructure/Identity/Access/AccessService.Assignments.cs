@@ -153,7 +153,7 @@ public sealed partial class AccessService
                         "An active staff account must retain a valid readable assignment.");
                 }
 
-                await InvalidateAsync(userId, cancellationToken);
+                await InvalidateAsync(userId, actorId, cancellationToken);
                 await context.SaveChangesAsync(cancellationToken);
 
                 Stage(
@@ -240,7 +240,7 @@ public sealed partial class AccessService
                     Validate(readable.PropertyIds.Count > 0, "assignments", "An active staff account must retain a valid readable assignment.");
                 }
 
-                await InvalidateAsync(userId, cancellationToken);
+                await InvalidateAsync(userId, actorId, cancellationToken);
 
                 Stage(
                     actor,

@@ -4,5 +4,7 @@ public interface IDatabaseExceptionClassifier
 {
     bool IsUniqueConstraintViolation(Exception exception, string constraintName);
 
+    bool IsDeadlock(Exception exception);
+
     bool IsSerializationFailure(Exception exception);
 }

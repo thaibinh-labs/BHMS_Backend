@@ -62,7 +62,7 @@ public class WebSecurityAndHealthTests
             .ShouldBe(ProblemDetailsWebApiFactory.AllowedOrigin);
         response.Headers.GetValues("Access-Control-Allow-Methods")
             .ShouldHaveSingleItem()
-            .ShouldBe("GET,POST");
+            .ShouldBe("GET,POST,PUT,DELETE");
         response.Headers.GetValues("Access-Control-Allow-Headers")
             .ShouldHaveSingleItem()
             .ShouldBe(
@@ -88,7 +88,7 @@ public class WebSecurityAndHealthTests
                 .ShouldBe(ProblemDetailsWebApiFactory.ViteDevelopmentOrigin);
             response.Headers.GetValues("Access-Control-Allow-Methods")
                 .ShouldHaveSingleItem()
-                .ShouldBe("GET,POST");
+                .ShouldBe("GET,POST,PUT,DELETE");
             response.Headers.GetValues("Access-Control-Allow-Headers")
                 .ShouldHaveSingleItem()
                 .ShouldBe(
@@ -114,7 +114,7 @@ public class WebSecurityAndHealthTests
     public async Task UnlistedMethodShouldNotReceiveCorsHeaders()
     {
         using var client = CreateHttpsClient();
-        using var request = CreatePreflight(ProblemDetailsWebApiFactory.AllowedOrigin, HttpMethod.Delete);
+        using var request = CreatePreflight(ProblemDetailsWebApiFactory.AllowedOrigin, HttpMethod.Patch);
 
         using var response = await client.SendAsync(request);
 
@@ -123,7 +123,7 @@ public class WebSecurityAndHealthTests
             .ShouldBe(ProblemDetailsWebApiFactory.AllowedOrigin);
         response.Headers.GetValues("Access-Control-Allow-Methods")
             .ShouldHaveSingleItem()
-            .ShouldNotContain(HttpMethod.Delete.Method);
+            .ShouldNotContain(HttpMethod.Patch.Method);
     }
 
     [Test]

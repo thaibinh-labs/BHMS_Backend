@@ -165,6 +165,9 @@ public class ApplicationDbContextInitialiser
         {
             UserName = email,
             Email = email,
+            DisplayName = email,
+            CreatedAtUtc = TimeProvider.System.GetUtcNow(),
+            LastModifiedAtUtc = TimeProvider.System.GetUtcNow(),
             IsActive = true,
         };
 

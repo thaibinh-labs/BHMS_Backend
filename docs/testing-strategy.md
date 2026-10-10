@@ -1,7 +1,18 @@
 # Testing strategy
 
+> User-management extension (2026-10-07): [user-account-management.md](user-account-management.md)
+> records the seven account APIs, added coverage and current execution results. The Checkpoint 2.5
+> counts below remain historical. Account HTTP tests use a separate real test host to isolate the
+> existing credential IP quota; the production limiter is unchanged.
+
 Runbook này là baseline sau current-schema Checkpoint 2.5 (2026-10-02). Mỗi test project có một boundary riêng; không đưa
 database/container vào unit tests và không mock PostgreSQL behavior trong integration tests.
+
+The 2026-10-08 account refactor adds Application handler/validator tests and executes account
+functional scenarios through the real DI/MediatR pipeline with scope-local test actors. A scoped
+test audit decorator supports rollback injection without replacing the production transaction or
+Identity adapter. HTTP cases verify malformed-input field errors without writes/denied events,
+accurate credential/duplicate/revision audit reasons, and unchanged command OpenAPI properties.
 
 ## 1. Vai trò từng project
 

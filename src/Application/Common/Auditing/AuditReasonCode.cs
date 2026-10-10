@@ -2,6 +2,10 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public static class AuditReasonCode
 {
+    public const string UserCredentialRejected = "identity.credential_rejected";
+    public const string UserDuplicateLogin = "identity.duplicate_login";
+    public const string UserConcurrencyConflict = "identity.concurrency_conflict";
+    public const string UserIdentityRejected = "identity.identity_rejected";
     public const string MissingCapability = "access.missing_capability";
     public const string GrantBeyondActor = "access.grant_beyond_actor";
     public const string UnknownCapability = "access.unknown_capability";

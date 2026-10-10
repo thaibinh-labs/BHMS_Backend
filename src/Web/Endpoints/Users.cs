@@ -6,11 +6,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using BHMS_Backend.Application.Users;
 
 namespace BHMS_Backend.Web.Endpoints;
 
 public class Users : IEndpointGroup
 {
+    public static string? RoutePrefix => "/api/v1/users";
+
     public static void Map(RouteGroupBuilder groupBuilder)
     {
         groupBuilder.MapPost(Login, "login")
@@ -26,6 +29,20 @@ public class Users : IEndpointGroup
 
         groupBuilder.MapGet(Me, "me")
             .RequireAuthorization();
+
+        groupBuilder.MapPost(ChangePassword, "change-password")
+            .RequireAuthorization()
+            .RequireRateLimiting(IdentityRateLimitPolicy.Name)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(409).ProducesProblem(429);
+    }
+
+    [EndpointSummary("Change own password")]
+    [EndpointDescription("Changes the authenticated user's password after checking the current password and expected access revision. All existing access and refresh tokens become invalid; log in again.")]
+    public static async Task<NoContent> ChangePassword(
+        [FromBody] ChangeOwnPasswordCommand request, ISender sender, CancellationToken cancellationToken)
+    {
+        await sender.Send(request, cancellationToken);
+        return TypedResults.NoContent();
     }
 
     [EndpointSummary("Log in")]
@@ -131,7 +148,7 @@ public class Users : IEndpointGroup
 
         return TypedResults.Ok(new CurrentUserResponse(
             user.Id,
-            user.UserName ?? user.Email ?? user.Id.ToString("D"),
+            user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString("D"),
             user.IsActive,
             hasGlobalPropertyAccess,
             globalCapabilities,

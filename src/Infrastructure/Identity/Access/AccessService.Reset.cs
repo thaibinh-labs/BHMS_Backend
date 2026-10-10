@@ -74,7 +74,7 @@ public sealed partial class AccessService
                     {
                         user.IsActive = false;
                     }
-                    await InvalidateAsync(user.Id, cancellationToken);
+                    await InvalidateAsync(user.Id, actorId, cancellationToken);
                 }
                 var deactivatedStaffIds = users
                     .Where(user => !protectedOwners.Contains(user.Id))

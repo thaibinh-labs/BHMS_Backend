@@ -192,6 +192,32 @@ public sealed partial class AccessService(
             return new PropertyScope(false, new HashSet<Guid>());
         }
 
+        var allowed = ReadableMembershipPropertyIds(userId, capability);
+        return new PropertyScope(false, await allowed.ToHashSetAsync(cancellationToken));
+    }
+
+    public Task<bool> HasProtectedOwnerAssignmentAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return ProtectedOwnerResolver.Assignments(context)
+            .AnyAsync(assignment => assignment.UserId == userId, cancellationToken);
+    }
+
+    public Task<int> CountActiveOwnersAsync(CancellationToken cancellationToken = default)
+    {
+        return ProtectedOwnerResolver.ActiveUsers(context)
+            .Select(user => user.Id)
+            .Distinct()
+            .CountAsync(cancellationToken);
+    }
+
+    public Task<bool> HasReadableMembershipAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        // Reactivation needs membership facts independently of the account's inactive status.
+        return ReadableMembershipPropertyIds(userId, Capabilities.PropertyRead).AnyAsync(cancellationToken);
+    }
+
+    private IQueryable<Guid> ReadableMembershipPropertyIds(Guid userId, string capability)
+    {
         var candidates = from scope in context.UserPropertyScopes
                          join role in context.Roles on scope.RoleId equals role.Id
                          where scope.UserId == userId && scope.IsActive && role.IsActive && !role.IsProtected
@@ -216,7 +242,7 @@ public sealed partial class AccessService(
                                   && permission.IsActive && !permission.IsDeprecated && permission.Key == capability
                               select grant.UserId).Any()
                       select candidate.PropertyId;
-        return new PropertyScope(false, await allowed.ToHashSetAsync(cancellationToken));
+        return allowed;
     }
 
     private async Task LockUsersAsync(IEnumerable<Guid> ids, bool write, CancellationToken cancellationToken)
@@ -262,10 +288,12 @@ public sealed partial class AccessService(
         }
     }
 
-    private async Task InvalidateAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task InvalidateAsync(Guid userId, Guid actorId, CancellationToken cancellationToken)
     {
         var user = await context.Users.SingleAsync(candidate => candidate.Id == userId, cancellationToken);
         user.AccessVersion = Guid.NewGuid();
+        user.LastModifiedAtUtc = timeProvider.GetUtcNow();
+        user.LastModifiedByUserId = actorId;
         var result = await userManager.UpdateSecurityStampAsync(user);
         if (!result.Succeeded)
         {
@@ -296,15 +324,18 @@ public sealed partial class AccessService(
             }
             return global;
         }
+
         if (propertyId is null)
         {
             throw new ForbiddenAccessException();
         }
+
         var access = await GetPropertyAccessAsync(actorId, propertyId.Value, cancellationToken);
         if (!access.EffectiveCapabilities.Contains(capability))
         {
             throw new ForbiddenAccessException();
         }
+
         return access.ToAuditActor(actorId);
     }
 
@@ -347,17 +378,21 @@ public sealed partial class AccessService(
                 or ValidationException)
             {
                 await transaction.RollbackAsync(cancellationToken);
+
                 context.ChangeTracker.Clear();
                 actor ??= await GetAccessSnapshotAsync(actorId, cancellationToken);
+
                 var reason = exception is NotFoundException
                     ? AuditReasonCode.TargetNotFound
                     : exception is ValidationException
                         ? AuditReasonCode.InvalidAssignment
                         : AuditReasonCode.MissingCapability;
+
                 await auditService.WriteDeniedAsync(
                     new AuditEventDraft(actor, action, capability, resourceType,
                         resourceId, propertyId, null, [], reason),
                     cancellationToken);
+
                 throw;
             }
         }
