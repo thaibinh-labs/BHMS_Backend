@@ -36,6 +36,10 @@ public sealed class BuildingCommandTests
             new SetBuildingStatusCommand(Guid.NewGuid(), Guid.NewGuid(), false, "secret\nreason", 0));
         lifecycle.Errors.Select(error => error.PropertyName).ShouldBe(["Reason", "Version"], ignoreOrder: true);
         (await new GetBuildingsQueryValidator().ValidateAsync(
-            new GetBuildingsQuery(Guid.NewGuid(), new string('S', 101), "unknown", int.MaxValue, 101))).IsValid.ShouldBeFalse();
+            new GetBuildingsQuery(Guid.NewGuid(), new string('S', 101), "unknown")
+            {
+                Page = int.MaxValue,
+                PageSize = 101,
+            })).IsValid.ShouldBeFalse();
     }
 }

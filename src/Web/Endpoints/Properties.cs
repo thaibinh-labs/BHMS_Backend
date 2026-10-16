@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
@@ -43,15 +44,19 @@ public sealed class Properties : IEndpointGroup
     [EndpointSummary("List Properties")]
     [EndpointDescription(
         "Returns a paginated list of Properties visible to the authenticated actor. Supports optional search by code or name, status filtering, and page sizes from 1 to 100. Requires the property.read capability.")]
-    public static Task<PropertyPage> List(
+    public static Task<PagedResult<PropertyListItem>> List(
         ISender sender,
         CancellationToken cancellationToken,
         [FromQuery] string? search = null,
         [FromQuery] string? status = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] int page = PaginationDefaults.Page,
+        [FromQuery] int pageSize = PaginationDefaults.PageSize)
     {
-        return sender.Send(new GetPropertiesQuery(search, status, page, pageSize), cancellationToken);
+        return sender.Send(new GetPropertiesQuery(search, status)
+        {
+            Page = page,
+            PageSize = pageSize,
+        }, cancellationToken);
     }
 
     [EndpointSummary("Get Property")]

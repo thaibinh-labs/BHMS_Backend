@@ -25,4 +25,3 @@ public sealed record UserAccessDocument(Guid UserId, Guid AccessVersion, bool Is
 public sealed record RoleAccessDocument(Guid Id, string Name, Guid? PropertyId, bool IsActive,
     bool IsProtected, Guid Version, IReadOnlyCollection<string> Capabilities);
 public sealed record AccessUserItem(Guid Id, string DisplayName, bool IsActive, bool IsGlobalOwner);
-public sealed record AccessPage<T>(IReadOnlyCollection<T> Items, int TotalCount, int Page, int PageSize);

@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Security;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
@@ -45,13 +46,13 @@ public sealed class AccessAdministration : IEndpointGroup
 
     [EndpointSummary("List users")]
     [EndpointDescription("Searches and paginates user accounts available to global access administrators.")]
-    public static Task<AccessPage<AccessUserItem>> Users(
+    public static Task<PagedResult<AccessUserItem>> Users(
         IUser user,
         IAccessService access,
         CancellationToken cancellationToken,
         [FromQuery] string? search = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20) =>
+        [FromQuery] int page = PaginationDefaults.Page,
+        [FromQuery] int pageSize = PaginationDefaults.PageSize) =>
         access.GetUsersAsync(
             Actor(user),
             null,
@@ -62,14 +63,14 @@ public sealed class AccessAdministration : IEndpointGroup
 
     [EndpointSummary("List Property members")]
     [EndpointDescription("Searches and paginates users with an active membership in the specified Property. Results are scoped before counting and paging.")]
-    public static Task<AccessPage<AccessUserItem>> Members(
+    public static Task<PagedResult<AccessUserItem>> Members(
         Guid propertyId,
         IUser user,
         IAccessService access,
         CancellationToken cancellationToken,
         [FromQuery] string? search = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20) =>
+        [FromQuery] int page = PaginationDefaults.Page,
+        [FromQuery] int pageSize = PaginationDefaults.PageSize) =>
         access.GetUsersAsync(
             Actor(user),
             propertyId,

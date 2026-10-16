@@ -46,7 +46,7 @@ Dependencies point inward: Domain has no project dependency; Application depends
 ## 5. Persistence and EF Core
 
 - Use asynchronous EF Core APIs for I/O and pass the caller's `CancellationToken` through handlers, adapters, and database calls. Do not block on tasks or mix sync and async I/O without a documented reason.
-- Project only the fields needed for read responses, bound result sizes, and use the repository's paging contract. Use no-tracking reads when entities will not be modified.
+- Project only the fields needed for read responses, bound result sizes, and use the [shared pagination convention](pagination.md). Use no-tracking reads when entities will not be modified.
 - Be deliberate with relationship loading; avoid accidental N+1 queries and unbounded collection loads. Use raw SQL only when a concrete need is demonstrated and parameterize it; never concatenate untrusted values into SQL.
 - Enforce important data invariants with database constraints as well as application checks when concurrency or persistence integrity requires it. Handle provider-specific errors through the established classifier/adapter boundary.
 - Treat EF migrations as versioned production artifacts. After changing the model, generate and review the migration, designer, and model snapshot together; inspect generated SQL and any handwritten SQL/trigger behavior. Never rewrite an applied migration; add a forward fix.

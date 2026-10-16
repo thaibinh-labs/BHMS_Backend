@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
@@ -34,12 +35,16 @@ public sealed class Floors : IEndpointGroup
     }
 
     [EndpointSummary("List Floors")]
-    public static Task<HierarchyPage<FloorDto>> ListFloors(
+    public static Task<PagedResult<FloorDto>> ListFloors(
         Guid propertyId, Guid buildingId, ISender sender, CancellationToken cancellationToken,
         [FromQuery] string? search = null, [FromQuery] string? status = null,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        [FromQuery] int page = PaginationDefaults.Page, [FromQuery] int pageSize = PaginationDefaults.PageSize)
     {
-        return sender.Send(new GetFloorsQuery(propertyId, buildingId, search, status, page, pageSize), cancellationToken);
+        return sender.Send(new GetFloorsQuery(propertyId, buildingId, search, status)
+        {
+            Page = page,
+            PageSize = pageSize,
+        }, cancellationToken);
     }
 
     [EndpointSummary("Get Floor")]

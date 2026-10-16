@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using System.Net;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -210,11 +211,11 @@ public sealed class FloorHierarchyTests : TestBase
         await TestApp.AddAsync(Floor.Create(property.Id, other.Id, "F-00", "Shared name"));
         var token = await HierarchyTestSupport.TokenAsync(owner);
         using var list = await HierarchyTestSupport.SendAsync(token, HttpMethod.Get, $"{Path(property.Id, building.Id)}?search=SHARED&status=active&pageSize=1");
-        var page = await HierarchyTestSupport.ReadAsync<HierarchyPage<FloorDto>>(list);
+        var page = await HierarchyTestSupport.ReadAsync<PagedResult<FloorDto>>(list);
         page.TotalCount.ShouldBe(2);
         page.Items.Single().Code.ShouldBe("F-01");
         using var second = await HierarchyTestSupport.SendAsync(token, HttpMethod.Get, $"{Path(property.Id, building.Id)}?pageSize=1&page=2");
-        (await HierarchyTestSupport.ReadAsync<HierarchyPage<FloorDto>>(second)).Items.Single().Code.ShouldBe("F-02");
+        (await HierarchyTestSupport.ReadAsync<PagedResult<FloorDto>>(second)).Items.Single().Code.ShouldBe("F-02");
         using var invalid = await HierarchyTestSupport.SendAsync(token, HttpMethod.Post, Path(property.Id, building.Id),
             new { Code = "INVALID", Name = "Floor", DisplayOrder = -1 });
         await BuildingHierarchyTests.AssertProblemAsync(invalid, HttpStatusCode.BadRequest, "validation_failed");

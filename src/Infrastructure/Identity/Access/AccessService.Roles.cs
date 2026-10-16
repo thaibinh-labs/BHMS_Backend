@@ -2,8 +2,10 @@ using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Models;
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
@@ -316,7 +318,7 @@ public sealed partial class AccessService
         return roleDocuments.ToArray();
     }
 
-    public async Task<AccessPage<AccessUserItem>> GetUsersAsync(
+    public async Task<PagedResult<AccessUserItem>> GetUsersAsync(
         Guid actorId,
         Guid? propertyId,
         string? search,
@@ -330,10 +332,14 @@ public sealed partial class AccessService
             Capabilities.AccessUsersManage,
             cancellationToken);
 
-        Validate(
-            page > 0 && pageSize is > 0 and <= 100,
-            "page",
-            "Page must be positive and pageSize must be between 1 and 100.");
+        var pagination = new PageRequest(page, pageSize);
+        var pagingValidation = await new PageRequestValidator<PageRequest>().ValidateAsync(pagination, cancellationToken);
+        if (!pagingValidation.IsValid)
+        {
+            throw new ValidationException(pagingValidation.Errors.Select(failure => new ValidationFailure(
+                failure.PropertyName == nameof(PageRequest.PageSize) ? "pageSize" : "page",
+                failure.ErrorMessage)));
+        }
         Validate(
             search is null || search.Length <= 100,
             "search",
@@ -357,24 +363,14 @@ public sealed partial class AccessService
                 || user.DisplayName != null && user.DisplayName.ToUpper().Contains(normalized));
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var users = await query
+        return await query
             .OrderBy(user => user.NormalizedUserName)
             .ThenBy(user => user.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(user => new AccessUserItem(
+            .ToPagedResultAsync(pagination, user => new AccessUserItem(
                 user.Id,
                 user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString(),
                 user.IsActive,
                 ProtectedOwnerResolver.Assignments(context)
-                    .Any(assignment => assignment.UserId == user.Id)))
-            .ToArrayAsync(cancellationToken);
-
-        return new AccessPage<AccessUserItem>(
-            users,
-            totalCount,
-            page,
-            pageSize);
+                    .Any(assignment => assignment.UserId == user.Id)), cancellationToken);
     }
 }

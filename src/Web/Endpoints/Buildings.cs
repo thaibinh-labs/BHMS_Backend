@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
@@ -33,12 +34,16 @@ public sealed class Buildings : IEndpointGroup
     }
 
     [EndpointSummary("List Buildings")]
-    public static Task<HierarchyPage<BuildingDto>> ListBuildings(
+    public static Task<PagedResult<BuildingDto>> ListBuildings(
         Guid propertyId, ISender sender, CancellationToken cancellationToken,
         [FromQuery] string? search = null, [FromQuery] string? status = null,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        [FromQuery] int page = PaginationDefaults.Page, [FromQuery] int pageSize = PaginationDefaults.PageSize)
     {
-        return sender.Send(new GetBuildingsQuery(propertyId, search, status, page, pageSize), cancellationToken);
+        return sender.Send(new GetBuildingsQuery(propertyId, search, status)
+        {
+            Page = page,
+            PageSize = pageSize,
+        }, cancellationToken);
     }
 
     [EndpointSummary("Get Building")]

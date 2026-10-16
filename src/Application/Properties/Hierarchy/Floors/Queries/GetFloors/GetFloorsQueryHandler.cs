@@ -1,13 +1,14 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Exceptions;
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloors;
 
 public sealed class GetFloorsQueryHandler(IApplicationDbContext context)
-    : IRequestHandler<GetFloorsQuery, HierarchyPage<FloorDto>>
+    : IRequestHandler<GetFloorsQuery, PagedResult<FloorDto>>
 {
-    public async Task<HierarchyPage<FloorDto>> Handle(GetFloorsQuery request, CancellationToken cancellationToken)
+    public async Task<PagedResult<FloorDto>> Handle(GetFloorsQuery request, CancellationToken cancellationToken)
     {
         if (!await context.Buildings.AnyAsync(building =>
             building.Id == request.BuildingId && building.PropertyId == request.PropertyId, cancellationToken))
@@ -25,12 +26,8 @@ public sealed class GetFloorsQueryHandler(IApplicationDbContext context)
             var status = PropertyStatusExtensions.FromCanonicalValue(request.Status);
             query = query.Where(floor => floor.Status == status);
         }
-        var count = await query.CountAsync(cancellationToken);
-        var items = await query.OrderBy(floor => floor.NormalizedCode).ThenBy(floor => floor.Id)
-            .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize)
-            .Select(floor => new FloorDto(floor.Id, floor.PropertyId, floor.BuildingId, floor.Code.Value,
-                floor.Name, floor.DisplayOrder, floor.Status.ToCanonicalValue(), floor.Version))
-            .ToListAsync(cancellationToken);
-        return new HierarchyPage<FloorDto>(items, count, request.Page, request.PageSize);
+        return await query.OrderBy(floor => floor.NormalizedCode).ThenBy(floor => floor.Id)
+            .ToPagedResultAsync(request, floor => new FloorDto(floor.Id, floor.PropertyId, floor.BuildingId, floor.Code.Value,
+                floor.Name, floor.DisplayOrder, floor.Status.ToCanonicalValue(), floor.Version), cancellationToken);
     }
 }

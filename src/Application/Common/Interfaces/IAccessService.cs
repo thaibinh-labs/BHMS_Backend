@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Models;
@@ -82,7 +83,7 @@ public interface IAccessService
         Guid? propertyId,
         CancellationToken cancellationToken = default);
 
-    Task<AccessPage<AccessUserItem>> GetUsersAsync(Guid actorId, Guid? propertyId, string? search,
+    Task<PagedResult<AccessUserItem>> GetUsersAsync(Guid actorId, Guid? propertyId, string? search,
         int page, int pageSize, CancellationToken cancellationToken = default);
 
     Task<Guid> GetAccessVersionAsync(

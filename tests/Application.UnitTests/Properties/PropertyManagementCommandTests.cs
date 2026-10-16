@@ -85,9 +85,11 @@ public sealed class PropertyManagementCommandTests
         var validator = new GetPropertiesQueryValidator();
         var result = await validator.ValidateAsync(new GetPropertiesQuery(
             Search: new string('S', 101),
-            Status: "deleted",
-            Page: 0,
-            PageSize: 101));
+            Status: "deleted")
+        {
+            Page = 0,
+            PageSize = 101,
+        });
 
         result.IsValid.ShouldBeFalse();
         var fields = result.Errors.Select(error => error.PropertyName).ToArray();

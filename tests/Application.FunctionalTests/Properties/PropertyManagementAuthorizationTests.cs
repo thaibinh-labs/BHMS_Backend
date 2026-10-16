@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -313,12 +314,12 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             IdentityConstants.BearerScheme));
     }
 
-    private static async Task<PropertyPage> GetPageAsync(string token, string path)
+    private static async Task<PagedResult<PropertyListItem>> GetPageAsync(string token, string path)
     {
         using var request = Authorized(HttpMethod.Get, path, token);
         using var response = await FunctionalTestSetup.Client.SendAsync(request);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var page = await response.Content.ReadFromJsonAsync<PropertyPage>();
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<PropertyListItem>>();
         page.ShouldNotBeNull();
         return page;
     }

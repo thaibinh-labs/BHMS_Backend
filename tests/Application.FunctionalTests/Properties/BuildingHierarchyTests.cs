@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -166,7 +167,7 @@ public sealed class BuildingHierarchyTests : TestBase
             response.StatusCode.ShouldBe(HttpStatusCode.Created);
         }
         using var list = await HierarchyTestSupport.SendAsync(token, HttpMethod.Get, $"{path}?search=SEARCH&status=active&pageSize=1");
-        var page = await HierarchyTestSupport.ReadAsync<HierarchyPage<BuildingDto>>(list);
+        var page = await HierarchyTestSupport.ReadAsync<PagedResult<BuildingDto>>(list);
         page.TotalCount.ShouldBe(2);
         page.Items.Single().Code.ShouldBe("B-01");
         using var invalid = await HierarchyTestSupport.SendAsync(token, HttpMethod.Post, path, new { Code = "", Name = "" });

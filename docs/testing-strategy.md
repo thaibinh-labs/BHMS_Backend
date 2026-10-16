@@ -1,5 +1,7 @@
 # Testing strategy
 
+Shared page-number pagination conventions, adoption checklist, and focused verification commands/results are documented in [pagination.md](pagination.md). Its PostgreSQL endpoint and OpenAPI tests live in `PaginationContractTests` and `HierarchyOpenApiTests`; pure validation/helper guards live in `PageRequestTests`.
+
 > User-management extension (2026-10-07): [user-account-management.md](user-account-management.md)
 > records the seven account APIs, added coverage and current execution results. The Checkpoint 2.5
 > counts below remain historical. Account HTTP tests use a separate real test host to isolate the

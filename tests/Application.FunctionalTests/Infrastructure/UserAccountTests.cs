@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Pagination;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
@@ -83,7 +84,7 @@ public sealed class UserAccountTests : TestBase
         me.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await me.Content.ReadAsStringAsync()).ShouldContain("Updated name");
         using var search = await SendAsync(token, HttpMethod.Get, "/api/v1/users?search=Updated%20name");
-        (await ReadAsync<AccessPage<AccessUserItem>>(search)).TotalCount.ShouldBe(1);
+        (await ReadAsync<PagedResult<AccessUserItem>>(search)).TotalCount.ShouldBe(1);
         using var disabled = await SendAsync(token, HttpMethod.Post, $"/api/v1/users/{account.Id}/deactivate",
             new { updated.AccessVersion, Reason = "Staff departure" });
         var inactive = await ReadAsync<UserAccountDocument>(disabled);

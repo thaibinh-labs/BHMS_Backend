@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
 
@@ -8,9 +9,9 @@ public sealed class GetPropertiesQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
     IPropertyScopeResolver scopeResolver)
-    : IRequestHandler<GetPropertiesQuery, PropertyPage>
+    : IRequestHandler<GetPropertiesQuery, PagedResult<PropertyListItem>>
 {
-    public async Task<PropertyPage> Handle(
+    public async Task<PagedResult<PropertyListItem>> Handle(
         GetPropertiesQuery request,
         CancellationToken cancellationToken)
     {
@@ -36,22 +37,16 @@ public sealed class GetPropertiesQueryHandler(
             query = query.Where(property => property.Status == status);
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var items = await query
+        return await query
             .OrderBy(property => property.Code.NormalizedValue)
             .ThenBy(property => property.Id)
-            .Skip((request.Page - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(property => new PropertyListItem(
+            .ToPagedResultAsync(request, property => new PropertyListItem(
                 property.Id,
                 property.Code.Value,
                 property.Name,
                 property.Address,
                 property.Description,
                 property.Status.ToCanonicalValue(),
-                property.Version))
-            .ToListAsync(cancellationToken);
-
-        return new PropertyPage(items, totalCount, request.Page, request.PageSize);
+                property.Version), cancellationToken);
     }
 }

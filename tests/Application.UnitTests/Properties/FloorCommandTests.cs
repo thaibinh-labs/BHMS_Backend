@@ -36,6 +36,10 @@ public sealed class FloorCommandTests
         (await new SetFloorStatusCommandValidator().ValidateAsync(
             new SetFloorStatusCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), false, new string('R', 501), 0))).IsValid.ShouldBeFalse();
         (await new GetFloorsQueryValidator().ValidateAsync(
-            new GetFloorsQuery(Guid.NewGuid(), Guid.Empty, null, "unknown", int.MaxValue, 101))).IsValid.ShouldBeFalse();
+            new GetFloorsQuery(Guid.NewGuid(), Guid.Empty, null, "unknown")
+            {
+                Page = int.MaxValue,
+                PageSize = 101,
+            })).IsValid.ShouldBeFalse();
     }
 }
