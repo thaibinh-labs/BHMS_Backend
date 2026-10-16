@@ -1,14 +1,30 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 
 [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
-public sealed record SetFloorStatusCommand(Guid PropertyId, Guid BuildingId, Guid FloorId, bool Reactivate, string Reason, uint Version) : IRequest<FloorDto>, IPropertyRequest, IAuditedRequest
+public sealed record SetFloorStatusCommand(
+    Guid PropertyId,
+    Guid BuildingId,
+    Guid FloorId,
+    bool Reactivate,
+    string Reason,
+    uint Version) : IRequest<FloorDto>, IPropertyRequest, IAuditedRequest
 {
-    public string AuditAction => Reactivate ? Common.Auditing.AuditAction.ReactivateFloor : Common.Auditing.AuditAction.DeactivateFloor;
-    public string AuditResourceType => Common.Auditing.AuditResourceType.Floor;
+    public string AuditAction => AuditOperation.Action;
+
+    AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
+
+    internal AuditOperationDefinition AuditOperation =>
+        FloorAuditDefinitions.For(Reactivate ? Common.Auditing.AuditAction.ReactivateFloor : Common.Auditing.AuditAction.DeactivateFloor);
+
+    public string AuditResourceType => AuditOperation.ResourceType;
+
     public Guid? AuditResourceId => FloorId;
+
     public Guid? AuditPropertyId => PropertyId;
+
     public string? AuditWorkflowReference => null;
 }

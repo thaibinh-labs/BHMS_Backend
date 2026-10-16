@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users.Auditing;
 
 namespace BHMS_Backend.Application.Users;
 
@@ -10,9 +11,13 @@ public sealed record CreateUserAccountCommand(
     InitialUserAccess Access,
     string Reason) : IRequest<UserAccountDocument>, IAuditedRequest
 {
-    string IAuditedRequest.AuditAction => Common.Auditing.AuditAction.CreateUser;
-    string IAuditedRequest.AuditResourceType => Common.Auditing.AuditResourceType.User;
+    AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
+
+    internal AuditOperationDefinition AuditOperation => UserAuditDefinitions.For(Common.Auditing.AuditAction.CreateUser);
+
     Guid? IAuditedRequest.AuditResourceId => null;
+
     Guid? IAuditedRequest.AuditPropertyId => null;
+
     string? IAuditedRequest.AuditWorkflowReference => null;
 }

@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Commands.CreateProperty;
@@ -26,22 +27,21 @@ public sealed class CreatePropertyCommandHandler(
         var denialReason = !actor.Capabilities.Contains(Capabilities.PropertyCreate)
             ? AuditReasonCode.MissingCapability
             : await accessService.HasGlobalPropertyAccessAsync(actorUserId, cancellationToken)
-                ? null
-                : AuditReasonCode.GlobalPropertyScopeRequired;
+            ? null
+            : AuditReasonCode.GlobalPropertyScopeRequired;
 
         if (denialReason is not null)
         {
             await transaction.RollbackAsync(cancellationToken);
-            await auditService.WriteDeniedAsync(new AuditEventDraft(
-                actor,
-                request.AuditAction,
-                Capabilities.PropertyCreate,
-                request.AuditResourceType,
-                null,
-                null,
-                request.AuditWorkflowReference,
-                Array.Empty<AuditFieldChange>(),
-                denialReason), cancellationToken);
+            await auditService.WriteDeniedAsync(
+                AuditEventFactory.Denied(
+                    request.AuditOperation,
+                    actor,
+                    null,
+                    null,
+                    denialReason,
+                    workflowReference: request.AuditWorkflowReference),
+                cancellationToken);
             throw new ForbiddenAccessException();
         }
 
@@ -53,18 +53,13 @@ public sealed class CreatePropertyCommandHandler(
 
         context.Properties.Add(property);
 
-        auditService.StageSucceeded(new AuditEventDraft(
+        auditService.StageSucceeded(AuditEventFactory.Succeeded(
+            request.AuditOperation,
             actor,
-            request.AuditAction,
-            Capabilities.PropertyCreate,
-            request.AuditResourceType,
             property.Id,
             property.Id,
-            request.AuditWorkflowReference,
-            [
-                new AuditFieldChange("Code", null, property.Code.Value),
-                new AuditFieldChange("Status", null, property.Status.ToCanonicalValue()),
-            ]));
+            PropertyAuditEvents.Created(property.Code.Value, property.Status.ToCanonicalValue()),
+            workflowReference: request.AuditWorkflowReference));
 
         try
         {

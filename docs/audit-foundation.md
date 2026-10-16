@@ -1,8 +1,21 @@
 # Audit foundation
 
+> Shared core (2026-10-14): [implementation, extension checklist, and verification](audit-core-implementation.md)
+> centralize write/read contracts and typed field encoding. `ApplicationAuditService` validates drafts;
+> `AuditEventWriter` preserves the two persistence paths and existing module transaction ownership.
+
+> Visibility refinement (2026-10-13): [module-owned policy and field matrix](audit-visibility-policy.md)
+> replaces broad resource rules with per-action definitions, current access-read requirements,
+> and an explicit actor-access redaction flag. Scope and audit writes retain their existing contracts.
+
+> Read API extension (2026-10-12): [contract and deployment](audit-read-api-contract.md),
+> [implementation checklist](audit-read-api-implementation-plan.md), and
+> [verification evidence](audit-read-api-evidence.md) cover scoped history, cursors, masking,
+> and indexes. The write-foundation checkpoints below are historical evidence.
+
 > User-management extension (2026-10-07): [user-account-management.md](user-account-management.md)
 > adds account creation/profile/password actions and required success/denied events. Audit-history
-> viewing remains deferred. The historical checkpoint inventory below is not the complete current surface.
+> viewing was deferred at that checkpoint. The historical inventory below is not the complete current surface.
 
 Tài liệu này là runbook/as-built record cho Checkpoint 1.10. Boundary hiện tại là business
 `AuditEvent` cho các platform mutation: bootstrap Owner, User status, Role creation, Role capability

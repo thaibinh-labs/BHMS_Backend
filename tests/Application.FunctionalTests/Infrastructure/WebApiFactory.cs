@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Hosting;
@@ -25,7 +26,7 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
             services
                 .RemoveAll<IUser>()
                 .AddScoped<IUser, TestCurrentUser>();
-            services.AddScoped<AuditService>();
+            services.AddScoped<ApplicationAuditService>();
             services.RemoveAll<IAuditService>().AddScoped<IAuditService, TestAuditService>();
         });
     }

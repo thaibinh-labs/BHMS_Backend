@@ -144,3 +144,7 @@ CI phải inject `ConnectionStrings__BHMS-BackendDb` từ secret store cho desig
 ## DEC-074 authorization transition
 
 The forward PropertyRolesAndDelegatedAccess migration preserves records/history and adds required membership RoleId, role ownership, grants and opaque revisions. Normal migrations/startup do not reset accounts or infer roles. See the [explicit Development reset/rebuild runbook](property-authorization-plan.md#forward-migration-and-explicit-development-reset); it is not a production data conversion policy.
+
+## Audit read indexes (2026-10-12)
+
+Forward migrations AuditReadIndexes and AuditDeniedReadIndexes replace incomplete cursor indexes and add measured sparse-denial paths. See [audit deployment and interrupted-build recovery](audit-read-api-contract.md#production-index-deployment) before applying concurrent DDL. SQL must run outside a transaction wrapper. [PostgreSQL evidence](audit-read-api-evidence.md) covers upgrade, repeat apply, rollback/reapply, preserved events and the append-only guard.

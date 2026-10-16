@@ -27,7 +27,8 @@ public class AuditFoundationTests : TestBase
             var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
             var propertyId = await AddPropertyAsync();
             var result = await service.CreatePropertyRoleAsync(
-                ownerId, propertyId,
+                ownerId,
+                propertyId,
                 "AuditedRole",
                 [Capabilities.PropertyRead]);
 
@@ -68,7 +69,8 @@ public class AuditFoundationTests : TestBase
 
             var propertyId = await AddPropertyAsync();
             await Should.ThrowAsync<InvalidOperationException>(() => service.CreatePropertyRoleAsync(
-                ownerId, propertyId,
+                ownerId,
+                propertyId,
                 "MustRollback",
                 [Capabilities.PropertyRead]));
         }
@@ -113,7 +115,11 @@ public class AuditFoundationTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
         await Should.ThrowAsync<Ardalis.GuardClauses.NotFoundException>(() =>
-            service.CreatePropertyRoleAsync(staffId, propertyId, "sensitive-role-name", [Capabilities.PropertyRead]));
+            service.CreatePropertyRoleAsync(
+                staffId,
+                propertyId,
+                "sensitive-role-name",
+                [Capabilities.PropertyRead]));
         var audit = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().AuditEvents.SingleAsync();
         audit.Outcome.ShouldBe(AuditOutcome.Denied);
         audit.ChangesJson.ShouldNotContain("sensitive-role-name");
@@ -148,21 +154,18 @@ public class AuditFoundationTests : TestBase
 
     private static AuditEventDraft CreateDraft(Guid resourceId)
     {
-        return new AuditEventDraft(
-            AuditActorSnapshot.System,
-            AuditAction.BootstrapOwner,
-            null,
-            AuditResourceType.User,
-            resourceId,
-            null,
-            null,
-            Array.Empty<AuditFieldChange>());
+        return BHMS_Backend.Application.Users.Auditing.UserAuditEvents.Bootstrap(resourceId, Roles.Owner);
     }
 
     private static async Task<Guid> AddPropertyAsync()
     {
-        var property = BHMS_Backend.Domain.Properties.Property.Create("AUDIT-P", "Audit Property", null, null);
+        var property = BHMS_Backend.Domain.Properties.Property.Create(
+            "AUDIT-P",
+            "Audit Property",
+            null,
+            null);
         await TestApp.AddAsync(property);
+
         return property.Id;
     }
 
@@ -187,6 +190,7 @@ public class AuditFoundationTests : TestBase
 
         (await userManager.CreateAsync(user, ValidPassword)).Succeeded.ShouldBeTrue();
         (await userManager.AddToRoleAsync(user, role)).Succeeded.ShouldBeTrue();
+
         return user.Id;
     }
 

@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users.Auditing;
 
 namespace BHMS_Backend.Application.Users;
 
@@ -10,9 +11,13 @@ public sealed record SetUserAccountStatusCommand(
     bool IsActive,
     string Reason) : IRequest<UserAccountDocument>, IAuditedRequest
 {
-    string IAuditedRequest.AuditAction => Common.Auditing.AuditAction.SetUserStatus;
-    string IAuditedRequest.AuditResourceType => Common.Auditing.AuditResourceType.User;
+    AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
+
+    internal AuditOperationDefinition AuditOperation => UserAuditDefinitions.For(Common.Auditing.AuditAction.SetUserStatus);
+
     Guid? IAuditedRequest.AuditResourceId => UserId;
+
     Guid? IAuditedRequest.AuditPropertyId => null;
+
     string? IAuditedRequest.AuditWorkflowReference => null;
 }

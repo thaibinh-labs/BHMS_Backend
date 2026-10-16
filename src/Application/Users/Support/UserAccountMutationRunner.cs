@@ -1,10 +1,11 @@
-using ValidationException = BHMS_Backend.Application.Common.Exceptions.ValidationException;
 using System.Runtime.ExceptionServices;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
+using ValidationException = BHMS_Backend.Application.Common.Exceptions.ValidationException;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users.Auditing;
 
 namespace BHMS_Backend.Application.Users;
 
@@ -18,7 +19,7 @@ public sealed class UserAccountMutationRunner(
     public async Task<T> RunAsync<T>(
         Guid actorId,
         Guid targetId,
-        string action,
+        AuditOperationDefinition operation,
         bool selfService,
         Func<AuditActorSnapshot, Task<T>> change,
         CancellationToken cancellationToken)
@@ -27,13 +28,16 @@ public sealed class UserAccountMutationRunner(
         {
             await using var transaction = await context.BeginSerializableTransactionAsync(cancellationToken);
             AuditActorSnapshot? actor = null;
+
             try
             {
                 await store.LockAsync([actorId, targetId], cancellationToken);
                 actor = await accessService.GetAccessSnapshotAsync(actorId, cancellationToken);
+
                 if (selfService)
                 {
                     var account = await store.GetAsync(actorId, cancellationToken);
+
                     if (account is not { IsActive: true })
                     {
                         throw new UnauthorizedAccessException();
@@ -49,6 +53,7 @@ public sealed class UserAccountMutationRunner(
                 var result = await change(actor);
                 await context.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
                 return result;
             }
             catch (Exception exception) when (databaseExceptions.IsSerializationFailure(exception)
@@ -56,6 +61,7 @@ public sealed class UserAccountMutationRunner(
             {
                 await transaction.RollbackAsync(cancellationToken);
                 store.ClearTracking();
+
                 if (attempt == 3)
                 {
                     throw;
@@ -68,16 +74,14 @@ public sealed class UserAccountMutationRunner(
                 store.ClearTracking();
                 actor ??= await accessService.GetAccessSnapshotAsync(actorId, cancellationToken);
                 var failure = MapFailure(exception);
-                await auditService.WriteDeniedAsync(new AuditEventDraft(
-                    actor,
-                    action,
-                    selfService ? null : Capabilities.AccessUsersManage,
-                    AuditResourceType.User,
-                    targetId,
-                    null,
-                    null,
-                    [],
-                    DenialReason(exception, failure)), cancellationToken);
+                await auditService.WriteDeniedAsync(
+                    AuditEventFactory.Denied(
+                        operation,
+                        actor,
+                        targetId,
+                        null,
+                        DenialReason(exception, failure)),
+                    cancellationToken);
                 ExceptionDispatchInfo.Capture(failure).Throw();
                 throw;
             }
@@ -88,6 +92,7 @@ public sealed class UserAccountMutationRunner(
                 throw;
             }
         }
+
         throw new InvalidOperationException("Account mutation retry loop exited unexpectedly.");
     }
 
@@ -104,10 +109,12 @@ public sealed class UserAccountMutationRunner(
         {
             return rejection.Failure;
         }
+
         if (databaseExceptions.IsUniqueConstraintViolation(exception, DatabaseConstraintNames.UserNameUnique))
         {
             return new ConflictException(ConflictKind.Duplicate, "The login identifier is already in use.");
         }
+
         return exception is DbUpdateConcurrencyException
             ? new ConflictException(ConflictKind.Concurrency, "The account changed concurrently. Reload and retry.")
             : exception;
@@ -119,6 +126,7 @@ public sealed class UserAccountMutationRunner(
         {
             return rejection.ReasonCode;
         }
+
         return failure switch
         {
             ForbiddenAccessException => AuditReasonCode.MissingCapability,

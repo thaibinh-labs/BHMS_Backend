@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Models;
@@ -15,7 +16,12 @@ public sealed partial class AccessService
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        await RequireManagementAsync(actorId, null, Capabilities.AccessUsersManage, cancellationToken);
+        await RequireManagementAsync(
+            actorId,
+            null,
+            Capabilities.AccessUsersManage,
+            cancellationToken);
+
         return await ReadUserAccessAsync(userId, cancellationToken);
     }
 
@@ -42,7 +48,11 @@ public sealed partial class AccessService
                     .ToArray()))
             .ToArray();
 
-        return new UserAccessDocument(userId, version, isGlobalOwner, assignments);
+        return new UserAccessDocument(
+            userId,
+            version,
+            isGlobalOwner,
+            assignments);
     }
 
     public async Task<PropertyAccess> GetMemberAccessAsync(
@@ -51,8 +61,17 @@ public sealed partial class AccessService
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        await RequireManagementAsync(actorId, propertyId, Capabilities.AccessUsersManage, cancellationToken);
-        return await ReadPropertyAccessAsync(userId, propertyId, false, cancellationToken);
+        await RequireManagementAsync(
+            actorId,
+            propertyId,
+            Capabilities.AccessUsersManage,
+            cancellationToken);
+
+        return await ReadPropertyAccessAsync(
+            userId,
+            propertyId,
+            false,
+            cancellationToken);
     }
 
     public Task<UserAccessDocument> SetUserAccessAsync(
@@ -65,9 +84,7 @@ public sealed partial class AccessService
         ChangeAsync(
             actorId,
             null,
-            "access.user.replace",
-            Capabilities.AccessUsersManage,
-            AuditResourceType.User,
+            AccessAuditDefinitions.For(AuditAction.ReplaceUserAccess),
             userId,
             async actor =>
             {
@@ -89,7 +106,9 @@ public sealed partial class AccessService
                     "assignments",
                     "Owner has global scope and cannot have operational assignments.");
 
-                var before = await ReadUserAccessAsync(userId, cancellationToken);
+                var currentAccess = await ReadUserAccessAsync(userId, cancellationToken);
+                var before = new UserAccessAuditSnapshot(currentAccess.IsGlobalOwner, currentAccess.Assignments);
+
                 if (target.IsActive && before.IsGlobalOwner && !isOwner
                     && await OwnerUsers().Select(user => user.Id).Distinct().CountAsync(cancellationToken) <= 1)
                 {
@@ -158,13 +177,12 @@ public sealed partial class AccessService
 
                 Stage(
                     actor,
-                    "access.user.replace",
-                    Capabilities.AccessUsersManage,
-                    AuditResourceType.User,
+                    AccessAuditDefinitions.For(AuditAction.ReplaceUserAccess),
                     userId,
                     null,
-                    new AuditFieldChange("IsGlobalOwner", before.IsGlobalOwner.ToString(), isOwner.ToString()),
-                    new AuditFieldChange("Assignments", Summarize(before.Assignments), Summarize(assignments)));
+                    AccessAuditEvents.UserAccess(
+                        before,
+                        new UserAccessAuditSnapshot(isOwner, assignments)));
 
                 return await ReadUserAccessAsync(userId, cancellationToken);
             },
@@ -181,9 +199,7 @@ public sealed partial class AccessService
         ChangeAsync(
             actorId,
             propertyId,
-            "access.property.replace",
-            Capabilities.AccessUsersManage,
-            AuditResourceType.User,
+            AccessAuditDefinitions.For(AuditAction.ReplacePropertyAccess),
             userId,
             async actor =>
             {
@@ -195,8 +211,10 @@ public sealed partial class AccessService
                 await LockUsersAsync([actorId, userId], true, cancellationToken);
 
                 var target = await GetTargetAsync(userId, version, cancellationToken);
-                var existing = await context.UserPropertyScopes.SingleOrDefaultAsync(scope =>
-                    scope.UserId == userId && scope.PropertyId == propertyId, cancellationToken);
+                var existing = await context.UserPropertyScopes.SingleOrDefaultAsync(
+                    scope =>
+                        scope.UserId == userId && scope.PropertyId == propertyId,
+                    cancellationToken);
                 var isOwner = await HasGlobalPropertyAccessAsync(actorId, cancellationToken);
 
                 if (!isOwner && existing is not { IsActive: true })
@@ -206,6 +224,7 @@ public sealed partial class AccessService
 
                 var targetIsOwner = await ProtectedOwnerResolver.Assignments(context)
                     .AnyAsync(assignment => assignment.UserId == userId, cancellationToken);
+
                 if (targetIsOwner)
                 {
                     throw new ForbiddenAccessException();
@@ -216,20 +235,36 @@ public sealed partial class AccessService
                         && grant.PropertyId == propertyId && grant.IsActive)
                     .Select(grant => grant.CapabilityKey)
                     .ToArrayAsync(cancellationToken);
-                var previousRoleId = existing?.RoleId;
+                var before = new MemberAccessAuditSnapshot(existing?.RoleId, previousGrants);
+
                 if (roleId is { } id)
                 {
-                    await ApplyAssignmentAsync(actorId, userId, new PropertyAccessAssignment(propertyId, id, grants), actor, cancellationToken);
+                    await ApplyAssignmentAsync(
+                        actorId,
+                        userId,
+                        new PropertyAccessAssignment(propertyId, id, grants),
+                        actor,
+                        cancellationToken);
                 }
                 else
                 {
-                    Validate(grants.Count == 0, "extraCapabilities", "Removed memberships cannot retain active grants.");
+                    Validate(
+                        grants.Count == 0,
+                        "extraCapabilities",
+                        "Removed memberships cannot retain active grants.");
+
                     if (existing is null)
                     {
                         throw new NotFoundException("User", userId.ToString("D"));
                     }
+
                     existing.SetActive(false, actorId, timeProvider.GetUtcNow());
-                    await ReplaceGrantsAsync(actorId, userId, propertyId, [], cancellationToken);
+                    await ReplaceGrantsAsync(
+                        actorId,
+                        userId,
+                        propertyId,
+                        [],
+                        cancellationToken);
                 }
 
                 await context.SaveChangesAsync(cancellationToken);
@@ -237,40 +272,57 @@ public sealed partial class AccessService
                 if (target.IsActive)
                 {
                     var readable = await GetPropertyScopeAsync(userId, Capabilities.PropertyRead, cancellationToken);
-                    Validate(readable.PropertyIds.Count > 0, "assignments", "An active staff account must retain a valid readable assignment.");
+                    Validate(
+                        readable.PropertyIds.Count > 0,
+                        "assignments",
+                        "An active staff account must retain a valid readable assignment.");
                 }
 
                 await InvalidateAsync(userId, actorId, cancellationToken);
 
                 Stage(
                     actor,
-                    "access.property.replace",
-                    Capabilities.AccessUsersManage,
-                    AuditResourceType.User,
+                    AccessAuditDefinitions.For(AuditAction.ReplacePropertyAccess),
                     userId,
                     propertyId,
-                    new AuditFieldChange("RoleId", previousRoleId?.ToString("D"), roleId?.ToString("D")),
-                    new AuditFieldChange(
-                        "Grants",
-                        string.Join(',', previousGrants.Order(StringComparer.Ordinal)),
-                        string.Join(',', grants.Order(StringComparer.Ordinal))));
+                    AccessAuditEvents.MemberAccess(
+                        before,
+                        new MemberAccessAuditSnapshot(roleId, grants)));
 
                 if (roleId is null)
                 {
-                    return new PropertyAccess(propertyId, null, null, [], [], [], target.AccessVersion, false);
+                    return new PropertyAccess(
+                        propertyId,
+                        null,
+                        null,
+                        [],
+                        [],
+                        [],
+                        target.AccessVersion,
+                        false);
                 }
 
-                return await ReadPropertyAccessAsync(userId, propertyId, false, cancellationToken);
-            }, cancellationToken);
+                return await ReadPropertyAccessAsync(
+                    userId,
+                    propertyId,
+                    false,
+                    cancellationToken);
+            },
+            cancellationToken);
 
-    private async Task<ApplicationUser> GetTargetAsync(Guid userId, Guid version, CancellationToken cancellationToken)
+    private async Task<ApplicationUser> GetTargetAsync(
+        Guid userId,
+        Guid version,
+        CancellationToken cancellationToken)
     {
         var target = await context.Users.SingleOrDefaultAsync(user => user.Id == userId, cancellationToken)
             ?? throw new NotFoundException("User", userId.ToString("D"));
+
         if (version != target.AccessVersion)
         {
             throw new ConflictException(ConflictKind.Concurrency, "The User access changed. Reload and retry.");
         }
+
         return target;
     }
 
@@ -281,8 +333,10 @@ public sealed partial class AccessService
         AuditActorSnapshot actor,
         CancellationToken cancellationToken)
     {
-        var existing = await context.UserPropertyScopes.SingleOrDefaultAsync(scope => scope.UserId == userId
-            && scope.PropertyId == assignment.PropertyId, cancellationToken);
+        var existing = await context.UserPropertyScopes.SingleOrDefaultAsync(
+            scope => scope.UserId == userId
+                && scope.PropertyId == assignment.PropertyId,
+            cancellationToken);
         var property = await context.Properties.AsNoTracking()
             .SingleOrDefaultAsync(property => property.Id == assignment.PropertyId, cancellationToken)
             ?? throw new NotFoundException("Property", assignment.PropertyId.ToString("D"));
@@ -331,9 +385,15 @@ public sealed partial class AccessService
         }
 
         var now = timeProvider.GetUtcNow();
+
         if (existing is null)
         {
-            existing = new UserPropertyScope(userId, assignment.PropertyId, role.Id, actorId, now);
+            existing = new UserPropertyScope(
+                userId,
+                assignment.PropertyId,
+                role.Id,
+                actorId,
+                now);
             context.UserPropertyScopes.Add(existing);
         }
 
@@ -342,7 +402,12 @@ public sealed partial class AccessService
             existing.SetRole(role.Id, actorId, now);
         }
 
-        await ReplaceGrantsAsync(actorId, userId, assignment.PropertyId, assignment.ExtraCapabilities, cancellationToken);
+        await ReplaceGrantsAsync(
+            actorId,
+            userId,
+            assignment.PropertyId,
+            assignment.ExtraCapabilities,
+            cancellationToken);
     }
 
     private async Task ReplaceGrantsAsync(
@@ -379,11 +444,4 @@ public sealed partial class AccessService
             });
         }
     }
-
-    private static string Summarize(IEnumerable<PropertyAccessAssignment> assignments) =>
-        string.Join(';', assignments
-            .OrderBy(item => item.PropertyId)
-            .Select(item =>
-                $"{item.PropertyId:D}:{item.RoleId:D}:{string.Join(',', item.ExtraCapabilities.Order(StringComparer.Ordinal))}"));
-
 }

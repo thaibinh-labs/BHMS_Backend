@@ -109,3 +109,7 @@ Có executable test chứng minh user data bị xóa nhưng migration history c�
 3. Hai PostgreSQL suites pass khi Docker chạy.
 4. Mỗi project test phải giữ boundary trong bảng trên.
 5. Model change vẫn phải qua pending-model/migration gates trong `docs/database-migrations.md`.
+
+## Audit read extension (2026-10-12)
+
+See [audit read evidence](audit-read-api-evidence.md) for scoped query, cursor, masking, HTTP and real PostgreSQL coverage. The large-volume benchmark is explicit and runs separately from the default suite; its command and cache/measurement limits are recorded there.

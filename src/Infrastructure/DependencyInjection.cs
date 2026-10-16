@@ -1,9 +1,10 @@
+using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Data.Interceptors;
 using BHMS_Backend.Infrastructure.Identity;
-using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -18,6 +19,7 @@ public static class DependencyInjection
     public static void AddInfrastructureServices(this IHostApplicationBuilder builder)
     {
         var connectionString = builder.Configuration.GetConnectionString(Services.Database);
+
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException(
@@ -44,7 +46,6 @@ public static class DependencyInjection
         // DbContext.Database.CreateExecutionStrategy().
         builder.EnrichNpgsqlDbContext<ApplicationDbContext>(settings =>
             settings.DisableRetry = true);
-
 
         builder.Services.AddHealthChecks()
             .AddCheck<PostgreSqlReadinessHealthCheck>(
@@ -87,6 +88,9 @@ public static class DependencyInjection
         builder.Services.AddScoped<IUserAccountStore, UserAccountStore>();
         builder.Services.AddScoped<IAccessService, AccessService>();
         builder.Services.AddScoped<IPropertyScopeResolver, PropertyScopeResolver>();
-        builder.Services.AddScoped<IAuditService, AuditService>();
+        builder.Services.AddScoped<IAuditEventWriter, AuditEventWriter>();
+        builder.Services.AddDataProtection();
+        builder.Services.AddSingleton<IAuditCursorCodec, AuditCursorCodec>();
+        builder.Services.AddScoped<IAuditReadStore, AuditReadStore>();
     }
 }

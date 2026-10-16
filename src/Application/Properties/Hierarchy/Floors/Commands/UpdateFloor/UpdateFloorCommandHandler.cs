@@ -3,39 +3,55 @@ using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
 
 public sealed class UpdateFloorCommandHandler(
-    IApplicationDbContext context, IUser currentUser, IAccessService accessService,
-    IAuditService auditService, IDatabaseExceptionClassifier databaseExceptionClassifier)
+    IApplicationDbContext context,
+    IUser currentUser,
+    IAccessService accessService,
+    IAuditService auditService,
+    IDatabaseExceptionClassifier databaseExceptionClassifier)
     : IRequestHandler<UpdateFloorCommand, FloorDto>
 {
     public async Task<FloorDto> Handle(UpdateFloorCommand request, CancellationToken cancellationToken)
     {
         var actorId = currentUser.Id ?? throw new UnauthorizedAccessException();
         await using var transaction = await context.BeginSerializableTransactionAsync(cancellationToken);
-        var actor = new AuditActorSnapshot(AuditActorKind.User, actorId, [], []);
+        var actor = new AuditActorSnapshot(
+            AuditActorKind.User,
+            actorId,
+            [],
+            []);
         var denialReason = AuditReasonCode.FloorLifecycleConflict;
+
         try
         {
             var access = await accessService.GetPropertyAccessAsync(actorId, request.PropertyId, cancellationToken);
             actor = access.ToAuditActor(actorId);
+
             if (!access.EffectiveCapabilities.Contains(Capabilities.PropertyManage))
             {
                 throw new ForbiddenAccessException();
             }
+
             var property = await context.Properties.SingleOrDefaultAsync(
                 candidate => candidate.Id == request.PropertyId, cancellationToken)
                 ?? throw new NotFoundException("Property", request.PropertyId.ToString("D"));
 
-            var building = await context.Buildings.SingleOrDefaultAsync(candidate =>
-                candidate.Id == request.BuildingId && candidate.PropertyId == property.Id, cancellationToken)
+            var building = await context.Buildings.SingleOrDefaultAsync(
+                candidate =>
+                    candidate.Id == request.BuildingId && candidate.PropertyId == property.Id,
+                cancellationToken)
                 ?? throw new NotFoundException("Building", request.BuildingId.ToString("D"));
 
-            var floor = await context.Floors.SingleOrDefaultAsync(candidate =>
-                candidate.Id == request.FloorId && candidate.PropertyId == property.Id && candidate.BuildingId == building.Id, cancellationToken)
+            var floor = await context.Floors.SingleOrDefaultAsync(
+                candidate =>
+                    candidate.Id == request.FloorId && candidate.PropertyId == property.Id
+                        && candidate.BuildingId == building.Id,
+                cancellationToken)
                 ?? throw new NotFoundException("Floor", request.FloorId.ToString("D"));
 
             if (floor.Version != request.Version)
@@ -49,44 +65,61 @@ public sealed class UpdateFloorCommandHandler(
                 throw new ConflictException(ConflictKind.Lifecycle, "The parent Property and Building must be active.");
             }
 
-            var beforeName = floor.Name;
-            var beforeDisplayOrder = floor.DisplayOrder;
+            var before = new FloorDetailsAuditSnapshot(floor.Name, floor.DisplayOrder);
             floor.UpdateDetails(request.Name, request.DisplayOrder);
+            var after = new FloorDetailsAuditSnapshot(floor.Name, floor.DisplayOrder);
             context.SetOriginalFloorVersion(floor, request.Version);
-            var changes = new List<AuditFieldChange>();
-            if (beforeName != floor.Name)
-            {
-                changes.Add(new("Name", beforeName, floor.Name));
-            }
-            if (beforeDisplayOrder != floor.DisplayOrder)
-            {
-                changes.Add(new("DisplayOrder",
-                    beforeDisplayOrder?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    floor.DisplayOrder?.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            }
-            auditService.StageSucceeded(new AuditEventDraft(
-                actor, request.AuditAction, Capabilities.PropertyManage, request.AuditResourceType,
-                floor.Id, property.Id, null, changes));
+            var changes = FloorAuditEvents.Updated(before, after);
+            auditService.StageSucceeded(AuditEventFactory.Succeeded(
+                request.AuditOperation,
+                actor,
+                floor.Id,
+                property.Id,
+                changes));
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return new FloorDto(floor.Id, property.Id, building.Id, floor.Code.Value, floor.Name, floor.DisplayOrder,
-                floor.Status.ToCanonicalValue(), floor.Version);
+
+            return new FloorDto(
+                floor.Id,
+                property.Id,
+                building.Id,
+                floor.Code.Value,
+                floor.Name,
+                floor.DisplayOrder,
+                floor.Status.ToCanonicalValue(),
+                floor.Version);
         }
         catch (NotFoundException)
         {
-            await HierarchyDenial.WriteAsync(transaction, auditService, actor, request,
-                AuditReasonCode.TargetNotFound, cancellationToken);
+            await HierarchyDenial.WriteAsync(
+                transaction,
+                auditService,
+                actor,
+                request,
+                AuditReasonCode.TargetNotFound,
+                cancellationToken);
             throw;
         }
         catch (ForbiddenAccessException)
         {
-            await HierarchyDenial.WriteAsync(transaction, auditService, actor, request,
-                AuditReasonCode.MissingCapability, cancellationToken);
+            await HierarchyDenial.WriteAsync(
+                transaction,
+                auditService,
+                actor,
+                request,
+                AuditReasonCode.MissingCapability,
+                cancellationToken);
             throw;
         }
         catch (ConflictException exception) when (exception.Kind == ConflictKind.Lifecycle)
         {
-            await HierarchyDenial.WriteAsync(transaction, auditService, actor, request, denialReason, cancellationToken);
+            await HierarchyDenial.WriteAsync(
+                transaction,
+                auditService,
+                actor,
+                request,
+                denialReason,
+                cancellationToken);
             throw;
         }
         catch (Exception exception) when (exception is DbUpdateConcurrencyException
@@ -97,14 +130,19 @@ public sealed class UpdateFloorCommandHandler(
             var scope = await accessService.GetPropertyScopeAsync(actorId, Capabilities.PropertyManage, cancellationToken);
             var propertyIds = scope.PropertyIds.ToArray();
             var currentVersion = await context.Floors.AsNoTracking()
-                .Where(candidate => candidate.Id == request.FloorId && candidate.PropertyId == request.PropertyId && candidate.BuildingId == request.BuildingId
+                .Where(candidate => candidate.Id == request.FloorId && candidate.PropertyId == request.PropertyId
+                    && candidate.BuildingId == request.BuildingId
                     && (scope.HasGlobalAccess || propertyIds.Contains(candidate.PropertyId)))
                 .Select(candidate => (uint?)candidate.Version).SingleOrDefaultAsync(cancellationToken);
+
             if (currentVersion is null)
             {
                 throw new NotFoundException("Floor", request.FloorId.ToString("D"));
             }
-            throw new ConflictException(ConflictKind.Concurrency, "The hierarchy changed. Reload and retry.",
+
+            throw new ConflictException(
+                ConflictKind.Concurrency,
+                "The hierarchy changed. Reload and retry.",
                 currentVersion.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
     }

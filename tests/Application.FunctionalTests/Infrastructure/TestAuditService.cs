@@ -4,7 +4,7 @@ using BHMS_Backend.Infrastructure.Auditing;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
-internal sealed class TestAuditService(AuditService audit) : IAuditService
+internal sealed class TestAuditService(ApplicationAuditService audit) : IAuditService
 {
     internal IAuditService? Override { get; set; }
 

@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Models;
@@ -18,9 +19,7 @@ public sealed partial class AccessService
         ChangeAsync(
             actorId,
             propertyId,
-            AuditAction.CreateRole,
-            Capabilities.AccessRolesManage,
-            AuditResourceType.Role,
+            AccessAuditDefinitions.For(AuditAction.CreateRole),
             null,
             async actor =>
             {
@@ -60,12 +59,10 @@ public sealed partial class AccessService
 
                 Stage(
                     actor,
-                    AuditAction.CreateRole,
-                    Capabilities.AccessRolesManage,
-                    AuditResourceType.Role,
+                    AccessAuditDefinitions.For(AuditAction.CreateRole),
                     role.Id,
                     propertyId,
-                    new AuditFieldChange("Capabilities", null, string.Join(',', capabilities.Order(StringComparer.Ordinal))));
+                    AccessAuditEvents.RoleCreated(capabilities));
 
                 return new RoleAccessDocument(
                     role.Id,
@@ -75,7 +72,8 @@ public sealed partial class AccessService
                     false,
                     role.AccessVersion,
                     capabilities.Order(StringComparer.Ordinal).ToArray());
-            }, cancellationToken);
+            },
+            cancellationToken);
 
     public async Task<RoleAccessDocument> UpdateRoleAsync(
         Guid actorId,
@@ -92,9 +90,7 @@ public sealed partial class AccessService
         return await ChangeAsync(
             actorId,
             propertyId.PropertyId,
-            AuditAction.SetRoleCapabilities,
-            Capabilities.AccessRolesManage,
-            AuditResourceType.Role,
+            AccessAuditDefinitions.For(AuditAction.SetRoleCapabilities),
             roleId,
             async actor =>
             {
@@ -112,6 +108,7 @@ public sealed partial class AccessService
                 await LockRoleAsync(roleId, true, cancellationToken);
 
                 var role = await context.Roles.SingleAsync(candidate => candidate.Id == roleId, cancellationToken);
+
                 if (role.AccessVersion != version)
                 {
                     throw new ConflictException(ConflictKind.Concurrency, "The role changed. Reload and retry.");
@@ -123,17 +120,20 @@ public sealed partial class AccessService
                 }
 
                 ValidateCapabilities(capabilities, actor, propertyEligible: !role.IsProtected);
+
                 if (role.IsProtected)
                 {
                     Validate(
-                        isActive && CapabilityCatalog.CriticalOwnerKeys.IsSubsetOf(
-                            capabilities.ToHashSet(StringComparer.Ordinal)),
+                        isActive
+                            && CapabilityCatalog.CriticalOwnerKeys.IsSubsetOf(
+                                capabilities.ToHashSet(StringComparer.Ordinal)),
                         "capabilities",
                         "The protected Owner must remain active and retain critical administration capabilities.");
                 }
 
-                var beforeActive = role.IsActive;
-                var previous = await RoleCapabilities(roleId).ToArrayAsync(cancellationToken);
+                var before = new RoleAuditSnapshot(
+                    await RoleCapabilities(roleId).ToArrayAsync(cancellationToken),
+                    role.IsActive);
                 var actorHasGlobalAccess = await HasGlobalPropertyAccessAsync(actorId, cancellationToken);
 
                 if (!actorHasGlobalAccess && assignedUsers.Contains(actorId))
@@ -142,6 +142,7 @@ public sealed partial class AccessService
                     var next = capabilities
                         .Union(own.ExtraCapabilities, StringComparer.Ordinal)
                         .ToHashSet(StringComparer.Ordinal);
+
                     if (!isActive || !next.SetEquals(own.EffectiveCapabilities))
                     {
                         throw new ForbiddenAccessException();
@@ -176,10 +177,16 @@ public sealed partial class AccessService
                     var memberships = await context.UserPropertyScopes
                         .Where(scope => scope.RoleId == roleId && scope.IsActive)
                         .ToListAsync(cancellationToken);
+
                     foreach (var membership in memberships)
                     {
                         membership.SetActive(false, actorId, timeProvider.GetUtcNow());
-                        await ReplaceGrantsAsync(actorId, membership.UserId, membership.PropertyId, [], cancellationToken);
+                        await ReplaceGrantsAsync(
+                            actorId,
+                            membership.UserId,
+                            membership.PropertyId,
+                            [],
+                            cancellationToken);
                     }
                 }
 
@@ -196,15 +203,18 @@ public sealed partial class AccessService
                             "capabilities",
                             "Role change would leave an active staff account without readable access.");
                     }
+
                     await InvalidateAsync(userId, actorId, cancellationToken);
                 }
 
-                Stage(actor, AuditAction.SetRoleCapabilities, Capabilities.AccessRolesManage, AuditResourceType.Role, roleId, role.PropertyId,
-                    new AuditFieldChange(
-                        "Capabilities",
-                        string.Join(',', previous.Order(StringComparer.Ordinal)),
-                        string.Join(',', capabilities.Order(StringComparer.Ordinal))),
-                    new AuditFieldChange("IsActive", beforeActive.ToString(), isActive.ToString()));
+                Stage(
+                    actor,
+                    AccessAuditDefinitions.For(AuditAction.SetRoleCapabilities),
+                    roleId,
+                    role.PropertyId,
+                    AccessAuditEvents.RoleChanged(
+                        before,
+                        new RoleAuditSnapshot(capabilities, role.IsActive)));
 
                 return new RoleAccessDocument(
                     role.Id,
@@ -214,7 +224,8 @@ public sealed partial class AccessService
                     role.IsProtected,
                     role.AccessVersion,
                     capabilities.Order(StringComparer.Ordinal).ToArray());
-            }, cancellationToken);
+            },
+            cancellationToken);
     }
 
     private static void ValidateCapabilities(
@@ -236,6 +247,7 @@ public sealed partial class AccessService
             "Operational roles cannot contain Owner-only capabilities.");
 
         var actorCanGrantAllCapabilities = capabilities.All(actor.Capabilities.Contains);
+
         if (!actorCanGrantAllCapabilities)
         {
             throw new ForbiddenAccessException();
@@ -250,6 +262,7 @@ public sealed partial class AccessService
         if (propertyId is { } id)
         {
             var actor = await GetPropertyAccessAsync(actorId, id, cancellationToken);
+
             if (!actor.EffectiveCapabilities.Contains(Capabilities.AccessRolesManage)
                 && !actor.EffectiveCapabilities.Contains(Capabilities.AccessUsersManage))
             {
@@ -258,15 +271,22 @@ public sealed partial class AccessService
         }
         else
         {
-            await RequireManagementAsync(actorId, null, Capabilities.AccessRolesManage, cancellationToken);
+            await RequireManagementAsync(
+                actorId,
+                null,
+                Capabilities.AccessRolesManage,
+                cancellationToken);
         }
+
         var query = context.Roles.AsNoTracking().Where(role =>
             role.IsDefault && role.PropertyId == null
-            || propertyId != null && role.PropertyId == propertyId);
+                || propertyId != null && role.PropertyId == propertyId);
+
         if (propertyId is not null)
         {
             query = query.Where(role => !role.IsProtected);
         }
+
         var rows = await query.OrderBy(role => role.Name).ToListAsync(cancellationToken);
         var ids = rows.Select(role => role.Id).ToArray();
         var mappings = await (
@@ -274,9 +294,9 @@ public sealed partial class AccessService
             join permission in context.PermissionDefinitions
                 on mapping.PermissionKey equals permission.Key
             where ids.Contains(mapping.RoleId)
-                && mapping.IsActive
-                && permission.IsActive
-                && !permission.IsDeprecated
+            && mapping.IsActive
+            && permission.IsActive
+            && !permission.IsDeprecated
             select new { mapping.RoleId, permission.Key })
             .ToListAsync(cancellationToken);
 
@@ -288,7 +308,7 @@ public sealed partial class AccessService
             role.IsProtected,
             role.AccessVersion,
             mappings.Where(mapping => mapping.RoleId == role.Id
-                    && CapabilityCatalog.IsKnown(mapping.Key))
+                && CapabilityCatalog.IsKnown(mapping.Key))
                 .Select(mapping => mapping.Key)
                 .Order(StringComparer.Ordinal)
                 .ToArray()));
@@ -304,7 +324,11 @@ public sealed partial class AccessService
         int pageSize,
         CancellationToken cancellationToken = default)
     {
-        await RequireManagementAsync(actorId, propertyId, Capabilities.AccessUsersManage, cancellationToken);
+        await RequireManagementAsync(
+            actorId,
+            propertyId,
+            Capabilities.AccessUsersManage,
+            cancellationToken);
 
         Validate(
             page > 0 && pageSize is > 0 and <= 100,
@@ -321,8 +345,8 @@ public sealed partial class AccessService
         {
             query = query.Where(user => context.UserPropertyScopes.Any(scope =>
                 scope.UserId == user.Id
-                && scope.PropertyId == id
-                && scope.IsActive));
+                    && scope.PropertyId == id
+                    && scope.IsActive));
         }
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -347,7 +371,10 @@ public sealed partial class AccessService
                     .Any(assignment => assignment.UserId == user.Id)))
             .ToArrayAsync(cancellationToken);
 
-        return new AccessPage<AccessUserItem>(users, totalCount, page, pageSize);
+        return new AccessPage<AccessUserItem>(
+            users,
+            totalCount,
+            page,
+            pageSize);
     }
-
 }

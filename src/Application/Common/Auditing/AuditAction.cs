@@ -2,24 +2,49 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public static class AuditAction
 {
+    public const string ReplaceUserAccess = "access.user.replace";
+
+    public const string ReplacePropertyAccess = "access.property.replace";
+
+    public const string ResetDevelopmentAccess = "access.development.reset";
+
     public const string CreateUser = "identity.user.create";
+
     public const string UpdateUserProfile = "identity.user.profile.update";
+
     public const string ResetUserPassword = "identity.user.password.reset";
+
     public const string ChangeUserPassword = "identity.user.password.change";
+
     public const string BootstrapOwner = "identity.bootstrap_owner";
+
     public const string SetUserStatus = "identity.user.status.set";
+
     public const string CreateRole = "access.role.create";
+
     public const string SetRoleCapabilities = "access.role.capabilities.set";
+
     public const string CreateProperty = "property.create";
+
     public const string UpdateProperty = "property.update";
+
     public const string DeactivateProperty = "property.deactivate";
+
     public const string ReactivateProperty = "property.reactivate";
+
     public const string CreateBuilding = "building.create";
+
     public const string UpdateBuilding = "building.update";
+
     public const string DeactivateBuilding = "building.deactivate";
+
     public const string ReactivateBuilding = "building.reactivate";
+
     public const string CreateFloor = "floor.create";
+
     public const string UpdateFloor = "floor.update";
+
     public const string DeactivateFloor = "floor.deactivate";
+
     public const string ReactivateFloor = "floor.reactivate";
 }

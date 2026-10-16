@@ -1,7 +1,8 @@
-using BHMS_Backend.Domain.Constants;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users.Auditing;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
@@ -34,10 +35,15 @@ public static class InitialiserExtensions
 public class ApplicationDbContextInitialiser
 {
     private readonly ILogger<ApplicationDbContextInitialiser> _logger;
+
     private readonly ApplicationDbContext _context;
+
     private readonly RoleManager<ApplicationRole> _roleManager;
+
     private readonly UserManager<ApplicationUser> _userManager;
+
     private readonly BootstrapOwnerOptions _bootstrapOwner;
+
     private readonly IAuditService _auditService;
 
     public ApplicationDbContextInitialiser(
@@ -93,6 +99,7 @@ public class ApplicationDbContextInitialiser
         foreach (var (roleName, baselineCapabilities) in CapabilityCatalog.DefaultRoleMappings)
         {
             var role = await _roleManager.FindByNameAsync(roleName);
+
             if (role is null)
             {
                 role = new ApplicationRole
@@ -110,6 +117,7 @@ public class ApplicationDbContextInitialiser
             else
             {
                 var shouldBeProtected = roleName == Roles.Owner;
+
                 if (!role.IsDefault || role.IsProtected != shouldBeProtected)
                 {
                     role.IsDefault = true;
@@ -122,6 +130,7 @@ public class ApplicationDbContextInitialiser
 
             var hasAnyMapping = await _context.RolePermissions
                 .AnyAsync(mapping => mapping.RoleId == role.Id);
+
             if (!hasAnyMapping)
             {
                 _context.RolePermissions.AddRange(baselineCapabilities.Select(capability =>
@@ -149,10 +158,12 @@ public class ApplicationDbContextInitialiser
         if (await HasActiveOwnerAsync())
         {
             _logger.LogInformation("An active Owner already exists; one-time setup was skipped.");
+
             return;
         }
 
         var email = _bootstrapOwner.Email!;
+
         if (await _userManager.FindByEmailAsync(email) is not null)
         {
             throw new InvalidOperationException(
@@ -178,18 +189,7 @@ public class ApplicationDbContextInitialiser
             await _userManager.AddToRoleAsync(owner, Roles.Owner),
             "assign the bootstrap Owner role");
 
-        _auditService.StageSucceeded(new AuditEventDraft(
-            AuditActorSnapshot.System,
-            AuditAction.BootstrapOwner,
-            null,
-            AuditResourceType.User,
-            owner.Id,
-            null,
-            null,
-            [
-                new AuditFieldChange("IsActive", null, bool.TrueString),
-                new AuditFieldChange("Role", null, Roles.Owner),
-            ]));
+        _auditService.StageSucceeded(UserAuditEvents.Bootstrap(owner.Id, Roles.Owner));
         await _context.SaveChangesAsync();
 
         await transaction.CommitAsync();

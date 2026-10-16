@@ -1,4 +1,5 @@
 using System.Data;
+using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -24,7 +25,9 @@ public sealed partial class AccessService(
 {
     public const string LastActiveOwnerError =
         "At least one active User must retain the protected Owner role.";
+
     public const string UnknownCapabilityError = "Every capability must exist in the code-owned catalog.";
+
     public const string GrantBeyondActorError = "The actor cannot grant capabilities outside their effective access.";
 
     public Task<bool> HasGlobalPropertyAccessAsync(
@@ -57,9 +60,14 @@ public sealed partial class AccessService(
         CancellationToken cancellationToken = default)
     {
         await LockUsersAsync([userId], false, cancellationToken);
+
         if (!await HasGlobalPropertyAccessAsync(userId, cancellationToken))
         {
-            return new AuditActorSnapshot(AuditActorKind.User, userId, [], []);
+            return new AuditActorSnapshot(
+                AuditActorKind.User,
+                userId,
+                [],
+                []);
         }
 
         var role = await context.Roles.AsNoTracking().SingleAsync(
@@ -71,6 +79,7 @@ public sealed partial class AccessService(
         await LockRoleAsync(role.Id, false, cancellationToken);
         var capabilities = (await RoleCapabilities(role.Id).ToArrayAsync(cancellationToken))
             .Where(CapabilityCatalog.IsKnown).Order(StringComparer.Ordinal).ToArray();
+
         return new AuditActorSnapshot(
             AuditActorKind.User,
             userId,
@@ -85,7 +94,11 @@ public sealed partial class AccessService(
         Guid userId,
         Guid propertyId,
         CancellationToken cancellationToken = default) =>
-        ReadPropertyAccessAsync(userId, propertyId, true, cancellationToken);
+        ReadPropertyAccessAsync(
+            userId,
+            propertyId,
+            true,
+            cancellationToken);
 
     private async Task<PropertyAccess> ReadPropertyAccessAsync(
         Guid userId,
@@ -96,6 +109,7 @@ public sealed partial class AccessService(
         await LockUsersAsync([userId], false, cancellationToken);
         var user = await context.Users.AsNoTracking()
             .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);
+
         if (user is null || requireActive && !user.IsActive)
         {
             throw new UnauthorizedAccessException();
@@ -110,6 +124,7 @@ public sealed partial class AccessService(
 
             var actor = await GetAccessSnapshotAsync(userId, cancellationToken);
             var role = actor.Roles.Single();
+
             return new PropertyAccess(
                 propertyId,
                 role.Id,
@@ -121,8 +136,11 @@ public sealed partial class AccessService(
                 true);
         }
 
-        var assignment = await context.UserPropertyScopes.AsNoTracking().SingleOrDefaultAsync(candidate =>
-            candidate.UserId == userId && candidate.PropertyId == propertyId && candidate.IsActive, cancellationToken);
+        var assignment = await context.UserPropertyScopes.AsNoTracking().SingleOrDefaultAsync(
+            candidate =>
+                candidate.UserId == userId && candidate.PropertyId == propertyId && candidate.IsActive,
+            cancellationToken);
+
         if (assignment is null)
         {
             throw new NotFoundException("Property", propertyId.ToString("D"));
@@ -132,6 +150,7 @@ public sealed partial class AccessService(
         await LockRoleAsync(roleId, false, cancellationToken);
         var assignedRole = await context.Roles.AsNoTracking()
             .SingleOrDefaultAsync(role => role.Id == roleId, cancellationToken);
+
         if (assignedRole is null || !CanAssign(assignedRole, propertyId))
         {
             throw new NotFoundException("Property", propertyId.ToString("D"));
@@ -142,11 +161,13 @@ public sealed partial class AccessService(
         var grants = (await (from grant in context.UserPropertyGrants
                              join permission in context.PermissionDefinitions on grant.CapabilityKey equals permission.Key
                              where grant.UserId == userId
-                                 && grant.PropertyId == propertyId
-                                 && grant.IsActive
-                                 && permission.IsActive && !permission.IsDeprecated
+            && grant.PropertyId == propertyId
+            && grant.IsActive
+            && permission.IsActive
+            && !permission.IsDeprecated
                              select grant.CapabilityKey).ToArrayAsync(cancellationToken))
             .Where(CapabilityCatalog.IsPropertyEligible).Order(StringComparer.Ordinal).ToArray();
+
         return new PropertyAccess(
             propertyId,
             roleId,
@@ -160,8 +181,8 @@ public sealed partial class AccessService(
 
     private static bool CanAssign(ApplicationRole role, Guid propertyId) =>
         role.IsActive
-        && !role.IsProtected
-        && (role.PropertyId == propertyId && !role.IsDefault
+            && !role.IsProtected
+            && (role.PropertyId == propertyId && !role.IsDefault
             || role.PropertyId == null && role.IsDefault && role.Name is Roles.Manager or Roles.CashierAccountant);
 
     public async Task<PropertyScope> GetPropertyScopeAsync(
@@ -175,6 +196,7 @@ public sealed partial class AccessService(
         }
 
         await LockUsersAsync([userId], false, cancellationToken);
+
         if (!await context.Users.AnyAsync(user => user.Id == userId && user.IsActive, cancellationToken))
         {
             return new PropertyScope(false, new HashSet<Guid>());
@@ -193,6 +215,7 @@ public sealed partial class AccessService(
         }
 
         var allowed = ReadableMembershipPropertyIds(userId, capability);
+
         return new PropertyScope(false, await allowed.ToHashSetAsync(cancellationToken));
     }
 
@@ -221,36 +244,44 @@ public sealed partial class AccessService(
         var candidates = from scope in context.UserPropertyScopes
                          join role in context.Roles on scope.RoleId equals role.Id
                          where scope.UserId == userId && scope.IsActive && role.IsActive && !role.IsProtected
-                             && (role.PropertyId == scope.PropertyId && !role.IsDefault
-                                 || role.PropertyId == null
-                                     && role.IsDefault
-                                     && (role.Name == Roles.Manager || role.Name == Roles.CashierAccountant))
+            && (role.PropertyId == scope.PropertyId && !role.IsDefault
+            || role.PropertyId == null
+            && role.IsDefault
+            && (role.Name == Roles.Manager || role.Name == Roles.CashierAccountant))
                          select new { scope.PropertyId, RoleId = role.Id };
         var allowed = from candidate in candidates
                       where (from mapping in context.RolePermissions
                              join permission in context.PermissionDefinitions on mapping.PermissionKey equals permission.Key
                              where mapping.RoleId == candidate.RoleId
-                                 && mapping.IsActive
-                                 && permission.IsActive
-                                 && !permission.IsDeprecated && permission.Key == capability
+            && mapping.IsActive
+            && permission.IsActive
+            && !permission.IsDeprecated
+            && permission.Key == capability
                              select mapping.RoleId).Any()
-                          || (from grant in context.UserPropertyGrants
-                              join permission in context.PermissionDefinitions on grant.CapabilityKey equals permission.Key
-                              where grant.UserId == userId
-                                  && grant.PropertyId == candidate.PropertyId
-                                  && grant.IsActive
-                                  && permission.IsActive && !permission.IsDeprecated && permission.Key == capability
-                              select grant.UserId).Any()
+            || (from grant in context.UserPropertyGrants
+                join permission in context.PermissionDefinitions on grant.CapabilityKey equals permission.Key
+                where grant.UserId == userId
+            && grant.PropertyId == candidate.PropertyId
+            && grant.IsActive
+            && permission.IsActive
+            && !permission.IsDeprecated
+            && permission.Key == capability
+                select grant.UserId).Any()
                       select candidate.PropertyId;
+
         return allowed;
     }
 
-    private async Task LockUsersAsync(IEnumerable<Guid> ids, bool write, CancellationToken cancellationToken)
+    private async Task LockUsersAsync(
+        IEnumerable<Guid> ids,
+        bool write,
+        CancellationToken cancellationToken)
     {
         if (context.Database.CurrentTransaction is null)
         {
             return;
         }
+
         foreach (var id in ids.Distinct().Order())
         {
             if (write)
@@ -268,12 +299,16 @@ public sealed partial class AccessService(
         }
     }
 
-    private async Task LockRoleAsync(Guid id, bool write, CancellationToken cancellationToken)
+    private async Task LockRoleAsync(
+        Guid id,
+        bool write,
+        CancellationToken cancellationToken)
     {
         if (context.Database.CurrentTransaction is null)
         {
             return;
         }
+
         if (write)
         {
             await context.Database.ExecuteSqlInterpolatedAsync(
@@ -288,20 +323,27 @@ public sealed partial class AccessService(
         }
     }
 
-    private async Task InvalidateAsync(Guid userId, Guid actorId, CancellationToken cancellationToken)
+    private async Task InvalidateAsync(
+        Guid userId,
+        Guid actorId,
+        CancellationToken cancellationToken)
     {
         var user = await context.Users.SingleAsync(candidate => candidate.Id == userId, cancellationToken);
         user.AccessVersion = Guid.NewGuid();
         user.LastModifiedAtUtc = timeProvider.GetUtcNow();
         user.LastModifiedByUserId = actorId;
         var result = await userManager.UpdateSecurityStampAsync(user);
+
         if (!result.Succeeded)
         {
             throw new InvalidOperationException("Access invalidation failed.");
         }
     }
 
-    private static void Validate(bool valid, string field, string message)
+    private static void Validate(
+        bool valid,
+        string field,
+        string message)
     {
         if (!valid)
         {
@@ -316,12 +358,14 @@ public sealed partial class AccessService(
         CancellationToken cancellationToken)
     {
         var global = await GetAccessSnapshotAsync(actorId, cancellationToken);
+
         if (await HasGlobalPropertyAccessAsync(actorId, cancellationToken))
         {
             if (!global.Capabilities.Contains(capability))
             {
                 throw new ForbiddenAccessException();
             }
+
             return global;
         }
 
@@ -331,6 +375,7 @@ public sealed partial class AccessService(
         }
 
         var access = await GetPropertyAccessAsync(actorId, propertyId.Value, cancellationToken);
+
         if (!access.EffectiveCapabilities.Contains(capability))
         {
             throw new ForbiddenAccessException();
@@ -342,9 +387,7 @@ public sealed partial class AccessService(
     private async Task<T> ChangeAsync<T>(
         Guid actorId,
         Guid? propertyId,
-        string action,
-        string capability,
-        string resourceType,
+        AuditOperationDefinition operation,
         Guid? resourceId,
         Func<AuditActorSnapshot, Task<T>> change,
         CancellationToken cancellationToken)
@@ -354,18 +397,25 @@ public sealed partial class AccessService(
             await using var transaction = await context.Database
                 .BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             AuditActorSnapshot? actor = null;
+
             try
             {
-                actor = await RequireManagementAsync(actorId, propertyId, capability, cancellationToken);
+                actor = await RequireManagementAsync(
+                    actorId,
+                    propertyId,
+                    operation.RequiredCapability!,
+                    cancellationToken);
                 var result = await change(actor);
                 await context.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
                 return result;
             }
             catch (Exception exception) when (IsRetryable(exception))
             {
                 await transaction.RollbackAsync(cancellationToken);
                 context.ChangeTracker.Clear();
+
                 if (attempt == 3)
                 {
                     throw new ConflictException(
@@ -385,35 +435,44 @@ public sealed partial class AccessService(
                 var reason = exception is NotFoundException
                     ? AuditReasonCode.TargetNotFound
                     : exception is ValidationException
-                        ? AuditReasonCode.InvalidAssignment
-                        : AuditReasonCode.MissingCapability;
+                    ? AuditReasonCode.InvalidAssignment
+                    : AuditReasonCode.MissingCapability;
 
                 await auditService.WriteDeniedAsync(
-                    new AuditEventDraft(actor, action, capability, resourceType,
-                        resourceId, propertyId, null, [], reason),
+                    AuditEventFactory.Denied(
+                        operation,
+                        actor,
+                        resourceId,
+                        propertyId,
+                        reason),
                     cancellationToken);
 
                 throw;
             }
         }
+
         throw new InvalidOperationException("Access retry loop exited unexpectedly.");
     }
 
     private static bool IsRetryable(Exception exception) =>
         exception is DbUpdateConcurrencyException
-        || exception is PostgresException
-        {
-            SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected
-        }
-        || exception.InnerException is not null && IsRetryable(exception.InnerException);
+            || exception is PostgresException
+            {
+                SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected
+            }
+            || exception.InnerException is not null && IsRetryable(exception.InnerException);
 
     private void Stage(
         AuditActorSnapshot actor,
-        string action,
-        string capability,
-        string type,
+        AuditOperationDefinition operation,
         Guid id,
         Guid? propertyId,
-        params AuditFieldChange[] changes) => auditService.StageSucceeded(
-            new AuditEventDraft(actor, action, capability, type, id, propertyId, null, changes));
+        IReadOnlyCollection<AuditFieldChange> changes) =>
+        auditService.StageSucceeded(
+            AuditEventFactory.Succeeded(
+                operation,
+                actor,
+                id,
+                propertyId,
+                changes));
 }
