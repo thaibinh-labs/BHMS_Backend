@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
 using System.Net;
 using System.Net.Http.Headers;
@@ -239,7 +240,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
                 services.GetRequiredService<IAccessService>(),
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 new RejectingAuditService(),
-                services.GetRequiredService<IDatabaseExceptionClassifier>());
+                services.GetRequiredService<IDatabaseExceptionClassifier>(), services.GetRequiredService<IMapper>());
             await Should.ThrowAsync<InvalidOperationException>(() => handler.Handle(
                 new UpdatePropertyCommand(
                     updateProperty.Id,
@@ -259,7 +260,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
                 services.GetRequiredService<IAccessService>(),
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 new RejectingAuditService(),
-                services.GetRequiredService<IDatabaseExceptionClassifier>());
+                services.GetRequiredService<IDatabaseExceptionClassifier>(), services.GetRequiredService<IMapper>());
             await Should.ThrowAsync<InvalidOperationException>(() => handler.Handle(
                 new SetPropertyStatusCommand(
                     lifecycleProperty.Id,

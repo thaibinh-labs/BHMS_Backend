@@ -1,7 +1,9 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Queries.GetBuildings;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloors;
 using BHMS_Backend.Application.Properties.Queries.GetProperties;
+using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using Shouldly;
 using ValidationException = BHMS_Backend.Application.Common.Exceptions.ValidationException;
@@ -10,6 +12,8 @@ namespace BHMS_Backend.Application.UnitTests.Common.Pagination;
 
 public sealed class PageRequestTests
 {
+    private readonly MapperConfiguration _mappingConfiguration = new(_ => { }, NullLoggerFactory.Instance);
+
     [TestCase(1, 1)]
     [TestCase(1, 100)]
     [TestCase(int.MaxValue, 1)]
@@ -41,6 +45,11 @@ public sealed class PageRequestTests
             query.ToPagedResultAsync(new PageRequest(page, pageSize), value => value));
 
         exception.Errors.Keys.ShouldBe([field]);
+
+        var projectedException = await Should.ThrowAsync<ValidationException>(() =>
+            query.ToPagedResultAsync<int, int>(new PageRequest(page, pageSize), _mappingConfiguration));
+
+        projectedException.Errors.Keys.ShouldBe([field]);
     }
 
     [TestCase(0, 20)]
@@ -95,6 +104,11 @@ public sealed class PageRequestTests
         exception.Errors.Keys.ShouldBe([field]);
         original.Page.ShouldBe(1);
         original.PageSize.ShouldBe(20);
+
+        var projectedException = await Should.ThrowAsync<ValidationException>(() =>
+            query.ToPagedResultAsync<int, int>(modified, _mappingConfiguration));
+
+        projectedException.Errors.Keys.ShouldBe([field]);
     }
 
     [Test]
@@ -106,5 +120,8 @@ public sealed class PageRequestTests
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
             query.ToPagedResultAsync(new PageRequest(), value => value, cancellation.Token));
+
+        await Should.ThrowAsync<OperationCanceledException>(() =>
+            query.ToPagedResultAsync<int, int>(new PageRequest(), _mappingConfiguration, cancellation.Token));
     }
 }

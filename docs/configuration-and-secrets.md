@@ -74,3 +74,27 @@ Checkpoint này chưa thay đổi database lifecycle (`EnsureDeleted`/`EnsureCre
 administrator/password hard-coded của template đã bị xóa. Bootstrap Owner và ba default role
 profiles đã được triển khai ở Checkpoint 1.8; xem [`identity-p1.md`](identity-p1.md) để chạy one-time
 setup mà không commit credential. Data-driven role/capability authorization thuộc Checkpoint 1.9.
+
+## 5. AutoMapper license and configuration
+
+AutoMapper registration is owned by Web's `AddMappingServices`. It scans only the Application,
+Infrastructure, and Web assemblies and uses public destination constructors. Startup validates
+the combined mapping configuration before database initialization and request handling.
+Module profiles and DTO migration are tracked in the [AutoMapper checklist](automapper-implementation-plan.md).
+Profile ownership and extension rules are documented in the [contributor guide](automapper-guidance.md).
+
+The optional configuration path is `AutoMapper:LicenseKey`. Supply a real key through Web
+user-secrets or the deployment secret store; do not add it to tracked `appsettings` files:
+
+```powershell
+dotnet user-secrets set "AutoMapper:LicenseKey" "<license-key>" --project src/Web
+```
+
+The command above is an example; replace the placeholder privately. Deployment can supply
+`AutoMapper__LicenseKey`. A nonblank configured value is forwarded to AutoMapper unchanged.
+When absent or blank, the application leaves the key unset and the library may discover
+`AUTOMAPPER_LICENSE_KEY`, followed by `LUCKYPENNY_LICENSE_KEY`. A shared key must include AutoMapper.
+
+Missing license configuration does not block mapping or startup. The library's license
+diagnostics remain enabled. Never log the key, configuration dumps, or license contents.
+Real-license acceptance remains pending until a valid key is supplied.

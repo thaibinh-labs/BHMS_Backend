@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
 using System.Net;
 using System.Net.Http.Json;
@@ -189,7 +190,7 @@ public sealed class BuildingHierarchyTests : TestBase
         var context = services.GetRequiredService<ApplicationDbContext>();
         var handler = new CreateBuildingCommandHandler(context, services.GetRequiredService<IUser>(),
             services.GetRequiredService<IAccessService>(), new RejectingAuditService(),
-            services.GetRequiredService<IDatabaseExceptionClassifier>());
+            services.GetRequiredService<IDatabaseExceptionClassifier>(), services.GetRequiredService<IMapper>());
         await Should.ThrowAsync<InvalidOperationException>(() => handler.Handle(
             new CreateBuildingCommand(property.Id, "FAIL", "Failure"), CancellationToken.None));
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();

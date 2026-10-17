@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
@@ -36,11 +37,11 @@ public sealed class BuildingRollbackTests : TestBase
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
         Func<Task> action = operation switch
         {
-            "create" => async () => { await new CreateBuildingCommandHandler(context, user, access, audit, classifier)
+            "create" => async () => { await new CreateBuildingCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
                 .Handle(new CreateBuildingCommand(property.Id, "NEW", "New"), CancellationToken.None); },
-            "update" => async () => { await new UpdateBuildingCommandHandler(context, user, access, audit, classifier)
+            "update" => async () => { await new UpdateBuildingCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
                 .Handle(new UpdateBuildingCommand(property.Id, building.Id, "Changed", building.Version), CancellationToken.None); },
-            _ => async () => { await new SetBuildingStatusCommandHandler(context, user, access, audit, classifier)
+            _ => async () => { await new SetBuildingStatusCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
                 .Handle(new SetBuildingStatusCommand(property.Id, building.Id, operation == "reactivate", "Reason", building.Version), CancellationToken.None); },
         };
         await Should.ThrowAsync<InvalidOperationException>(action);

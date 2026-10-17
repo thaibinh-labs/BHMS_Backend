@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
@@ -206,7 +207,7 @@ public class CreatePropertyTests : TestBase
                 scope.ServiceProvider.GetRequiredService<IUser>(),
                 scope.ServiceProvider.GetRequiredService<IAccessService>(),
                 new RejectingAuditService(),
-                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>());
+                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(), scope.ServiceProvider.GetRequiredService<IMapper>());
 
             await Should.ThrowAsync<InvalidOperationException>(() => handler.Handle(
                 new CreatePropertyCommand("P-05", "Rollback", null, null),

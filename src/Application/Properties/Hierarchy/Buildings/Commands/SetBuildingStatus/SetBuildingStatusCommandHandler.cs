@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -13,7 +14,8 @@ public sealed class SetBuildingStatusCommandHandler(
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier)
+    IDatabaseExceptionClassifier databaseExceptionClassifier,
+    IMapper mapper)
     : IRequestHandler<SetBuildingStatusCommand, BuildingDto>
 {
     public async Task<BuildingDto> Handle(SetBuildingStatusCommand request, CancellationToken cancellationToken)
@@ -100,13 +102,7 @@ public sealed class SetBuildingStatusCommandHandler(
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return new BuildingDto(
-                building.Id,
-                property.Id,
-                building.Code.Value,
-                building.Name,
-                building.Status.ToCanonicalValue(),
-                building.Version);
+            return mapper.Map<BuildingDto>(building);
         }
         catch (NotFoundException)
         {

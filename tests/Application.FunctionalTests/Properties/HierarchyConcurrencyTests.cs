@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
@@ -27,7 +28,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                 var context = new PausingContext(services.GetRequiredService<IApplicationDbContext>(), gate);
                 var handler = new SetBuildingStatusCommandHandler(context, services.GetRequiredService<IUser>(),
                     services.GetRequiredService<IAccessService>(), services.GetRequiredService<IAuditService>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>());
+                    services.GetRequiredService<IDatabaseExceptionClassifier>(), services.GetRequiredService<IMapper>());
                 await handler.Handle(new SetBuildingStatusCommand(property.Id, building.Id, false, "Close", building.Version), CancellationToken.None);
             }),
             CaptureAsync(async () =>
@@ -37,7 +38,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                 var context = new PausingContext(services.GetRequiredService<IApplicationDbContext>(), gate);
                 var handler = new CreateFloorCommandHandler(context, services.GetRequiredService<IUser>(),
                     services.GetRequiredService<IAccessService>(), services.GetRequiredService<IAuditService>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>());
+                    services.GetRequiredService<IDatabaseExceptionClassifier>(), services.GetRequiredService<IMapper>());
                 await handler.Handle(new CreateFloorCommand(property.Id, building.Id, "F", "Floor", null), CancellationToken.None);
             })).WaitAsync(TimeSpan.FromSeconds(30));
         results.Count(result => result is null).ShouldBe(1);
@@ -64,7 +65,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                 var context = new PausingContext(services.GetRequiredService<IApplicationDbContext>(), gate);
                 var handler = new SetPropertyStatusCommandHandler(context, services.GetRequiredService<IUser>(),
                     services.GetRequiredService<IAccessService>(), services.GetRequiredService<BHMS_Backend.Application.Common.Security.IPropertyScopeResolver>(),
-                    services.GetRequiredService<IAuditService>(), services.GetRequiredService<IDatabaseExceptionClassifier>());
+                    services.GetRequiredService<IAuditService>(), services.GetRequiredService<IDatabaseExceptionClassifier>(), services.GetRequiredService<IMapper>());
                 await handler.Handle(new SetPropertyStatusCommand(property.Id, false, "Close", property.Version), CancellationToken.None);
             }),
             CaptureAsync(async () =>
@@ -74,7 +75,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                 var context = new PausingContext(services.GetRequiredService<IApplicationDbContext>(), gate);
                 var handler = new CreateBuildingCommandHandler(context, services.GetRequiredService<IUser>(),
                     services.GetRequiredService<IAccessService>(), services.GetRequiredService<IAuditService>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>());
+                    services.GetRequiredService<IDatabaseExceptionClassifier>(), services.GetRequiredService<IMapper>());
                 await handler.Handle(new CreateBuildingCommand(property.Id, "RACE", "Block"), CancellationToken.None);
             })).WaitAsync(TimeSpan.FromSeconds(30));
 

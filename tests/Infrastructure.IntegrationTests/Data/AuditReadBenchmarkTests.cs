@@ -329,7 +329,7 @@ public partial class DatabaseConnectivityTests
 
     private static async Task<int> ExecutePatternAsync(ApplicationDbContext context, BenchmarkPattern pattern)
     {
-        var store = new AuditReadStore(context);
+        var store = new AuditReadStore(context, s_mapper);
 
         if (pattern.DetailId.HasValue)
         {

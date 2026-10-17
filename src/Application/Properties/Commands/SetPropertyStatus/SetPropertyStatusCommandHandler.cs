@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -14,7 +15,8 @@ public sealed class SetPropertyStatusCommandHandler(
     IAccessService accessService,
     IPropertyScopeResolver scopeResolver,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier)
+    IDatabaseExceptionClassifier databaseExceptionClassifier,
+    IMapper mapper)
     : IRequestHandler<SetPropertyStatusCommand, PropertyStatusResult>
 {
     public async Task<PropertyStatusResult> Handle(
@@ -148,11 +150,7 @@ public sealed class SetPropertyStatusCommandHandler(
                     currentVersion.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            return new PropertyStatusResult(
-                property.Id,
-                property.Code.Value,
-                property.Status.ToCanonicalValue(),
-                property.Version);
+            return mapper.Map<PropertyStatusResult>(property);
         }
         catch (Exception exception) when (databaseExceptionClassifier.IsSerializationFailure(exception))
         {

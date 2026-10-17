@@ -50,7 +50,27 @@ return await query
         item => new ItemDto(item.Id, item.Name), cancellationToken);
 ```
 
-The extension accepts `IOrderedQueryable<TSource>`, `IPagedRequest`, a projection expression, and cancellation. It snapshots and validates paging values, executes `CountAsync`, then applies `Skip`/`Take`, projects, and executes `ToListAsync`. Reads are sequential on the same context. The caller must ensure the ordering is unique; the ordered-query type alone cannot prove that.
+The extension accepts `IOrderedQueryable<TSource>`, `IPagedRequest`, either a projection expression
+or `AutoMapper.IConfigurationProvider`, and cancellation. Both overloads share one private core:
+snapshot and validate paging values, execute `CountAsync`, apply `Skip`/`Take`, project, and execute
+`ToListAsync`. Reads are sequential on the same context. The caller must ensure the ordering is
+unique; the ordered-query type alone cannot prove that.
+
+Property, Building, and Floor lists use module-owned AutoMapper profiles. Specify both generic
+arguments because the destination type cannot be inferred from the configuration argument:
+
+```csharp
+return await query
+    .OrderBy(building => building.NormalizedCode)
+    .ThenBy(building => building.Id)
+    .ToPagedResultAsync<Building, BuildingDto>(request, mapper.ConfigurationProvider, cancellationToken);
+```
+
+`ProjectTo<TItem>` runs after entity scope, filtering, ordering, and paging and immediately before
+materialization. Detail handlers likewise project after authoritative resource predicates and
+before `SingleOrDefaultAsync`. Profiles supply DTO field conversion; authorization remains in
+the existing pipeline and query code. The expression overload remains available for policy-derived
+projections such as Users/Property members. Neither overload changes the public response contract.
 
 Count and item reads do not provide a consistent transaction snapshot. Concurrent changes can affect the results between reads or page requests. Exact counts and deep offsets retain their database cost; the shared helper is not a performance guarantee.
 
@@ -69,11 +89,11 @@ Before adopting cursor pagination for another use case, define its deterministic
 - [ ] Confirm the approved API needs page numbers and an exact filtered total.
 - [ ] Derive MediatR queries from `PagedQuery<TItem>` and compose `PageRequestValidator<TQuery>` in the use-case validator. Non-MediatR callers use `PageRequest` and validate it after authorization.
 - [ ] Apply authorized scope, resource relationships, and filters before the helper; retain no-tracking and unique ordering.
-- [ ] Supply an explicit DTO projection and pass cancellation through.
+- [ ] Supply a module-owned AutoMapper projection or an explicit expression for policy-derived fields; pass cancellation through.
 - [ ] Verify boundaries, scoped/filtered totals, traversal, empty/beyond-last pages, HTTP errors, and OpenAPI contracts. Use real PostgreSQL tests for query translation and database behavior.
 - [ ] Review generated-client schema changes and record actual verification evidence separately from assumptions.
 
-## Implementation verification — 2026-10-16
+## Implementation verification — 2026-10-16, before AutoMapper adoption
 
 The five existing page-number endpoints have adopted the shared component. Release build completed with zero warnings/errors. Verification used the existing test infrastructure, including real PostgreSQL via Aspire/Docker:
 
@@ -97,6 +117,28 @@ dotnet test tests/Infrastructure.IntegrationTests -c Release --no-restore --no-b
 `PageRequestTests` covers invalid inputs before provider execution, valid/overflowing offset boundaries, cancellation, and shared-rule composition. `PaginationContractTests` exercises all five real endpoints for authorized/filtered totals, ordering, item fields, defaults, empty/beyond-last pages, large valid offsets, and field-specific validation errors. OpenAPI checks cover the five shared responses and the two unchanged Audit cursor responses. The Audit SQL regression confirms keyset traversal still uses bounded queries without counts or offsets.
 
 These results establish functional behavior and query translation, not production-scale performance or a consistent read snapshot. No migrations, frontend changes, or generated-client regeneration were performed.
+
+## AutoMapper projection verification — AM-3, 2026-10-16
+
+The Application lists/details now use the registered profiles. The expression-based pagination
+overload remains in use for Users/Property members. Both overloads share the same validation,
+count, and offset implementation. The AM-3 [checklist execution record](automapper-implementation-plan.md)
+contains the commands and scope boundaries.
+
+| Check | Result |
+| --- | --- |
+| Release build | 0 warnings, 0 errors |
+| Application unit suite | 213 passed; both paging overloads reject invalid/overflow inputs and modified requests before I/O, and honor cancellation |
+| Infrastructure unit suite | 21 passed |
+| Web functional suite | 38 passed |
+| Selected PostgreSQL functional tests | 89 passed: Properties/hierarchy/pagination, account workflows, capability authorization, and 7 new projection cases |
+
+The new PostgreSQL cases compare all five Application projections with runtime mappings for
+active/inactive status, optional field clearing, authoritative hierarchy IDs, and stored versions.
+Three generated hierarchy page queries are inspected and executed with WHERE, ORDER BY,
+LIMIT/OFFSET, no relationship joins or audit metadata columns, and no entity tracking. Existing
+endpoint tests still verify scoped totals, ordering, fields, empty pages, valid large offsets,
+validation errors, and OpenAPI. This is provider/contract evidence, not a scale benchmark.
 
 ### Paged query base follow-up — 2026-10-16
 

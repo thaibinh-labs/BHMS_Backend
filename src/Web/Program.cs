@@ -9,11 +9,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 builder.AddKeyVaultIfConfigured();
+builder.AddMappingServices();
 builder.AddApplicationServices();
 builder.AddInfrastructureServices();
 builder.AddWebServices();
 
 var app = builder.Build();
+
+// Fail before database initialization or serving requests when a mapping is invalid.
+app.Services.GetRequiredService<AutoMapper.IConfigurationProvider>().AssertConfigurationIsValid();
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();

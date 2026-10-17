@@ -34,7 +34,7 @@ public partial class DatabaseConnectivityTests
             ResourceId: resource,
             ToUtc: DateTimeOffset.UtcNow,
             Limit: 3);
-        var store = new AuditReadStore(context);
+        var store = new AuditReadStore(context, s_mapper);
         capture.Commands.Clear();
         var first = await store.ReadEventsAsync(
             scope,

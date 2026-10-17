@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Pagination;
@@ -5,7 +6,7 @@ using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloors;
 
-public sealed class GetFloorsQueryHandler(IApplicationDbContext context)
+public sealed class GetFloorsQueryHandler(IApplicationDbContext context, IMapper mapper)
     : IRequestHandler<GetFloorsQuery, PagedResult<FloorDto>>
 {
     public async Task<PagedResult<FloorDto>> Handle(GetFloorsQuery request, CancellationToken cancellationToken)
@@ -27,7 +28,6 @@ public sealed class GetFloorsQueryHandler(IApplicationDbContext context)
             query = query.Where(floor => floor.Status == status);
         }
         return await query.OrderBy(floor => floor.NormalizedCode).ThenBy(floor => floor.Id)
-            .ToPagedResultAsync(request, floor => new FloorDto(floor.Id, floor.PropertyId, floor.BuildingId, floor.Code.Value,
-                floor.Name, floor.DisplayOrder, floor.Status.ToCanonicalValue(), floor.Version), cancellationToken);
+            .ToPagedResultAsync<Floor, FloorDto>(request, mapper.ConfigurationProvider, cancellationToken);
     }
 }

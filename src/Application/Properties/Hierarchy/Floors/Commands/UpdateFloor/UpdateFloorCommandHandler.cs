@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -13,7 +14,8 @@ public sealed class UpdateFloorCommandHandler(
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier)
+    IDatabaseExceptionClassifier databaseExceptionClassifier,
+    IMapper mapper)
     : IRequestHandler<UpdateFloorCommand, FloorDto>
 {
     public async Task<FloorDto> Handle(UpdateFloorCommand request, CancellationToken cancellationToken)
@@ -79,15 +81,7 @@ public sealed class UpdateFloorCommandHandler(
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return new FloorDto(
-                floor.Id,
-                property.Id,
-                building.Id,
-                floor.Code.Value,
-                floor.Name,
-                floor.DisplayOrder,
-                floor.Status.ToCanonicalValue(),
-                floor.Version);
+            return mapper.Map<FloorDto>(floor);
         }
         catch (NotFoundException)
         {

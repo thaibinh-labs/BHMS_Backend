@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
@@ -235,17 +236,12 @@ public sealed class AccessAdministration : IEndpointGroup
     public static async Task<IReadOnlyCollection<CapabilityAccessItem>> Capabilities(
         IUser user,
         IAccessService access,
+        IMapper mapper,
         CancellationToken cancellationToken)
     {
         await access.GetRolesAsync(Actor(user), null, cancellationToken);
 
-        return CapabilityCatalog.All
-            .Select(capability => new CapabilityAccessItem(
-                capability.Key,
-                capability.Module,
-                capability.Action,
-                CapabilityCatalog.IsPropertyEligible(capability.Key)))
-            .ToArray();
+        return mapper.Map<CapabilityAccessItem[]>(CapabilityCatalog.All);
     }
 }
 

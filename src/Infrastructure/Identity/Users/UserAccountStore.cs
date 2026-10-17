@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Users;
@@ -7,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
 
-public sealed class UserAccountStore(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+public sealed class UserAccountStore(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IMapper mapper)
     : IUserAccountStore
 {
     public async Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
@@ -25,26 +27,10 @@ public sealed class UserAccountStore(ApplicationDbContext context, UserManager<A
 
     public async Task<UserAccountSnapshot?> GetAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var user = await context.Users.AsNoTracking()
-            .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);
-
-        if (user is null)
-        {
-            return null;
-        }
-
-        var login = user.UserName ?? user.Email ?? user.Id.ToString("D");
-
-        return new UserAccountSnapshot(
-            user.Id,
-            login,
-            user.DisplayName ?? login,
-            user.IsActive,
-            user.AccessVersion,
-            user.CreatedAtUtc,
-            user.CreatedByUserId,
-            user.LastModifiedAtUtc,
-            user.LastModifiedByUserId);
+        return await context.Users.AsNoTracking()
+            .Where(candidate => candidate.Id == userId)
+            .ProjectTo<UserAccountSnapshot>(mapper.ConfigurationProvider)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task UpdateAsync(

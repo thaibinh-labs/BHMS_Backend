@@ -1,5 +1,10 @@
 # Testing strategy
 
+> AutoMapper adoption (2026-10-16): the [implementation checklist](automapper-implementation-plan.md)
+> records consolidated mapping, SQL/provider, and HTTP acceptance separately from historical suite
+> counts below. The [contributor guide](automapper-guidance.md) describes profile-specific tests,
+> combined registration validation, and the separate real-license follow-up.
+
 Shared page-number pagination conventions, adoption checklist, and focused verification commands/results are documented in [pagination.md](pagination.md). Its PostgreSQL endpoint and OpenAPI tests live in `PaginationContractTests` and `HierarchyOpenApiTests`; pure validation/helper guards live in `PageRequestTests`.
 
 > User-management extension (2026-10-07): [user-account-management.md](user-account-management.md)

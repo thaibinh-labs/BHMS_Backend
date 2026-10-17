@@ -1,10 +1,11 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Queries.GetBuildings;
 
-public sealed class GetBuildingsQueryHandler(IApplicationDbContext context)
+public sealed class GetBuildingsQueryHandler(IApplicationDbContext context, IMapper mapper)
     : IRequestHandler<GetBuildingsQuery, PagedResult<BuildingDto>>
 {
     public async Task<PagedResult<BuildingDto>> Handle(GetBuildingsQuery request, CancellationToken cancellationToken)
@@ -23,12 +24,6 @@ public sealed class GetBuildingsQueryHandler(IApplicationDbContext context)
         return await query
             .OrderBy(building => building.NormalizedCode)
             .ThenBy(building => building.Id)
-            .ToPagedResultAsync(request, building => new BuildingDto(
-                building.Id, 
-                building.PropertyId, 
-                building.Code.Value,
-                building.Name, 
-                building.Status.ToCanonicalValue(), 
-                building.Version), cancellationToken);
+            .ToPagedResultAsync<Building, BuildingDto>(request, mapper.ConfigurationProvider, cancellationToken);
     }
 }

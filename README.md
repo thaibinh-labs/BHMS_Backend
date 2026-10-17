@@ -83,3 +83,11 @@ Authentication/bootstrap/account lifecycle are documented in
 ## Current property authorization
 
 [DEC-074 implementation plan and runbook](docs/property-authorization-plan.md) records editable default/local roles, additive grants, delegated property administration, protected global Owner access, breaking /me replacement and explicit Development maintenance. Legacy global staff role unions no longer authorize Property operations. Reporting and frontend work remain separate.
+
+## AutoMapper
+
+[AutoMapper contributor guidance](docs/automapper-guidance.md) explains profile ownership,
+registration, query projections, and adding mappings. The [adoption checklist](docs/automapper-implementation-plan.md)
+records all nine migrated pairs and completed AM-0 through AM-6 acceptance: a clean Release build
+and 439 passing tests. Real-license validation remains a separate follow-up when a key is supplied.
+Existing business and API contracts remain authoritative.

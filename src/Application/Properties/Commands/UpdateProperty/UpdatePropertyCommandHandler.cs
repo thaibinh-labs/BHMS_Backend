@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -15,7 +16,8 @@ public sealed class UpdatePropertyCommandHandler(
     IAccessService accessService,
     IPropertyScopeResolver scopeResolver,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier)
+    IDatabaseExceptionClassifier databaseExceptionClassifier,
+    IMapper mapper)
     : IRequestHandler<UpdatePropertyCommand, CreatePropertyResult>
 {
     public async Task<CreatePropertyResult> Handle(
@@ -102,13 +104,6 @@ public sealed class UpdatePropertyCommandHandler(
                 currentVersion.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        return new CreatePropertyResult(
-            property.Id,
-            property.Code.Value,
-            property.Name,
-            property.Address,
-            property.Description,
-            property.Status.ToCanonicalValue(),
-            property.Version);
+        return mapper.Map<CreatePropertyResult>(property);
     }
 }

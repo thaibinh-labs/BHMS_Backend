@@ -12,6 +12,24 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjection
 {
+    public static void AddMappingServices(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddAutoMapper(
+            configuration =>
+                {
+                    configuration.ShouldUseConstructor = constructor => constructor.IsPublic;
+
+                    var licenseKey = builder.Configuration["AutoMapper:LicenseKey"];
+                    if (!string.IsNullOrWhiteSpace(licenseKey))
+                    {
+                        configuration.LicenseKey = licenseKey;
+                    }
+                }, 
+            typeof(IApplicationDbContext), 
+            typeof(ApplicationDbContext), 
+            typeof(Program));
+    }
+
     public static void AddWebServices(this IHostApplicationBuilder builder)
     {
         builder.Services.AddDatabaseDeveloperPageExceptionFilter();

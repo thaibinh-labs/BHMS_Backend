@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Security;
@@ -8,7 +9,8 @@ namespace BHMS_Backend.Application.Properties.Queries.GetProperties;
 public sealed class GetPropertiesQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IPropertyScopeResolver scopeResolver)
+    IPropertyScopeResolver scopeResolver,
+    IMapper mapper)
     : IRequestHandler<GetPropertiesQuery, PagedResult<PropertyListItem>>
 {
     public async Task<PagedResult<PropertyListItem>> Handle(
@@ -40,13 +42,6 @@ public sealed class GetPropertiesQueryHandler(
         return await query
             .OrderBy(property => property.Code.NormalizedValue)
             .ThenBy(property => property.Id)
-            .ToPagedResultAsync(request, property => new PropertyListItem(
-                property.Id,
-                property.Code.Value,
-                property.Name,
-                property.Address,
-                property.Description,
-                property.Status.ToCanonicalValue(),
-                property.Version), cancellationToken);
+            .ToPagedResultAsync<Property, PropertyListItem>(request, mapper.ConfigurationProvider, cancellationToken);
     }
 }

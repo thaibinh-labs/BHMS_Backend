@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
 using System.Net;
 using BHMS_Backend.Application.Common.Auditing;
@@ -245,11 +246,11 @@ public sealed class FloorHierarchyTests : TestBase
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
         Func<Task> action = operation switch
         {
-            "create" => async () => { await new CreateFloorCommandHandler(context, user, access, audit, classifier)
+            "create" => async () => { await new CreateFloorCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
                 .Handle(new CreateFloorCommand(property.Id, building.Id, "NEW", "New", null), CancellationToken.None); },
-            "update" => async () => { await new UpdateFloorCommandHandler(context, user, access, audit, classifier)
+            "update" => async () => { await new UpdateFloorCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
                 .Handle(new UpdateFloorCommand(property.Id, building.Id, floor.Id, "Changed", 2, floor.Version), CancellationToken.None); },
-            _ => async () => { await new SetFloorStatusCommandHandler(context, user, access, audit, classifier)
+            _ => async () => { await new SetFloorStatusCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
                 .Handle(new SetFloorStatusCommand(property.Id, building.Id, floor.Id, operation == "reactivate", "Reason", floor.Version), CancellationToken.None); },
         };
         await Should.ThrowAsync<InvalidOperationException>(action);

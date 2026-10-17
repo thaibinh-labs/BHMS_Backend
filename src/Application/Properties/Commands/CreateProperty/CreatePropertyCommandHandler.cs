@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -13,7 +14,8 @@ public sealed class CreatePropertyCommandHandler(
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier)
+    IDatabaseExceptionClassifier databaseExceptionClassifier,
+    IMapper mapper)
     : IRequestHandler<CreatePropertyCommand, CreatePropertyResult>
 {
     public async Task<CreatePropertyResult> Handle(
@@ -76,13 +78,6 @@ public sealed class CreatePropertyCommandHandler(
                 "A Property with the same code already exists.");
         }
 
-        return new CreatePropertyResult(
-            property.Id,
-            property.Code.Value,
-            property.Name,
-            property.Address,
-            property.Description,
-            property.Status.ToCanonicalValue(),
-            property.Version);
+        return mapper.Map<CreatePropertyResult>(property);
     }
 }

@@ -24,6 +24,11 @@ This repository is a modular monolith based on Clean Architecture. Keep the exis
 
 Dependencies point inward: Domain has no project dependency; Application depends on Domain; Infrastructure implements ports owned inward; Web composes the application and infrastructure. Keep each use case close to its business module. Do not create a generic repository, duplicate the existing MediatR pipeline, add a pass-through service layer, or create a new project merely to follow a generic pattern. In particular, use the established `IApplicationDbContext` and EF Core design unless an approved decision changes it.
 
+For mechanical DTO conversion, follow the [AutoMapper contributor guidance](automapper-guidance.md).
+Keep profiles in their owning layer/module and preserve explicit domain mutations, authorization,
+audit production, and reader-specific masking. Validate query projections against PostgreSQL;
+mapping configuration validation alone does not prove provider behavior.
+
 ## 3. Domain and application behavior
 
 - Make invalid business state difficult to represent. Put invariants and valid state transitions in the Domain, not only in an endpoint or validator.

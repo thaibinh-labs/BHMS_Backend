@@ -1,5 +1,6 @@
-using System.Linq.Expressions;
 using System.Text.Json;
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
@@ -8,25 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Auditing;
 
-public sealed class AuditReadStore(ApplicationDbContext context) : IAuditReadStore
+public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper) : IAuditReadStore
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web);
-
-    private static readonly Expression<Func<AuditEvent, AuditSummary>> s_summaryProjection = value => new(
-        value.Id,
-        value.OccurredAtUtc,
-        value.ActorKind,
-        value.ActorId,
-        value.Action,
-        value.ResourceType,
-        value.ResourceId,
-        value.PropertyId,
-        value.ResourceReference,
-        value.Outcome,
-        value.ReasonCode,
-        value.WorkflowReference);
-
-    private static readonly Func<AuditEvent, AuditSummary> s_detailSummary = s_summaryProjection.Compile();
 
     private IQueryable<AuditEvent> ScopedEvents(PropertyScope scope)
     {
@@ -122,7 +107,7 @@ public sealed class AuditReadStore(ApplicationDbContext context) : IAuditReadSto
             .OrderByDescending(x => x.OccurredAtUtc)
             .ThenByDescending(x => x.Id)
             .Take(filters.Limit!.Value + 1)
-            .Select(s_summaryProjection)
+            .ProjectTo<AuditSummary>(mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
     }
 
@@ -139,7 +124,7 @@ public sealed class AuditReadStore(ApplicationDbContext context) : IAuditReadSto
         }
 
         return new(
-            s_detailSummary(value),
+            mapper.Map<AuditSummary>(value),
             value.RequiredCapability,
             new(
                 value.ActorKind,
@@ -181,7 +166,7 @@ public sealed class AuditReadStore(ApplicationDbContext context) : IAuditReadSto
             .OrderBy(user => user.DisplayName ?? "")
             .ThenBy(user => user.Id)
             .Take(filters.Limit!.Value + 1)
-            .Select(user => new AuditActorItem(user.Id, user.DisplayName ?? "", user.IsActive))
+            .ProjectTo<AuditActorItem>(mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
     }
 }
