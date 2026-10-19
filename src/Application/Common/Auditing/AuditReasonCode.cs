@@ -2,6 +2,8 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public static class AuditReasonCode
 {
+    public const string DuplicateRole = "access.duplicate_role";
+    public const string AccessConcurrencyConflict = "access.concurrency_conflict";
     public const string UserCredentialRejected = "identity.credential_rejected";
     public const string UserDuplicateLogin = "identity.duplicate_login";
     public const string UserConcurrencyConflict = "identity.concurrency_conflict";

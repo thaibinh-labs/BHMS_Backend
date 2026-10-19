@@ -2,6 +2,7 @@ using System.Diagnostics;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -44,7 +45,8 @@ public class RequestLoggerTests
         var response = await behaviour.Handle(
             CreateSensitiveRequest(),
             _ => Task.FromResult("ok"),
-            CancellationToken.None);
+            CancellationToken.None
+        );
 
         response.ShouldBe("ok");
         var entry = _logger.Entries.ShouldHaveSingleItem();
@@ -70,11 +72,16 @@ public class RequestLoggerTests
         using var incomingActivity = new Activity("incoming-request").Start();
         var behaviour = CreateBehaviour(slowThresholdMilliseconds: 10_000);
 
-        var exception = await Should.ThrowAsync<InvalidOperationException>(() => behaviour.Handle(
-            CreateSensitiveRequest(),
-            _ => throw new InvalidOperationException(
-                $"Npgsql failed with password={Password} and proof={Proof}"),
-            CancellationToken.None));
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
+            behaviour.Handle(
+                CreateSensitiveRequest(),
+                _ =>
+                    throw new InvalidOperationException(
+                        $"Npgsql failed with password={Password} and proof={Proof}"
+                    ),
+                CancellationToken.None
+            )
+        );
 
         exception.Message.ShouldContain(Password);
         var entry = _logger.Entries.ShouldHaveSingleItem();
@@ -97,64 +104,182 @@ public class RequestLoggerTests
                 await Task.Delay(20);
                 return "ok";
             },
-            CancellationToken.None);
+            CancellationToken.None
+        );
 
         _logger.Entries.Select(entry => entry.EventId.Id).ShouldBe([1000, 1002]);
         _logger.Entries[1].Properties["ThresholdMilliseconds"].ShouldBe(1);
         AssertDoesNotContainSensitiveValues(_logger.Entries);
     }
 
-    private LoggingBehaviour<SensitiveRequest, string> CreateBehaviour(int slowThresholdMilliseconds)
+    private LoggingBehaviour<SensitiveRequest, string> CreateBehaviour(
+        int slowThresholdMilliseconds
+    )
     {
         return new LoggingBehaviour<SensitiveRequest, string>(
             _logger,
             _user.Object,
-            Options.Create(new UseCaseObservabilityOptions
-            {
-                SlowRequestThresholdMilliseconds = slowThresholdMilliseconds,
-            }));
+            Options.Create(
+                new UseCaseObservabilityOptions
+                {
+                    SlowRequestThresholdMilliseconds = slowThresholdMilliseconds,
+                }
+            )
+        );
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ResultOutcomesShouldClassifyLogsAndTracesWithoutExposingErrorMetadata(
+        bool fail
+    )
+    {
+        Activity? exported = null;
+        using var listener = CreateListener(activity => exported = activity);
+        var behaviour = new LoggingBehaviour<SensitiveRequest, Result<string>>(
+            _logger,
+            _user.Object,
+            Options.Create(
+                new UseCaseObservabilityOptions { SlowRequestThresholdMilliseconds = 10_000 }
+            )
+        );
+        var expected = fail
+            ? Result<string>.Failure(
+                new ApplicationError(
+                    ApplicationErrorKind.Concurrency,
+                    Password,
+                    currentVersion: Token,
+                    denialReasonCode: IdentityDocumentNumber
+                )
+            )
+            : Result<string>.Success("done");
+
+        var actual = await behaviour.Handle(
+            CreateSensitiveRequest(),
+            _ => Task.FromResult(expected),
+            CancellationToken.None
+        );
+
+        actual.ShouldBeSameAs(expected);
+        var entry = _logger.Entries.ShouldHaveSingleItem();
+        entry.Properties["Outcome"].ShouldBe(fail ? "Rejected" : "Succeeded");
+        entry.Exception.ShouldBeNull();
+        entry.Properties.ContainsKey("ExceptionType").ShouldBeFalse();
+        AssertDoesNotContainSensitiveValues(_logger.Entries);
+        exported.ShouldNotBeNull();
+        exported.Status.ShouldBe(fail ? ActivityStatusCode.Unset : ActivityStatusCode.Ok);
+        exported
+            .GetTagItem(ApplicationObservability.OutcomeTag)
+            .ShouldBe(fail ? "Rejected" : "Succeeded");
+        var tags = string.Join(';', exported.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
+        tags.ShouldNotContain(Password);
+        tags.ShouldNotContain(Token);
+        tags.ShouldNotContain(IdentityDocumentNumber);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ResultRequestCancellationShouldRetainCanceledVersusFailedObservability(
+        bool canceled
+    )
+    {
+        using var source = new CancellationTokenSource();
+        if (canceled)
+        {
+            source.Cancel();
+        }
+        var behaviour = new LoggingBehaviour<SensitiveRequest, Result<string>>(
+            _logger,
+            _user.Object,
+            Options.Create(
+                new UseCaseObservabilityOptions { SlowRequestThresholdMilliseconds = 10_000 }
+            )
+        );
+        await Should.ThrowAsync<OperationCanceledException>(() =>
+            behaviour.Handle(
+                CreateSensitiveRequest(),
+                _ => throw new OperationCanceledException(Password, source.Token),
+                source.Token
+            )
+        );
+        var entry = _logger.Entries.ShouldHaveSingleItem();
+        entry.Properties["Outcome"].ShouldBe(canceled ? "Canceled" : "Failed");
+        entry.Exception.ShouldBeNull();
+        AssertDoesNotContainSensitiveValues(_logger.Entries);
     }
 
     [TestCase(false)]
     [TestCase(true)]
     public async Task AccountCommandsShouldKeepCredentialsOutOfStructuredLogsAndTraces(bool fail)
     {
-        await CheckAccountCommandAsync(new CreateUserAccountCommand(
-            new("private-profile@example.com", "Private profile name"), new(Password), new(true, []), "Onboarding"), fail);
-        await CheckAccountCommandAsync(new ResetUserPasswordCommand(Guid.NewGuid(), Guid.NewGuid(), Password, "Recovery"), fail);
-        await CheckAccountCommandAsync(new ChangeOwnPasswordCommand(Guid.NewGuid(), Password, Token), fail);
+        await CheckAccountCommandAsync(
+            new CreateUserAccountCommand(
+                new("private-profile@example.com", "Private profile name"),
+                new(Password),
+                new(true, []),
+                "Onboarding"
+            ),
+            fail
+        );
+        await CheckAccountCommandAsync(
+            new ResetUserPasswordCommand(Guid.NewGuid(), Guid.NewGuid(), Password, "Recovery"),
+            fail
+        );
+        await CheckAccountCommandAsync(
+            new ChangeOwnPasswordCommand(Guid.NewGuid(), Password, Token),
+            fail
+        );
     }
 
-    private async Task CheckAccountCommandAsync<T>(T request, bool fail) where T : notnull
+    private async Task CheckAccountCommandAsync<T>(T request, bool fail)
+        where T : notnull
     {
         var logger = new CollectingLogger<T>();
         Activity? exported = null;
         using var listener = CreateListener(activity => exported = activity);
-        var behaviour = new LoggingBehaviour<T, string>(logger, _user.Object,
-            Options.Create(new UseCaseObservabilityOptions { SlowRequestThresholdMilliseconds = 10_000 }));
+        var behaviour = new LoggingBehaviour<T, string>(
+            logger,
+            _user.Object,
+            Options.Create(
+                new UseCaseObservabilityOptions { SlowRequestThresholdMilliseconds = 10_000 }
+            )
+        );
         if (fail)
         {
-            await Should.ThrowAsync<InvalidOperationException>(() => behaviour.Handle(request,
-                _ => throw new InvalidOperationException(Password), CancellationToken.None));
+            await Should.ThrowAsync<InvalidOperationException>(() =>
+                behaviour.Handle(
+                    request,
+                    _ => throw new InvalidOperationException(Password),
+                    CancellationToken.None
+                )
+            );
         }
-        else { await behaviour.Handle(request, _ => Task.FromResult("ok"), CancellationToken.None); }
+        else
+        {
+            await behaviour.Handle(request, _ => Task.FromResult("ok"), CancellationToken.None);
+        }
         AssertDoesNotContainSensitiveValues(logger.Entries);
         var logs = string.Join(';', logger.Entries.Select(entry => entry.Message));
-        logs.ShouldNotContain("private-profile@example.com"); logs.ShouldNotContain("Private profile name");
+        logs.ShouldNotContain("private-profile@example.com");
+        logs.ShouldNotContain("Private profile name");
         exported.ShouldNotBeNull();
         var tags = string.Join(';', exported.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
-        tags.ShouldNotContain(Password); tags.ShouldNotContain(Token);
-        tags.ShouldNotContain("private-profile@example.com"); tags.ShouldNotContain("Private profile name");
+        tags.ShouldNotContain(Password);
+        tags.ShouldNotContain(Token);
+        tags.ShouldNotContain("private-profile@example.com");
+        tags.ShouldNotContain("Private profile name");
     }
 
-    private static SensitiveRequest CreateSensitiveRequest() => new(
-        Password,
-        Token,
-        IdentityDocumentNumber,
-        Address,
-        Proof,
-        Attachment,
-        WorkflowId: "workflow-2026-0001");
+    private static SensitiveRequest CreateSensitiveRequest() =>
+        new(
+            Password,
+            Token,
+            IdentityDocumentNumber,
+            Address,
+            Proof,
+            Attachment,
+            WorkflowId: "workflow-2026-0001"
+        );
 
     private static ActivityListener CreateListener(Action<Activity> onStopped)
     {
@@ -173,21 +298,30 @@ public class RequestLoggerTests
     {
         var serializedLogs = string.Join(
             Environment.NewLine,
-            entries.Select(entry => string.Join(
-                " | ",
-                entry.Message,
-                entry.Exception?.ToString() ?? string.Empty,
-                string.Join(";", entry.Properties.Select(property => $"{property.Key}={property.Value}")))));
+            entries.Select(entry =>
+                string.Join(
+                    " | ",
+                    entry.Message,
+                    entry.Exception?.ToString() ?? string.Empty,
+                    string.Join(
+                        ";",
+                        entry.Properties.Select(property => $"{property.Key}={property.Value}")
+                    )
+                )
+            )
+        );
 
-        foreach (var sensitiveValue in new[]
-                 {
-                     Password,
-                     Token,
-                     IdentityDocumentNumber,
-                     Address,
-                     Proof,
-                     Attachment,
-                 })
+        foreach (
+            var sensitiveValue in new[]
+            {
+                Password,
+                Token,
+                IdentityDocumentNumber,
+                Address,
+                Proof,
+                Attachment,
+            }
+        )
         {
             serializedLogs.ShouldNotContain(sensitiveValue, Case.Sensitive);
         }
@@ -200,13 +334,15 @@ public class RequestLoggerTests
         string Address,
         string Proof,
         string Attachment,
-        string WorkflowId) : IWorkflowRequest;
+        string WorkflowId
+    ) : IWorkflowRequest;
 
     private sealed class CollectingLogger<T> : ILogger<T>
     {
         internal List<LogEntry> Entries { get; } = [];
 
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
@@ -215,18 +351,16 @@ public class RequestLoggerTests
             EventId eventId,
             TState state,
             Exception? exception,
-            Func<TState, Exception?, string> formatter)
+            Func<TState, Exception?, string> formatter
+        )
         {
             var properties = state is IEnumerable<KeyValuePair<string, object?>> values
                 ? values.ToDictionary(value => value.Key, value => value.Value)
                 : new Dictionary<string, object?>();
 
-            Entries.Add(new LogEntry(
-                logLevel,
-                eventId,
-                formatter(state, exception),
-                exception,
-                properties));
+            Entries.Add(
+                new LogEntry(logLevel, eventId, formatter(state, exception), exception, properties)
+            );
         }
     }
 
@@ -235,5 +369,6 @@ public class RequestLoggerTests
         EventId EventId,
         string Message,
         Exception? Exception,
-        IReadOnlyDictionary<string, object?> Properties);
+        IReadOnlyDictionary<string, object?> Properties
+    );
 }

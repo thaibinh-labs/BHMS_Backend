@@ -1,6 +1,7 @@
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Exceptions;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
@@ -9,16 +10,17 @@ namespace BHMS_Backend.Infrastructure.Identity;
 
 public sealed partial class AccessService
 {
-    public async Task ResetDevelopmentAccessAsync(
+    public async Task<Result> ResetDevelopmentAccessAsync(
         Guid actorId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (!environment.IsDevelopment())
         {
-            throw new ForbiddenAccessException();
+            return Result.Failure(AccessErrors.Forbidden());
         }
 
-        await ChangeAsync(
+        return await ChangeAsync(
             actorId,
             null,
             AccessAuditDefinitions.For(AuditAction.ResetDevelopmentAccess),
@@ -29,17 +31,25 @@ public sealed partial class AccessService
                     .Select(user => user.Id)
                     .Distinct()
                     .ToArrayAsync(cancellationToken);
-                Validate(
-                    owners.Length > 0,
-                    "owners",
-                    "Development reset requires an active protected Owner.");
-                var protectedOwners = await ProtectedOwnerResolver.Assignments(context)
+                if (owners.Length == 0)
+                {
+                    return Result.Failure(
+                        AccessErrors.Validation(
+                            "owners",
+                            "Development reset requires an active protected Owner.",
+                            AuditReasonCode.InvalidAssignment
+                        )
+                    );
+                }
+                var protectedOwners = await ProtectedOwnerResolver
+                    .Assignments(context)
                     .Select(assignment => assignment.UserId)
                     .Distinct()
                     .ToArrayAsync(cancellationToken);
                 var users = await context.Users.ToListAsync(cancellationToken);
                 await LockUsersAsync(users.Select(user => user.Id), true, cancellationToken);
-                var protectedRoleIds = await ProtectedOwnerResolver.Assignments(context)
+                var protectedRoleIds = await ProtectedOwnerResolver
+                    .Assignments(context)
                     .Select(assignment => assignment.RoleId)
                     .Distinct()
                     .ToArrayAsync(cancellationToken);
@@ -69,8 +79,8 @@ public sealed partial class AccessService
                     grant.LastModifiedByUserId = actorId;
                 }
 
-                var legacyRoles = await context.Roles
-                    .Where(role => !role.IsDefault && role.PropertyId == null)
+                var legacyRoles = await context
+                    .Roles.Where(role => !role.IsDefault && role.PropertyId == null)
                     .ToListAsync(cancellationToken);
 
                 foreach (var role in legacyRoles)
@@ -98,10 +108,12 @@ public sealed partial class AccessService
                     AccessAuditDefinitions.For(AuditAction.ResetDevelopmentAccess),
                     actorId,
                     null,
-                    AccessAuditEvents.Reset(deactivatedStaffIds));
+                    AccessAuditEvents.Reset(deactivatedStaffIds)
+                );
 
-                return true;
+                return Result.Success();
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 }

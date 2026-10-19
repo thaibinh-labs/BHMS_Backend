@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Web.FunctionalTests</RootNamespace>
     <AssemblyName>BHMS_Backend.Web.FunctionalTests</AssemblyName>
@@ -25,5 +24,4 @@
     <ProjectReference Include="..\..\src\Shared\Shared.csproj" />
     <ProjectReference Include="..\..\src\Web\Web.csproj" />
   </ItemGroup>
-
 </Project>

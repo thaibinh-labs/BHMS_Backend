@@ -1,7 +1,8 @@
+using AutoMapper;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Audit;
@@ -9,94 +10,150 @@ namespace BHMS_Backend.Application.Audit;
 public sealed class GetAuditEventsQueryHandler(
     IAuditReadStore store,
     AuditReadSession session,
-    AuditReadProjector projector)
-    : IRequestHandler<GetAuditEventsQuery, AuditPage<AuditSummary>>
+    AuditReadProjector projector
+) : IRequestHandler<GetAuditEventsQuery, Result<AuditPage<AuditSummaryDto>>>
 {
-    public async Task<AuditPage<AuditSummary>> Handle(GetAuditEventsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<AuditPage<AuditSummaryDto>>> Handle(
+        GetAuditEventsQuery request,
+        CancellationToken cancellationToken
+    )
     {
-        var reader = await session.AuthorizeAsync(request.PropertyId, cancellationToken);
-        var (filters, cursor) = session.Normalize(
+        var authorization = await session.AuthorizeAsync(request.PropertyId, cancellationToken);
+        if (authorization.IsFailure)
+        {
+            return Result<AuditPage<AuditSummaryDto>>.Failure(authorization.Error);
+        }
+
+        var reader = authorization.Value;
+        var normalization = session.Normalize(
             request.ToFilters(),
             request.Cursor,
             "events",
             reader.ReaderId,
-            reader.Version);
+            reader.Version
+        );
+        if (normalization.IsFailure)
+        {
+            return Result<AuditPage<AuditSummaryDto>>.Failure(normalization.Error);
+        }
+
+        var (filters, cursor) = normalization.Value;
 
         // Cursor-only continuation must authorize its protected Property too.
         if (filters.PropertyId != request.PropertyId)
         {
-            await session.AuthorizeAsync(filters.PropertyId, cancellationToken);
+            var continuation = await session.AuthorizeAsync(filters.PropertyId, cancellationToken);
+            if (continuation.IsFailure)
+            {
+                return Result<AuditPage<AuditSummaryDto>>.Failure(continuation.Error);
+            }
         }
 
-        var rows = await store.ReadEventsAsync(
-            reader.Scope,
-            filters,
-            cursor,
-            cancellationToken);
+        var rows = await store.ReadEventsAsync(reader.Scope, filters, cursor, cancellationToken);
         var items = rows.Take(filters.Limit!.Value).Select(projector.Summary).ToArray();
         var hasMore = rows.Count > items.Length;
 
-        await session.EnsureUnchangedAsync(reader.ReaderId, reader.Version, cancellationToken);
+        var unchanged = await session.EnsureUnchangedAsync(
+            reader.ReaderId,
+            reader.Version,
+            cancellationToken
+        );
+        if (unchanged.IsFailure)
+        {
+            return Result<AuditPage<AuditSummaryDto>>.Failure(unchanged.Error);
+        }
 
-        return new(
-            items,
-            hasMore,
-            hasMore
-                ? session.NextCursor(
-                    "events",
-                    reader.ReaderId,
-                    reader.Version,
-                    filters,
-                    items[^1].Id,
-                    items[^1].OccurredAtUtc)
-                : null,
-            filters.FromUtc,
-            filters.ToUtc!.Value);
+        return Result<AuditPage<AuditSummaryDto>>.Success(
+            new(
+                items,
+                hasMore,
+                hasMore
+                    ? session.NextCursor(
+                        "events",
+                        reader.ReaderId,
+                        reader.Version,
+                        filters,
+                        items[^1].Id,
+                        items[^1].OccurredAtUtc
+                    )
+                    : null,
+                filters.FromUtc,
+                filters.ToUtc!.Value
+            )
+        );
     }
 }
 
 public sealed class GetAuditActorsQueryHandler(IAuditReadStore store, AuditReadSession session)
-    : IRequestHandler<GetAuditActorsQuery, AuditPage<AuditActorItem>>
+    : IRequestHandler<GetAuditActorsQuery, Result<AuditPage<AuditActorDto>>>
 {
-    public async Task<AuditPage<AuditActorItem>> Handle(GetAuditActorsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<AuditPage<AuditActorDto>>> Handle(
+        GetAuditActorsQuery request,
+        CancellationToken cancellationToken
+    )
     {
-        var reader = await session.AuthorizeAsync(request.PropertyId, cancellationToken);
-        var (filters, cursor) = session.Normalize(
+        var authorization = await session.AuthorizeAsync(request.PropertyId, cancellationToken);
+        if (authorization.IsFailure)
+        {
+            return Result<AuditPage<AuditActorDto>>.Failure(authorization.Error);
+        }
+
+        var reader = authorization.Value;
+        var normalization = session.Normalize(
             request.ToFilters(),
             request.Cursor,
             "actors",
             reader.ReaderId,
-            reader.Version);
+            reader.Version
+        );
+        if (normalization.IsFailure)
+        {
+            return Result<AuditPage<AuditActorDto>>.Failure(normalization.Error);
+        }
+
+        var (filters, cursor) = normalization.Value;
 
         if (filters.PropertyId != request.PropertyId)
         {
-            await session.AuthorizeAsync(filters.PropertyId, cancellationToken);
+            var continuation = await session.AuthorizeAsync(filters.PropertyId, cancellationToken);
+            if (continuation.IsFailure)
+            {
+                return Result<AuditPage<AuditActorDto>>.Failure(continuation.Error);
+            }
         }
 
-        var rows = await store.ReadActorsAsync(
-            reader.Scope,
-            filters,
-            cursor,
-            cancellationToken);
+        var rows = await store.ReadActorsAsync(reader.Scope, filters, cursor, cancellationToken);
         var items = rows.Take(filters.Limit!.Value).ToArray();
         var hasMore = rows.Count > items.Length;
 
-        await session.EnsureUnchangedAsync(reader.ReaderId, reader.Version, cancellationToken);
+        var unchanged = await session.EnsureUnchangedAsync(
+            reader.ReaderId,
+            reader.Version,
+            cancellationToken
+        );
+        if (unchanged.IsFailure)
+        {
+            return Result<AuditPage<AuditActorDto>>.Failure(unchanged.Error);
+        }
 
-        return new(
-            items,
-            hasMore,
-            hasMore
-                ? session.NextCursor(
-                    "actors",
-                    reader.ReaderId,
-                    reader.Version,
-                    filters,
-                    items[^1].Id,
-                    displayName: items[^1].DisplayName)
-                : null,
-            filters.FromUtc,
-            filters.ToUtc!.Value);
+        return Result<AuditPage<AuditActorDto>>.Success(
+            new(
+                items,
+                hasMore,
+                hasMore
+                    ? session.NextCursor(
+                        "actors",
+                        reader.ReaderId,
+                        reader.Version,
+                        filters,
+                        items[^1].Id,
+                        displayName: items[^1].DisplayName
+                    )
+                    : null,
+                filters.FromUtc,
+                filters.ToUtc!.Value
+            )
+        );
     }
 }
 
@@ -104,24 +161,50 @@ public sealed class GetAuditDetailQueryHandler(
     IAuditReadStore store,
     AuditReadSession session,
     IAccessService access,
-    AuditReadProjector projector)
-    : IRequestHandler<GetAuditDetailQuery, AuditDetail>
+    AuditReadProjector projector
+) : IRequestHandler<GetAuditDetailQuery, Result<AuditDetailDto>>
 {
-    public async Task<AuditDetail> Handle(GetAuditDetailQuery request, CancellationToken cancellationToken)
+    public async Task<Result<AuditDetailDto>> Handle(
+        GetAuditDetailQuery request,
+        CancellationToken cancellationToken
+    )
     {
-        var reader = await session.AuthorizeAsync(null, cancellationToken);
-        var stored = await store.ReadDetailAsync(reader.Scope, request.EventId, cancellationToken)
-            ?? throw new NotFoundException("AuditEvent", request.EventId.ToString("D"));
+        var authorization = await session.AuthorizeAsync(null, cancellationToken);
+        if (authorization.IsFailure)
+        {
+            return Result<AuditDetailDto>.Failure(authorization.Error);
+        }
+
+        var reader = authorization.Value;
+        var stored = await store.ReadDetailAsync(reader.Scope, request.EventId, cancellationToken);
+        if (stored is null)
+        {
+            return Result<AuditDetailDto>.Failure(
+                AuditErrors.NotFound("AuditEvent", request.EventId)
+            );
+        }
 
         IReadOnlyCollection<string> capabilities = [];
 
         if (!reader.Scope.HasGlobalAccess && stored.Event.PropertyId is { } propertyId)
         {
-            var propertyAccess = await access.GetPropertyAccessAsync(reader.ReaderId, propertyId, cancellationToken);
+            var accessOutcome = await access.GetPropertyAccessAsync(
+                reader.ReaderId,
+                propertyId,
+                cancellationToken
+            );
+            if (accessOutcome.IsFailure)
+            {
+                return Result<AuditDetailDto>.Failure(accessOutcome.Error);
+            }
+
+            var propertyAccess = accessOutcome.Value;
 
             if (!propertyAccess.EffectiveCapabilities.Contains(Capabilities.AuditRead))
             {
-                throw new NotFoundException("AuditEvent", request.EventId.ToString("D"));
+                return Result<AuditDetailDto>.Failure(
+                    AuditErrors.NotFound("AuditEvent", request.EventId)
+                );
             }
 
             capabilities = propertyAccess.EffectiveCapabilities;
@@ -129,23 +212,62 @@ public sealed class GetAuditDetailQueryHandler(
 
         var detail = projector.Detail(
             stored,
-            new AuditReaderContext(reader.Scope.HasGlobalAccess, stored.Event.PropertyId, capabilities));
+            new AuditReaderContext(
+                reader.Scope.HasGlobalAccess,
+                stored.Event.PropertyId,
+                capabilities
+            )
+        );
+        if (detail.IsFailure)
+        {
+            return detail;
+        }
 
-        await session.EnsureUnchangedAsync(reader.ReaderId, reader.Version, cancellationToken);
+        var unchanged = await session.EnsureUnchangedAsync(
+            reader.ReaderId,
+            reader.Version,
+            cancellationToken
+        );
+        if (unchanged.IsFailure)
+        {
+            return Result<AuditDetailDto>.Failure(unchanged.Error);
+        }
 
         return detail;
     }
 }
 
-public sealed class GetAuditFilterOptionsQueryHandler(AuditReadSession session, AuditContractCatalog catalog)
-    : IRequestHandler<GetAuditFilterOptionsQuery, AuditFilterOptions>
+public sealed class GetAuditFilterOptionsQueryHandler(
+    AuditReadSession session,
+    AuditContractCatalog catalog,
+    IMapper mapper
+) : IRequestHandler<GetAuditFilterOptionsQuery, Result<AuditFilterOptionsDto>>
 {
-    public async Task<AuditFilterOptions> Handle(GetAuditFilterOptionsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<AuditFilterOptionsDto>> Handle(
+        GetAuditFilterOptionsQuery request,
+        CancellationToken cancellationToken
+    )
     {
-        var reader = await session.AuthorizeAsync(null, cancellationToken);
+        var authorization = await session.AuthorizeAsync(null, cancellationToken);
+        if (authorization.IsFailure)
+        {
+            return Result<AuditFilterOptionsDto>.Failure(authorization.Error);
+        }
 
-        await session.EnsureUnchangedAsync(reader.ReaderId, reader.Version, cancellationToken);
+        var reader = authorization.Value;
 
-        return catalog.Options;
+        var unchanged = await session.EnsureUnchangedAsync(
+            reader.ReaderId,
+            reader.Version,
+            cancellationToken
+        );
+        if (unchanged.IsFailure)
+        {
+            return Result<AuditFilterOptionsDto>.Failure(unchanged.Error);
+        }
+
+        return Result<AuditFilterOptionsDto>.Success(
+            mapper.Map<AuditFilterOptionsDto>(catalog.Options)
+        );
     }
 }

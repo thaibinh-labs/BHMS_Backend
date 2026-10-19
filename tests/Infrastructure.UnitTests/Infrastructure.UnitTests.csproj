@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Infrastructure.UnitTests</RootNamespace>
     <AssemblyName>BHMS_Backend.Infrastructure.UnitTests</AssemblyName>
@@ -23,5 +22,4 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Infrastructure\Infrastructure.csproj" />
   </ItemGroup>
-
 </Project>

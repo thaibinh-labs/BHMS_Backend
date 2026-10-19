@@ -17,7 +17,10 @@ public interface IApplicationDbContext
     void SetOriginalPropertyVersion(Property property, uint version);
 
     Task<IApplicationTransaction> BeginSerializableTransactionAsync(
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
+
+    void ClearTracking();
 }

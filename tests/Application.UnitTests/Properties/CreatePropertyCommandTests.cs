@@ -30,11 +30,9 @@ public class CreatePropertyCommandTests
     {
         var validator = new CreatePropertyCommandValidator();
 
-        var result = await validator.ValidateAsync(new CreatePropertyCommand(
-            " p-01 ",
-            " Green House ",
-            " Address ",
-            " Description "));
+        var result = await validator.ValidateAsync(
+            new CreatePropertyCommand(" p-01 ", " Green House ", " Address ", " Description ")
+        );
 
         result.IsValid.ShouldBeTrue();
     }
@@ -47,7 +45,8 @@ public class CreatePropertyCommandTests
             "P\n01",
             "   ",
             new string('A', Property.AddressMaxLength + 1),
-            new string('D', Property.DescriptionMaxLength + 1));
+            new string('D', Property.DescriptionMaxLength + 1)
+        );
 
         var result = await validator.ValidateAsync(command);
 
@@ -62,11 +61,14 @@ public class CreatePropertyCommandTests
     public async Task ValidatorShouldMeasureLimitsAfterTrimming()
     {
         var validator = new CreatePropertyCommandValidator();
-        var result = await validator.ValidateAsync(new CreatePropertyCommand(
-            $" {new string('P', BusinessCode.MaxLength)} ",
-            $" {new string('N', Property.NameMaxLength)} ",
-            null,
-            null));
+        var result = await validator.ValidateAsync(
+            new CreatePropertyCommand(
+                $" {new string('P', BusinessCode.MaxLength)} ",
+                $" {new string('N', Property.NameMaxLength)} ",
+                null,
+                null
+            )
+        );
 
         result.IsValid.ShouldBeTrue();
     }

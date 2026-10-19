@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BHMS_Backend.Infrastructure.Data.Configurations;
 
-internal sealed class ApplicationUserRoleConfiguration : IEntityTypeConfiguration<ApplicationUserRole>
+internal sealed class ApplicationUserRoleConfiguration
+    : IEntityTypeConfiguration<ApplicationUserRole>
 {
     public void Configure(EntityTypeBuilder<ApplicationUserRole> builder)
     {

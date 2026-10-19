@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
 
@@ -9,13 +10,15 @@ public sealed record CreatePropertyCommand(
     string Code,
     string Name,
     string? Address,
-    string? Description) : IRequest<CreatePropertyResult>, IAuditedRequest
+    string? Description
+) : IRequest<Result<PropertyDto>>, IAuditedRequest
 {
     public string AuditAction => AuditOperation.Action;
 
     AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
 
-    internal AuditOperationDefinition AuditOperation => PropertyAuditDefinitions.For(Common.Auditing.AuditAction.CreateProperty);
+    internal AuditOperationDefinition AuditOperation =>
+        PropertyAuditDefinitions.For(Common.Auditing.AuditAction.CreateProperty);
 
     public string AuditResourceType => AuditOperation.ResourceType;
 
@@ -25,12 +28,3 @@ public sealed record CreatePropertyCommand(
 
     public string? AuditWorkflowReference => null;
 }
-
-public sealed record CreatePropertyResult(
-    Guid Id,
-    string Code,
-    string Name,
-    string? Address,
-    string? Description,
-    string Status,
-    uint Version);

@@ -45,10 +45,18 @@ public sealed class FloorTests
         var buildingId = Guid.NewGuid();
         Should.Throw<ArgumentException>(() => Floor.Create(Guid.Empty, buildingId, "F", "Name"));
         Should.Throw<ArgumentException>(() => Floor.Create(propertyId, Guid.Empty, "F", "Name"));
-        Should.Throw<ArgumentException>(() => Floor.Create(propertyId, buildingId, "F", "Name", -1));
-        Should.Throw<ArgumentException>(() => Floor.Create(propertyId, buildingId, "bad\ncode", "Name"));
-        Should.Throw<ArgumentException>(() => Floor.Create(propertyId, buildingId, new string('F', 33), "Name"));
-        Should.Throw<ArgumentException>(() => Floor.Create(propertyId, buildingId, "F", new string('N', 201)));
+        Should.Throw<ArgumentException>(() =>
+            Floor.Create(propertyId, buildingId, "F", "Name", -1)
+        );
+        Should.Throw<ArgumentException>(() =>
+            Floor.Create(propertyId, buildingId, "bad\ncode", "Name")
+        );
+        Should.Throw<ArgumentException>(() =>
+            Floor.Create(propertyId, buildingId, new string('F', 33), "Name")
+        );
+        Should.Throw<ArgumentException>(() =>
+            Floor.Create(propertyId, buildingId, "F", new string('N', 201))
+        );
         var floor = Floor.Create(propertyId, buildingId, "F", "Original", 1);
         Should.Throw<ArgumentException>(() => floor.UpdateDetails("Changed", -1));
         floor.Name.ShouldBe("Original");
@@ -59,11 +67,11 @@ public sealed class FloorTests
     public void LifecycleShouldRejectRepeatedTransitions()
     {
         var floor = Floor.Create(Guid.NewGuid(), Guid.NewGuid(), "F", "Name");
-        Should.Throw<InvalidOperationException>(floor.Reactivate);
-        floor.Deactivate();
+        floor.Reactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+        floor.Deactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         floor.Status.ShouldBe(PropertyStatus.Inactive);
-        Should.Throw<InvalidOperationException>(floor.Deactivate);
-        floor.Reactivate();
+        floor.Deactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+        floor.Reactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         floor.Status.ShouldBe(PropertyStatus.Active);
     }
 }

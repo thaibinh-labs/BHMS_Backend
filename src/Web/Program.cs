@@ -1,6 +1,6 @@
+using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
-using BHMS_Backend.Application.Common.Interfaces;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,22 +32,38 @@ else
     app.UseHsts();
 }
 
-if (app.Environment.IsDevelopment()
-    || app.Configuration.GetValue<bool>($"{BootstrapOwnerOptions.SectionName}:Enabled"))
+if (
+    app.Environment.IsDevelopment()
+    || app.Configuration.GetValue<bool>($"{BootstrapOwnerOptions.SectionName}:Enabled")
+)
 {
     await app.SeedDatabaseAsync();
 }
 
 // Explicit maintenance command; never runs during normal startup or outside Development.
-var resetArgument = args.SingleOrDefault(argument => argument.StartsWith("--reset-development-access=", StringComparison.Ordinal));
+var resetArgument = args.SingleOrDefault(argument =>
+    argument.StartsWith("--reset-development-access=", StringComparison.Ordinal)
+);
 if (resetArgument is not null)
 {
-    if (!app.Environment.IsDevelopment() || !Guid.TryParse(resetArgument.Split('=', 2)[1], out var ownerId))
+    if (
+        !app.Environment.IsDevelopment()
+        || !Guid.TryParse(resetArgument.Split('=', 2)[1], out var ownerId)
+    )
     {
-        throw new InvalidOperationException("Access reset requires Development and a valid protected Owner ID.");
+        throw new InvalidOperationException(
+            "Access reset requires Development and a valid protected Owner ID."
+        );
     }
     await using var resetScope = app.Services.CreateAsyncScope();
-    await resetScope.ServiceProvider.GetRequiredService<IAccessService>().ResetDevelopmentAccessAsync(ownerId);
+    var reset = await resetScope
+        .ServiceProvider.GetRequiredService<IAccessService>()
+        .ResetDevelopmentAccessAsync(ownerId);
+    if (reset.IsFailure)
+    {
+        throw new InvalidOperationException("Access reset was rejected.");
+    }
+
     return;
 }
 
@@ -62,15 +78,12 @@ app.UseAuthorization();
 app.MapOpenApi();
 app.MapScalarApiReference(options =>
 {
-    options
-        .AddPreferredSecuritySchemes("Bearer")
-        .EnablePersistentAuthentication();
+    options.AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication();
 });
 
 app.Map("/", () => Results.Redirect("/scalar"));
 
 app.MapDefaultEndpoints();
 app.MapEndpoints(typeof(Program).Assembly);
-
 
 app.Run();

@@ -1,5 +1,6 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using BHMS_Backend.Application.Properties;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings;
@@ -18,7 +19,10 @@ public sealed class PropertyProjectionTests : TestBase
     [TestCase(false, true)]
     [TestCase(true, false)]
     [TestCase(true, true)]
-    public async Task PostgresProjectionsShouldMatchRuntimeMappings(bool inactive, bool clearOptionalFields)
+    public async Task PostgresProjectionsShouldMatchRuntimeMappings(
+        bool inactive,
+        bool clearOptionalFields
+    )
     {
         var (property, building, floor) = await SeedAsync(inactive, clearOptionalFields);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -29,18 +33,33 @@ public sealed class PropertyProjectionTests : TestBase
         property.Version.ShouldBeGreaterThan(0u);
         building.Version.ShouldBeGreaterThan(0u);
         floor.Version.ShouldBeGreaterThan(0u);
-        (await properties.ProjectTo<CreatePropertyResult>(mapper.ConfigurationProvider).SingleAsync())
-            .ShouldBe(mapper.Map<CreatePropertyResult>(property));
-        (await properties.ProjectTo<PropertyListItem>(mapper.ConfigurationProvider).SingleAsync())
-            .ShouldBe(mapper.Map<PropertyListItem>(property));
-        (await properties.ProjectTo<PropertyStatusResult>(mapper.ConfigurationProvider).SingleAsync())
-            .ShouldBe(mapper.Map<PropertyStatusResult>(property));
-        (await context.Buildings.AsNoTracking().Where(value => value.Id == building.Id)
-            .ProjectTo<BuildingDto>(mapper.ConfigurationProvider).SingleAsync())
-            .ShouldBe(mapper.Map<BuildingDto>(building));
-        (await context.Floors.AsNoTracking().Where(value => value.Id == floor.Id)
-            .ProjectTo<FloorDto>(mapper.ConfigurationProvider).SingleAsync())
-            .ShouldBe(mapper.Map<FloorDto>(floor));
+        (
+            await properties.ProjectTo<PropertyDto>(mapper.ConfigurationProvider).SingleAsync()
+        ).ShouldBe(mapper.Map<PropertyDto>(property));
+        (
+            await properties
+                .ProjectTo<PropertySummaryDto>(mapper.ConfigurationProvider)
+                .SingleAsync()
+        ).ShouldBe(mapper.Map<PropertySummaryDto>(property));
+        (
+            await properties
+                .ProjectTo<PropertyStatusDto>(mapper.ConfigurationProvider)
+                .SingleAsync()
+        ).ShouldBe(mapper.Map<PropertyStatusDto>(property));
+        (
+            await context
+                .Buildings.AsNoTracking()
+                .Where(value => value.Id == building.Id)
+                .ProjectTo<BuildingDto>(mapper.ConfigurationProvider)
+                .SingleAsync()
+        ).ShouldBe(mapper.Map<BuildingDto>(building));
+        (
+            await context
+                .Floors.AsNoTracking()
+                .Where(value => value.Id == floor.Id)
+                .ProjectTo<FloorDto>(mapper.ConfigurationProvider)
+                .SingleAsync()
+        ).ShouldBe(mapper.Map<FloorDto>(floor));
         context.ChangeTracker.Entries().ShouldBeEmpty();
     }
 
@@ -57,26 +76,52 @@ public sealed class PropertyProjectionTests : TestBase
         switch (resource)
         {
             case "properties":
-                await AssertBoundedProjectionAsync<Property, PropertyListItem>(context.Properties.AsNoTracking()
-                    .Where(value => value.Id == property.Id)
-                    .OrderBy(value => value.Code.NormalizedValue).ThenBy(value => value.Id).Skip(1).Take(1), mapper);
+                await AssertBoundedProjectionAsync<Property, PropertySummaryDto>(
+                    context
+                        .Properties.AsNoTracking()
+                        .Where(value => value.Id == property.Id)
+                        .OrderBy(value => value.Code.NormalizedValue)
+                        .ThenBy(value => value.Id)
+                        .Skip(1)
+                        .Take(1),
+                    mapper
+                );
                 break;
             case "buildings":
-                await AssertBoundedProjectionAsync<Building, BuildingDto>(context.Buildings.AsNoTracking()
-                    .Where(value => value.PropertyId == property.Id)
-                    .OrderBy(value => value.NormalizedCode).ThenBy(value => value.Id).Skip(1).Take(1), mapper);
+                await AssertBoundedProjectionAsync<Building, BuildingDto>(
+                    context
+                        .Buildings.AsNoTracking()
+                        .Where(value => value.PropertyId == property.Id)
+                        .OrderBy(value => value.NormalizedCode)
+                        .ThenBy(value => value.Id)
+                        .Skip(1)
+                        .Take(1),
+                    mapper
+                );
                 break;
             default:
-                await AssertBoundedProjectionAsync<Floor, FloorDto>(context.Floors.AsNoTracking()
-                    .Where(value => value.PropertyId == property.Id && value.BuildingId == building.Id)
-                    .OrderBy(value => value.NormalizedCode).ThenBy(value => value.Id).Skip(1).Take(1), mapper);
+                await AssertBoundedProjectionAsync<Floor, FloorDto>(
+                    context
+                        .Floors.AsNoTracking()
+                        .Where(value =>
+                            value.PropertyId == property.Id && value.BuildingId == building.Id
+                        )
+                        .OrderBy(value => value.NormalizedCode)
+                        .ThenBy(value => value.Id)
+                        .Skip(1)
+                        .Take(1),
+                    mapper
+                );
                 break;
         }
 
         context.ChangeTracker.Entries().ShouldBeEmpty();
     }
 
-    private static async Task AssertBoundedProjectionAsync<TSource, TDestination>(IQueryable<TSource> query, IMapper mapper)
+    private static async Task AssertBoundedProjectionAsync<TSource, TDestination>(
+        IQueryable<TSource> query,
+        IMapper mapper
+    )
     {
         var projection = query.ProjectTo<TDestination>(mapper.ConfigurationProvider);
         var sql = projection.ToQueryString();
@@ -94,7 +139,10 @@ public sealed class PropertyProjectionTests : TestBase
         (await projection.ToListAsync()).ShouldBeEmpty();
     }
 
-    private static async Task<(Property Property, Building Building, Floor Floor)> SeedAsync(bool inactive, bool clearOptionalFields)
+    private static async Task<(Property Property, Building Building, Floor Floor)> SeedAsync(
+        bool inactive,
+        bool clearOptionalFields
+    )
     {
         await TestApp.RunAsOwnerAsync();
         var property = Property.Create("p-Mixed", "Property", "Address", "Description");

@@ -1,5 +1,13 @@
 # Audit foundation
 
+Business rejections stop commit and roll back intermediate saves before independent denied writes.
+Required denied-write failures propagate. Malformed input, Audit read rejections, and technical
+retry exhaustion do not create denied events. Module guards supply explicit denial reasons;
+reason-code filters preserve access to historical values.
+
+Reads apply resource scope, protected cursors, and current-reader masking before Web maps safe DTOs.
+See [result handling](result-handling.md) and [Audit read API](audit-read-api-contract.md).
+
 > Shared core (2026-10-14): [implementation, extension checklist, and verification](audit-core-implementation.md)
 > centralize write/read contracts and typed field encoding. `ApplicationAuditService` validates drafts;
 > `AuditEventWriter` preserves the two persistence paths and existing module transaction ownership.
@@ -94,6 +102,13 @@ query.
 
 `Result.ErrorCode` là machine-stable reason; `Result.Errors` tiếp tục là message cho caller. Audit
 không suy luận code từ message text.
+
+This Result statement describes the historical service convention, not current handler returns.
+The remaining `Common.Models.Result` is used by Identity conversion/test support; current runtime
+mutation owners classify exceptions. During migration, module-owned error definitions supply
+explicit `DenialReasonCode`, separate from public API `code`, with no message/field-name inference.
+Existing historical audit rows remain unchanged. Current filter options do not contain a reason-code
+list; preserve historical search without adding an unapproved metadata field or endpoint.
 
 ## 5. Verification
 

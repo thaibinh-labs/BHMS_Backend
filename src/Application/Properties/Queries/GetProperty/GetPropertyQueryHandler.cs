@@ -1,9 +1,8 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
-using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 
 namespace BHMS_Backend.Application.Properties.Queries.GetProperty;
 
@@ -11,22 +10,31 @@ public sealed class GetPropertyQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
     IPropertyScopeResolver scopeResolver,
-    IMapper mapper)
-    : IRequestHandler<GetPropertyQuery, CreatePropertyResult>
+    IMapper mapper
+) : IRequestHandler<GetPropertyQuery, Result<PropertyDto>>
 {
-    public async Task<CreatePropertyResult> Handle(
+    public async Task<Result<PropertyDto>> Handle(
         GetPropertyQuery request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var userId = currentUser.Id ?? throw new UnauthorizedAccessException();
+        if (currentUser.Id is not { } userId)
+        {
+            return Result<PropertyDto>.Failure(PropertyErrors.Unauthenticated());
+        }
         var scope = await scopeResolver.ResolveAsync(userId, cancellationToken);
         var propertyIds = scope.PropertyIds.ToArray();
-        var property = await context.Properties.AsNoTracking()
-            .Where(candidate => candidate.Id == request.PropertyId
-                && (scope.HasGlobalAccess || propertyIds.Contains(candidate.Id)))
-            .ProjectTo<CreatePropertyResult>(mapper.ConfigurationProvider)
+        var property = await context
+            .Properties.AsNoTracking()
+            .Where(candidate =>
+                candidate.Id == request.PropertyId
+                && (scope.HasGlobalAccess || propertyIds.Contains(candidate.Id))
+            )
+            .ProjectTo<PropertyDto>(mapper.ConfigurationProvider)
             .SingleOrDefaultAsync(cancellationToken);
 
-        return property ?? throw new NotFoundException("Property", request.PropertyId.ToString("D"));
+        return property is null
+            ? Result<PropertyDto>.Failure(PropertyErrors.NotFound("Property", request.PropertyId))
+            : Result<PropertyDto>.Success(property);
     }
 }

@@ -10,7 +10,8 @@ public static class UserAuditEvents
         AuditOperationDefinition operation,
         Guid userId,
         string? reason,
-        IReadOnlyCollection<AuditFieldChange> changes) =>
+        IReadOnlyCollection<AuditFieldChange> changes
+    ) =>
         AuditEventFactory.Succeeded(
             operation,
             actor,
@@ -18,19 +19,27 @@ public static class UserAuditEvents
             null,
             changes,
             reason,
-            workflowReference: operation.Action == AuditAction.CreateUser ? $"user-onboarding:{userId:D}" : null);
+            workflowReference: operation.Action == AuditAction.CreateUser
+                ? $"user-onboarding:{userId:D}"
+                : null
+        );
 
-    public static AuditFieldChange[] Created(bool isOwner, IEnumerable<PropertyAccessAssignment> assignments) =>
+    public static AuditFieldChange[] Created(
+        bool isOwner,
+        IEnumerable<PropertyAccessAssignment> assignments
+    ) =>
         [
             UserAuditDefinitions.IsActive.Change(null, true),
             UserAuditDefinitions.IsGlobalOwner.Change(null, isOwner),
             UserAuditDefinitions.Profile.Change(null, "Created"),
-            UserAuditDefinitions.Assignments.Change(null, assignments)
+            UserAuditDefinitions.Assignments.Change(null, assignments),
         ];
 
-    public static AuditFieldChange[] ProfileChanged() => [UserAuditDefinitions.DisplayName.Change(null, "Changed")];
+    public static AuditFieldChange[] ProfileChanged() =>
+        [UserAuditDefinitions.DisplayName.Change(null, "Changed")];
 
-    public static AuditFieldChange[] StatusChanged(bool before, bool after) => [UserAuditDefinitions.IsActive.Change(before, after)];
+    public static AuditFieldChange[] StatusChanged(bool before, bool after) =>
+        [UserAuditDefinitions.IsActive.Change(before, after)];
 
     public static AuditEventDraft Bootstrap(Guid userId, string role) =>
         AuditEventFactory.Succeeded(
@@ -40,6 +49,7 @@ public static class UserAuditEvents
             null,
             [
                 UserAuditDefinitions.IsActive.Change(null, true),
-                UserAuditDefinitions.Role.Change(null, role)
-            ]);
+                UserAuditDefinitions.Role.Change(null, role),
+            ]
+        );
 }

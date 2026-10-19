@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users;
 
 namespace BHMS_Backend.Application.Common.Interfaces;
@@ -9,10 +10,11 @@ public interface IUserAccountStore
     Task<UserAccountSnapshot?> GetAsync(Guid userId, CancellationToken cancellationToken);
 
     // Participates in the existing transaction; never commits independently.
-    Task UpdateAsync(
+    Task<Result> UpdateAsync(
         UserAccountSnapshot account,
         Guid expectedVersion,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
     void ClearTracking();
 }

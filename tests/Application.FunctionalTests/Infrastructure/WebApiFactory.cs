@@ -23,9 +23,7 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
 
         builder.ConfigureTestServices(services =>
         {
-            services
-                .RemoveAll<IUser>()
-                .AddScoped<IUser, TestCurrentUser>();
+            services.RemoveAll<IUser>().AddScoped<IUser, TestCurrentUser>();
             services.AddScoped<ApplicationAuditService>();
             services.RemoveAll<IAuditService>().AddScoped<IAuditService, TestAuditService>();
         });

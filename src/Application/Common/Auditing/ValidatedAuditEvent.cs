@@ -15,11 +15,15 @@ public sealed class ValidatedAuditEvent
     internal static ValidatedAuditEvent Prepare(
         AuditEventDraft draft,
         string outcome,
-        AuditContractCatalog catalog)
+        AuditContractCatalog catalog
+    )
     {
         ArgumentNullException.ThrowIfNull(draft);
-        var definition = catalog.Find(draft.Action, draft.ResourceType)
-            ?? throw new AuditContractViolationException(AuditContractViolationKind.UnknownOperation);
+        var definition =
+            catalog.Find(draft.Action, draft.ResourceType)
+            ?? throw new AuditContractViolationException(
+                AuditContractViolationKind.UnknownOperation
+            );
         var success = outcome == AuditOutcome.Succeeded;
 
         if (!HasValidMetadata(draft, definition, success))
@@ -33,7 +37,11 @@ public sealed class ValidatedAuditEvent
 
         foreach (var change in changes)
         {
-            if (!success || !names.Add(change.Name) || !definition.Fields.TryGetValue(change.Name, out var field))
+            if (
+                !success
+                || !names.Add(change.Name)
+                || !definition.Fields.TryGetValue(change.Name, out var field)
+            )
             {
                 throw new AuditContractViolationException(AuditContractViolationKind.Fields);
             }
@@ -55,13 +63,21 @@ public sealed class ValidatedAuditEvent
             Capabilities = Array.AsReadOnly(draft.Actor.Capabilities.ToArray()),
         };
 
-        return new(draft with { Actor = actorSnapshot, Changes = Array.AsReadOnly(changes) }, outcome);
+        return new(
+            draft with
+            {
+                Actor = actorSnapshot,
+                Changes = Array.AsReadOnly(changes),
+            },
+            outcome
+        );
     }
 
     private static bool HasValidMetadata(
         AuditEventDraft draft,
         AuditOperationDefinition definition,
-        bool success)
+        bool success
+    )
     {
         var validActor = draft.Actor.Kind switch
         {
@@ -70,31 +86,39 @@ public sealed class ValidatedAuditEvent
             _ => false,
         };
 
-        if (!validActor || draft.RequiredCapability != definition.RequiredCapability
+        if (
+            !validActor
+            || draft.RequiredCapability != definition.RequiredCapability
             || draft.ResourceId == Guid.Empty
             || draft.PropertyId == Guid.Empty
             || definition.GlobalOnly && draft.PropertyId is not null
             || !Within(draft.WorkflowReference, 128)
             || !Within(draft.BusinessReason, 500)
-            || !Within(draft.ResourceReference, 256))
+            || !Within(draft.ResourceReference, 256)
+        )
         {
             return false;
         }
 
         if (!success)
         {
-            return !string.IsNullOrWhiteSpace(draft.ReasonCode) && Within(draft.ReasonCode, 128)
+            return !string.IsNullOrWhiteSpace(draft.ReasonCode)
+                && Within(draft.ReasonCode, 128)
                 && draft.BusinessReason is null
                 && draft.ResourceReference is null;
         }
 
-        return draft.ResourceId.HasValue && draft.ReasonCode is null
+        return draft.ResourceId.HasValue
+            && draft.ReasonCode is null
             && (!definition.RequiresProperty || draft.PropertyId.HasValue)
             && (!definition.RequiresReason || !string.IsNullOrWhiteSpace(draft.BusinessReason))
             && (definition.AllowsReason || draft.BusinessReason is null)
-            && (!definition.RequiresReference || !string.IsNullOrWhiteSpace(draft.ResourceReference))
+            && (
+                !definition.RequiresReference || !string.IsNullOrWhiteSpace(draft.ResourceReference)
+            )
             && (definition.AllowsReference || draft.ResourceReference is null);
     }
 
-    private static bool Within(string? value, int length) => value is null || value.Length <= length;
+    private static bool Within(string? value, int length) =>
+        value is null || value.Length <= length;
 }

@@ -12,23 +12,19 @@ public sealed class BuildingAuditDefinitions : IAuditDefinitionProvider
     private static readonly AuditVisibilityRequirement s_manage =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage);
 
-    public static AuditField<string?> Code { get; } = new(
-        "Code",
-        AuditVisibilityRequirement.AuditReader,
-        value => value,
-        _ => true);
+    public static AuditField<string?> Code { get; } =
+        new("Code", AuditVisibilityRequirement.AuditReader, value => value, _ => true);
 
-    public static AuditField<string?> Status { get; } = new(
-        "Status",
-        AuditVisibilityRequirement.AuditReader,
-        value => value,
-        value => value is null or "active" or "inactive");
+    public static AuditField<string?> Status { get; } =
+        new(
+            "Status",
+            AuditVisibilityRequirement.AuditReader,
+            value => value,
+            value => value is null or "active" or "inactive"
+        );
 
-    public static AuditField<string?> Name { get; } = new(
-        "Name",
-        s_read,
-        value => value,
-        _ => true);
+    public static AuditField<string?> Name { get; } =
+        new("Name", s_read, value => value, _ => true);
 
     private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
         Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);
@@ -46,14 +42,16 @@ public sealed class BuildingAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.Building,
             [Code, Status],
             requiredCapability: Capabilities.PropertyManage,
-            requiresProperty: true);
+            requiresProperty: true
+        );
         yield return new(
             AuditAction.UpdateBuilding,
             AuditResourceType.Building,
             [Name],
             requiredCapability: Capabilities.PropertyManage,
             variableFields: true,
-            requiresProperty: true);
+            requiresProperty: true
+        );
         yield return new(
             AuditAction.DeactivateBuilding,
             AuditResourceType.Building,
@@ -63,7 +61,8 @@ public sealed class BuildingAuditDefinitions : IAuditDefinitionProvider
             requiredCapability: Capabilities.PropertyManage,
             requiresReason: true,
             requiresProperty: true,
-            requiresReference: true);
+            requiresReference: true
+        );
         yield return new(
             AuditAction.ReactivateBuilding,
             AuditResourceType.Building,
@@ -73,6 +72,7 @@ public sealed class BuildingAuditDefinitions : IAuditDefinitionProvider
             requiredCapability: Capabilities.PropertyManage,
             requiresReason: true,
             requiresProperty: true,
-            requiresReference: true);
+            requiresReference: true
+        );
     }
 }

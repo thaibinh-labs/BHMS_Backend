@@ -9,6 +9,7 @@ public sealed class GetBuildingsQueryValidator : AbstractValidator<GetBuildingsQ
         Include(new PageRequestValidator<GetBuildingsQuery>());
         RuleFor(query => query.PropertyId).NotEmpty();
         RuleFor(query => query.Search).Must(value => value is null || value.Trim().Length <= 100);
-        RuleFor(query => query.Status).Must(value => value is null || value is "active" or "inactive");
+        RuleFor(query => query.Status)
+            .Must(value => value is null || value is "active" or "inactive");
     }
 }

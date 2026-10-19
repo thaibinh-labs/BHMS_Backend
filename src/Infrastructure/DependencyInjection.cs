@@ -23,21 +23,25 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException(
-                $"Required configuration '{Services.DatabaseConnectionString}' is missing. " +
-                "Supply it through Aspire, user-secrets, an environment variable, or the deployment secret store.");
+                $"Required configuration '{Services.DatabaseConnectionString}' is missing. "
+                    + "Supply it through Aspire, user-secrets, an environment variable, or the deployment secret store."
+            );
         }
 
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
         builder.Services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
 
-        builder.Services.AddDbContext<ApplicationDbContext>((sp, options) =>
-        {
-            options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
-            options.UseNpgsql(connectionString);
-        });
+        builder.Services.AddDbContext<ApplicationDbContext>(
+            (sp, options) =>
+            {
+                options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
+                options.UseNpgsql(connectionString);
+            }
+        );
 
         builder.Services.AddDbContextFactory<AuditDbContext>(options =>
-            options.UseNpgsql(connectionString));
+            options.UseNpgsql(connectionString)
+        );
 
         // Aspire enables an EF Core retry strategy for transient database failures by default.
         // Because this application manages explicit transactions with BeginTransactionAsync(),
@@ -45,43 +49,56 @@ public static class DependencyInjection
         // If retries are required, the entire transaction must instead be executed through
         // DbContext.Database.CreateExecutionStrategy().
         builder.EnrichNpgsqlDbContext<ApplicationDbContext>(settings =>
-            settings.DisableRetry = true);
+            settings.DisableRetry = true
+        );
 
-        builder.Services.AddHealthChecks()
+        builder
+            .Services.AddHealthChecks()
             .AddCheck<PostgreSqlReadinessHealthCheck>(
                 "postgresql",
                 failureStatus: HealthStatus.Unhealthy,
                 tags: ["ready"],
-                timeout: TimeSpan.FromSeconds(3));
+                timeout: TimeSpan.FromSeconds(3)
+            );
 
-        builder.Services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
-        builder.Services.AddSingleton<IDatabaseExceptionClassifier, PostgreSqlDatabaseExceptionClassifier>();
+        builder.Services.AddScoped<IApplicationDbContext>(provider =>
+            provider.GetRequiredService<ApplicationDbContext>()
+        );
+        builder.Services.AddSingleton<
+            IDatabaseExceptionClassifier,
+            PostgreSqlDatabaseExceptionClassifier
+        >();
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 
-        builder.Services.AddOptions<BootstrapOwnerOptions>()
+        builder
+            .Services.AddOptions<BootstrapOwnerOptions>()
             .Bind(builder.Configuration.GetSection(BootstrapOwnerOptions.SectionName))
             .Validate(
                 BootstrapOwnerOptions.AreValid,
-                $"'{BootstrapOwnerOptions.SectionName}' must be disabled without credentials, " +
-                "or enabled with a valid email and password supplied by a secret provider.")
+                $"'{BootstrapOwnerOptions.SectionName}' must be disabled without credentials, "
+                    + "or enabled with a valid email and password supplied by a secret provider."
+            )
             .ValidateOnStart();
 
-        builder.Services.AddAuthentication()
-            .AddBearerToken(IdentityConstants.BearerScheme);
+        builder.Services.AddAuthentication().AddBearerToken(IdentityConstants.BearerScheme);
 
         builder.Services.AddAuthorizationBuilder();
 
-        builder.Services
-            .AddIdentityCore<ApplicationUser>()
+        builder
+            .Services.AddIdentityCore<ApplicationUser>()
             .AddRoles<ApplicationRole>()
             .AddRoleValidator<ProtectedRoleValidator>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddApiEndpoints();
 
         builder.Services.Configure<IdentityOptions>(options =>
-            options.SignIn.RequireConfirmedAccount = true);
-        builder.Services.AddSingleton<IUserConfirmation<ApplicationUser>, ActiveAccountConfirmation>();
+            options.SignIn.RequireConfirmedAccount = true
+        );
+        builder.Services.AddSingleton<
+            IUserConfirmation<ApplicationUser>,
+            ActiveAccountConfirmation
+        >();
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IIdentityService, IdentityService>();

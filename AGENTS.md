@@ -20,6 +20,7 @@ This file applies to the entire `BHMS_Backend` repository. Read it before making
 ## Coding and security rules
 
 - Treat `docs/coding-standard.md` and `.editorconfig` as the repository convention. Prefer the smallest coherent change; avoid unrelated cleanup and broad rewrites.
+- Use the local CSharpier version pinned in `.config/dotnet-tools.json` for C#/XML layout; verify with `dotnet csharpier check .`. Follow the coding standard's `IDE0011` command for control-flow braces. Do not run broad analyzer fixes as part of formatting, and preserve generated files and versioned migrations excluded by `.csharpierignore`.
 - Keep nullable reference types enabled and resolve warnings. Do not suppress warnings or analyzers without a narrow, explained reason.
 - Validate input at the appropriate boundary and enforce business invariants in the Domain. Authorization must be deny-by-default and must verify both capability and resource scope where applicable.
 - Never log secrets, credentials, tokens, raw request bodies, or sensitive personal/financial data. Do not expose exception, database, or stack details in API responses.

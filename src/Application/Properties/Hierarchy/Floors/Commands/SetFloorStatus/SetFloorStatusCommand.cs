@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 
@@ -11,14 +12,19 @@ public sealed record SetFloorStatusCommand(
     Guid FloorId,
     bool Reactivate,
     string Reason,
-    uint Version) : IRequest<FloorDto>, IPropertyRequest, IAuditedRequest
+    uint Version
+) : IRequest<Result<FloorDto>>, IPropertyRequest, IAuditedRequest
 {
     public string AuditAction => AuditOperation.Action;
 
     AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
 
     internal AuditOperationDefinition AuditOperation =>
-        FloorAuditDefinitions.For(Reactivate ? Common.Auditing.AuditAction.ReactivateFloor : Common.Auditing.AuditAction.DeactivateFloor);
+        FloorAuditDefinitions.For(
+            Reactivate
+                ? Common.Auditing.AuditAction.ReactivateFloor
+                : Common.Auditing.AuditAction.DeactivateFloor
+        );
 
     public string AuditResourceType => AuditOperation.ResourceType;
 

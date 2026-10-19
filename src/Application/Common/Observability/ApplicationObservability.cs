@@ -18,19 +18,17 @@ public static class ApplicationObservability
     private static readonly Histogram<double> Duration = Meter.CreateHistogram<double>(
         "bhms.application.use_case.duration",
         unit: "ms",
-        description: "Application use-case duration.");
+        description: "Application use-case duration."
+    );
     private static readonly Counter<long> Completed = Meter.CreateCounter<long>(
         "bhms.application.use_case.completed",
         unit: "{use_case}",
-        description: "Completed application use cases grouped by outcome.");
+        description: "Completed application use cases grouped by outcome."
+    );
 
     internal static void Record(string useCase, string outcome, double durationMilliseconds)
     {
-        var tags = new TagList
-        {
-            { UseCaseTag, useCase },
-            { OutcomeTag, outcome },
-        };
+        var tags = new TagList { { UseCaseTag, useCase }, { OutcomeTag, outcome } };
 
         Duration.Record(durationMilliseconds, tags);
         Completed.Add(1, tags);

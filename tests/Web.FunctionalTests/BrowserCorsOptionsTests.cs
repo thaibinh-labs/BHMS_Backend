@@ -21,11 +21,7 @@ public class BrowserCorsOptionsTests
     {
         var options = new BrowserCorsOptions
         {
-            AllowedOrigins =
-            [
-                "https://app.bhms.test",
-                "http://localhost:5173",
-            ],
+            AllowedOrigins = ["https://app.bhms.test", "http://localhost:5173"],
         };
 
         BrowserCorsOptions.AreValid(options).ShouldBeTrue();

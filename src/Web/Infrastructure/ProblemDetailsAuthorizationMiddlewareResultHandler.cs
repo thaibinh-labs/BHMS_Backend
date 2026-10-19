@@ -10,13 +10,15 @@ namespace BHMS_Backend.Web.Infrastructure;
 /// same Problem Details body as exception-based failures.
 /// </summary>
 internal sealed class ProblemDetailsAuthorizationMiddlewareResultHandler(
-    IProblemDetailsService problemDetailsService) : IAuthorizationMiddlewareResultHandler
+    IProblemDetailsService problemDetailsService
+) : IAuthorizationMiddlewareResultHandler
 {
     public async Task HandleAsync(
         RequestDelegate next,
         HttpContext context,
         AuthorizationPolicy policy,
-        PolicyAuthorizationResult authorizeResult)
+        PolicyAuthorizationResult authorizeResult
+    )
     {
         if (authorizeResult.Challenged)
         {
@@ -68,10 +70,12 @@ internal sealed class ProblemDetailsAuthorizationMiddlewareResultHandler(
         context.Response.StatusCode = statusCode;
         context.Response.ContentLength = null;
 
-        await problemDetailsService.WriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = context,
-            ProblemDetails = new ProblemDetails { Status = statusCode },
-        });
+        await problemDetailsService.WriteAsync(
+            new ProblemDetailsContext
+            {
+                HttpContext = context,
+                ProblemDetails = new ProblemDetails { Status = statusCode },
+            }
+        );
     }
 }

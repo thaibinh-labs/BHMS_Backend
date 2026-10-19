@@ -14,11 +14,13 @@ public class ProblemDetailsContractTests
     public void OneTimeSetUp()
     {
         _factory = new ProblemDetailsWebApiFactory();
-        _client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false,
-            BaseAddress = new Uri("https://localhost"),
-        });
+        _client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+                BaseAddress = new Uri("https://localhost"),
+            }
+        );
     }
 
     [OneTimeTearDown]
@@ -35,7 +37,8 @@ public class ProblemDetailsContractTests
         using var document = await AssertProblemDetails(
             response,
             HttpStatusCode.BadRequest,
-            "validation_failed");
+            "validation_failed"
+        );
 
         var errors = document.RootElement.GetProperty("errors");
         errors.GetProperty("roomId").GetArrayLength().ShouldBe(2);
@@ -49,7 +52,8 @@ public class ProblemDetailsContractTests
         using var document = await AssertProblemDetails(
             response,
             HttpStatusCode.Unauthorized,
-            "authentication_required");
+            "authentication_required"
+        );
 
         document.RootElement.TryGetProperty("errors", out _).ShouldBeFalse();
     }
@@ -62,7 +66,8 @@ public class ProblemDetailsContractTests
         using var document = await AssertProblemDetails(
             response,
             HttpStatusCode.Forbidden,
-            "forbidden");
+            "forbidden"
+        );
     }
 
     [Test]
@@ -74,11 +79,13 @@ public class ProblemDetailsContractTests
         using var hiddenDocument = await AssertProblemDetails(
             hiddenResponse,
             HttpStatusCode.NotFound,
-            "resource_not_found");
+            "resource_not_found"
+        );
         using var unknownRouteDocument = await AssertProblemDetails(
             unknownRouteResponse,
             HttpStatusCode.NotFound,
-            "resource_not_found");
+            "resource_not_found"
+        );
 
         var detail = hiddenDocument.RootElement.GetProperty("detail").GetString();
         detail.ShouldNotBeNull();
@@ -87,16 +94,15 @@ public class ProblemDetailsContractTests
 
     [TestCase("duplicate", "duplicate_resource")]
     [TestCase("lifecycle", "lifecycle_conflict")]
-    public async Task BusinessConflictShouldReturnItsStableCode(
-        string path,
-        string expectedCode)
+    public async Task BusinessConflictShouldReturnItsStableCode(string path, string expectedCode)
     {
         var response = await _client.GetAsync($"/__tests/errors/{path}");
 
         using var document = await AssertProblemDetails(
             response,
             HttpStatusCode.Conflict,
-            expectedCode);
+            expectedCode
+        );
 
         document.RootElement.TryGetProperty("currentVersion", out _).ShouldBeFalse();
     }
@@ -108,7 +114,8 @@ public class ProblemDetailsContractTests
         using var document = await AssertProblemDetails(
             response,
             HttpStatusCode.Conflict,
-            "concurrency_conflict");
+            "concurrency_conflict"
+        );
 
         document.RootElement.GetProperty("currentVersion").GetString().ShouldBe("17");
     }
@@ -123,7 +130,8 @@ public class ProblemDetailsContractTests
             response,
             body,
             HttpStatusCode.InternalServerError,
-            "unexpected_error");
+            "unexpected_error"
+        );
 
         body.ShouldNotContain("Npgsql", Case.Insensitive);
         body.ShouldNotContain("password", Case.Insensitive);
@@ -134,7 +142,8 @@ public class ProblemDetailsContractTests
     private static async Task<JsonDocument> AssertProblemDetails(
         HttpResponseMessage response,
         HttpStatusCode expectedStatus,
-        string expectedCode)
+        string expectedCode
+    )
     {
         var body = await response.Content.ReadAsStringAsync();
         return AssertProblemDetails(response, body, expectedStatus, expectedCode);
@@ -144,7 +153,8 @@ public class ProblemDetailsContractTests
         HttpResponseMessage response,
         string body,
         HttpStatusCode expectedStatus,
-        string expectedCode)
+        string expectedCode
+    )
     {
         response.StatusCode.ShouldBe(expectedStatus);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");

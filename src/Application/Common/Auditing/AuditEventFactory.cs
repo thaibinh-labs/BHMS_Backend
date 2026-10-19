@@ -10,7 +10,8 @@ public static class AuditEventFactory
         IReadOnlyCollection<AuditFieldChange> changes,
         string? businessReason = null,
         string? resourceReference = null,
-        string? workflowReference = null) =>
+        string? workflowReference = null
+    ) =>
         new(
             actor,
             operation.Action,
@@ -21,7 +22,8 @@ public static class AuditEventFactory
             workflowReference,
             changes,
             BusinessReason: businessReason,
-            ResourceReference: resourceReference);
+            ResourceReference: resourceReference
+        );
 
     public static AuditEventDraft Denied(
         AuditOperationDefinition operation,
@@ -29,7 +31,8 @@ public static class AuditEventFactory
         Guid? resourceId,
         Guid? propertyId,
         string reasonCode,
-        string? workflowReference = null) =>
+        string? workflowReference = null
+    ) =>
         new(
             actor,
             operation.Action,
@@ -39,7 +42,8 @@ public static class AuditEventFactory
             propertyId,
             workflowReference,
             [],
-            reasonCode);
+            reasonCode
+        );
 }
 
 public enum AuditContractViolationKind
@@ -47,7 +51,7 @@ public enum AuditContractViolationKind
     UnknownOperation,
     Metadata,
     Fields,
-    Value
+    Value,
 }
 
 public sealed class AuditContractViolationException(AuditContractViolationKind kind)

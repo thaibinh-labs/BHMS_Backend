@@ -7,13 +7,12 @@ internal sealed class CollectingLogProvider(CollectingLogSink sink) : ILoggerPro
 {
     public ILogger CreateLogger(string categoryName) => new CollectingLogger(categoryName, sink);
 
-    public void Dispose()
-    {
-    }
+    public void Dispose() { }
 
     private sealed class CollectingLogger(string categoryName, CollectingLogSink sink) : ILogger
     {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
@@ -22,19 +21,23 @@ internal sealed class CollectingLogProvider(CollectingLogSink sink) : ILoggerPro
             EventId eventId,
             TState state,
             Exception? exception,
-            Func<TState, Exception?, string> formatter)
+            Func<TState, Exception?, string> formatter
+        )
         {
             var properties = state is IEnumerable<KeyValuePair<string, object?>> values
                 ? values.ToDictionary(value => value.Key, value => value.Value)
                 : new Dictionary<string, object?>();
 
-            sink.Add(new CollectedLogEntry(
-                categoryName,
-                logLevel,
-                eventId,
-                formatter(state, exception),
-                exception,
-                properties));
+            sink.Add(
+                new CollectedLogEntry(
+                    categoryName,
+                    logLevel,
+                    eventId,
+                    formatter(state, exception),
+                    exception,
+                    properties
+                )
+            );
         }
     }
 }
@@ -49,9 +52,7 @@ internal sealed class CollectingLogSink
 
     internal void Clear()
     {
-        while (_entries.TryDequeue(out _))
-        {
-        }
+        while (_entries.TryDequeue(out _)) { }
     }
 }
 
@@ -61,4 +62,5 @@ internal sealed record CollectedLogEntry(
     EventId EventId,
     string Message,
     Exception? Exception,
-    IReadOnlyDictionary<string, object?> Properties);
+    IReadOnlyDictionary<string, object?> Properties
+);

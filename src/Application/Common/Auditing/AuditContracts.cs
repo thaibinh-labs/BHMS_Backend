@@ -27,19 +27,14 @@ public sealed record AuditActorSnapshot(
     string Kind,
     Guid? Id,
     IReadOnlyCollection<AuditActorRole> Roles,
-    IReadOnlyCollection<string> Capabilities)
+    IReadOnlyCollection<string> Capabilities
+)
 {
-    public static AuditActorSnapshot System { get; } = new(
-        AuditActorKind.System,
-        null,
-        Array.Empty<AuditActorRole>(),
-        Array.Empty<string>());
+    public static AuditActorSnapshot System { get; } =
+        new(AuditActorKind.System, null, Array.Empty<AuditActorRole>(), Array.Empty<string>());
 }
 
-public sealed record AuditFieldChange(
-    string Name,
-    string? Before,
-    string? After);
+public sealed record AuditFieldChange(string Name, string? Before, string? After);
 
 public sealed record AuditEventDraft(
     AuditActorSnapshot Actor,
@@ -52,4 +47,5 @@ public sealed record AuditEventDraft(
     IReadOnlyCollection<AuditFieldChange> Changes,
     string? ReasonCode = null,
     string? BusinessReason = null,
-    string? ResourceReference = null);
+    string? ResourceReference = null
+);

@@ -13,7 +13,8 @@ public class PropertyTests
             "  p-01  ",
             "  Green House  ",
             "   ",
-            "  Near the university  ");
+            "  Near the university  "
+        );
 
         property.Id.Version.ShouldBe(7);
         property.Code.Value.ShouldBe("p-01");
@@ -49,7 +50,8 @@ public class PropertyTests
     public void CreateShouldRejectCodeOverTheLimit()
     {
         Should.Throw<ArgumentException>(() =>
-            Property.Create(new string('P', BusinessCode.MaxLength + 1), "Green House"));
+            Property.Create(new string('P', BusinessCode.MaxLength + 1), "Green House")
+        );
     }
 
     [TestCase("")]
@@ -69,14 +71,18 @@ public class PropertyTests
     public void CreateShouldRejectTextOverItsLimit()
     {
         Should.Throw<ArgumentException>(() =>
-            Property.Create("P-01", new string('N', Property.NameMaxLength + 1)));
+            Property.Create("P-01", new string('N', Property.NameMaxLength + 1))
+        );
         Should.Throw<ArgumentException>(() =>
-            Property.Create("P-01", "Name", new string('A', Property.AddressMaxLength + 1)));
+            Property.Create("P-01", "Name", new string('A', Property.AddressMaxLength + 1))
+        );
         Should.Throw<ArgumentException>(() =>
             Property.Create(
                 "P-01",
                 "Name",
-                description: new string('D', Property.DescriptionMaxLength + 1)));
+                description: new string('D', Property.DescriptionMaxLength + 1)
+            )
+        );
     }
 
     [Test]
@@ -84,12 +90,13 @@ public class PropertyTests
     {
         var property = Property.Create("P-01", "Green House");
 
-        property.Deactivate();
+        property.Deactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         property.Status.ShouldBe(PropertyStatus.Inactive);
-        Should.Throw<InvalidOperationException>(() => property.Deactivate());
-        property.Reactivate();
+        property.Deactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+        property.Reactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         property.Status.ShouldBe(PropertyStatus.Active);
-        Should.Throw<InvalidOperationException>(() => property.Reactivate());
+        property.Reactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+        property.Status.ShouldBe(PropertyStatus.Active);
     }
 
     [Test]
@@ -104,8 +111,13 @@ public class PropertyTests
         property.Description.ShouldBe("Description");
         property.Code.Value.ShouldBe("P-01");
         Should.Throw<ArgumentException>(() => property.UpdateDetails(" ", null, null));
-        Should.Throw<ArgumentException>(() => property.UpdateDetails(
-            "A second name", null, new string('D', Property.DescriptionMaxLength + 1)));
+        Should.Throw<ArgumentException>(() =>
+            property.UpdateDetails(
+                "A second name",
+                null,
+                new string('D', Property.DescriptionMaxLength + 1)
+            )
+        );
         property.Name.ShouldBe("Updated");
         property.Description.ShouldBe("Description");
     }

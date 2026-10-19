@@ -14,7 +14,8 @@ public sealed record CapabilityDefinition(
     string Key,
     string Module,
     string Action,
-    CapabilityRisk Risk);
+    CapabilityRisk Risk
+);
 
 public static class CapabilityCatalog
 {
@@ -39,61 +40,72 @@ public static class CapabilityCatalog
         new(Capabilities.AccessUsersManage, "access", "users.manage", CapabilityRisk.Critical),
         new(Capabilities.AccessRolesManage, "access", "roles.manage", CapabilityRisk.Critical),
         new(Capabilities.AuditRead, "audit", "read", CapabilityRisk.Sensitive),
-        new(Capabilities.ReportOperationalRead, "report", "operational.read", CapabilityRisk.Standard),
+        new(
+            Capabilities.ReportOperationalRead,
+            "report",
+            "operational.read",
+            CapabilityRisk.Standard
+        ),
         new(Capabilities.ReportFinancialRead, "report", "financial.read", CapabilityRisk.Sensitive),
     ];
 
     public static IReadOnlySet<string> KnownKeys { get; } =
         All.Select(definition => definition.Key).ToHashSet(StringComparer.Ordinal);
 
-    public static IReadOnlySet<string> CriticalOwnerKeys { get; } = new HashSet<string>(
-        [Capabilities.AccessUsersManage, Capabilities.AccessRolesManage],
-        StringComparer.Ordinal);
+    public static IReadOnlySet<string> CriticalOwnerKeys { get; } =
+        new HashSet<string>(
+            [Capabilities.AccessUsersManage, Capabilities.AccessRolesManage],
+            StringComparer.Ordinal
+        );
 
     public static IReadOnlyDictionary<string, IReadOnlySet<string>> DefaultRoleMappings { get; } =
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
         {
             [Roles.Owner] = new HashSet<string>(KnownKeys, StringComparer.Ordinal),
             [Roles.Manager] = new HashSet<string>(
-            [
-                Capabilities.PropertyRead,
-                Capabilities.PropertyManage,
-                Capabilities.TenantRead,
-                Capabilities.TenantManage,
-                Capabilities.TenantSensitiveRead,
-                Capabilities.ContractRead,
-                Capabilities.ContractManage,
-                Capabilities.DepositRecord,
-                Capabilities.BillingRead,
-                Capabilities.BillingManage,
-                Capabilities.InvoiceRead,
-                Capabilities.InvoiceManage,
-                Capabilities.PaymentRecord,
-                Capabilities.AuditRead,
-                Capabilities.ReportOperationalRead,
-                Capabilities.ReportFinancialRead,
-            ], StringComparer.Ordinal),
+                [
+                    Capabilities.PropertyRead,
+                    Capabilities.PropertyManage,
+                    Capabilities.TenantRead,
+                    Capabilities.TenantManage,
+                    Capabilities.TenantSensitiveRead,
+                    Capabilities.ContractRead,
+                    Capabilities.ContractManage,
+                    Capabilities.DepositRecord,
+                    Capabilities.BillingRead,
+                    Capabilities.BillingManage,
+                    Capabilities.InvoiceRead,
+                    Capabilities.InvoiceManage,
+                    Capabilities.PaymentRecord,
+                    Capabilities.AuditRead,
+                    Capabilities.ReportOperationalRead,
+                    Capabilities.ReportFinancialRead,
+                ],
+                StringComparer.Ordinal
+            ),
             [Roles.CashierAccountant] = new HashSet<string>(
-            [
-                Capabilities.PropertyRead,
-                Capabilities.TenantRead,
-                Capabilities.ContractRead,
-                Capabilities.DepositRecord,
-                Capabilities.BillingRead,
-                Capabilities.InvoiceRead,
-                Capabilities.PaymentRecord,
-                Capabilities.ReportFinancialRead,
-            ], StringComparer.Ordinal),
+                [
+                    Capabilities.PropertyRead,
+                    Capabilities.TenantRead,
+                    Capabilities.ContractRead,
+                    Capabilities.DepositRecord,
+                    Capabilities.BillingRead,
+                    Capabilities.InvoiceRead,
+                    Capabilities.PaymentRecord,
+                    Capabilities.ReportFinancialRead,
+                ],
+                StringComparer.Ordinal
+            ),
         };
 
-    public static IReadOnlySet<string> OwnerOnlyKeys { get; } = new HashSet<string>(
-        [
-            Capabilities.PropertyCreate,
-            Capabilities.InvoiceCorrect,
-            Capabilities.PaymentCorrect
-        ], StringComparer.Ordinal);
+    public static IReadOnlySet<string> OwnerOnlyKeys { get; } =
+        new HashSet<string>(
+            [Capabilities.PropertyCreate, Capabilities.InvoiceCorrect, Capabilities.PaymentCorrect],
+            StringComparer.Ordinal
+        );
 
-    public static bool IsPropertyEligible(string key) => IsKnown(key) && !OwnerOnlyKeys.Contains(key);
+    public static bool IsPropertyEligible(string key) =>
+        IsKnown(key) && !OwnerOnlyKeys.Contains(key);
 
     public static bool IsKnown(string capability) => KnownKeys.Contains(capability);
 }

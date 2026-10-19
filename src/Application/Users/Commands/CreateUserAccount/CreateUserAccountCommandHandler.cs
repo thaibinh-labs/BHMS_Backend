@@ -1,10 +1,8 @@
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Exceptions;
-using ValidationException = BHMS_Backend.Application.Common.Exceptions.ValidationException;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
-using FluentValidation.Results;
 
 namespace BHMS_Backend.Application.Users;
 
@@ -15,11 +13,20 @@ public sealed class CreateUserAccountCommandHandler(
     IAccessService access,
     IAuditService audit,
     TimeProvider clock,
-    UserAccountMutationRunner mutations) : IRequestHandler<CreateUserAccountCommand, UserAccountDocument>
+    UserAccountMutationRunner mutations
+) : IRequestHandler<CreateUserAccountCommand, Result<UserAccountDto>>
 {
-    public Task<UserAccountDocument> Handle(CreateUserAccountCommand request, CancellationToken cancellationToken)
+    public Task<Result<UserAccountDto>> Handle(
+        CreateUserAccountCommand request,
+        CancellationToken cancellationToken
+    )
     {
-        var actorId = user.Id ?? throw new UnauthorizedAccessException();
+        if (user.Id is not { } actorId)
+        {
+            return Task.FromResult(
+                Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated())
+            );
+        }
         // Keep the same identity and workflow reference if the entire transaction is retried.
         var userId = Guid.CreateVersion7();
 
@@ -35,50 +42,108 @@ public sealed class CreateUserAccountCommandHandler(
                     request.Profile.LoginIdentifier.Trim(),
                     request.Profile.DisplayName.Trim(),
                     actorId,
-                    clock.GetUtcNow());
+                    clock.GetUtcNow()
+                );
 
-                await identity.CreateInactiveUserAsync(account, request.Credentials.InitialPassword, cancellationToken);
-                await access.InitializeUserAccessAsync(
+                var identityCreation = await identity.CreateInactiveUserAsync(
+                    account,
+                    request.Credentials.InitialPassword,
+                    cancellationToken
+                );
+                if (identityCreation.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(identityCreation.Error);
+                }
+
+                var onboarding = await access.InitializeUserAccessAsync(
                     actorId,
                     userId,
                     request.Access.IsGlobalOwner,
                     request.Access.Assignments,
-                    cancellationToken);
+                    cancellationToken
+                );
+                if (onboarding.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(onboarding.Error);
+                }
 
-                var target = await UserAccountDocuments.TargetAsync(
+                var targetResult = await UserAccountDocuments.TargetAsync(
                     store,
                     userId,
                     null,
-                    cancellationToken);
+                    cancellationToken
+                );
+                if (targetResult.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(targetResult.Error);
+                }
 
-                await store.UpdateAsync(target with { IsActive = true }, target.AccessVersion, cancellationToken);
+                var target = targetResult.Value;
+
+                var activation = await store.UpdateAsync(
+                    target with
+                    {
+                        IsActive = true,
+                    },
+                    target.AccessVersion,
+                    cancellationToken
+                );
+                if (activation.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(activation.Error);
+                }
 
                 if (!request.Access.IsGlobalOwner)
                 {
-                    var readable = await access.GetPropertyScopeAsync(userId, Capabilities.PropertyRead, cancellationToken);
+                    var readable = await access.GetPropertyScopeAsync(
+                        userId,
+                        Capabilities.PropertyRead,
+                        cancellationToken
+                    );
 
-                    if (!readable.PropertyIds.SetEquals(request.Access.Assignments.Select(item => item.PropertyId)))
+                    if (
+                        !readable.PropertyIds.SetEquals(
+                            request.Access.Assignments.Select(item => item.PropertyId)
+                        )
+                    )
                     {
-                        throw new ValidationException([new ValidationFailure(
-                            "access.assignments",
-                            "Every staff assignment must provide active readable access.")]);
+                        return Result<UserAccountDto>.Failure(
+                            UserAccountErrors.Validation(
+                                new Dictionary<string, string[]>
+                                {
+                                    ["access.assignments"] =
+                                    [
+                                        "Every staff assignment must provide active readable access.",
+                                    ],
+                                },
+                                AuditReasonCode.InvalidAssignment
+                            )
+                        );
                     }
                 }
 
-                audit.StageSucceeded(UserAuditEvents.Succeeded(
-                    actor,
-                    request.AuditOperation,
-                    userId,
-                    request.Reason.Trim(),
-                    UserAuditEvents.Created(request.Access.IsGlobalOwner, request.Access.Assignments)));
+                audit.StageSucceeded(
+                    UserAuditEvents.Succeeded(
+                        actor,
+                        request.AuditOperation,
+                        userId,
+                        request.Reason.Trim(),
+                        UserAuditEvents.Created(
+                            request.Access.IsGlobalOwner,
+                            request.Access.Assignments
+                        )
+                    )
+                );
 
                 return await UserAccountDocuments.ReadAsync(
                     store,
                     access,
                     actorId,
                     userId,
-                    cancellationToken);
+                    cancellationToken
+                );
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 }

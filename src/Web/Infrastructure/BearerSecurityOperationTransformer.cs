@@ -6,18 +6,25 @@ namespace BHMS_Backend.Web.Infrastructure;
 
 internal sealed class BearerSecurityOperationTransformer : IOpenApiOperationTransformer
 {
-    public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context,
-        CancellationToken cancellationToken)
+    public Task TransformAsync(
+        OpenApiOperation operation,
+        OpenApiOperationTransformerContext context,
+        CancellationToken cancellationToken
+    )
     {
         var metadata = context.Description.ActionDescriptor.EndpointMetadata;
-        if (metadata.Any(item => item is IAuthorizeData)
-            && !metadata.Any(item => item is IAllowAnonymous))
+        if (
+            metadata.Any(item => item is IAuthorizeData)
+            && !metadata.Any(item => item is IAllowAnonymous)
+        )
         {
             operation.Security ??= [];
-            operation.Security.Add(new OpenApiSecurityRequirement
-            {
-                [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
-            });
+            operation.Security.Add(
+                new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = [],
+                }
+            );
         }
 
         return Task.CompletedTask;

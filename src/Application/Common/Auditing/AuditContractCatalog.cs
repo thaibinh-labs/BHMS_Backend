@@ -5,7 +5,10 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public sealed class AuditContractCatalog
 {
-    private readonly FrozenDictionary<(string Action, string ResourceType), AuditOperationDefinition> _definitions;
+    private readonly FrozenDictionary<
+        (string Action, string ResourceType),
+        AuditOperationDefinition
+    > _definitions;
 
     public AuditVisibilityRequirement ActorAccess { get; }
 
@@ -13,7 +16,8 @@ public sealed class AuditContractCatalog
 
     public AuditContractCatalog(
         IEnumerable<IAuditDefinitionProvider> providers,
-        AuditVisibilityRequirement actorAccess)
+        AuditVisibilityRequirement actorAccess
+    )
     {
         Validate(actorAccess);
         ActorAccess = actorAccess;
@@ -21,9 +25,15 @@ public sealed class AuditContractCatalog
 
         foreach (var definition in providers.SelectMany(provider => provider.Definitions))
         {
-            if (definition.RequiredCapability is { } capability && !CapabilityCatalog.IsKnown(capability))
+            if (
+                definition.RequiredCapability is { } capability
+                && !CapabilityCatalog.IsKnown(capability)
+            )
             {
-                throw new ArgumentException("Audit operations must use known capabilities.", nameof(providers));
+                throw new ArgumentException(
+                    "Audit operations must use known capabilities.",
+                    nameof(providers)
+                );
             }
 
             Validate(definition.BusinessReason);
@@ -37,26 +47,44 @@ public sealed class AuditContractCatalog
             {
                 throw new ArgumentException(
                     $"Duplicate audit event definition: {definition.Action}/{definition.ResourceType}.",
-                    nameof(providers));
+                    nameof(providers)
+                );
             }
         }
 
         _definitions = definitions.ToFrozenDictionary();
         Options = new(
-            Array.AsReadOnly(definitions.Values.Select(value => value.Action).Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal).Select(value => new AuditOption(value, value)).ToArray()),
-            Array.AsReadOnly(definitions.Values.Select(value => value.ResourceType).Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal).Select(value => new AuditOption(value, value)).ToArray()),
-            Array.AsReadOnly(new[]
-            {
-                new AuditOption(AuditOutcome.Succeeded, "Succeeded"),
-                new(AuditOutcome.Denied, "Denied")
-            }),
-            Array.AsReadOnly(new[]
-            {
-                new AuditOption(AuditActorKind.User, "User"),
-                new(AuditActorKind.System, "System")
-            }));
+            Array.AsReadOnly(
+                definitions
+                    .Values.Select(value => value.Action)
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .Select(value => new AuditOption(value, value))
+                    .ToArray()
+            ),
+            Array.AsReadOnly(
+                definitions
+                    .Values.Select(value => value.ResourceType)
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .Select(value => new AuditOption(value, value))
+                    .ToArray()
+            ),
+            Array.AsReadOnly(
+                new[]
+                {
+                    new AuditOption(AuditOutcome.Succeeded, "Succeeded"),
+                    new(AuditOutcome.Denied, "Denied"),
+                }
+            ),
+            Array.AsReadOnly(
+                new[]
+                {
+                    new AuditOption(AuditActorKind.User, "User"),
+                    new(AuditActorKind.System, "System"),
+                }
+            )
+        );
     }
 
     public AuditOperationDefinition? Find(string action, string resourceType) =>
@@ -66,7 +94,10 @@ public sealed class AuditContractCatalog
     {
         if (requirement.CapabilityKeys.Any(key => !CapabilityCatalog.IsKnown(key)))
         {
-            throw new ArgumentException("Audit visibility requirements must use known capabilities.", nameof(requirement));
+            throw new ArgumentException(
+                "Audit visibility requirements must use known capabilities.",
+                nameof(requirement)
+            );
         }
     }
 }

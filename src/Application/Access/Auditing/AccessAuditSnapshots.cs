@@ -4,13 +4,24 @@ namespace BHMS_Backend.Application.Access.Auditing;
 
 public sealed class UserAccessAuditSnapshot
 {
-    public UserAccessAuditSnapshot(bool isGlobalOwner, IEnumerable<PropertyAccessAssignment> assignments)
+    public UserAccessAuditSnapshot(
+        bool isGlobalOwner,
+        IEnumerable<PropertyAccessAssignment> assignments
+    )
     {
         IsGlobalOwner = isGlobalOwner;
-        Assignments = Array.AsReadOnly(assignments.Select(assignment => assignment with
-        {
-            ExtraCapabilities = Array.AsReadOnly(assignment.ExtraCapabilities.ToArray())
-        }).ToArray());
+        Assignments = Array.AsReadOnly(
+            assignments
+                .Select(assignment =>
+                    assignment with
+                    {
+                        ExtraCapabilities = Array.AsReadOnly(
+                            assignment.ExtraCapabilities.ToArray()
+                        ),
+                    }
+                )
+                .ToArray()
+        );
     }
 
     public bool IsGlobalOwner { get; }

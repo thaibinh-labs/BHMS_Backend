@@ -6,15 +6,9 @@ public sealed class Property : BaseAuditableEntity
     public const int AddressMaxLength = 500;
     public const int DescriptionMaxLength = 2_000;
 
-    private Property()
-    {
-    }
+    private Property() { }
 
-    private Property(
-        BusinessCode code,
-        string name,
-        string? address,
-        string? description)
+    private Property(BusinessCode code, string name, string? address, string? description)
     {
         Code = code;
         Name = name;
@@ -39,44 +33,52 @@ public sealed class Property : BaseAuditableEntity
         string code,
         string name,
         string? address = null,
-        string? description = null)
+        string? description = null
+    )
     {
         return new Property(
             BusinessCode.Create(code),
             NormalizeRequired(name, NameMaxLength, nameof(name)),
             NormalizeOptional(address, AddressMaxLength, nameof(address)),
-            NormalizeOptional(description, DescriptionMaxLength, nameof(description)));
+            NormalizeOptional(description, DescriptionMaxLength, nameof(description))
+        );
     }
 
     public void UpdateDetails(string name, string? address, string? description)
     {
         var normalizedName = NormalizeRequired(name, NameMaxLength, nameof(name));
         var normalizedAddress = NormalizeOptional(address, AddressMaxLength, nameof(address));
-        var normalizedDescription = NormalizeOptional(description, DescriptionMaxLength, nameof(description));
+        var normalizedDescription = NormalizeOptional(
+            description,
+            DescriptionMaxLength,
+            nameof(description)
+        );
 
         Name = normalizedName;
         Address = normalizedAddress;
         Description = normalizedDescription;
     }
 
-    public void Deactivate()
+    public LifecycleTransitionOutcome Deactivate()
     {
         if (Status != PropertyStatus.Active)
         {
-            throw new InvalidOperationException("Only an active Property can be deactivated.");
+            return LifecycleTransitionOutcome.InvalidCurrentState;
         }
 
         Status = PropertyStatus.Inactive;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
-    public void Reactivate()
+    public LifecycleTransitionOutcome Reactivate()
     {
         if (Status != PropertyStatus.Inactive)
         {
-            throw new InvalidOperationException("Only an inactive Property can be reactivated.");
+            return LifecycleTransitionOutcome.InvalidCurrentState;
         }
 
         Status = PropertyStatus.Active;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
     private static string NormalizeRequired(string value, int maxLength, string parameterName)
@@ -105,14 +107,16 @@ public sealed class Property : BaseAuditableEntity
         {
             throw new ArgumentException(
                 $"A value cannot exceed {maxLength} characters.",
-                parameterName);
+                parameterName
+            );
         }
 
         if (value.Any(char.IsControl))
         {
             throw new ArgumentException(
                 "A value cannot contain control characters.",
-                parameterName);
+                parameterName
+            );
         }
 
         return value;

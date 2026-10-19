@@ -7,23 +7,30 @@ internal sealed class ProtectedRoleValidator : IRoleValidator<ApplicationRole>
 {
     public Task<IdentityResult> ValidateAsync(
         RoleManager<ApplicationRole> manager,
-        ApplicationRole role)
+        ApplicationRole role
+    )
     {
         if (!role.IsProtected)
         {
             return Task.FromResult(IdentityResult.Success);
         }
 
-        var isValidOwner = role.IsDefault
+        var isValidOwner =
+            role.IsDefault
             && role.IsActive
             && manager.NormalizeKey(role.Name) == manager.NormalizeKey(Roles.Owner);
 
-        return Task.FromResult(isValidOwner
-            ? IdentityResult.Success
-            : IdentityResult.Failed(new IdentityError
-            {
-                Code = "ProtectedOwnerInvariant",
-                Description = "The protected Owner role cannot be renamed, disabled, or unprotected.",
-            }));
+        return Task.FromResult(
+            isValidOwner
+                ? IdentityResult.Success
+                : IdentityResult.Failed(
+                    new IdentityError
+                    {
+                        Code = "ProtectedOwnerInvariant",
+                        Description =
+                            "The protected Owner role cannot be renamed, disabled, or unprotected.",
+                    }
+                )
+        );
     }
 }

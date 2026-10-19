@@ -17,23 +17,35 @@ public sealed class DatabaseExceptionClassifierTests
     [TestCase(PostgresErrorCodes.SerializationFailure, true)]
     [TestCase(PostgresErrorCodes.UniqueViolation, false)]
     [TestCase(PostgresErrorCodes.UniqueViolation, true)]
-    public void DeadlockClassificationShouldNotBroadenSerializationClassification(string sqlState, bool wrapped)
+    public void DeadlockClassificationShouldNotBroadenSerializationClassification(
+        string sqlState,
+        bool wrapped
+    )
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [Services.DatabaseConnectionString] = "Host=localhost;Database=classifier_test"
-        });
+        builder.Configuration.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                [Services.DatabaseConnectionString] = "Host=localhost;Database=classifier_test",
+            }
+        );
         builder.AddInfrastructureServices();
         using var services = builder.Services.BuildServiceProvider();
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-        Exception failure = new PostgresException("Synthetic database failure", "ERROR", "ERROR", sqlState);
+        Exception failure = new PostgresException(
+            "Synthetic database failure",
+            "ERROR",
+            "ERROR",
+            sqlState
+        );
         if (wrapped)
         {
             failure = new InvalidOperationException("Synthetic wrapper", failure);
         }
 
         classifier.IsDeadlock(failure).ShouldBe(sqlState == PostgresErrorCodes.DeadlockDetected);
-        classifier.IsSerializationFailure(failure).ShouldBe(sqlState == PostgresErrorCodes.SerializationFailure);
+        classifier
+            .IsSerializationFailure(failure)
+            .ShouldBe(sqlState == PostgresErrorCodes.SerializationFailure);
     }
 }

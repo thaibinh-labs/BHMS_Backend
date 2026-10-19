@@ -20,7 +20,9 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
         if (!scope.HasGlobalAccess)
         {
             var propertyIds = scope.PropertyIds.ToArray();
-            query = query.Where(value => value.PropertyId.HasValue && propertyIds.Contains(value.PropertyId.Value));
+            query = query.Where(value =>
+                value.PropertyId.HasValue && propertyIds.Contains(value.PropertyId.Value)
+            );
         }
 
         return query;
@@ -88,11 +90,12 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
         return query;
     }
 
-    public async Task<IReadOnlyList<AuditSummary>> ReadEventsAsync(
+    public async Task<IReadOnlyList<AuditSummaryDto>> ReadEventsAsync(
         PropertyScope scope,
         AuditFilters filters,
         AuditCursor? cursor,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var query = Filter(scope, filters);
 
@@ -100,23 +103,30 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
         {
             var time = cursor.LastOccurredAtUtc!.Value;
             var id = cursor.LastId;
-            query = query.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.OccurredAtUtc, x.Id), ValueTuple.Create(time, id)));
+            query = query.Where(x =>
+                EF.Functions.LessThan(
+                    ValueTuple.Create(x.OccurredAtUtc, x.Id),
+                    ValueTuple.Create(time, id)
+                )
+            );
         }
 
         return await query
             .OrderByDescending(x => x.OccurredAtUtc)
             .ThenByDescending(x => x.Id)
             .Take(filters.Limit!.Value + 1)
-            .ProjectTo<AuditSummary>(mapper.ConfigurationProvider)
+            .ProjectTo<AuditSummaryDto>(mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
     }
 
     public async Task<AuditStoredDetail?> ReadDetailAsync(
         PropertyScope scope,
         Guid eventId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var value = await ScopedEvents(scope).SingleOrDefaultAsync(x => x.Id == eventId, cancellationToken);
+        var value = await ScopedEvents(scope)
+            .SingleOrDefaultAsync(x => x.Id == eventId, cancellationToken);
 
         if (value is null)
         {
@@ -124,31 +134,40 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
         }
 
         return new(
-            mapper.Map<AuditSummary>(value),
+            mapper.Map<AuditSummaryDto>(value),
             value.RequiredCapability,
             new(
                 value.ActorKind,
                 value.ActorId,
-                JsonSerializer.Deserialize<AuditActorRole[]>(value.ActorRolesJson, s_jsonOptions) ?? [],
-                JsonSerializer.Deserialize<string[]>(value.ActorCapabilitiesJson, s_jsonOptions) ?? []),
+                JsonSerializer.Deserialize<AuditActorRole[]>(value.ActorRolesJson, s_jsonOptions)
+                    ?? [],
+                JsonSerializer.Deserialize<string[]>(value.ActorCapabilitiesJson, s_jsonOptions)
+                    ?? []
+            ),
             JsonSerializer.Deserialize<AuditFieldChange[]>(value.ChangesJson, s_jsonOptions) ?? [],
             value.BusinessReason,
-            value.TraceId);
+            value.TraceId
+        );
     }
 
-    public async Task<IReadOnlyList<AuditActorItem>> ReadActorsAsync(
+    public async Task<IReadOnlyList<AuditActorDto>> ReadActorsAsync(
         PropertyScope scope,
         AuditFilters filters,
         AuditCursor? cursor,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var events = Filter(scope, filters);
-        var users = context.Users.AsNoTracking().Where(user => events.Any(value => value.ActorId == user.Id));
+        var users = context
+            .Users.AsNoTracking()
+            .Where(user => events.Any(value => value.ActorId == user.Id));
 
         if (filters.Search is not null)
         {
             var search = filters.Search.ToUpperInvariant();
-            users = users.Where(user => user.DisplayName != null && user.DisplayName.ToUpper().Contains(search));
+            users = users.Where(user =>
+                user.DisplayName != null && user.DisplayName.ToUpper().Contains(search)
+            );
         }
 
         if (cursor is not null)
@@ -159,14 +178,16 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
             users = users.Where(user =>
                 EF.Functions.GreaterThan(
                     ValueTuple.Create(user.DisplayName ?? "", user.Id),
-                    ValueTuple.Create(name, id)));
+                    ValueTuple.Create(name, id)
+                )
+            );
         }
 
         return await users
             .OrderBy(user => user.DisplayName ?? "")
             .ThenBy(user => user.Id)
             .Take(filters.Limit!.Value + 1)
-            .ProjectTo<AuditActorItem>(mapper.ConfigurationProvider)
+            .ProjectTo<AuditActorDto>(mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
     }
 }

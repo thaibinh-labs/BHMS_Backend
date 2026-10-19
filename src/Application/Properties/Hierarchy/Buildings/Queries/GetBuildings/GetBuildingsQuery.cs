@@ -7,5 +7,5 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Queries.GetBui
 public sealed record GetBuildingsQuery(
     Guid PropertyId,
     string? Search = null,
-    string? Status = null)
-    : PagedQuery<BuildingDto>, IPropertyRequest;
+    string? Status = null
+) : PagedQuery<BuildingDto>, IPropertyRequest;

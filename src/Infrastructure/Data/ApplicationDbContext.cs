@@ -1,27 +1,31 @@
+using System.Data;
 using System.Reflection;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Auditing;
+using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
-using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
-public class ApplicationDbContext : IdentityDbContext<
-    ApplicationUser,
-    ApplicationRole,
-    Guid,
-    IdentityUserClaim<Guid>,
-    ApplicationUserRole,
-    IdentityUserLogin<Guid>,
-    IdentityRoleClaim<Guid>,
-    IdentityUserToken<Guid>>, IApplicationDbContext
+public class ApplicationDbContext
+    : IdentityDbContext<
+        ApplicationUser,
+        ApplicationRole,
+        Guid,
+        IdentityUserClaim<Guid>,
+        ApplicationUserRole,
+        IdentityUserLogin<Guid>,
+        IdentityRoleClaim<Guid>,
+        IdentityUserToken<Guid>
+    >,
+        IApplicationDbContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : base(options) { }
 
     public DbSet<UserPropertyGrant> UserPropertyGrants => Set<UserPropertyGrant>();
 
@@ -35,6 +39,8 @@ public class ApplicationDbContext : IdentityDbContext<
 
     public DbSet<Building> Buildings => Set<Building>();
     public DbSet<Floor> Floors => Set<Floor>();
+
+    public void ClearTracking() => ChangeTracker.Clear();
 
     public void SetOriginalFloorVersion(Floor floor, uint version)
     {
@@ -54,11 +60,12 @@ public class ApplicationDbContext : IdentityDbContext<
     }
 
     public async Task<IApplicationTransaction> BeginSerializableTransactionAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return new ApplicationTransaction(await Database.BeginTransactionAsync(
-            IsolationLevel.Serializable,
-            cancellationToken));
+        return new ApplicationTransaction(
+            await Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+        );
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -73,7 +80,10 @@ public class ApplicationDbContext : IdentityDbContext<
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         SaveChangesAsync(true, cancellationToken);
 
-    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default
+    )
     {
         ValidateAuditAppendOnly();
         await ValidateAccessInvariantsAsync(cancellationToken);
@@ -82,8 +92,11 @@ public class ApplicationDbContext : IdentityDbContext<
 
     private void ValidateAuditAppendOnly()
     {
-        if (ChangeTracker.Entries<AuditEvent>()
-            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        if (
+            ChangeTracker
+                .Entries<AuditEvent>()
+                .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted)
+        )
         {
             throw new InvalidOperationException("AuditEvent records are append-only.");
         }
@@ -95,70 +108,129 @@ public class ApplicationDbContext : IdentityDbContext<
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 
-    private async Task ValidateAccessInvariantsAsync(
-        CancellationToken cancellationToken)
+    private async Task ValidateAccessInvariantsAsync(CancellationToken cancellationToken)
     {
-        foreach (var entry in ChangeTracker.Entries<ApplicationRole>().Where(entry => entry.State is EntityState.Added or EntityState.Modified))
+        foreach (
+            var entry in ChangeTracker
+                .Entries<ApplicationRole>()
+                .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
+        )
         {
-            if (entry.Entity.IsDefault && entry.Entity.PropertyId is not null
-                || !entry.Entity.IsDefault && entry.Entity.IsActive && entry.Entity.PropertyId is null)
+            if (
+                entry.Entity.IsDefault && entry.Entity.PropertyId is not null
+                || !entry.Entity.IsDefault
+                    && entry.Entity.IsActive
+                    && entry.Entity.PropertyId is null
+            )
             {
-                throw new InvalidOperationException("Default roles are global; active custom roles require Property ownership.");
+                throw new InvalidOperationException(
+                    "Default roles are global; active custom roles require Property ownership."
+                );
             }
-            if (entry.State == EntityState.Modified && entry.Entity.PropertyId != entry.OriginalValues.GetValue<Guid?>(nameof(ApplicationRole.PropertyId)))
+            if (
+                entry.State == EntityState.Modified
+                && entry.Entity.PropertyId
+                    != entry.OriginalValues.GetValue<Guid?>(nameof(ApplicationRole.PropertyId))
+            )
             {
                 throw new InvalidOperationException("Role ownership cannot be changed.");
             }
         }
 
-        foreach (var entry in ChangeTracker.Entries<UserPropertyScope>().Where(entry =>
-            (entry.State is EntityState.Added or EntityState.Modified) && entry.Entity.IsActive))
+        foreach (
+            var entry in ChangeTracker
+                .Entries<UserPropertyScope>()
+                .Where(entry =>
+                    (entry.State is EntityState.Added or EntityState.Modified)
+                    && entry.Entity.IsActive
+                )
+        )
         {
             var membership = entry.Entity;
-            var role = await Roles.AsNoTracking().SingleOrDefaultAsync(role => role.Id == membership.RoleId, cancellationToken);
-            if (role is null || !role.IsActive || role.IsProtected
-                || !(role.PropertyId == membership.PropertyId && !role.IsDefault
-                    || role.PropertyId == null && role.IsDefault && role.Name is BHMS_Backend.Domain.Constants.Roles.Manager or BHMS_Backend.Domain.Constants.Roles.CashierAccountant))
+            var role = await Roles
+                .AsNoTracking()
+                .SingleOrDefaultAsync(role => role.Id == membership.RoleId, cancellationToken);
+            if (
+                role is null
+                || !role.IsActive
+                || role.IsProtected
+                || !(
+                    role.PropertyId == membership.PropertyId && !role.IsDefault
+                    || role.PropertyId == null
+                        && role.IsDefault
+                        && role.Name
+                            is BHMS_Backend.Domain.Constants.Roles.Manager
+                                or BHMS_Backend.Domain.Constants.Roles.CashierAccountant
+                )
+            )
             {
-                throw new InvalidOperationException("Active membership requires one assignable role in the same Property.");
+                throw new InvalidOperationException(
+                    "Active membership requires one assignable role in the same Property."
+                );
             }
         }
 
-        if (ChangeTracker.Entries<UserPropertyGrant>().Any(entry => (entry.State is EntityState.Added or EntityState.Modified)
-            && entry.Entity.IsActive && !CapabilityCatalog.IsPropertyEligible(entry.Entity.CapabilityKey)))
-        {
-            throw new InvalidOperationException("Individual grants must reference known property-eligible capabilities.");
-        }
-
-        if (ChangeTracker.Entries<PermissionDefinition>()
-            .Any(entry => entry.State == EntityState.Added
-                && !CapabilityCatalog.IsKnown(entry.Entity.Key)))
-        {
-            throw new InvalidOperationException(
-                "PermissionDefinition keys must come from the code-owned capability catalog.");
-        }
-
-        if (ChangeTracker.Entries<RolePermission>()
-            .Any(entry => entry.Entity.IsActive
-                && entry.State is EntityState.Added or EntityState.Modified
-                && !CapabilityCatalog.IsKnown(entry.Entity.PermissionKey)))
+        if (
+            ChangeTracker
+                .Entries<UserPropertyGrant>()
+                .Any(entry =>
+                    (entry.State is EntityState.Added or EntityState.Modified)
+                    && entry.Entity.IsActive
+                    && !CapabilityCatalog.IsPropertyEligible(entry.Entity.CapabilityKey)
+                )
+        )
         {
             throw new InvalidOperationException(
-                "RolePermission cannot activate an unknown capability key.");
+                "Individual grants must reference known property-eligible capabilities."
+            );
+        }
+
+        if (
+            ChangeTracker
+                .Entries<PermissionDefinition>()
+                .Any(entry =>
+                    entry.State == EntityState.Added && !CapabilityCatalog.IsKnown(entry.Entity.Key)
+                )
+        )
+        {
+            throw new InvalidOperationException(
+                "PermissionDefinition keys must come from the code-owned capability catalog."
+            );
+        }
+
+        if (
+            ChangeTracker
+                .Entries<RolePermission>()
+                .Any(entry =>
+                    entry.Entity.IsActive
+                    && entry.State is EntityState.Added or EntityState.Modified
+                    && !CapabilityCatalog.IsKnown(entry.Entity.PermissionKey)
+                )
+        )
+        {
+            throw new InvalidOperationException(
+                "RolePermission cannot activate an unknown capability key."
+            );
         }
 
         foreach (var entry in ChangeTracker.Entries<ApplicationRole>())
         {
-            var wasProtected = entry.State != EntityState.Added
+            var wasProtected =
+                entry.State != EntityState.Added
                 && entry.OriginalValues.GetValue<bool>(nameof(ApplicationRole.IsProtected));
-            if (entry.Entity.IsProtected
+            if (
+                entry.Entity.IsProtected
                 && !wasProtected
-                && (!entry.Entity.IsDefault
+                && (
+                    !entry.Entity.IsDefault
                     || !entry.Entity.IsActive
-                    || entry.Entity.Name != BHMS_Backend.Domain.Constants.Roles.Owner))
+                    || entry.Entity.Name != BHMS_Backend.Domain.Constants.Roles.Owner
+                )
+            )
             {
                 throw new InvalidOperationException(
-                    "Only the active default Owner role can be marked as protected.");
+                    "Only the active default Owner role can be marked as protected."
+                );
             }
 
             if (entry.State == EntityState.Deleted && wasProtected)
@@ -168,25 +240,36 @@ public class ApplicationDbContext : IdentityDbContext<
 
             if (entry.State == EntityState.Modified && wasProtected)
             {
-                var originalName = entry.OriginalValues.GetValue<string>(nameof(ApplicationRole.Name));
-                var originalNormalizedName = entry.OriginalValues
-                    .GetValue<string>(nameof(ApplicationRole.NormalizedName));
-                if (!entry.Entity.IsProtected
+                var originalName = entry.OriginalValues.GetValue<string>(
+                    nameof(ApplicationRole.Name)
+                );
+                var originalNormalizedName = entry.OriginalValues.GetValue<string>(
+                    nameof(ApplicationRole.NormalizedName)
+                );
+                if (
+                    !entry.Entity.IsProtected
                     || !entry.Entity.IsDefault
                     || !entry.Entity.IsActive
                     || entry.Entity.Name != originalName
-                    || entry.Entity.NormalizedName != originalNormalizedName)
+                    || entry.Entity.NormalizedName != originalNormalizedName
+                )
                 {
                     throw new InvalidOperationException(
-                        "The protected Owner role cannot be renamed, disabled, or unprotected.");
+                        "The protected Owner role cannot be renamed, disabled, or unprotected."
+                    );
                 }
             }
         }
 
-        var affectedCriticalMappings = ChangeTracker.Entries<RolePermission>()
-            .Where(entry => CapabilityCatalog.CriticalOwnerKeys.Contains(entry.Entity.PermissionKey)
-                && (entry.State == EntityState.Deleted
-                    || (entry.State == EntityState.Modified && !entry.Entity.IsActive)))
+        var affectedCriticalMappings = ChangeTracker
+            .Entries<RolePermission>()
+            .Where(entry =>
+                CapabilityCatalog.CriticalOwnerKeys.Contains(entry.Entity.PermissionKey)
+                && (
+                    entry.State == EntityState.Deleted
+                    || (entry.State == EntityState.Modified && !entry.Entity.IsActive)
+                )
+            )
             .Select(entry => entry.Entity.RoleId)
             .Distinct()
             .ToArray();
@@ -197,12 +280,15 @@ public class ApplicationDbContext : IdentityDbContext<
 
         var affectsProtectedRole = await Roles
             .AsNoTracking()
-            .AnyAsync(role => affectedCriticalMappings.Contains(role.Id) && role.IsProtected,
-                cancellationToken);
+            .AnyAsync(
+                role => affectedCriticalMappings.Contains(role.Id) && role.IsProtected,
+                cancellationToken
+            );
         if (affectsProtectedRole)
         {
             throw new InvalidOperationException(
-                "Critical access-management capabilities cannot be removed from the protected Owner role.");
+                "Critical access-management capabilities cannot be removed from the protected Owner role."
+            );
         }
     }
 }

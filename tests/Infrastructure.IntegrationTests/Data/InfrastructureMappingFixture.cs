@@ -16,11 +16,14 @@ public partial class DatabaseConnectivityTests
 
     private static IMapper CreateInfrastructureMapper()
     {
-        var configuration = new MapperConfiguration(options =>
-        {
-            options.ShouldUseConstructor = constructor => constructor.IsPublic;
-            options.AddMaps(typeof(AuditReadMappingProfile).Assembly);
-        }, NullLoggerFactory.Instance);
+        var configuration = new MapperConfiguration(
+            options =>
+            {
+                options.ShouldUseConstructor = constructor => constructor.IsPublic;
+                options.AddMaps(typeof(AuditReadMappingProfile).Assembly);
+            },
+            NullLoggerFactory.Instance
+        );
         return configuration.CreateMapper();
     }
 }

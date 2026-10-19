@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Infrastructure</RootNamespace>
     <AssemblyName>BHMS_Backend.Infrastructure</AssemblyName>
@@ -23,5 +22,4 @@
     <ProjectReference Include="..\Application\Application.csproj" />
     <ProjectReference Include="..\Shared\Shared.csproj" />
   </ItemGroup>
-
 </Project>

@@ -11,21 +11,24 @@ internal sealed record SensitiveObservabilityRequest(
     string Address,
     string Proof,
     string Attachment,
-    string WorkflowId) : IRequest<string>, IWorkflowRequest;
+    string WorkflowId
+) : IRequest<string>, IWorkflowRequest;
 
 internal sealed class SensitiveObservabilityRequestHandler(ObservabilityProbeState state)
     : IRequestHandler<SensitiveObservabilityRequest, string>
 {
     public Task<string> Handle(
         SensitiveObservabilityRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         state.ActivityTraceId = Activity.Current?.TraceId.ToString();
 
         throw new InvalidOperationException(
-            $"Npgsql failed with password={request.Password}, token={request.Token}, " +
-            $"CCCD={request.IdentityDocumentNumber}, address={request.Address}, " +
-            $"proof={request.Proof}, attachment={request.Attachment}");
+            $"Npgsql failed with password={request.Password}, token={request.Token}, "
+                + $"CCCD={request.IdentityDocumentNumber}, address={request.Address}, "
+                + $"proof={request.Proof}, attachment={request.Attachment}"
+        );
     }
 }
 

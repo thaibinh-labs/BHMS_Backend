@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Audit;
@@ -16,9 +17,10 @@ public sealed record AuditFilters(
     DateTimeOffset? FromUtc = null,
     DateTimeOffset? ToUtc = null,
     int? Limit = null,
-    string? Search = null);
+    string? Search = null
+);
 
-public sealed record AuditSummary(
+public sealed record AuditSummaryDto(
     Guid Id,
     DateTimeOffset OccurredAtUtc,
     string ActorKind,
@@ -30,44 +32,41 @@ public sealed record AuditSummary(
     string? ResourceReference,
     string Outcome,
     string? ReasonCode,
-    string? WorkflowReference);
+    string? WorkflowReference
+);
 
-public sealed record AuditChange(
-    string Name,
-    string? Before,
-    string? After,
-    bool IsRedacted);
+public sealed record AuditChangeDto(string Name, string? Before, string? After, bool IsRedacted);
 
-public sealed record AuditDetail(
-    AuditSummary Event,
+public sealed record AuditDetailDto(
+    AuditSummaryDto Event,
     string? RequiredCapability,
     AuditActorSnapshot Actor,
-    IReadOnlyList<AuditChange> Changes,
+    IReadOnlyList<AuditChangeDto> Changes,
     string? BusinessReason,
     bool IsBusinessReasonRedacted,
     string? TraceId,
-    bool IsActorAccessRedacted);
+    bool IsActorAccessRedacted
+);
 
-public sealed record AuditActorItem(
-    Guid Id,
-    string DisplayName,
-    bool IsActive);
+public sealed record AuditActorDto(Guid Id, string DisplayName, bool IsActive);
 
 public sealed record AuditPage<T>(
     IReadOnlyList<T> Items,
     bool HasMore,
     string? NextCursor,
     DateTimeOffset? EffectiveFromUtc,
-    DateTimeOffset EffectiveToUtc);
+    DateTimeOffset EffectiveToUtc
+);
 
 // Internal read documents are deliberately separate from the HTTP detail contract.
 public sealed record AuditStoredDetail(
-    AuditSummary Event,
+    AuditSummaryDto Event,
     string? RequiredCapability,
     AuditActorSnapshot Actor,
     IReadOnlyList<AuditFieldChange> Changes,
     string? BusinessReason,
-    string? TraceId);
+    string? TraceId
+);
 
 public sealed record AuditCursor(
     int Version,
@@ -77,31 +76,44 @@ public sealed record AuditCursor(
     AuditFilters Filters,
     Guid LastId,
     DateTimeOffset? LastOccurredAtUtc = null,
-    string? LastDisplayName = null);
+    string? LastDisplayName = null
+);
 
 public interface IAuditCursorCodec
 {
     string Protect(AuditCursor cursor);
 
-    AuditCursor Unprotect(string token);
+    Result<AuditCursor> Unprotect(string token);
 }
 
 public interface IAuditReadStore
 {
-    Task<IReadOnlyList<AuditSummary>> ReadEventsAsync(
+    Task<IReadOnlyList<AuditSummaryDto>> ReadEventsAsync(
         PropertyScope scope,
         AuditFilters filters,
         AuditCursor? cursor,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
     Task<AuditStoredDetail?> ReadDetailAsync(
         PropertyScope scope,
         Guid eventId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
-    Task<IReadOnlyList<AuditActorItem>> ReadActorsAsync(
+    Task<IReadOnlyList<AuditActorDto>> ReadActorsAsync(
         PropertyScope scope,
         AuditFilters filters,
         AuditCursor? cursor,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 }
+
+public sealed record AuditOptionDto(string Code, string Label);
+
+public sealed record AuditFilterOptionsDto(
+    IReadOnlyList<AuditOptionDto> Actions,
+    IReadOnlyList<AuditOptionDto> ResourceTypes,
+    IReadOnlyList<AuditOptionDto> Outcomes,
+    IReadOnlyList<AuditOptionDto> ActorKinds
+);

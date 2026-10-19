@@ -1,5 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BHMS_Backend.Application.FunctionalTests;
 
@@ -20,26 +20,24 @@ public class FunctionalTestSetup
         var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var cancellationToken = cts.Token;
 
-        var builder = await DistributedApplicationTestingBuilder
-            .CreateAsync<Projects.TestAppHost>(
-                args: [],
-                configureBuilder: (options, _) =>
-                {
-                    options.DisableDashboard = true;
-                });
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TestAppHost>(
+            args: [],
+            configureBuilder: (options, _) =>
+            {
+                options.DisableDashboard = true;
+            }
+        );
 
         builder.Configuration["ASPIRE_ALLOW_UNSECURED_TRANSPORT"] = "true";
 
-        _app = await builder
-            .BuildAsync(cancellationToken)
-            .WaitAsync(cancellationToken);
+        _app = await builder.BuildAsync(cancellationToken).WaitAsync(cancellationToken);
 
-        await _app
-            .StartAsync(cancellationToken)
-            .WaitAsync(cancellationToken);
+        await _app.StartAsync(cancellationToken).WaitAsync(cancellationToken);
 
         await _app.ResourceNotifications.WaitForResourceHealthyAsync(
-            Services.Database, cancellationToken);
+            Services.Database,
+            cancellationToken
+        );
 
         ConnectionString = (await _app.GetConnectionStringAsync(Services.Database))!;
 
@@ -50,16 +48,28 @@ public class FunctionalTestSetup
             {
                 AllowAutoRedirect = false,
                 BaseAddress = new Uri("https://localhost"),
-            });
+            }
+        );
         DbResetter = await DatabaseResetter.CreateAsync(ConnectionString);
     }
 
     [OneTimeTearDown]
     public async Task OneTimeTearDown()
     {
-        if (DbResetter is not null) await DbResetter.DisposeAsync();
-        if (_app is not null) await _app.DisposeAsync();
+        if (DbResetter is not null)
+        {
+            await DbResetter.DisposeAsync();
+        }
+
+        if (_app is not null)
+        {
+            await _app.DisposeAsync();
+        }
+
         Client?.Dispose();
-        if (_factory is not null) await _factory.DisposeAsync();
+        if (_factory is not null)
+        {
+            await _factory.DisposeAsync();
+        }
     }
 }

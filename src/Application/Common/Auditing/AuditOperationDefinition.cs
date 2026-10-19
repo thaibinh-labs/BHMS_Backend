@@ -5,16 +5,19 @@ namespace BHMS_Backend.Application.Common.Auditing;
 public class AuditFieldDefinition(
     string name,
     AuditVisibilityRequirement visibility,
-    IEnumerable<string>? allowedValues = null)
+    IEnumerable<string>? allowedValues = null
+)
 {
     public string Name { get; } = name;
 
     public AuditVisibilityRequirement Visibility { get; } = visibility;
 
-    public IReadOnlySet<string>? AllowedValues { get; } = allowedValues?.ToFrozenSet(StringComparer.Ordinal);
+    public IReadOnlySet<string>? AllowedValues { get; } =
+        allowedValues?.ToFrozenSet(StringComparer.Ordinal);
 
     // Null retains the original absence of a value, for example the before value on creation.
-    public bool Accepts(string? value) => value is null || AllowedValues is null || AllowedValues.Contains(value);
+    public bool Accepts(string? value) =>
+        value is null || AllowedValues is null || AllowedValues.Contains(value);
 
     public virtual bool AcceptsWrite(string? value) => Accepts(value);
 
@@ -27,14 +30,15 @@ public sealed class AuditField<T>(
     Func<T, string?> encode,
     Func<string?, bool> validate,
     IEnumerable<string>? allowedValues = null,
-    bool allowNullAfter = false)
-    : AuditFieldDefinition(name, visibility, allowedValues)
+    bool allowNullAfter = false
+) : AuditFieldDefinition(name, visibility, allowedValues)
 {
     public AuditFieldChange Change(T before, T after) => new(Name, encode(before), encode(after));
 
     public override bool AcceptsWrite(string? value) => validate(value) && Accepts(value);
 
-    public override bool AcceptsAfterWrite(string? value) => (allowNullAfter || value is not null) && AcceptsWrite(value);
+    public override bool AcceptsAfterWrite(string? value) =>
+        (allowNullAfter || value is not null) && AcceptsWrite(value);
 }
 
 public sealed class AuditOperationDefinition
@@ -78,14 +82,17 @@ public sealed class AuditOperationDefinition
         bool globalOnly = false,
         bool requiresReference = false,
         bool allowsReason = false,
-        bool allowsReference = false)
+        bool allowsReference = false
+    )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceType);
 
         if (globalOnly && requiresProperty)
         {
-            throw new ArgumentException("An audit operation cannot require both global and Property context.");
+            throw new ArgumentException(
+                "An audit operation cannot require both global and Property context."
+            );
         }
 
         Action = action;
@@ -101,7 +108,8 @@ public sealed class AuditOperationDefinition
             {
                 throw new ArgumentException(
                     $"Duplicate audit field definition: {action}/{resourceType}/{field.Name}.",
-                    nameof(fields));
+                    nameof(fields)
+                );
             }
         }
 

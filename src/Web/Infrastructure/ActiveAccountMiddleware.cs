@@ -11,8 +11,9 @@ internal sealed class ActiveAccountMiddleware : IMiddleware
     {
         if (context.User.Identity?.IsAuthenticated == true)
         {
-            var signInManager = context.RequestServices
-                .GetRequiredService<SignInManager<ApplicationUser>>();
+            var signInManager = context.RequestServices.GetRequiredService<
+                SignInManager<ApplicationUser>
+            >();
             var user = await signInManager.ValidateSecurityStampAsync(context.User);
 
             if (user is null || !user.IsActive)

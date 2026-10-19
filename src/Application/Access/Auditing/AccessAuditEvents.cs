@@ -6,18 +6,20 @@ public static class AccessAuditEvents
 {
     public static AuditFieldChange[] UserAccess(
         UserAccessAuditSnapshot before,
-        UserAccessAuditSnapshot after) =>
+        UserAccessAuditSnapshot after
+    ) =>
         [
             AccessAuditDefinitions.IsGlobalOwner.Change(before.IsGlobalOwner, after.IsGlobalOwner),
-            AccessAuditDefinitions.Assignments.Change(before.Assignments, after.Assignments)
+            AccessAuditDefinitions.Assignments.Change(before.Assignments, after.Assignments),
         ];
 
     public static AuditFieldChange[] MemberAccess(
         MemberAccessAuditSnapshot before,
-        MemberAccessAuditSnapshot after) =>
+        MemberAccessAuditSnapshot after
+    ) =>
         [
             AccessAuditDefinitions.RoleId.Change(before.RoleId, after.RoleId),
-            AccessAuditDefinitions.Grants.Change(before.Grants, after.Grants)
+            AccessAuditDefinitions.Grants.Change(before.Grants, after.Grants),
         ];
 
     public static AuditFieldChange[] RoleCreated(IEnumerable<string> capabilities) =>
@@ -25,11 +27,16 @@ public static class AccessAuditEvents
 
     public static AuditFieldChange[] RoleChanged(
         RoleAuditSnapshot before,
-        RoleAuditSnapshot after) =>
+        RoleAuditSnapshot after
+    ) =>
         [
-            AccessAuditDefinitions.CapabilitiesField.Change(before.Capabilities, after.Capabilities),
-            AccessAuditDefinitions.IsActive.Change(before.IsActive, after.IsActive)
+            AccessAuditDefinitions.CapabilitiesField.Change(
+                before.Capabilities,
+                after.Capabilities
+            ),
+            AccessAuditDefinitions.IsActive.Change(before.IsActive, after.IsActive),
         ];
 
-    public static AuditFieldChange[] Reset(IEnumerable<Guid> ids) => [AccessAuditDefinitions.DeactivatedStaffIds.Change(null, ids)];
+    public static AuditFieldChange[] Reset(IEnumerable<Guid> ids) =>
+        [AccessAuditDefinitions.DeactivatedStaffIds.Change(null, ids)];
 }

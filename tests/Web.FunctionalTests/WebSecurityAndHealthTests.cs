@@ -28,7 +28,8 @@ public class WebSecurityAndHealthTests
 
         using var response = await client.PostAsJsonAsync(
             "/api/Users/register",
-            new { Email = "anonymous@local", Password = "NotARealSecret1234!" });
+            new { Email = "anonymous@local", Password = "NotARealSecret1234!" }
+        );
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
@@ -41,7 +42,8 @@ public class WebSecurityAndHealthTests
 
         using var updateResponse = await client.PutAsJsonAsync(
             $"/api/AuditEvents/{auditId}",
-            new { Outcome = "Changed" });
+            new { Outcome = "Changed" }
+        );
         using var deleteResponse = await client.DeleteAsync($"/api/AuditEvents/{auditId}");
 
         updateResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -52,22 +54,29 @@ public class WebSecurityAndHealthTests
     public async Task AllowedOriginShouldReceiveOnlyTheConfiguredCorsSurface()
     {
         using var client = CreateHttpsClient();
-        using var request = CreatePreflight(ProblemDetailsWebApiFactory.AllowedOrigin, HttpMethod.Post);
+        using var request = CreatePreflight(
+            ProblemDetailsWebApiFactory.AllowedOrigin,
+            HttpMethod.Post
+        );
 
         using var response = await client.SendAsync(request);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        response.Headers.GetValues("Access-Control-Allow-Origin")
+        response
+            .Headers.GetValues("Access-Control-Allow-Origin")
             .ShouldHaveSingleItem()
             .ShouldBe(ProblemDetailsWebApiFactory.AllowedOrigin);
-        response.Headers.GetValues("Access-Control-Allow-Methods")
+        response
+            .Headers.GetValues("Access-Control-Allow-Methods")
             .ShouldHaveSingleItem()
             .ShouldBe("GET,POST,PUT,DELETE");
-        response.Headers.GetValues("Access-Control-Allow-Headers")
+        response
+            .Headers.GetValues("Access-Control-Allow-Headers")
             .ShouldHaveSingleItem()
             .ShouldBe(
                 "authorization,content-type,x-correlation-id",
-                StringCompareShould.IgnoreCase);
+                StringCompareShould.IgnoreCase
+            );
     }
 
     [Test]
@@ -79,21 +88,26 @@ public class WebSecurityAndHealthTests
         {
             using var request = CreatePreflight(
                 ProblemDetailsWebApiFactory.ViteDevelopmentOrigin,
-                method);
+                method
+            );
             using var response = await client.SendAsync(request);
 
             response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            response.Headers.GetValues("Access-Control-Allow-Origin")
+            response
+                .Headers.GetValues("Access-Control-Allow-Origin")
                 .ShouldHaveSingleItem()
                 .ShouldBe(ProblemDetailsWebApiFactory.ViteDevelopmentOrigin);
-            response.Headers.GetValues("Access-Control-Allow-Methods")
+            response
+                .Headers.GetValues("Access-Control-Allow-Methods")
                 .ShouldHaveSingleItem()
                 .ShouldBe("GET,POST,PUT,DELETE");
-            response.Headers.GetValues("Access-Control-Allow-Headers")
+            response
+                .Headers.GetValues("Access-Control-Allow-Headers")
                 .ShouldHaveSingleItem()
                 .ShouldBe(
                     "authorization,content-type,x-correlation-id",
-                    StringCompareShould.IgnoreCase);
+                    StringCompareShould.IgnoreCase
+                );
         }
     }
 
@@ -114,14 +128,19 @@ public class WebSecurityAndHealthTests
     public async Task UnlistedMethodShouldNotReceiveCorsHeaders()
     {
         using var client = CreateHttpsClient();
-        using var request = CreatePreflight(ProblemDetailsWebApiFactory.AllowedOrigin, HttpMethod.Patch);
+        using var request = CreatePreflight(
+            ProblemDetailsWebApiFactory.AllowedOrigin,
+            HttpMethod.Patch
+        );
 
         using var response = await client.SendAsync(request);
 
-        response.Headers.GetValues("Access-Control-Allow-Origin")
+        response
+            .Headers.GetValues("Access-Control-Allow-Origin")
             .ShouldHaveSingleItem()
             .ShouldBe(ProblemDetailsWebApiFactory.AllowedOrigin);
-        response.Headers.GetValues("Access-Control-Allow-Methods")
+        response
+            .Headers.GetValues("Access-Control-Allow-Methods")
             .ShouldHaveSingleItem()
             .ShouldNotContain(HttpMethod.Patch.Method);
     }
@@ -129,11 +148,13 @@ public class WebSecurityAndHealthTests
     [Test]
     public async Task HttpRequestShouldRedirectToHttps()
     {
-        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false,
-            BaseAddress = new Uri("http://api.bhms.test"),
-        });
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+                BaseAddress = new Uri("http://api.bhms.test"),
+            }
+        );
 
         using var response = await client.GetAsync("/health/live");
 
@@ -173,21 +194,27 @@ public class WebSecurityAndHealthTests
 
     private HttpClient CreateHttpsClient()
     {
-        return _factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false,
-            BaseAddress = new Uri("https://api.bhms.test"),
-        });
+        return _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+                BaseAddress = new Uri("https://api.bhms.test"),
+            }
+        );
     }
 
     private static HttpRequestMessage CreatePreflight(string origin, HttpMethod method)
     {
-        var request = new HttpRequestMessage(HttpMethod.Options, "/api/Users/login?useCookies=false");
+        var request = new HttpRequestMessage(
+            HttpMethod.Options,
+            "/api/Users/login?useCookies=false"
+        );
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", method.Method);
         request.Headers.Add(
             "Access-Control-Request-Headers",
-            "authorization,content-type,x-correlation-id");
+            "authorization,content-type,x-correlation-id"
+        );
         return request;
     }
 }

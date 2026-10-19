@@ -13,7 +13,10 @@ internal sealed class TestAuditService(ApplicationAuditService audit) : IAuditSe
         (Override ?? audit).StageSucceeded(auditEvent);
     }
 
-    public Task WriteDeniedAsync(AuditEventDraft auditEvent, CancellationToken cancellationToken = default)
+    public Task WriteDeniedAsync(
+        AuditEventDraft auditEvent,
+        CancellationToken cancellationToken = default
+    )
     {
         return (Override ?? audit).WriteDeniedAsync(auditEvent, cancellationToken);
     }

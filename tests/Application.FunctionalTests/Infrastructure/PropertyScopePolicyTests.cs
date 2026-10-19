@@ -1,5 +1,5 @@
-using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -16,18 +16,40 @@ public sealed class PropertyScopePolicyTests : TestBase
     [Test]
     public async Task ResolverShouldIgnoreLegacyGlobalStaffUnionsAndInactiveMembershipsAndAccounts()
     {
-        var owner = await UserAsync("scope-owner", Roles.Owner); var staff = await UserAsync("scope-staff", Roles.Manager, Roles.CashierAccountant);
-        var a = await PropertyAsync("SCOPE-A"); var b = await PropertyAsync("SCOPE-B");
+        var owner = await UserAsync("scope-owner", Roles.Owner);
+        var staff = await UserAsync("scope-staff", Roles.Manager, Roles.CashierAccountant);
+        var a = await PropertyAsync("SCOPE-A");
+        var b = await PropertyAsync("SCOPE-B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>(); var resolver = scope.ServiceProvider.GetRequiredService<IPropertyScopeResolver>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var resolver = scope.ServiceProvider.GetRequiredService<IPropertyScopeResolver>();
         (await resolver.ResolveAsync(staff)).PropertyIds.ShouldBeEmpty();
         var manager = await RoleAsync(scope, Roles.Manager);
-        await service.SetUserAccessAsync(owner, staff, await service.GetAccessVersionAsync(staff), false, [new(a, manager.Id, []), new(b, manager.Id, [])]);
-        await service.SetMemberAccessAsync(owner, a, staff, await service.GetAccessVersionAsync(staff), null, []);
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                false,
+                [new(a, manager.Id, []), new(b, manager.Id, [])]
+            )
+        ).ShouldSucceed();
+        (
+            await service.SetMemberAccessAsync(
+                owner,
+                a,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                null,
+                []
+            )
+        ).ShouldSucceed();
         (await resolver.ResolveAsync(staff)).PropertyIds.ShouldBe(new HashSet<Guid> { b });
         (await service.GetCapabilitiesAsync(staff)).ShouldBeEmpty();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = await userManager.FindByIdAsync(staff.ToString()); user.ShouldNotBeNull(); user.IsActive = false;
+        var user = await userManager.FindByIdAsync(staff.ToString());
+        user.ShouldNotBeNull();
+        user.IsActive = false;
         (await userManager.UpdateAsync(user)).Succeeded.ShouldBeTrue();
         (await resolver.ResolveAsync(staff)).PropertyIds.ShouldBeEmpty();
         (await resolver.ResolveAsync(owner)).HasGlobalAccess.ShouldBeTrue();
@@ -36,28 +58,67 @@ public sealed class PropertyScopePolicyTests : TestBase
     [Test]
     public async Task WrongPropertyRoleAndOwnerMembershipShouldBeRejected()
     {
-        var owner = await UserAsync("scope-owner-a", Roles.Owner); var otherOwner = await UserAsync("scope-owner-b", Roles.Owner);
-        var staff = await UserAsync("scope-target"); var p = await PropertyAsync("SCOPE-P"); var q = await PropertyAsync("SCOPE-Q");
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
-        var local = await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead]);
-        await Should.ThrowAsync<ValidationException>(() => service.SetUserAccessAsync(owner, staff,
-            service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(), false, [new(q, local.Id, [])]));
-        await Should.ThrowAsync<ForbiddenAccessException>(() => service.SetMemberAccessAsync(owner, p, otherOwner,
-            service.GetAccessVersionAsync(otherOwner).GetAwaiter().GetResult(), local.Id, []));
-        await Should.ThrowAsync<NotFoundException>(() => service.SetUserAccessAsync(owner, staff,
-            service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(), false, [new(Guid.NewGuid(), local.Id, [])]));
+        var owner = await UserAsync("scope-owner-a", Roles.Owner);
+        var otherOwner = await UserAsync("scope-owner-b", Roles.Owner);
+        var staff = await UserAsync("scope-target");
+        var p = await PropertyAsync("SCOPE-P");
+        var q = await PropertyAsync("SCOPE-Q");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var local = (
+            await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
+        ).ShouldSucceed();
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(),
+                false,
+                [new(q, local.Id, [])]
+            )
+        ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
+        (
+            await service.SetMemberAccessAsync(
+                owner,
+                p,
+                otherOwner,
+                service.GetAccessVersionAsync(otherOwner).GetAwaiter().GetResult(),
+                local.Id,
+                []
+            )
+        ).Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(),
+                false,
+                [new(Guid.NewGuid(), local.Id, [])]
+            )
+        ).Error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
     }
 
     [Test]
     public async Task StorageShouldEnforceOneMembershipAndRestrictiveRolePropertyRelationships()
     {
-        var owner = await UserAsync("storage-owner", Roles.Owner); var staff = await UserAsync("storage-staff"); var p = await PropertyAsync("STORAGE");
+        var owner = await UserAsync("storage-owner", Roles.Owner);
+        var staff = await UserAsync("storage-staff");
+        var p = await PropertyAsync("STORAGE");
         Guid roleId;
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
-            var role = await RoleAsync(scope, Roles.Manager); roleId = role.Id;
-            await service.SetUserAccessAsync(owner, staff, await service.GetAccessVersionAsync(staff), false, [new(p, role.Id, [])]);
+            var role = await RoleAsync(scope, Roles.Manager);
+            roleId = role.Id;
+            (
+                await service.SetUserAccessAsync(
+                    owner,
+                    staff,
+                    await service.GetAccessVersionAsync(staff),
+                    false,
+                    [new(p, role.Id, [])]
+                )
+            ).ShouldSucceed();
         }
         using (var duplicate = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
@@ -69,13 +130,21 @@ public sealed class PropertyScopePolicyTests : TestBase
         using (var missing = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var context = missing.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var row = new UserPropertyScope(staff, Guid.NewGuid(), roleId, owner, DateTimeOffset.UtcNow);
+            var row = new UserPropertyScope(
+                staff,
+                Guid.NewGuid(),
+                roleId,
+                owner,
+                DateTimeOffset.UtcNow
+            );
             context.UserPropertyScopes.Add(row);
             await Should.ThrowAsync<DbUpdateException>(() => context.SaveChangesAsync());
         }
         using var deletion = FunctionalTestSetup.ScopeFactory.CreateScope();
         var deleteContext = deletion.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        deleteContext.Properties.Remove(await deleteContext.Properties.SingleAsync(item => item.Id == p));
+        deleteContext.Properties.Remove(
+            await deleteContext.Properties.SingleAsync(item => item.Id == p)
+        );
         await Should.ThrowAsync<DbUpdateException>(() => deleteContext.SaveChangesAsync());
     }
 }

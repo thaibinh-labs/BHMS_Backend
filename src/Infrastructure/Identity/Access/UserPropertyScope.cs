@@ -2,16 +2,15 @@ namespace BHMS_Backend.Infrastructure.Identity;
 
 public sealed class UserPropertyScope
 {
-    private UserPropertyScope()
-    {
-    }
+    private UserPropertyScope() { }
 
     public UserPropertyScope(
         Guid userId,
         Guid propertyId,
         Guid roleId,
         Guid actorUserId,
-        DateTimeOffset occurredAtUtc)
+        DateTimeOffset occurredAtUtc
+    )
     {
         UserId = userId;
         PropertyId = propertyId;

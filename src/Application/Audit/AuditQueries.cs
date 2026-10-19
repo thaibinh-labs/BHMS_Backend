@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Audit;
@@ -17,7 +18,8 @@ public sealed record GetAuditEventsQuery(
     DateTimeOffset? FromUtc = null,
     DateTimeOffset? ToUtc = null,
     int? Limit = null,
-    string? Cursor = null) : IRequest<AuditPage<AuditSummary>>
+    string? Cursor = null
+) : IRequest<Result<AuditPage<AuditSummaryDto>>>
 {
     public AuditFilters ToFilters() =>
         new(
@@ -32,7 +34,8 @@ public sealed record GetAuditEventsQuery(
             WorkflowReference,
             FromUtc,
             ToUtc,
-            Limit);
+            Limit
+        );
 }
 
 [Authorize(Capabilities.AuditRead, AuthorizationScope.PropertyCollection)]
@@ -42,19 +45,15 @@ public sealed record GetAuditActorsQuery(
     DateTimeOffset? ToUtc = null,
     string? Search = null,
     int? Limit = null,
-    string? Cursor = null)
-    : IRequest<AuditPage<AuditActorItem>>
+    string? Cursor = null
+) : IRequest<Result<AuditPage<AuditActorDto>>>
 {
-    public AuditFilters ToFilters() => new(
-            PropertyId: PropertyId,
-            FromUtc: FromUtc,
-            ToUtc: ToUtc,
-            Limit: Limit,
-            Search: Search);
+    public AuditFilters ToFilters() =>
+        new(PropertyId: PropertyId, FromUtc: FromUtc, ToUtc: ToUtc, Limit: Limit, Search: Search);
 }
 
 [Authorize(Capabilities.AuditRead, AuthorizationScope.PropertyCollection)]
-public sealed record GetAuditDetailQuery(Guid EventId) : IRequest<AuditDetail>;
+public sealed record GetAuditDetailQuery(Guid EventId) : IRequest<Result<AuditDetailDto>>;
 
 [Authorize(Capabilities.AuditRead, AuthorizationScope.PropertyCollection)]
-public sealed record GetAuditFilterOptionsQuery : IRequest<AuditFilterOptions>;
+public sealed record GetAuditFilterOptionsQuery : IRequest<Result<AuditFilterOptionsDto>>;

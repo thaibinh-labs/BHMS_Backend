@@ -8,5 +8,5 @@ public sealed record GetFloorsQuery(
     Guid PropertyId,
     Guid BuildingId,
     string? Search = null,
-    string? Status = null)
-    : PagedQuery<FloorDto>, IPropertyRequest;
+    string? Status = null
+) : PagedQuery<FloorDto>, IPropertyRequest;

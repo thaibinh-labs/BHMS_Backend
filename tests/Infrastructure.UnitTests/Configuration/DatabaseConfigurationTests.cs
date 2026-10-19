@@ -12,24 +12,27 @@ public class DatabaseConfigurationTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase(" ")]
-    public void AddInfrastructureServicesShouldFailFastWhenConnectionStringIsMissing(string? connectionString)
+    public void AddInfrastructureServicesShouldFailFastWhenConnectionStringIsMissing(
+        string? connectionString
+    )
     {
         var builder = CreateBuilder(connectionString);
 
-        var exception = Should.Throw<InvalidOperationException>(
-            () => builder.AddInfrastructureServices());
+        var exception = Should.Throw<InvalidOperationException>(() =>
+            builder.AddInfrastructureServices()
+        );
 
         exception.Message.ShouldBe(
-            $"Required configuration '{Services.DatabaseConnectionString}' is missing. " +
-            "Supply it through Aspire, user-secrets, an environment variable, or the deployment secret store.");
+            $"Required configuration '{Services.DatabaseConnectionString}' is missing. "
+                + "Supply it through Aspire, user-secrets, an environment variable, or the deployment secret store."
+        );
         exception.Message.ShouldNotContain("Password=");
     }
 
     [Test]
     public void AddInfrastructureServicesShouldAcceptCanonicalConnectionStringKey()
     {
-        var builder = CreateBuilder(
-            "Host=localhost;Database=bhms_test;Username=test_user");
+        var builder = CreateBuilder("Host=localhost;Database=bhms_test;Username=test_user");
 
         Should.NotThrow(() => builder.AddInfrastructureServices());
     }

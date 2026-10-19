@@ -61,12 +61,14 @@ public static class TestApp
         {
             if (roles.Any(Roles.DefaultProfiles.Contains))
             {
-                await scope.ServiceProvider
-                    .GetRequiredService<ApplicationDbContextInitialiser>()
+                await scope
+                    .ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>()
                     .TrySeedAsync();
             }
 
-            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
+            var roleManager = scope.ServiceProvider.GetRequiredService<
+                RoleManager<ApplicationRole>
+            >();
 
             foreach (var role in roles)
             {
@@ -85,7 +87,10 @@ public static class TestApp
             return _userId.Value;
         }
 
-        var errors = string.Join(Environment.NewLine, result.ToApplicationResult().Errors);
+        var errors = string.Join(
+            Environment.NewLine,
+            result.Errors.Select(error => error.Description)
+        );
 
         throw new Exception($"Unable to create {userName}.{Environment.NewLine}{errors}");
     }
@@ -122,7 +127,8 @@ public static class TestApp
         await context.SaveChangesAsync();
     }
 
-    public static async Task<int> CountAsync<TEntity>() where TEntity : class
+    public static async Task<int> CountAsync<TEntity>()
+        where TEntity : class
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
 

@@ -1,34 +1,37 @@
-﻿using ValidationException = BHMS_Backend.Application.Common.Exceptions.ValidationException;
+using BHMS_Backend.Application.Common.Results;
 
 namespace BHMS_Backend.Application.Common.Behaviours;
 
-public class ValidationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+public sealed class ValidationBehaviour<TRequest, TResponse>(
+    IEnumerable<IValidator<TRequest>> validators
+) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
+    where TResponse : IApplicationResult<TResponse>
 {
-    private readonly IEnumerable<IValidator<TRequest>> _validators;
-
-    public ValidationBehaviour(IEnumerable<IValidator<TRequest>> validators)
+    public async Task<TResponse> Handle(
+        TRequest request,
+        RequestHandlerDelegate<TResponse> next,
+        CancellationToken cancellationToken
+    )
     {
-        _validators = validators;
-    }
-
-    public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
-    {
-        if (_validators.Any())
+        var results = await Task.WhenAll(
+            validators.Select(validator =>
+                validator.ValidateAsync(new ValidationContext<TRequest>(request), cancellationToken)
+            )
+        );
+        var failures = results.SelectMany(result => result.Errors).ToArray();
+        if (failures.Length > 0)
         {
-            var validationResults = await Task.WhenAll(
-                _validators.Select(v =>
-                    v.ValidateAsync(new ValidationContext<TRequest>(request), cancellationToken)));
-
-            var failures = validationResults
-                .Where(r => r.Errors.Any())
-                .SelectMany(r => r.Errors)
-                .ToList();
-
-            if (failures.Count != 0)
-                throw new ValidationException(failures);
+            var fields = failures
+                .GroupBy(failure => failure.PropertyName)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(failure => failure.ErrorMessage).Distinct().ToArray()
+                );
+            return TResponse.Failure(
+                new ApplicationError(ApplicationErrorKind.Validation, fieldErrors: fields)
+            );
         }
-
-        return await next();
+        return await next(cancellationToken);
     }
 }

@@ -4,9 +4,7 @@ public sealed class BusinessCode : ValueObject
 {
     public const int MaxLength = 32;
 
-    private BusinessCode()
-    {
-    }
+    private BusinessCode() { }
 
     private BusinessCode(string value)
     {
@@ -30,14 +28,16 @@ public sealed class BusinessCode : ValueObject
         {
             throw new ArgumentException(
                 $"A business code cannot exceed {MaxLength} characters.",
-                nameof(value));
+                nameof(value)
+            );
         }
 
         if (trimmed.Any(char.IsControl))
         {
             throw new ArgumentException(
                 "A business code cannot contain control characters.",
-                nameof(value));
+                nameof(value)
+            );
         }
 
         return new BusinessCode(trimmed);

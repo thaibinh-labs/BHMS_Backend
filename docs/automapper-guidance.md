@@ -16,16 +16,25 @@ or request handling. Do not create a new `MapperConfiguration` in a handler, ada
 
 | Profile owner | Source → destination |
 | --- | --- |
-| Application / Properties | `Property` → `CreatePropertyResult`, `PropertyListItem`, `PropertyStatusResult` |
+| Application / Properties | `Property` → `PropertyDto`, `PropertySummaryDto`, `PropertyStatusDto` |
 | Application / Buildings | `Building` → `BuildingDto` |
 | Application / Floors | `Floor` → `FloorDto` |
 | Infrastructure / Identity | `ApplicationUser` → `UserAccountSnapshot` |
-| Infrastructure / Audit reads | `AuditEvent` → `AuditSummary`; `ApplicationUser` → `AuditActorItem` |
-| Web / Capability metadata | `CapabilityDefinition` → `CapabilityAccessItem` |
+| Infrastructure / Audit reads | `AuditEvent` → `AuditSummaryDto`; `ApplicationUser` → `AuditActorDto` |
+| Application / Audit metadata | Internal catalog options → `AuditFilterOptionsDto` / `AuditOptionDto` |
+| Web / Audit | Web search requests → Audit queries; safe Audit DTOs/pages → Web responses after explicit Application masking |
+| Web / Capability metadata | `CapabilityDefinition` → Web `CapabilityResponse` |
+| Web / Property hierarchy | Application Property/Building/Floor DTOs and pages → separate Web responses and `PageResponse<T>` |
+| Web / User accounts | Web account inputs → commands/internal inputs; `UserAccountDto` → `UserAccountResponse` with Web-owned assignment contracts |
+| Web / Access | Access DTOs, semantic Property access, and user pages → Web Access responses; assignment inputs reuse the existing null-preserving assignment map |
 
 Profiles live under their owning module's `Mapping` folder, except Web's presentation profiles,
 which live under `src/Web/Mapping`. A source type owned by Infrastructure must be mapped there,
 not introduced as an Application dependency. Presentation-specific destinations belong to Web.
+
+The account Web profile permits null collections so malformed null assignments remain visible to
+Application validation. Preserve credential whitespace. OpenAPI uses the default schema identifiers
+for Web contract types; verify changes with HTTP/OpenAPI contract tests.
 
 ## 2. Choose the conversion boundary
 

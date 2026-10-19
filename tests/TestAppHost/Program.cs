@@ -8,7 +8,8 @@ public class Program
     {
         var builder = DistributedApplication.CreateBuilder(args);
 
-        builder.AddPostgres(Services.DatabaseServer)
+        builder
+            .AddPostgres(Services.DatabaseServer)
             .AddDatabase(Services.Database, Services.DatabaseName);
 
         builder.Build().Run();

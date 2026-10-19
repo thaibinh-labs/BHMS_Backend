@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -23,44 +24,134 @@ public sealed class AccessAuditProducerTests : TestBase
         var services = scope.ServiceProvider;
         var service = services.GetRequiredService<IAccessService>();
         var context = services.GetRequiredService<ApplicationDbContext>();
-        (await new UserAccountTestClient(services).SetStatusAsync(owner, inactive, false)).IsActive.ShouldBeFalse();
+        (
+            await new UserAccountTestClient(services).SetStatusAsync(owner, inactive, false)
+        ).Value.IsActive.ShouldBeFalse();
 
-        var role = await service.CreatePropertyRoleAsync(owner, property, "Mapped reader", [Capabilities.PropertyRead]);
-        await AssertStored(AuditAction.CreateRole, role.Id, property,
-            [new("Capabilities", null, "property.read")]);
+        var role = (
+            await service.CreatePropertyRoleAsync(
+                owner,
+                property,
+                "Mapped reader",
+                [Capabilities.PropertyRead]
+            )
+        ).ShouldSucceed();
+        await AssertStored(
+            AuditAction.CreateRole,
+            role.Id,
+            property,
+            [new("Capabilities", null, "property.read")]
+        );
 
-        await service.SetUserAccessAsync(owner, staff, await service.GetAccessVersionAsync(staff), false,
-            [new(property, role.Id, [])]);
-        await AssertStored(AuditAction.ReplaceUserAccess, staff, null,
-            [new("IsGlobalOwner", "False", "False"), new("Assignments", "", $"{property:D}:{role.Id:D}:")]);
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                false,
+                [new(property, role.Id, [])]
+            )
+        ).ShouldSucceed();
+        await AssertStored(
+            AuditAction.ReplaceUserAccess,
+            staff,
+            null,
+            [
+                new("IsGlobalOwner", "False", "False"),
+                new("Assignments", "", $"{property:D}:{role.Id:D}:"),
+            ]
+        );
 
-        await service.SetMemberAccessAsync(owner, property, staff, await service.GetAccessVersionAsync(staff),
-            role.Id, [Capabilities.AuditRead]);
-        await AssertStored(AuditAction.ReplacePropertyAccess, staff, property,
-            [new("RoleId", role.Id.ToString("D"), role.Id.ToString("D")), new("Grants", "", "audit.read")]);
+        (
+            await service.SetMemberAccessAsync(
+                owner,
+                property,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                role.Id,
+                [Capabilities.AuditRead]
+            )
+        ).ShouldSucceed();
+        await AssertStored(
+            AuditAction.ReplacePropertyAccess,
+            staff,
+            property,
+            [
+                new("RoleId", role.Id.ToString("D"), role.Id.ToString("D")),
+                new("Grants", "", "audit.read"),
+            ]
+        );
 
-        await service.UpdateRoleAsync(owner, role.Id, role.Version,
-            [Capabilities.PropertyRead, Capabilities.AuditRead], true);
-        await AssertStored(AuditAction.SetRoleCapabilities, role.Id, property,
-            [new("Capabilities", "property.read", "audit.read,property.read"), new("IsActive", "True", "True")]);
+        (
+            await service.UpdateRoleAsync(
+                owner,
+                role.Id,
+                role.Version,
+                [Capabilities.PropertyRead, Capabilities.AuditRead],
+                true
+            )
+        ).ShouldSucceed();
+        await AssertStored(
+            AuditAction.SetRoleCapabilities,
+            role.Id,
+            property,
+            [
+                new("Capabilities", "property.read", "audit.read,property.read"),
+                new("IsActive", "True", "True"),
+            ]
+        );
 
-        await service.ResetDevelopmentAccessAsync(owner);
-        await AssertStored(AuditAction.ResetDevelopmentAccess, owner, null,
-            [new("DeactivatedStaffIds", null, string.Join(',', new[] { staff, inactive }.Order().Select(id => id.ToString("D"))))]);
+        (await service.ResetDevelopmentAccessAsync(owner)).ShouldSucceed();
+        await AssertStored(
+            AuditAction.ResetDevelopmentAccess,
+            owner,
+            null,
+            [
+                new(
+                    "DeactivatedStaffIds",
+                    null,
+                    string.Join(
+                        ',',
+                        new[] { staff, inactive }.Order().Select(id => id.ToString("D"))
+                    )
+                ),
+            ]
+        );
 
-        async Task AssertStored(string action, Guid resource, Guid? propertyId, AuditFieldChange[] expected)
+        async Task AssertStored(
+            string action,
+            Guid resource,
+            Guid? propertyId,
+            AuditFieldChange[] expected
+        )
         {
-            var stored = await context.AuditEvents.AsNoTracking().SingleAsync(value =>
-                value.Action == action && value.ResourceId == resource && value.Outcome == AuditOutcome.Succeeded);
+            var stored = await context
+                .AuditEvents.AsNoTracking()
+                .SingleAsync(value =>
+                    value.Action == action
+                    && value.ResourceId == resource
+                    && value.Outcome == AuditOutcome.Succeeded
+                );
             stored.ActorId.ShouldBe(owner);
             stored.PropertyId.ShouldBe(propertyId);
             stored.ReasonCode.ShouldBeNull();
-            stored.ResourceType.ShouldBe(action is AuditAction.CreateRole or AuditAction.SetRoleCapabilities
-                ? AuditResourceType.Role : AuditResourceType.User);
-            stored.RequiredCapability.ShouldBe(action is AuditAction.CreateRole or AuditAction.SetRoleCapabilities
-                ? Capabilities.AccessRolesManage : Capabilities.AccessUsersManage);
-            var changes = JsonSerializer.Deserialize<AuditFieldChange[]>(stored.ChangesJson, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-            changes.ShouldBe(expected.OrderBy(value => value.Name, StringComparer.Ordinal).ToArray());
+            stored.ResourceType.ShouldBe(
+                action is AuditAction.CreateRole or AuditAction.SetRoleCapabilities
+                    ? AuditResourceType.Role
+                    : AuditResourceType.User
+            );
+            stored.RequiredCapability.ShouldBe(
+                action is AuditAction.CreateRole or AuditAction.SetRoleCapabilities
+                    ? Capabilities.AccessRolesManage
+                    : Capabilities.AccessUsersManage
+            );
+            var changes = JsonSerializer.Deserialize<AuditFieldChange[]>(
+                stored.ChangesJson,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            );
+            changes.ShouldBe(
+                expected.OrderBy(value => value.Name, StringComparer.Ordinal).ToArray()
+            );
         }
     }
 }

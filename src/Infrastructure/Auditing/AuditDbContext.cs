@@ -15,7 +15,8 @@ public sealed class AuditDbContext(DbContextOptions<AuditDbContext> options) : D
 
     public override Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         ValidateAppendOnly();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
@@ -28,8 +29,11 @@ public sealed class AuditDbContext(DbContextOptions<AuditDbContext> options) : D
 
     private void ValidateAppendOnly()
     {
-        if (ChangeTracker.Entries<AuditEvent>()
-            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        if (
+            ChangeTracker
+                .Entries<AuditEvent>()
+                .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted)
+        )
         {
             throw new InvalidOperationException("AuditEvent records are append-only.");
         }

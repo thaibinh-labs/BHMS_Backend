@@ -8,5 +8,6 @@ public interface IAuditService
 
     Task WriteDeniedAsync(
         AuditEventDraft auditEvent,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }

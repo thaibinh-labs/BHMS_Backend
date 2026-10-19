@@ -39,7 +39,8 @@ public class DatabaseMigrationTests : TestBase
                   ('AuditEvents', 'PropertyId'))
             ORDER BY "table_name", "column_name";
             """,
-            connection);
+            connection
+        );
         await using var reader = await command.ExecuteReaderAsync();
         var columnTypes = new Dictionary<string, string>(StringComparer.Ordinal);
         while (await reader.ReadAsync())
@@ -78,14 +79,18 @@ public class DatabaseMigrationTests : TestBase
         await using (var firstFactory = new WebApiFactory(FunctionalTestSetup.ConnectionString))
         {
             using var firstScope = firstFactory.Services.CreateScope();
-            var userManager = firstScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var userManager = firstScope.ServiceProvider.GetRequiredService<
+                UserManager<ApplicationUser>
+            >();
 
             var result = await userManager.CreateAsync(
                 new ApplicationUser { UserName = email, Email = email },
-                "MigrationTest1234!");
+                "MigrationTest1234!"
+            );
 
             result.Succeeded.ShouldBeTrue();
-            var firstContext = firstScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var firstContext =
+                firstScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             firstContext.Properties.Add(property);
             firstContext.Buildings.Add(building);
             firstContext.Floors.Add(floor);
@@ -96,14 +101,18 @@ public class DatabaseMigrationTests : TestBase
         {
             using var restartedScope = restartedFactory.Services.CreateScope();
             var context = restartedScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var roleManager = restartedScope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
+            var roleManager = restartedScope.ServiceProvider.GetRequiredService<
+                RoleManager<ApplicationRole>
+            >();
 
-            (await context.Users.SingleOrDefaultAsync(user => user.Email == email)).ShouldNotBeNull();
+            (
+                await context.Users.SingleOrDefaultAsync(user => user.Email == email)
+            ).ShouldNotBeNull();
             (await context.Buildings.SingleAsync()).Id.ShouldBe(building.Id);
             (await context.Floors.SingleAsync()).Id.ShouldBe(floor.Id);
             (await context.Floors.SingleAsync()).Version.ShouldBe(floor.Version);
-            var roleNames = await roleManager.Roles
-                .Where(role => role.Name != null)
+            var roleNames = await roleManager
+                .Roles.Where(role => role.Name != null)
                 .Select(role => role.Name!)
                 .OrderBy(role => role)
                 .ToListAsync();
@@ -124,8 +133,11 @@ public class DatabaseMigrationTests : TestBase
         string[] migrationsBeforeReset;
         using (var historyScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var historyContext = historyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            migrationsBeforeReset = (await historyContext.Database.GetAppliedMigrationsAsync()).ToArray();
+            var historyContext =
+                historyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            migrationsBeforeReset = (
+                await historyContext.Database.GetAppliedMigrationsAsync()
+            ).ToArray();
         }
 
         await FunctionalTestSetup.DbResetter!.ResetAsync();

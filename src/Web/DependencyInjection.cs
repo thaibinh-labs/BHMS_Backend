@@ -16,18 +16,19 @@ public static class DependencyInjection
     {
         builder.Services.AddAutoMapper(
             configuration =>
-                {
-                    configuration.ShouldUseConstructor = constructor => constructor.IsPublic;
+            {
+                configuration.ShouldUseConstructor = constructor => constructor.IsPublic;
 
-                    var licenseKey = builder.Configuration["AutoMapper:LicenseKey"];
-                    if (!string.IsNullOrWhiteSpace(licenseKey))
-                    {
-                        configuration.LicenseKey = licenseKey;
-                    }
-                }, 
-            typeof(IApplicationDbContext), 
-            typeof(ApplicationDbContext), 
-            typeof(Program));
+                var licenseKey = builder.Configuration["AutoMapper:LicenseKey"];
+                if (!string.IsNullOrWhiteSpace(licenseKey))
+                {
+                    configuration.LicenseKey = licenseKey;
+                }
+            },
+            typeof(IApplicationDbContext),
+            typeof(ApplicationDbContext),
+            typeof(Program)
+        );
     }
 
     public static void AddWebServices(this IHostApplicationBuilder builder)
@@ -41,13 +42,17 @@ public static class DependencyInjection
 
         builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
         builder.Services.AddProblemDetails(options =>
-            options.CustomizeProblemDetails = ApiProblemDetailsDefaults.Customize);
-        builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler,
-            ProblemDetailsAuthorizationMiddlewareResultHandler>();
+            options.CustomizeProblemDetails = ApiProblemDetailsDefaults.Customize
+        );
+        builder.Services.AddSingleton<
+            IAuthorizationMiddlewareResultHandler,
+            ProblemDetailsAuthorizationMiddlewareResultHandler
+        >();
 
         // Customise default API behaviour
         builder.Services.Configure<ApiBehaviorOptions>(options =>
-            options.SuppressModelStateInvalidFilter = true);
+            options.SuppressModelStateInvalidFilter = true
+        );
 
         builder.Services.AddEndpointsApiExplorer();
 
@@ -63,15 +68,18 @@ public static class DependencyInjection
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(
                 IdentityRateLimitPolicy.Name,
-                IdentityRateLimitPolicy.CreatePartition);
+                IdentityRateLimitPolicy.CreatePartition
+            );
         });
 
-        builder.Services.AddOptions<BrowserCorsOptions>()
+        builder
+            .Services.AddOptions<BrowserCorsOptions>()
             .Bind(builder.Configuration.GetSection(BrowserCorsOptions.SectionName))
             .Validate(
                 BrowserCorsOptions.AreValid,
-                $"'{BrowserCorsOptions.SectionName}:AllowedOrigins' must contain at least one " +
-                "absolute HTTP(S) origin without paths, wildcards, query strings, fragments, or trailing slashes.")
+                $"'{BrowserCorsOptions.SectionName}:AllowedOrigins' must contain at least one "
+                    + "absolute HTTP(S) origin without paths, wildcards, query strings, fragments, or trailing slashes."
+            )
             .ValidateOnStart();
 
         builder.Services.AddCors();
@@ -85,7 +93,8 @@ public static class DependencyInjection
         {
             builder.Configuration.AddAzureKeyVault(
                 new Uri(keyVaultUri),
-                new DefaultAzureCredential());
+                new DefaultAzureCredential()
+            );
         }
     }
 }

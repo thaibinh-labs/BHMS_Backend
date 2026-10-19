@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users;
 
 namespace BHMS_Backend.Application.Common.Interfaces;
@@ -6,23 +7,24 @@ public interface IIdentityService
 {
     Task<string?> GetUserNameAsync(Guid userId);
 
-    Task CreateInactiveUserAsync(
+    Task<Result> CreateInactiveUserAsync(
         NewIdentityAccount account,
         string initialPassword,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
-    Task ResetPasswordAsync(
+    Task<Result> ResetPasswordAsync(
         Guid userId,
         string newPassword,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
-    Task ChangePasswordAsync(
+    Task<Result> ChangePasswordAsync(
         Guid userId,
         string currentPassword,
         string newPassword,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
-    Task InvalidateSessionsAsync(
-        Guid userId,
-        CancellationToken cancellationToken);
+    Task<Result> InvalidateSessionsAsync(Guid userId, CancellationToken cancellationToken);
 }

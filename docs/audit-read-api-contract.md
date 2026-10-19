@@ -4,13 +4,16 @@ Implemented routes use the existing authenticated `/api/v1` API and Problem Deta
 
 The [shared audit core](audit-core-implementation.md) supplies filter metadata and visibility definitions to reads and validates new writes. It preserves this HTTP contract and the masked fallback for historical events; strict new-write checks do not reject historical reads.
 
+Application returns safe DTOs; Web maps them to Request/Response contracts with default OpenAPI
+schema names. Stored detail never maps directly to a response. See [result handling](result-handling.md).
+
 ## Routes and request behavior
 
 | GET route | Result |
 | --- | --- |
-| `/api/v1/audit-events` | `AuditPage<AuditSummary>` |
-| `/api/v1/audit-events/{eventId}` | `AuditDetail` |
-| `/api/v1/audit-events/actors` | `AuditPage<AuditActorItem>` |
+| `/api/v1/audit-events` | `AuditPageResponse<AuditSummaryResponse>` |
+| `/api/v1/audit-events/{eventId}` | `AuditDetailResponse` |
+| `/api/v1/audit-events/actors` | `AuditPageResponse<AuditActorResponse>` |
 | `/api/v1/audit-events/filter-options` | Static action/resource/outcome/actor-kind code-label lists |
 
 All four routes require authentication and current audit access. No POST/PUT/PATCH/DELETE audit routes exist. Responses are private and use `Cache-Control: private, no-store`.

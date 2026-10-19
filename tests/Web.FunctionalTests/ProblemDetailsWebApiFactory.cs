@@ -1,9 +1,9 @@
+using MediatR;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using MediatR;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 
@@ -21,7 +21,8 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
             .UseEnvironment("Production")
             .UseSetting(
                 BHMS_Backend.Shared.Services.DatabaseConnectionString,
-                "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=health-check-secret;Timeout=1;Command Timeout=1")
+                "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=health-check-secret;Timeout=1;Command Timeout=1"
+            )
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
             .UseSetting("Cors:AllowedOrigins:1", ViteDevelopmentOrigin)
             .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty)
@@ -40,7 +41,8 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
             services.AddSingleton(ProbeState);
             services.AddTransient<
                 IRequestHandler<SensitiveObservabilityRequest, string>,
-                SensitiveObservabilityRequestHandler>();
+                SensitiveObservabilityRequestHandler
+            >();
         });
     }
 }

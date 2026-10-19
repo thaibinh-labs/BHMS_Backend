@@ -10,12 +10,22 @@ namespace BHMS_Backend.Web.Infrastructure;
 /// is configured, enabling the Scalar UI to send <c>Authorization: Bearer &lt;token&gt;</c>
 /// headers from the interactive documentation.
 /// </summary>
-internal sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvider authenticationSchemeProvider) : IOpenApiDocumentTransformer
+internal sealed class BearerSecuritySchemeTransformer(
+    IAuthenticationSchemeProvider authenticationSchemeProvider
+) : IOpenApiDocumentTransformer
 {
-    public async Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+    public async Task TransformAsync(
+        OpenApiDocument document,
+        OpenApiDocumentTransformerContext context,
+        CancellationToken cancellationToken
+    )
     {
         var authenticationSchemes = await authenticationSchemeProvider.GetAllSchemesAsync();
-        if (authenticationSchemes.Any(authScheme => authScheme.Name == IdentityConstants.BearerScheme))
+        if (
+            authenticationSchemes.Any(authScheme =>
+                authScheme.Name == IdentityConstants.BearerScheme
+            )
+        )
         {
             var requirements = new Dictionary<string, IOpenApiSecurityScheme>
             {
@@ -24,11 +34,13 @@ internal sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvi
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
                     In = ParameterLocation.Header,
-                    Description = "Enter the accessToken returned by login, without the Bearer prefix."
-                }
+                    Description =
+                        "Enter the accessToken returned by login, without the Bearer prefix.",
+                },
             };
             document.Components ??= new OpenApiComponents();
-            document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+            document.Components.SecuritySchemes ??=
+                new Dictionary<string, IOpenApiSecurityScheme>();
             document.Components.SecuritySchemes["Bearer"] = requirements["Bearer"];
         }
     }

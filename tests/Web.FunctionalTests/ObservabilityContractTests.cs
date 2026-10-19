@@ -23,11 +23,13 @@ public class ObservabilityContractTests
     public void OneTimeSetUp()
     {
         _factory = new ProblemDetailsWebApiFactory();
-        _client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false,
-            BaseAddress = new Uri("https://localhost"),
-        });
+        _client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+                BaseAddress = new Uri("https://localhost"),
+            }
+        );
     }
 
     [OneTimeTearDown]
@@ -51,8 +53,7 @@ public class ObservabilityContractTests
         var problemTraceId = problemDetails.RootElement.GetProperty("traceId").GetString();
         problemTraceId.ShouldNotBeNullOrWhiteSpace();
 
-        var useCaseLog = _factory.LogSink.Entries
-            .Single(entry => entry.EventId.Id == 1001);
+        var useCaseLog = _factory.LogSink.Entries.Single(entry => entry.EventId.Id == 1001);
         var logTraceId = useCaseLog.Properties["TraceId"]?.ToString();
 
         logTraceId.ShouldBe(problemTraceId);
@@ -63,11 +64,18 @@ public class ObservabilityContractTests
 
         var exportedLogData = string.Join(
             Environment.NewLine,
-            _factory.LogSink.Entries.Select(entry => string.Join(
-                " | ",
-                entry.Message,
-                entry.Exception?.ToString() ?? string.Empty,
-                string.Join(";", entry.Properties.Select(property => $"{property.Key}={property.Value}")))));
+            _factory.LogSink.Entries.Select(entry =>
+                string.Join(
+                    " | ",
+                    entry.Message,
+                    entry.Exception?.ToString() ?? string.Empty,
+                    string.Join(
+                        ";",
+                        entry.Properties.Select(property => $"{property.Key}={property.Value}")
+                    )
+                )
+            )
+        );
 
         foreach (var sensitiveValue in SensitiveValues)
         {

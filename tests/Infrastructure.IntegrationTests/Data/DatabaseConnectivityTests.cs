@@ -15,13 +15,13 @@ public partial class DatabaseConnectivityTests
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
-        var builder = await DistributedApplicationTestingBuilder
-            .CreateAsync<Projects.TestAppHost>(
-                args: [],
-                configureBuilder: (options, _) =>
-                {
-                    options.DisableDashboard = true;
-                });
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TestAppHost>(
+            args: [],
+            configureBuilder: (options, _) =>
+            {
+                options.DisableDashboard = true;
+            }
+        );
 
         builder.Configuration["ASPIRE_ALLOW_UNSECURED_TRANSPORT"] = "true";
 
@@ -73,31 +73,48 @@ public partial class DatabaseConnectivityTests
 
         var entity = context.Model.FindEntityType(typeof(UserPropertyScope));
         entity.ShouldNotBeNull();
-        entity.FindPrimaryKey()!.Properties.Select(property => property.Name)
+        entity
+            .FindPrimaryKey()!
+            .Properties.Select(property => property.Name)
             .ShouldBe(
                 [nameof(UserPropertyScope.UserId), nameof(UserPropertyScope.PropertyId)],
-                ignoreOrder: false);
+                ignoreOrder: false
+            );
         var foreignKeys = entity.GetForeignKeys().ToArray();
         foreignKeys.Length.ShouldBe(3);
-        foreignKeys.ShouldContain(key => key.PrincipalEntityType.ClrType == typeof(ApplicationRole));
+        foreignKeys.ShouldContain(key =>
+            key.PrincipalEntityType.ClrType == typeof(ApplicationRole)
+        );
         var grant = context.Model.FindEntityType(typeof(UserPropertyGrant));
         grant.ShouldNotBeNull();
         grant.FindPrimaryKey()!.Properties.Count.ShouldBe(3);
-        foreignKeys.All(foreignKey => foreignKey.DeleteBehavior == DeleteBehavior.Restrict)
+        foreignKeys
+            .All(foreignKey => foreignKey.DeleteBehavior == DeleteBehavior.Restrict)
             .ShouldBeTrue();
     }
 
     [Test]
     public async Task AuthorizationMigrationShouldRollbackAndReapplyOnPostgreSql()
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(_connectionString).Options;
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(_connectionString)
+            .Options;
         await using var context = new ApplicationDbContext(options);
         await context.Database.MigrateAsync();
         var migrations = context.Database.GetMigrations().ToArray();
-        var migrator = Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(context);
-        var authorizationIndex = Array.FindIndex(migrations, migration => migration.EndsWith("_PropertyRolesAndDelegatedAccess", StringComparison.Ordinal));
+        var migrator =
+            Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(
+                context
+            );
+        var authorizationIndex = Array.FindIndex(
+            migrations,
+            migration =>
+                migration.EndsWith("_PropertyRolesAndDelegatedAccess", StringComparison.Ordinal)
+        );
         await migrator.MigrateAsync(migrations[authorizationIndex - 1]);
-        (await context.Database.GetAppliedMigrationsAsync()).ShouldNotContain(migrations[authorizationIndex]);
+        (await context.Database.GetAppliedMigrationsAsync()).ShouldNotContain(
+            migrations[authorizationIndex]
+        );
         await migrator.MigrateAsync();
         (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
     }

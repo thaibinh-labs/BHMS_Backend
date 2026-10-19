@@ -1,61 +1,73 @@
 # API Problem Details contract
 
-Checkpoint 1.5 chuẩn hóa mọi API error theo RFC 9457-style `ProblemDetails`. HTTP mapping chỉ nằm
-trong Web; Application biểu diễn semantic error mà không phụ thuộc ASP.NET Core.
+API errors use the established RFC 9457-style Problem Details contract. HTTP mapping belongs to
+Web; Application expresses semantic outcomes independently of ASP.NET Core.
 
 ## Stable response fields
 
-Mọi response lỗi có:
+Error responses include HTTP status, `Content-Type: application/problem+json`, `type`, `title`,
+`status`, stable machine-readable `code`, and correlation `traceId`.
 
-- HTTP status và `Content-Type: application/problem+json`;
-- `type`, `title`, `status`;
-- `code`: machine-readable, ổn định để frontend branching;
-- `traceId`: correlation identifier, không phải business identifier.
+Optional fields are `errors` for field validation, `currentVersion` after authorized concurrency
+resolution, and deliberately safe `detail` for missing/conflicting resources. Unexpected exception,
+provider, database, credential, and stack details are never copied into the body.
 
-Field tùy chọn:
-
-- `errors` cho validation failure, keyed theo input field;
-- `currentVersion` cho concurrency conflict khi server có version an toàn để trả;
-- `detail` chỉ lấy từ exception semantic đã chủ động tạo, không lấy từ unexpected exception.
+Clients branch on status/code rather than English title/detail wording.
 
 ## Error taxonomy
 
-| HTTP | `code` | Khi dùng |
-|---:|---|---|
-| 400 | `validation_failed` | Input không thỏa validator; có thể có `errors` |
-| 401 | `authentication_required` | Chưa có/không còn credential hợp lệ |
-| 403 | `forbidden` | Đã xác định actor nhưng actor không có capability/scope |
-| 404 | `resource_not_found` | Không tồn tại hoặc cố ý che resource ngoài scope |
-| 409 | `duplicate_resource` | Trùng business key |
-| 409 | `lifecycle_conflict` | State transition không hợp lệ tại trạng thái hiện tại |
-| 409 | `concurrency_conflict` | Client update từ version cũ; có thể có `currentVersion` |
-| 500 | `unexpected_error` | Lỗi không dự kiến; body không chứa exception/provider/stack detail |
+| HTTP | code | Meaning |
+| ---: | --- | --- |
+| 400 | validation_failed | Invalid input, with field errors where applicable |
+| 401 | authentication_required | Missing or invalid current credentials |
+| 403 | forbidden | Insufficient capability or required scope |
+| 404 | resource_not_found | Missing or intentionally hidden resource |
+| 409 | duplicate_resource | Duplicate business key |
+| 409 | lifecycle_conflict | Invalid state transition or protected lifecycle invariant |
+| 409 | concurrency_conflict | Stale/concurrent mutation; optional safe currentVersion |
+| 500 | unexpected_error | Unexpected failure with a generic safe body |
 
-Không branching theo `title` hoặc `detail`; hai field này dành cho người đọc và có thể đổi câu chữ.
+## Application and Web usage
 
-## Application usage
+All Application MediatR use cases and appropriate direct Access/Identity boundaries return
+`Result`/`Result<T>`. Error factories remain beside their modules. There is no exception-to-Result
+bridge, legacy Result helper, or business-exception compatibility handler.
 
-Validation tiếp tục dùng `ValidationException`; missing/hidden resource dùng `NotFoundException`;
-authorization dùng `UnauthorizedAccessException`/`ForbiddenAccessException`. Ba loại conflict dùng
-một `ConflictException` với `ConflictKind`, tránh tạo exception class theo từng câu thông báo.
-
-Ví dụ concurrency conflict:
+Web checks `IsFailure` and calls `result.Error.ToHttpResult()`; successful DTOs map to Web-owned
+Response records. The Result and its internal denial metadata are never serialized.
+Authorization precedes validation in the typed pipeline. Preserve established field casing,
+including Audit query validator keys, lower-case `cursor`, and Access's camel-case paging keys.
 
 ```csharp
-throw new ConflictException(
-    ConflictKind.Concurrency,
-    "The contract changed after it was loaded.",
-    currentVersion: contract.Version.ToString());
+return Result<PropertyDto>.Failure(new ApplicationError(
+    ApplicationErrorKind.Concurrency,
+    "The resource changed after it was loaded.",
+    currentVersion: authorizedVersion));
 ```
 
-Unexpected exception luôn được map sang generic `500`; detail thật chỉ xuất hiện trong safe server
-logging/telemetry ở checkpoint observability, không đi ra API response.
+A current version may be omitted. Resolve and authorize its disclosure before constructing the
+error. Raw provider errors and cancellation remain exceptional. Centralized exception handling
+retains safe unexpected errors and framework authentication behavior; bearer challenge/forbid and
+status-code middleware retain their own boundaries.
+
+Duplicate roles use Duplicate, last-Owner and
+protected Owner state guards use Lifecycle, and explicit stale revisions use Concurrency.
+Malformed authorized input has no denied event. Authority violations remain 403; unknown/Owner-only
+operational keys and invalid assignment relationships remain 400 with explicit business reasons.
+Audit reasons are internal and searchable without rewriting history.
+
+Audit authorization, invalid cursors, revision checks, and missing/hidden details return typed
+outcomes. Masking occurs before Web response mapping, and read rejection adds no denied event.
+OpenAPI schema identifiers follow Web contract type names.
 
 ## Verification
 
-`Web.FunctionalTests` chạy host in-process, gắn test-only probe endpoints và kiểm tra status,
-content type, body schema cho toàn bộ taxonomy. Suite này không cần Docker hoặc PostgreSQL:
+`Web.FunctionalTests` verifies HTTP statuses, content types, fields, public codes, private metadata
+exclusion, unexpected faults, framework authentication, and OpenAPI response contracts without a database.
+PostgreSQL suites verify resource visibility, mutations, audit, and actual adapter behavior.
 
 ```powershell
 dotnet test tests/Web.FunctionalTests --no-restore
 ```
+
+The [contributor guide](result-handling.md) describes ownership, transaction behavior, and extension rules.

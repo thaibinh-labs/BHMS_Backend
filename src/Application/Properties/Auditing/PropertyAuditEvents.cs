@@ -7,7 +7,7 @@ public static class PropertyAuditEvents
     public static AuditFieldChange[] Created(string code, string status) =>
         [
             PropertyAuditDefinitions.Code.Change(null, code),
-            PropertyAuditDefinitions.Status.Change(null, status)
+            PropertyAuditDefinitions.Status.Change(null, status),
         ];
 
     public static AuditFieldChange[] StatusChanged(string before, string after) =>
@@ -15,7 +15,8 @@ public static class PropertyAuditEvents
 
     public static IReadOnlyCollection<AuditFieldChange> Updated(
         PropertyDetailsAuditSnapshot before,
-        PropertyDetailsAuditSnapshot after)
+        PropertyDetailsAuditSnapshot after
+    )
     {
         var changes = new List<AuditFieldChange>();
 
@@ -31,7 +32,9 @@ public static class PropertyAuditEvents
 
         if (!string.Equals(before.Description, after.Description, StringComparison.Ordinal))
         {
-            changes.Add(PropertyAuditDefinitions.Description.Change(before.Description, after.Description));
+            changes.Add(
+                PropertyAuditDefinitions.Description.Change(before.Description, after.Description)
+            );
         }
 
         return changes;

@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Domain</RootNamespace>
     <AssemblyName>BHMS_Backend.Domain</AssemblyName>
@@ -8,5 +7,4 @@
   <ItemGroup>
     <PackageReference Include="MediatR.Contracts" />
   </ItemGroup>
-
 </Project>

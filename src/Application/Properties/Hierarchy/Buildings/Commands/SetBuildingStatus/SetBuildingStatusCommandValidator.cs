@@ -9,7 +9,11 @@ public sealed class SetBuildingStatusCommandValidator : AbstractValidator<SetBui
         RuleFor(command => command.PropertyId).NotEmpty();
         RuleFor(command => command.BuildingId).NotEmpty();
         RuleFor(command => command.Version).GreaterThan(0u);
-        RuleFor(command => command.Reason).Must(value => !string.IsNullOrWhiteSpace(value)
-            && value.Trim().Length <= 500 && !value.Any(char.IsControl));
+        RuleFor(command => command.Reason)
+            .Must(value =>
+                !string.IsNullOrWhiteSpace(value)
+                && value.Trim().Length <= 500
+                && !value.Any(char.IsControl)
+            );
     }
 }

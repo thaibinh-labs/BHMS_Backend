@@ -1,3 +1,6 @@
+using BHMS_Backend.Application.Access;
+using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using Microsoft.EntityFrameworkCore;
@@ -6,54 +9,114 @@ namespace BHMS_Backend.Infrastructure.Identity;
 
 public sealed partial class AccessService
 {
-    public async Task InitializeUserAccessAsync(Guid actorId, Guid userId, bool isOwner,
-        IReadOnlyCollection<PropertyAccessAssignment> assignments, CancellationToken cancellationToken = default)
+    public async Task<Result> InitializeUserAccessAsync(
+        Guid actorId,
+        Guid userId,
+        bool isOwner,
+        IReadOnlyCollection<PropertyAccessAssignment> assignments,
+        CancellationToken cancellationToken = default
+    )
     {
         if (context.Database.CurrentTransaction is null)
         {
-            throw new InvalidOperationException("Account onboarding requires an existing transaction.");
+            throw new InvalidOperationException(
+                "Account onboarding requires an existing transaction."
+            );
         }
 
-        var actor = await RequireManagementAsync(actorId, null, Capabilities.AccessUsersManage, cancellationToken);
+        var actorResult = await RequireManagementAsync(
+            actorId,
+            null,
+            Capabilities.AccessUsersManage,
+            cancellationToken
+        );
 
-        Validate(
-            actorId != userId,
-            "userId",
-            "Account onboarding cannot target the actor.");
+        if (actorResult.IsFailure)
+        {
+            return Result.Failure(actorResult.Error);
+        }
 
-        Validate(
-            !await context.UserRoles.AnyAsync(row => row.UserId == userId, cancellationToken)
-                && !await context.UserPropertyScopes.AnyAsync(row => row.UserId == userId, cancellationToken),
-            "access",
-            "Account onboarding requires an account without existing assignments.");
+        var shape = AccessInputRules.Assignments(assignments, "access.assignments");
+        if (shape.IsFailure)
+        {
+            return shape;
+        }
+        var actor = actorResult.Value;
 
-        Validate(
-            assignments.Count == assignments.Select(item => item.PropertyId).Distinct().Count(),
-            "access.assignments",
-            "Property assignments must be unique.");
+        if (actorId == userId)
+        {
+            return Result.Failure(AccessErrors.Forbidden(AuditReasonCode.SelfAssignment));
+        }
 
-        Validate(
-            isOwner ? assignments.Count == 0 : assignments.Count > 0,
-            "access.assignments",
-            "Owner has global scope; staff require readable Property assignments.");
+        if (
+            await context.UserRoles.AnyAsync(row => row.UserId == userId, cancellationToken)
+            || await context.UserPropertyScopes.AnyAsync(
+                row => row.UserId == userId,
+                cancellationToken
+            )
+        )
+        {
+            return Result.Failure(
+                AccessErrors.Validation(
+                    "access",
+                    "Account onboarding requires an account without existing assignments.",
+                    AuditReasonCode.InvalidAssignment
+                )
+            );
+        }
+
+        if (isOwner ? assignments.Count != 0 : assignments.Count == 0)
+        {
+            return Result.Failure(
+                AccessErrors.Validation(
+                    "access.assignments",
+                    "Owner has global scope; staff require readable Property assignments.",
+                    AuditReasonCode.InvalidAssignment
+                )
+            );
+        }
 
         if (isOwner)
         {
-            var role = await context.Roles.SingleAsync(row => row.IsDefault && row.IsProtected
-                && row.PropertyId == null && row.Name == Roles.Owner, cancellationToken);
+            var role = await context.Roles.SingleAsync(
+                row =>
+                    row.IsDefault
+                    && row.IsProtected
+                    && row.PropertyId == null
+                    && row.Name == Roles.Owner,
+                cancellationToken
+            );
 
             await LockRoleAsync(role.Id, false, cancellationToken);
 
-            context.UserRoles.Add(new ApplicationUserRole { UserId = userId, RoleId = role.Id, IsActive = true });
+            context.UserRoles.Add(
+                new ApplicationUserRole
+                {
+                    UserId = userId,
+                    RoleId = role.Id,
+                    IsActive = true,
+                }
+            );
         }
         else
         {
             foreach (var assignment in assignments.OrderBy(item => item.PropertyId))
             {
-                await ApplyAssignmentAsync(actorId, userId, assignment, actor, cancellationToken);
+                var assignmentResult = await ApplyAssignmentAsync(
+                    actorId,
+                    userId,
+                    assignment,
+                    actor,
+                    cancellationToken
+                );
+                if (assignmentResult.IsFailure)
+                {
+                    return Result.Failure(assignmentResult.Error);
+                }
             }
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }

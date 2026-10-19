@@ -8,8 +8,11 @@ public sealed class AuditReadMappingProfile : Profile
 {
     public AuditReadMappingProfile()
     {
-        CreateMap<AuditEvent, AuditSummary>();
-        CreateMap<ApplicationUser, AuditActorItem>()
-            .ForCtorParam(nameof(AuditActorItem.DisplayName), option => option.MapFrom(source => source.DisplayName ?? ""));
+        CreateMap<AuditEvent, AuditSummaryDto>();
+        CreateMap<ApplicationUser, AuditActorDto>()
+            .ForCtorParam(
+                nameof(AuditActorDto.DisplayName),
+                option => option.MapFrom(source => source.DisplayName ?? "")
+            );
     }
 }

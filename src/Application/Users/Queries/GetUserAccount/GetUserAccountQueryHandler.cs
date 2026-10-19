@@ -1,24 +1,40 @@
-using System.Runtime.ExceptionServices;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 
 namespace BHMS_Backend.Application.Users;
 
-public sealed class GetUserAccountQueryHandler(IUser user, IUserAccountStore store, IAccessService access)
-    : IRequestHandler<GetUserAccountQuery, UserAccountDocument>
+public sealed class GetUserAccountQueryHandler(
+    IUser user,
+    IUserAccountStore store,
+    IAccessService access
+) : IRequestHandler<GetUserAccountQuery, Result<UserAccountDto>>
 {
-    public async Task<UserAccountDocument> Handle(GetUserAccountQuery request, CancellationToken cancellationToken)
+    public async Task<Result<UserAccountDto>> Handle(
+        GetUserAccountQuery request,
+        CancellationToken cancellationToken
+    )
     {
-        var actorId = user.Id ?? throw new UnauthorizedAccessException();
+        if (user.Id is not { } actorId)
+        {
+            return Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated());
+        }
+
         var actor = await access.GetAccessSnapshotAsync(actorId, cancellationToken);
-        try
+        var authorization = UserAccountPolicy.RequireOwner(
+            await access.HasGlobalPropertyAccessAsync(actorId, cancellationToken),
+            actor.Capabilities
+        );
+        if (authorization.IsFailure)
         {
-            UserAccountPolicy.RequireOwner(
-                await access.HasGlobalPropertyAccessAsync(actorId, cancellationToken), actor.Capabilities);
+            return Result<UserAccountDto>.Failure(authorization.Error);
         }
-        catch (UserAccountRejection rejection)
-        {
-            ExceptionDispatchInfo.Capture(rejection.Failure).Throw();
-        }
-        return await UserAccountDocuments.ReadAsync(store, access, actorId, request.UserId, cancellationToken);
+
+        return await UserAccountDocuments.ReadAsync(
+            store,
+            access,
+            actorId,
+            request.UserId,
+            cancellationToken
+        );
     }
 }

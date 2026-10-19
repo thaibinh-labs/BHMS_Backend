@@ -1,4 +1,4 @@
-﻿# BHMS_Backend
+# BHMS_Backend
 
 The project based on the [Clean.Architecture.Solution.Template](https://github.com/jasontaylordev/CleanArchitecture) version 10.8.0.
 
@@ -25,7 +25,22 @@ reviewed SQL or a migration bundle, never Web startup. See
 
 ## Code Styles & Formatting
 
-The template includes [EditorConfig](https://editorconfig.org/) support to help maintain consistent coding styles for multiple developers working on the same project across various editors and IDEs. The **.editorconfig** file defines the coding styles applicable to this solution.
+Follow the [backend coding standard](docs/coding-standard.md). `.editorconfig` defines shared
+editor settings and C# naming/style preferences. The pinned local CSharpier tool applies the
+canonical C# and XML layout, including line wrapping, across source, tests, and project files.
+
+Run from the repository root:
+
+```powershell
+dotnet tool restore
+dotnet csharpier format .
+dotnet csharpier check .
+```
+
+The check command is read-only and returns a nonzero exit code for formatting violations.
+Generated files, build output, and versioned EF migrations are excluded by `.csharpierignore`.
+`.gitattributes` keeps source/configuration line endings stable across checkouts. Use the same
+pinned tool for format-on-save; see the standard for the control-flow brace check and review rules.
 
 ## Commit messages
 
@@ -71,6 +86,9 @@ and commands that do not require Docker.
 
 API errors use a stable Problem Details taxonomy documented in
 [API Problem Details contract](docs/api-error-contract.md).
+[Result handling](docs/result-handling.md) describes typed outcomes, DTOs, Web contracts,
+and transaction ownership.
+
 Safe logging, correlation, metrics, and tracing conventions are documented in
 [Safe logging and observability](docs/safe-observability.md).
 Allowed browser origins, HTTPS/HSTS middleware, and health probe boundaries are documented in
@@ -87,7 +105,6 @@ Authentication/bootstrap/account lifecycle are documented in
 ## AutoMapper
 
 [AutoMapper contributor guidance](docs/automapper-guidance.md) explains profile ownership,
-registration, query projections, and adding mappings. The [adoption checklist](docs/automapper-implementation-plan.md)
-records all nine migrated pairs and completed AM-0 through AM-6 acceptance: a clean Release build
-and 439 passing tests. Real-license validation remains a separate follow-up when a key is supplied.
+registration, query projections, and adding mappings.
+
 Existing business and API contracts remain authoritative.

@@ -1,130 +1,138 @@
 using System.Reflection;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Common.Behaviours;
 
-public class AuthorizationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+public sealed class AuthorizationBehaviour<TRequest, TResponse>(
+    IUser user,
+    IAccessService accessService,
+    IAuditService auditService
+) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
+    where TResponse : IApplicationResult<TResponse>
 {
-    private readonly IUser _user;
-
-    private readonly IAccessService _accessService;
-
-    private readonly IAuditService _auditService;
-
-    public AuthorizationBehaviour(
-        IUser user,
-        IAccessService accessService,
-        IAuditService auditService)
-    {
-        _user = user;
-        _accessService = accessService;
-        _auditService = auditService;
-    }
-
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var authorizeAttributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>();
-
-        if (authorizeAttributes.Any())
+        var attributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>().ToArray();
+        if (attributes.Length == 0)
         {
-            // Must be authenticated user
-            var userId = _user.Id;
-
-            if (userId is null)
-            {
-                throw new UnauthorizedAccessException();
-            }
-
-            AuditActorSnapshot? actor = null;
-
-            foreach (var attribute in authorizeAttributes)
-            {
-                if (!CapabilityCatalog.IsKnown(attribute.Capability))
-                {
-                    throw new ForbiddenAccessException();
-                }
-
-                bool hasCapability;
-                Guid? propertyId = null;
-
-                if (attribute.Scope == AuthorizationScope.Property)
-                {
-                    if (request is not IPropertyRequest propertyRequest)
-                    {
-                        throw new ForbiddenAccessException();
-                    }
-
-                    propertyId = propertyRequest.PropertyId;
-
-                    try
-                    {
-                        var access = await _accessService.GetPropertyAccessAsync(userId.Value, propertyId.Value, cancellationToken);
-                        actor = access.ToAuditActor(userId.Value);
-                        hasCapability = access.EffectiveCapabilities.Contains(attribute.Capability);
-                    }
-                    catch (NotFoundException) when (request is IAuditedRequest)
-                    {
-                        var deniedRequest = (IAuditedRequest)request;
-                        var deniedActor = await _accessService.GetAccessSnapshotAsync(userId.Value, cancellationToken);
-                        await _auditService.WriteDeniedAsync(
-                            AuditEventFactory.Denied(
-                                deniedRequest.AuditOperation,
-                                deniedActor,
-                                deniedRequest.AuditResourceId,
-                                propertyId,
-                                AuditReasonCode.TargetNotFound,
-                                workflowReference: deniedRequest.AuditWorkflowReference),
-                            cancellationToken);
-                        throw;
-                    }
-                }
-                else if (attribute.Scope == AuthorizationScope.PropertyCollection)
-                {
-                    // The collection handler applies capability-aware scope before count and paging.
-                    hasCapability = true;
-                }
-                else
-                {
-                    if (request is IAuditedRequest)
-                    {
-                        // A property snapshot can never establish global authority.
-                        actor = await _accessService.GetAccessSnapshotAsync(userId.Value, cancellationToken);
-                        hasCapability = actor.Capabilities.Contains(attribute.Capability);
-                    }
-                    else
-                    {
-                        hasCapability = await _accessService.HasCapabilityAsync(userId.Value, attribute.Capability, cancellationToken);
-                    }
-                }
-
-                if (!hasCapability)
-                {
-                    if (request is IAuditedRequest auditedRequest)
-                    {
-                        await _auditService.WriteDeniedAsync(
-                            AuditEventFactory.Denied(
-                                auditedRequest.AuditOperation,
-                                actor!,
-                                auditedRequest.AuditResourceId,
-                                propertyId ?? auditedRequest.AuditPropertyId,
-                                AuditReasonCode.MissingCapability,
-                                workflowReference: auditedRequest.AuditWorkflowReference),
-                            cancellationToken);
-                    }
-
-                    throw new ForbiddenAccessException();
-                }
-            }
+            return await next(cancellationToken);
         }
 
-        // User is authorized / authorization not required
-        return await next();
+        if (user.Id is not { } userId)
+        {
+            return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Unauthenticated));
+        }
+
+        AuditActorSnapshot? actor = null;
+        foreach (var attribute in attributes)
+        {
+            if (!CapabilityCatalog.IsKnown(attribute.Capability))
+            {
+                return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Forbidden));
+            }
+
+            bool hasCapability;
+            Guid? propertyId = null;
+            if (attribute.Scope == AuthorizationScope.Property)
+            {
+                if (request is not IPropertyRequest propertyRequest)
+                {
+                    return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Forbidden));
+                }
+
+                propertyId = propertyRequest.PropertyId;
+                var access = await accessService.GetPropertyAccessAsync(
+                    userId,
+                    propertyId.Value,
+                    cancellationToken
+                );
+                if (access.IsFailure)
+                {
+                    if (
+                        access.Error.Kind == ApplicationErrorKind.NotFound
+                        && request is IAuditedRequest hidden
+                    )
+                    {
+                        var deniedActor = await accessService.GetAccessSnapshotAsync(
+                            userId,
+                            cancellationToken
+                        );
+                        await WriteDeniedAsync(
+                            hidden,
+                            deniedActor,
+                            propertyId,
+                            AuditReasonCode.TargetNotFound,
+                            cancellationToken
+                        );
+                    }
+                    return TResponse.Failure(access.Error);
+                }
+                actor = access.Value.ToAuditActor(userId);
+                hasCapability = access.Value.EffectiveCapabilities.Contains(attribute.Capability);
+            }
+            else if (attribute.Scope == AuthorizationScope.PropertyCollection)
+            {
+                // The handler applies capability-aware scope before filtering and paging.
+                hasCapability = true;
+            }
+            else if (request is IAuditedRequest)
+            {
+                // A Property snapshot can never establish global authority.
+                actor = await accessService.GetAccessSnapshotAsync(userId, cancellationToken);
+                hasCapability = actor.Capabilities.Contains(attribute.Capability);
+            }
+            else
+            {
+                hasCapability = await accessService.HasCapabilityAsync(
+                    userId,
+                    attribute.Capability,
+                    cancellationToken
+                );
+            }
+
+            if (!hasCapability)
+            {
+                if (request is IAuditedRequest denied)
+                {
+                    await WriteDeniedAsync(
+                        denied,
+                        actor!,
+                        propertyId ?? denied.AuditPropertyId,
+                        AuditReasonCode.MissingCapability,
+                        cancellationToken
+                    );
+                }
+
+                return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Forbidden));
+            }
+        }
+        return await next(cancellationToken);
     }
+
+    private Task WriteDeniedAsync(
+        IAuditedRequest request,
+        AuditActorSnapshot actor,
+        Guid? propertyId,
+        string reason,
+        CancellationToken cancellationToken
+    ) =>
+        auditService.WriteDeniedAsync(
+            AuditEventFactory.Denied(
+                request.AuditOperation,
+                actor,
+                request.AuditResourceId,
+                propertyId,
+                reason,
+                workflowReference: request.AuditWorkflowReference
+            ),
+            cancellationToken
+        );
 }

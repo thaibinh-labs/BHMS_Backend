@@ -12,30 +12,28 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
     private static readonly AuditVisibilityRequirement s_manage =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage);
 
-    public static AuditField<string?> Code { get; } = new(
-        "Code",
-        AuditVisibilityRequirement.AuditReader,
-        value => value,
-        _ => true);
+    public static AuditField<string?> Code { get; } =
+        new("Code", AuditVisibilityRequirement.AuditReader, value => value, _ => true);
 
-    public static AuditField<string?> Status { get; } = new(
-        "Status",
-        AuditVisibilityRequirement.AuditReader,
-        value => value,
-        value => value is null or "active" or "inactive");
+    public static AuditField<string?> Status { get; } =
+        new(
+            "Status",
+            AuditVisibilityRequirement.AuditReader,
+            value => value,
+            value => value is null or "active" or "inactive"
+        );
 
-    public static AuditField<string?> Name { get; } = new(
-        "Name",
-        s_read,
-        value => value,
-        _ => true);
+    public static AuditField<string?> Name { get; } =
+        new("Name", s_read, value => value, _ => true);
 
-    public static AuditField<int?> DisplayOrder { get; } = new(
-        "DisplayOrder",
-        s_read,
-        AuditValueFormats.Integer,
-        AuditValueFormats.IsInteger,
-        allowNullAfter: true);
+    public static AuditField<int?> DisplayOrder { get; } =
+        new(
+            "DisplayOrder",
+            s_read,
+            AuditValueFormats.Integer,
+            AuditValueFormats.IsInteger,
+            allowNullAfter: true
+        );
 
     private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
         Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);
@@ -53,14 +51,16 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.Floor,
             [Code, Status],
             requiredCapability: Capabilities.PropertyManage,
-            requiresProperty: true);
+            requiresProperty: true
+        );
         yield return new(
             AuditAction.UpdateFloor,
             AuditResourceType.Floor,
             [Name, DisplayOrder],
             requiredCapability: Capabilities.PropertyManage,
             variableFields: true,
-            requiresProperty: true);
+            requiresProperty: true
+        );
         yield return new(
             AuditAction.DeactivateFloor,
             AuditResourceType.Floor,
@@ -70,7 +70,8 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
             requiredCapability: Capabilities.PropertyManage,
             requiresReason: true,
             requiresProperty: true,
-            requiresReference: true);
+            requiresReference: true
+        );
         yield return new(
             AuditAction.ReactivateFloor,
             AuditResourceType.Floor,
@@ -80,6 +81,7 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
             requiredCapability: Capabilities.PropertyManage,
             requiresReason: true,
             requiresProperty: true,
-            requiresReference: true);
+            requiresReference: true
+        );
     }
 }

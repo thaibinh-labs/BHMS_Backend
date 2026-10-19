@@ -1,9 +1,10 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Exceptions;
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Security;
-using FluentValidation.Results;
+using BHMS_Backend.Web.Contracts;
+using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -14,24 +15,75 @@ public sealed class AccessAdministration : IEndpointGroup
 
     public static void Map(RouteGroupBuilder group)
     {
-        Configure(group.MapGet("/users", Users));
-        Configure(group.MapGet("/users/{userId:guid}/access", UserAccess));
-        Configure(group.MapPut("/users/{userId:guid}/access", SetUserAccess));
-        Configure(group.MapGet("/roles", Roles));
-        Configure(group.MapPut("/roles/{roleId:guid}", SetGlobalRole));
-        Configure(group.MapGet("/access/capabilities", Capabilities));
-        Configure(group.MapGet("/properties/{propertyId:guid}/access", CurrentPropertyAccess));
-        Configure(group.MapGet("/properties/{propertyId:guid}/users", Members));
-        Configure(group.MapGet("/properties/{propertyId:guid}/users/{userId:guid}/access", MemberAccess));
-        Configure(group.MapPut("/properties/{propertyId:guid}/users/{userId:guid}/access", SetMemberAccess));
-        Configure(group.MapGet("/properties/{propertyId:guid}/roles", PropertyRoles));
-        Configure(group.MapPost("/properties/{propertyId:guid}/roles", CreatePropertyRole));
-        Configure(group.MapPut("/properties/{propertyId:guid}/roles/{roleId:guid}", SetPropertyRole));
+        Configure(
+            group
+                .MapGet("/users", Users)
+                .Produces<PageResponse<AccessUserSummaryResponse>>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapGet("/users/{userId:guid}/access", UserAccess)
+                .Produces<UserAccessResponse>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapPut("/users/{userId:guid}/access", SetUserAccess)
+                .Produces<UserAccessResponse>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group.MapGet("/roles", Roles).Produces<RoleAccessResponse[]>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapPut("/roles/{roleId:guid}", SetGlobalRole)
+                .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapGet("/access/capabilities", Capabilities)
+                .Produces<CapabilityResponse[]>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapGet("/properties/{propertyId:guid}/access", CurrentPropertyAccess)
+                .Produces<PropertyAccessResponse>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapGet("/properties/{propertyId:guid}/users", Members)
+                .Produces<PageResponse<AccessUserSummaryResponse>>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapGet("/properties/{propertyId:guid}/users/{userId:guid}/access", MemberAccess)
+                .Produces<PropertyAccessResponse>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapPut("/properties/{propertyId:guid}/users/{userId:guid}/access", SetMemberAccess)
+                .Produces<PropertyAccessResponse>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapGet("/properties/{propertyId:guid}/roles", PropertyRoles)
+                .Produces<RoleAccessResponse[]>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapPost("/properties/{propertyId:guid}/roles", CreatePropertyRole)
+                .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
+        );
+        Configure(
+            group
+                .MapPut("/properties/{propertyId:guid}/roles/{roleId:guid}", SetPropertyRole)
+                .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
+        );
     }
 
     private static void Configure(RouteHandlerBuilder endpoint)
     {
-        endpoint.RequireAuthorization()
+        endpoint
+            .RequireAuthorization()
             .ProducesProblem(400)
             .ProducesProblem(401)
             .ProducesProblem(403)
@@ -40,227 +92,310 @@ public sealed class AccessAdministration : IEndpointGroup
     }
 
     private static Guid Actor(IUser user) => user.Id ?? throw new UnauthorizedAccessException();
-    private static T Required<T>(T? value, string field)
-        where T : class =>
-        value ?? throw new ValidationException(
-            [new ValidationFailure(field, "This field is required.")]);
 
     [EndpointSummary("List users")]
-    [EndpointDescription("Searches and paginates user accounts available to global access administrators.")]
-    public static Task<PagedResult<AccessUserItem>> Users(
+    [EndpointDescription(
+        "Searches and paginates user accounts available to global access administrators."
+    )]
+    public static async Task<IResult> Users(
         IUser user,
         IAccessService access,
+        IMapper mapper,
         CancellationToken cancellationToken,
         [FromQuery] string? search = null,
         [FromQuery] int page = PaginationDefaults.Page,
-        [FromQuery] int pageSize = PaginationDefaults.PageSize) =>
-        access.GetUsersAsync(
+        [FromQuery] int pageSize = PaginationDefaults.PageSize
+    )
+    {
+        var result = await access.GetUsersAsync(
             Actor(user),
             null,
             search,
             page,
             pageSize,
-            cancellationToken);
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PageResponse<AccessUserSummaryResponse>>(result.Value));
+    }
 
     [EndpointSummary("List Property members")]
-    [EndpointDescription("Searches and paginates users with an active membership in the specified Property. Results are scoped before counting and paging.")]
-    public static Task<PagedResult<AccessUserItem>> Members(
+    [EndpointDescription(
+        "Searches and paginates users with an active membership in the specified Property. Results are scoped before counting and paging."
+    )]
+    public static async Task<IResult> Members(
         Guid propertyId,
         IUser user,
         IAccessService access,
+        IMapper mapper,
         CancellationToken cancellationToken,
         [FromQuery] string? search = null,
         [FromQuery] int page = PaginationDefaults.Page,
-        [FromQuery] int pageSize = PaginationDefaults.PageSize) =>
-        access.GetUsersAsync(
+        [FromQuery] int pageSize = PaginationDefaults.PageSize
+    )
+    {
+        var result = await access.GetUsersAsync(
             Actor(user),
             propertyId,
             search,
             page,
             pageSize,
-            cancellationToken);
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PageResponse<AccessUserSummaryResponse>>(result.Value));
+    }
 
     [EndpointSummary("Get user access")]
-    [EndpointDescription("Returns the user's global Owner status and complete set of Property role and extra-capability assignments.")]
-    public static Task<UserAccessDocument> UserAccess(
+    [EndpointDescription(
+        "Returns the user's global Owner status and complete set of Property role and extra-capability assignments."
+    )]
+    public static async Task<IResult> UserAccess(
         Guid userId,
         IUser user,
         IAccessService access,
-        CancellationToken cancellationToken) =>
-        access.GetUserAccessAsync(Actor(user), userId, cancellationToken);
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.GetUserAccessAsync(Actor(user), userId, cancellationToken);
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<UserAccessResponse>(result.Value));
+    }
 
     [EndpointSummary("Replace user access")]
-    [EndpointDescription("Replaces the user's global Owner status and complete set of Property assignments using the expected access version.")]
-    public static Task<UserAccessDocument> SetUserAccess(
+    [EndpointDescription(
+        "Replaces the user's global Owner status and complete set of Property assignments using the expected access version."
+    )]
+    public static async Task<IResult> SetUserAccess(
         Guid userId,
-        [FromBody] UserAccessWrite request,
+        [FromBody] ReplaceUserAccessRequest request,
         IUser user,
         IAccessService access,
-        CancellationToken cancellationToken)
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
     {
-        var assignments = Required(request.Assignments, "assignments");
-        foreach (var assignment in assignments)
-        {
-            Required(Required(assignment, "assignments").ExtraCapabilities, "extraCapabilities");
-        }
-
-        return access.SetUserAccessAsync(
+        var assignments = request.Assignments is null
+            ? null!
+            : mapper.Map<PropertyAccessAssignment[]>(request.Assignments);
+        var result = await access.SetUserAccessAsync(
             Actor(user),
             userId,
             request.AccessVersion,
             request.IsGlobalOwner,
             assignments,
-            cancellationToken);
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<UserAccessResponse>(result.Value));
     }
 
     [EndpointSummary("Get current Property access")]
-    [EndpointDescription("Returns the authenticated user's role capabilities, extra capabilities, effective capabilities, and access version in the specified Property.")]
-    public static Task<PropertyAccess> CurrentPropertyAccess(
+    [EndpointDescription(
+        "Returns the authenticated user's role capabilities, extra capabilities, effective capabilities, and access version in the specified Property."
+    )]
+    public static async Task<IResult> CurrentPropertyAccess(
         Guid propertyId,
         IUser user,
         IAccessService access,
-        CancellationToken cancellationToken) =>
-        access.GetPropertyAccessAsync(Actor(user), propertyId, cancellationToken);
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.GetPropertyAccessAsync(
+            Actor(user),
+            propertyId,
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PropertyAccessResponse>(result.Value));
+    }
 
     [EndpointSummary("Get member access")]
-    [EndpointDescription("Returns a user's assigned role and effective capabilities in the specified Property.")]
-    public static Task<PropertyAccess> MemberAccess(
+    [EndpointDescription(
+        "Returns a user's assigned role and effective capabilities in the specified Property."
+    )]
+    public static async Task<IResult> MemberAccess(
         Guid propertyId,
         Guid userId,
         IUser user,
         IAccessService access,
-        CancellationToken cancellationToken) =>
-        access.GetMemberAccessAsync(Actor(user), propertyId, userId, cancellationToken);
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.GetMemberAccessAsync(
+            Actor(user),
+            propertyId,
+            userId,
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PropertyAccessResponse>(result.Value));
+    }
 
     [EndpointSummary("Replace member access")]
-    [EndpointDescription("Replaces a user's role and extra capabilities in the specified Property using the expected access version. A null role removes the membership.")]
-    public static Task<PropertyAccess> SetMemberAccess(
+    [EndpointDescription(
+        "Replaces a user's role and extra capabilities in the specified Property using the expected access version. A null role removes the membership."
+    )]
+    public static async Task<IResult> SetMemberAccess(
         Guid propertyId,
         Guid userId,
-        [FromBody] MemberAccessWrite request,
+        [FromBody] ReplaceMemberAccessRequest request,
         IUser user,
         IAccessService access,
-        CancellationToken cancellationToken) =>
-        access.SetMemberAccessAsync(
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.SetMemberAccessAsync(
             Actor(user),
             propertyId,
             userId,
             request.AccessVersion,
             request.RoleId,
-            Required(request.ExtraCapabilities, "extraCapabilities"),
-            cancellationToken);
+            request.ExtraCapabilities,
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PropertyAccessResponse>(result.Value));
+    }
 
     [EndpointSummary("List shared roles")]
     [EndpointDescription("Returns shared default roles available for global administration.")]
-    public static Task<IReadOnlyCollection<RoleAccessDocument>> Roles(
-        IUser user,
-        IAccessService access,
-        CancellationToken cancellationToken) =>
-        access.GetRolesAsync(Actor(user), null, cancellationToken);
-
-    [EndpointSummary("List Property roles")]
-    [EndpointDescription("Returns the shared operational defaults and Property-local roles available in the specified Property.")]
-    public static Task<IReadOnlyCollection<RoleAccessDocument>> PropertyRoles(
-        Guid propertyId,
-        IUser user,
-        IAccessService access,
-        CancellationToken cancellationToken) =>
-        access.GetRolesAsync(Actor(user), propertyId, cancellationToken);
-
-    [EndpointSummary("Create Property role")]
-    [EndpointDescription("Creates a role owned by the specified Property with the provided capability set.")]
-    public static Task<RoleAccessDocument> CreatePropertyRole(
-        Guid propertyId,
-        [FromBody] RoleCreate request,
-        IUser user,
-        IAccessService access,
-        CancellationToken cancellationToken) =>
-        access.CreatePropertyRoleAsync(
-            Actor(user),
-            propertyId,
-            request.Name,
-            Required(request.Capabilities, "capabilities"),
-            cancellationToken);
-
-    [EndpointSummary("Update shared role")]
-    [EndpointDescription("Updates the active state and capabilities of a shared default role using its expected version.")]
-    public static async Task<RoleAccessDocument> SetGlobalRole(
-        Guid roleId,
-        [FromBody] RoleWrite request,
-        IUser user,
-        IAccessService access,
-        CancellationToken cancellationToken)
-    {
-        var roles = await access.GetRolesAsync(Actor(user), null, cancellationToken);
-        if (roles.All(role => role.Id != roleId || role.PropertyId != null))
-        {
-            throw new NotFoundException("Role", roleId.ToString("D"));
-        }
-
-        return await access.UpdateRoleAsync(
-            Actor(user),
-            roleId,
-            request.Version,
-            Required(request.Capabilities, "capabilities"),
-            request.IsActive,
-            cancellationToken);
-    }
-
-    [EndpointSummary("Update Property role")]
-    [EndpointDescription("Updates the active state and capabilities of a role owned by the specified Property using its expected version.")]
-    public static async Task<RoleAccessDocument> SetPropertyRole(
-        Guid propertyId,
-        Guid roleId,
-        [FromBody] RoleWrite request,
-        IUser user,
-        IAccessService access,
-        CancellationToken cancellationToken)
-    {
-        var roles = await access.GetRolesAsync(Actor(user), propertyId, cancellationToken);
-        if (roles.All(role => role.Id != roleId || role.PropertyId != propertyId))
-        {
-            throw new NotFoundException("Role", roleId.ToString("D"));
-        }
-
-        return await access.UpdateRoleAsync(
-            Actor(user),
-            roleId,
-            request.Version,
-            Required(request.Capabilities, "capabilities"),
-            request.IsActive,
-            cancellationToken);
-    }
-
-    [EndpointSummary("List capabilities")]
-    [EndpointDescription("Returns the capability catalog, including whether each capability can be assigned to Property roles and grants.")]
-    public static async Task<IReadOnlyCollection<CapabilityAccessItem>> Capabilities(
+    public static async Task<IResult> Roles(
         IUser user,
         IAccessService access,
         IMapper mapper,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        await access.GetRolesAsync(Actor(user), null, cancellationToken);
+        var result = await access.GetRolesAsync(Actor(user), null, cancellationToken);
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<RoleAccessResponse[]>(result.Value));
+    }
 
-        return mapper.Map<CapabilityAccessItem[]>(CapabilityCatalog.All);
+    [EndpointSummary("List Property roles")]
+    [EndpointDescription(
+        "Returns the shared operational defaults and Property-local roles available in the specified Property."
+    )]
+    public static async Task<IResult> PropertyRoles(
+        Guid propertyId,
+        IUser user,
+        IAccessService access,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.GetRolesAsync(Actor(user), propertyId, cancellationToken);
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<RoleAccessResponse[]>(result.Value));
+    }
+
+    [EndpointSummary("Create Property role")]
+    [EndpointDescription(
+        "Creates a role owned by the specified Property with the provided capability set."
+    )]
+    public static async Task<IResult> CreatePropertyRole(
+        Guid propertyId,
+        [FromBody] CreatePropertyRoleRequest request,
+        IUser user,
+        IAccessService access,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.CreatePropertyRoleAsync(
+            Actor(user),
+            propertyId,
+            request.Name,
+            request.Capabilities,
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<RoleAccessResponse>(result.Value));
+    }
+
+    [EndpointSummary("Update shared role")]
+    [EndpointDescription(
+        "Updates the active state and capabilities of a shared default role using its expected version."
+    )]
+    public static async Task<IResult> SetGlobalRole(
+        Guid roleId,
+        [FromBody] UpdateRoleRequest request,
+        IUser user,
+        IAccessService access,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.UpdateScopedRoleAsync(
+            Actor(user),
+            null,
+            roleId,
+            request.Version,
+            request.Capabilities,
+            request.IsActive,
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<RoleAccessResponse>(result.Value));
+    }
+
+    [EndpointSummary("Update Property role")]
+    [EndpointDescription(
+        "Updates the active state and capabilities of a role owned by the specified Property using its expected version."
+    )]
+    public static async Task<IResult> SetPropertyRole(
+        Guid propertyId,
+        Guid roleId,
+        [FromBody] UpdateRoleRequest request,
+        IUser user,
+        IAccessService access,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await access.UpdateScopedRoleAsync(
+            Actor(user),
+            propertyId,
+            roleId,
+            request.Version,
+            request.Capabilities,
+            request.IsActive,
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<RoleAccessResponse>(result.Value));
+    }
+
+    [EndpointSummary("List capabilities")]
+    [EndpointDescription(
+        "Returns the capability catalog, including whether each capability can be assigned to Property roles and grants."
+    )]
+    public static async Task<IResult> Capabilities(
+        IUser user,
+        IAccessService access,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var authorization = await access.GetRolesAsync(Actor(user), null, cancellationToken);
+        return authorization.IsFailure
+            ? authorization.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<CapabilityResponse[]>(CapabilityCatalog.All));
     }
 }
-
-public sealed record UserAccessWrite(
-    Guid AccessVersion,
-    bool IsGlobalOwner,
-    IReadOnlyCollection<PropertyAccessAssignment> Assignments);
-
-public sealed record MemberAccessWrite(
-    Guid AccessVersion,
-    Guid? RoleId,
-    IReadOnlyCollection<string> ExtraCapabilities);
-
-public sealed record RoleCreate(string Name, IReadOnlyCollection<string> Capabilities);
-
-public sealed record RoleWrite(Guid Version, bool IsActive, IReadOnlyCollection<string> Capabilities);
-
-public sealed record CapabilityAccessItem(
-    string Key,
-    string Module,
-    string Action,
-    bool PropertyEligible);

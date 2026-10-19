@@ -39,20 +39,24 @@ public sealed class BuildingTests
     {
         Should.Throw<ArgumentException>(() => Building.Create(Guid.Empty, "B", "Name"));
         Should.Throw<ArgumentException>(() => Building.Create(Guid.NewGuid(), null!, "Name"));
-        Should.Throw<ArgumentException>(() => Building.Create(Guid.NewGuid(), new string('B', 33), "Name"));
+        Should.Throw<ArgumentException>(() =>
+            Building.Create(Guid.NewGuid(), new string('B', 33), "Name")
+        );
         Should.Throw<ArgumentException>(() => Building.Create(Guid.NewGuid(), "B", null!));
-        Should.Throw<ArgumentException>(() => Building.Create(Guid.NewGuid(), "B", new string('N', 201)));
+        Should.Throw<ArgumentException>(() =>
+            Building.Create(Guid.NewGuid(), "B", new string('N', 201))
+        );
     }
 
     [Test]
     public void LifecycleShouldRejectRepeatedTransitions()
     {
         var building = Building.Create(Guid.NewGuid(), "B", "Name");
-        Should.Throw<InvalidOperationException>(building.Reactivate);
-        building.Deactivate();
+        building.Reactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+        building.Deactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         building.Status.ShouldBe(PropertyStatus.Inactive);
-        Should.Throw<InvalidOperationException>(building.Deactivate);
-        building.Reactivate();
+        building.Deactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+        building.Reactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         building.Status.ShouldBe(PropertyStatus.Active);
     }
 }

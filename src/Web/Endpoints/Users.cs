@@ -1,12 +1,15 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Web.Contracts;
+using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using BHMS_Backend.Application.Users;
 
 namespace BHMS_Backend.Web.Endpoints;
 
@@ -16,40 +19,56 @@ public class Users : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.MapPost(Login, "login")
+        groupBuilder
+            .MapPost(Login, "login")
             .AllowAnonymous()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name);
 
-        groupBuilder.MapPost(Refresh, "refresh")
+        groupBuilder
+            .MapPost(Refresh, "refresh")
             .AllowAnonymous()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name);
 
-        groupBuilder.MapPost(Logout, "logout")
-            .RequireAuthorization();
+        groupBuilder.MapPost(Logout, "logout").RequireAuthorization();
 
-        groupBuilder.MapGet(Me, "me")
-            .RequireAuthorization();
+        groupBuilder.MapGet(Me, "me").RequireAuthorization();
 
-        groupBuilder.MapPost(ChangePassword, "change-password")
+        groupBuilder
+            .MapPost(ChangePassword, "change-password")
+            .Produces(StatusCodes.Status204NoContent)
             .RequireAuthorization()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name)
-            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(409).ProducesProblem(429);
+            .ProducesProblem(400)
+            .ProducesProblem(401)
+            .ProducesProblem(409)
+            .ProducesProblem(429);
     }
 
     [EndpointSummary("Change own password")]
-    [EndpointDescription("Changes the authenticated user's password after checking the current password and expected access revision. All existing access and refresh tokens become invalid; log in again.")]
-    public static async Task<NoContent> ChangePassword(
-        [FromBody] ChangeOwnPasswordCommand request, ISender sender, CancellationToken cancellationToken)
+    [EndpointDescription(
+        "Changes the authenticated user's password after checking the current password and expected access revision. All existing access and refresh tokens become invalid; log in again."
+    )]
+    public static async Task<IResult> ChangePassword(
+        [FromBody] ChangeOwnPasswordRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
     {
-        await sender.Send(request, cancellationToken);
-        return TypedResults.NoContent();
+        var result = await sender.Send(
+            mapper.Map<ChangeOwnPasswordCommand>(request),
+            cancellationToken
+        );
+        return result.IsFailure ? result.Error.ToHttpResult() : TypedResults.NoContent();
     }
 
     [EndpointSummary("Log in")]
-    [EndpointDescription("Authenticates an active user and returns bearer access and refresh tokens.")]
-    public static async Task<Results<Ok<AccessTokenResponse>, EmptyHttpResult, ProblemHttpResult>> Login(
-        [FromBody] LoginRequest login,
-        SignInManager<ApplicationUser> signInManager)
+    [EndpointDescription(
+        "Authenticates an active user and returns bearer access and refresh tokens."
+    )]
+    public static async Task<
+        Results<Ok<AccessTokenResponse>, EmptyHttpResult, ProblemHttpResult>
+    > Login([FromBody] LoginRequest login, SignInManager<ApplicationUser> signInManager)
     {
         signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
 
@@ -57,7 +76,8 @@ public class Users : IEndpointGroup
             login.Email,
             login.Password,
             isPersistent: false,
-            lockoutOnFailure: true);
+            lockoutOnFailure: true
+        );
 
         if (result.RequiresTwoFactor)
         {
@@ -66,12 +86,14 @@ public class Users : IEndpointGroup
                 result = await signInManager.TwoFactorAuthenticatorSignInAsync(
                     login.TwoFactorCode,
                     isPersistent: false,
-                    rememberClient: false);
+                    rememberClient: false
+                );
             }
             else if (!string.IsNullOrEmpty(login.TwoFactorRecoveryCode))
             {
                 result = await signInManager.TwoFactorRecoveryCodeSignInAsync(
-                    login.TwoFactorRecoveryCode);
+                    login.TwoFactorRecoveryCode
+                );
             }
         }
 
@@ -80,7 +102,8 @@ public class Users : IEndpointGroup
             return TypedResults.Problem(
                 statusCode: StatusCodes.Status401Unauthorized,
                 title: "Authentication failed",
-                detail: "The login credentials are invalid.");
+                detail: "The login credentials are invalid."
+            );
         }
 
         // SignInManager has already written the bearer response.
@@ -93,17 +116,20 @@ public class Users : IEndpointGroup
         [FromBody] RefreshRequest request,
         SignInManager<ApplicationUser> signInManager,
         IOptionsMonitor<BearerTokenOptions> bearerTokenOptions,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider
+    )
     {
         var refreshTokenProtector = bearerTokenOptions
             .Get(IdentityConstants.BearerScheme)
             .RefreshTokenProtector;
         var refreshTicket = refreshTokenProtector.Unprotect(request.RefreshToken);
 
-        if (refreshTicket?.Properties?.ExpiresUtc is not { } expiresUtc
+        if (
+            refreshTicket?.Properties?.ExpiresUtc is not { } expiresUtc
             || timeProvider.GetUtcNow() >= expiresUtc
             || await signInManager.ValidateSecurityStampAsync(refreshTicket.Principal)
-                is not { IsActive: true } user)
+                is not { IsActive: true } user
+        )
         {
             return TypedResults.Challenge();
         }
@@ -111,16 +137,20 @@ public class Users : IEndpointGroup
         var newPrincipal = await signInManager.CreateUserPrincipalAsync(user);
         return TypedResults.SignIn(
             newPrincipal,
-            authenticationScheme: IdentityConstants.BearerScheme);
+            authenticationScheme: IdentityConstants.BearerScheme
+        );
     }
 
     [EndpointSummary("Current user")]
-    [EndpointDescription("Returns the authenticated active user's server-derived identity and effective access.")]
+    [EndpointDescription(
+        "Returns the authenticated active user's server-derived identity and effective access."
+    )]
     public static async Task<Results<Ok<CurrentUserResponse>, ChallengeHttpResult>> Me(
         IUser currentUser,
         UserManager<ApplicationUser> userManager,
         IAccessService accessService,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         if (currentUser.Id is not { } userId)
         {
@@ -133,40 +163,32 @@ public class Users : IEndpointGroup
             return TypedResults.Challenge();
         }
 
-        var access = await accessService.GetAccessSnapshotAsync(
-            user.Id,
-            cancellationToken);
+        var access = await accessService.GetAccessSnapshotAsync(user.Id, cancellationToken);
         var hasGlobalPropertyAccess = await accessService.HasGlobalPropertyAccessAsync(
             user.Id,
-            cancellationToken);
-        var globalCapabilities = access.Capabilities
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        var accessVersion = await accessService.GetAccessVersionAsync(
-            user.Id,
-            cancellationToken);
+            cancellationToken
+        );
+        var globalCapabilities = access.Capabilities.Order(StringComparer.Ordinal).ToArray();
+        var accessVersion = await accessService.GetAccessVersionAsync(user.Id, cancellationToken);
 
-        return TypedResults.Ok(new CurrentUserResponse(
-            user.Id,
-            user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString("D"),
-            user.IsActive,
-            hasGlobalPropertyAccess,
-            globalCapabilities,
-            accessVersion));
+        return TypedResults.Ok(
+            new CurrentUserResponse(
+                user.Id,
+                user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString("D"),
+                user.IsActive,
+                hasGlobalPropertyAccess,
+                globalCapabilities,
+                accessVersion
+            )
+        );
     }
 
     [EndpointSummary("Log out")]
-    [EndpointDescription("Confirms logout for a bearer client; the client must discard its tokens.")]
+    [EndpointDescription(
+        "Confirms logout for a bearer client; the client must discard its tokens."
+    )]
     public static Ok Logout([FromBody] object empty)
     {
         return TypedResults.Ok();
     }
 }
-
-public sealed record CurrentUserResponse(
-    Guid Id,
-    string DisplayName,
-    bool IsActive,
-    bool HasGlobalPropertyAccess,
-    IReadOnlyCollection<string> GlobalCapabilities,
-    Guid AccessVersion);

@@ -1,6 +1,7 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
 
@@ -10,14 +11,20 @@ public sealed class GetPropertiesQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
     IPropertyScopeResolver scopeResolver,
-    IMapper mapper)
-    : IRequestHandler<GetPropertiesQuery, PagedResult<PropertyListItem>>
+    IMapper mapper
+) : IRequestHandler<GetPropertiesQuery, Result<PagedResult<PropertySummaryDto>>>
 {
-    public async Task<PagedResult<PropertyListItem>> Handle(
+    public async Task<Result<PagedResult<PropertySummaryDto>>> Handle(
         GetPropertiesQuery request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var userId = currentUser.Id ?? throw new UnauthorizedAccessException();
+        if (currentUser.Id is not { } userId)
+        {
+            return Result<PagedResult<PropertySummaryDto>>.Failure(
+                PropertyErrors.Unauthenticated()
+            );
+        }
         var scope = await scopeResolver.ResolveAsync(userId, cancellationToken);
         var query = context.Properties.AsNoTracking();
         if (!scope.HasGlobalAccess)
@@ -29,8 +36,10 @@ public sealed class GetPropertiesQueryHandler(
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var normalizedSearch = request.Search.Trim().ToUpperInvariant();
-            query = query.Where(property => property.Code.NormalizedValue.Contains(normalizedSearch)
-                || property.Name.ToUpper().Contains(normalizedSearch));
+            query = query.Where(property =>
+                property.Code.NormalizedValue.Contains(normalizedSearch)
+                || property.Name.ToUpper().Contains(normalizedSearch)
+            );
         }
 
         if (!string.IsNullOrWhiteSpace(request.Status))
@@ -42,6 +51,10 @@ public sealed class GetPropertiesQueryHandler(
         return await query
             .OrderBy(property => property.Code.NormalizedValue)
             .ThenBy(property => property.Id)
-            .ToPagedResultAsync<Property, PropertyListItem>(request, mapper.ConfigurationProvider, cancellationToken);
+            .ToPagedResultAsync<Property, PropertySummaryDto>(
+                request,
+                mapper.ConfigurationProvider,
+                cancellationToken
+            );
     }
 }

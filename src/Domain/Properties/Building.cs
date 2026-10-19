@@ -36,29 +36,38 @@ public sealed class Building : BaseAuditableEntity
         Name = NormalizeName(name);
     }
 
-    public void Deactivate()
+    public LifecycleTransitionOutcome Deactivate()
     {
         if (Status != PropertyStatus.Active)
         {
-            throw new InvalidOperationException("Only an active Building can be deactivated.");
+            return LifecycleTransitionOutcome.InvalidCurrentState;
         }
         Status = PropertyStatus.Inactive;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
-    public void Reactivate()
+    public LifecycleTransitionOutcome Reactivate()
     {
         if (Status != PropertyStatus.Inactive)
         {
-            throw new InvalidOperationException("Only an inactive Building can be reactivated.");
+            return LifecycleTransitionOutcome.InvalidCurrentState;
         }
         Status = PropertyStatus.Active;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
     private static string NormalizeName(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > NameMaxLength || name.Any(char.IsControl))
+        if (
+            string.IsNullOrWhiteSpace(name)
+            || name.Trim().Length > NameMaxLength
+            || name.Any(char.IsControl)
+        )
         {
-            throw new ArgumentException("A name within the field limit without control characters is required.", nameof(name));
+            throw new ArgumentException(
+                "A name within the field limit without control characters is required.",
+                nameof(name)
+            );
         }
         return name.Trim();
     }

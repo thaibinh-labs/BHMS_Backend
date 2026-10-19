@@ -7,7 +7,7 @@ public static class BuildingAuditEvents
     public static AuditFieldChange[] Created(string code, string status) =>
         [
             BuildingAuditDefinitions.Code.Change(null, code),
-            BuildingAuditDefinitions.Status.Change(null, status)
+            BuildingAuditDefinitions.Status.Change(null, status),
         ];
 
     public static AuditFieldChange[] StatusChanged(string before, string after) =>

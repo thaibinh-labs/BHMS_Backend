@@ -9,8 +9,13 @@ internal static class ProtectedOwnerResolver
     internal static IQueryable<ApplicationUserRole> Assignments(ApplicationDbContext context) =>
         from assignment in context.UserRoles
         join role in context.Roles on assignment.RoleId equals role.Id
-        where assignment.IsActive && role.IsActive && role.IsDefault && role.IsProtected
-            && role.PropertyId == null && role.Name == Roles.Owner
+        where
+            assignment.IsActive
+            && role.IsActive
+            && role.IsDefault
+            && role.IsProtected
+            && role.PropertyId == null
+            && role.Name == Roles.Owner
         select assignment;
 
     internal static IQueryable<ApplicationUser> ActiveUsers(ApplicationDbContext context) =>

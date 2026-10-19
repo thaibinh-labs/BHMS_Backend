@@ -9,11 +9,13 @@ public sealed record UserAccountSnapshot(
     DateTimeOffset? CreatedAtUtc,
     Guid? CreatedByUserId,
     DateTimeOffset? LastModifiedAtUtc,
-    Guid? LastModifiedByUserId);
+    Guid? LastModifiedByUserId
+);
 
 public sealed record NewIdentityAccount(
     Guid Id,
     string LoginIdentifier,
     string DisplayName,
     Guid ActorId,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc
+);

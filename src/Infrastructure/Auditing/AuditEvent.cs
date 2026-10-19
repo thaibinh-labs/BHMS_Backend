@@ -22,7 +22,8 @@ public sealed class AuditEvent
         string? resourceReference,
         string changesJson,
         string? workflowReference,
-        string? traceId)
+        string? traceId
+    )
     {
         Id = id;
         OccurredAtUtc = occurredAtUtc;

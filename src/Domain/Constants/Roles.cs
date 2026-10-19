@@ -7,9 +7,5 @@ public static class Roles
     public const string CashierAccountant = nameof(CashierAccountant);
 
     public static IReadOnlyList<string> DefaultProfiles { get; } =
-    [
-        Owner,
-        Manager,
-        CashierAccountant,
-    ];
+    [Owner, Manager, CashierAccountant];
 }

@@ -1,15 +1,15 @@
-using BHMS_Backend.Application.Common.Exceptions;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
-using BHMS_Backend.Infrastructure.Auditing;
-using BHMS_Backend.Web.Endpoints;
+using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -38,19 +38,22 @@ public class IdentityTests : TestBase
             context,
             roleManager,
             userManager,
-            Options.Create(new BootstrapOwnerOptions
-            {
-                Enabled = true,
-                Email = email,
-                Password = ValidPassword,
-            }),
-            scope.ServiceProvider.GetRequiredService<IAuditService>());
+            Options.Create(
+                new BootstrapOwnerOptions
+                {
+                    Enabled = true,
+                    Email = email,
+                    Password = ValidPassword,
+                }
+            ),
+            scope.ServiceProvider.GetRequiredService<IAuditService>()
+        );
 
         await initialiser.TrySeedAsync();
         await initialiser.TrySeedAsync();
 
-        var roleNames = await roleManager.Roles
-            .Where(role => role.Name != null)
+        var roleNames = await roleManager
+            .Roles.Where(role => role.Name != null)
             .Select(role => role.Name!)
             .OrderBy(role => role)
             .ToListAsync();
@@ -63,7 +66,7 @@ public class IdentityTests : TestBase
         owners.ShouldHaveSingleItem();
         owners[0].Email.ShouldBe(email);
         owners[0].IsActive.ShouldBeTrue();
-        (await userManager.GetRolesAsync(owners[0])).ShouldBe([Roles.Owner]);
+        ((await userManager.GetRolesAsync(owners[0]))).ShouldBe([Roles.Owner]);
         var auditEvent = await context.AuditEvents.SingleAsync();
         auditEvent.Action.ShouldBe(AuditAction.BootstrapOwner);
         auditEvent.Outcome.ShouldBe(AuditOutcome.Succeeded);
@@ -96,10 +99,14 @@ public class IdentityTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var userManager = scope.ServiceProvider.GetRequiredService<
+                UserManager<ApplicationUser>
+            >();
             var user = await userManager.FindByIdAsync(userId.ToString("D"));
             user.ShouldNotBeNull();
-            (await userManager.AddToRoleAsync(user, Roles.CashierAccountant)).Succeeded.ShouldBeTrue();
+            (
+                await userManager.AddToRoleAsync(user, Roles.CashierAccountant)
+            ).Succeeded.ShouldBeTrue();
         }
 
         using var loginResponse = await LoginAsync("current-user@local", ValidPassword);
@@ -161,7 +168,8 @@ public class IdentityTests : TestBase
         var targetUserId = await CreateUserAsync(
             "owner-to-deactivate@local",
             Roles.Owner,
-            isActive: true);
+            isActive: true
+        );
 
         using var loginResponse = await LoginAsync("owner-to-deactivate@local", ValidPassword);
         var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
@@ -170,25 +178,32 @@ public class IdentityTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var identityService = new UserAccountTestClient(scope.ServiceProvider);
-            (await identityService.SetStatusAsync(actorId, targetUserId, false)).IsActive.ShouldBeFalse();
+            (
+                await identityService.SetStatusAsync(actorId, targetUserId, false)
+            ).Value.IsActive.ShouldBeFalse();
         }
 
         using var refreshResponse = await FunctionalTestSetup.Client.PostAsJsonAsync(
             "/api/v1/users/refresh",
-            new { tokens.RefreshToken });
+            new { tokens.RefreshToken }
+        );
         using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users/logout")
         {
             Content = JsonContent.Create(new { }),
         };
         logoutRequest.Headers.Authorization = new AuthenticationHeaderValue(
             "Bearer",
-            tokens.AccessToken);
+            tokens.AccessToken
+        );
         using var authenticatedResponse = await FunctionalTestSetup.Client.SendAsync(logoutRequest);
         using var currentUserRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
         currentUserRequest.Headers.Authorization = new AuthenticationHeaderValue(
             "Bearer",
-            tokens.AccessToken);
-        using var currentUserResponse = await FunctionalTestSetup.Client.SendAsync(currentUserRequest);
+            tokens.AccessToken
+        );
+        using var currentUserResponse = await FunctionalTestSetup.Client.SendAsync(
+            currentUserRequest
+        );
 
         refreshResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         authenticatedResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -204,8 +219,9 @@ public class IdentityTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var identityService = new UserAccountTestClient(scope.ServiceProvider);
 
-        await Should.ThrowAsync<ForbiddenAccessException>(() =>
-            identityService.SetStatusAsync(ownerId, ownerId, false));
+        (await identityService.SetStatusAsync(ownerId, ownerId, false)).Error.Kind.ShouldBe(
+            ApplicationErrorKind.Forbidden
+        );
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var owner = await userManager.FindByIdAsync(ownerId.ToString("D"));
 
@@ -228,7 +244,8 @@ public class IdentityTests : TestBase
 
         var results = await Task.WhenAll(
             TryDeactivateAsync(firstService, secondOwnerId, firstOwnerId),
-            TryDeactivateAsync(secondService, firstOwnerId, secondOwnerId));
+            TryDeactivateAsync(secondService, firstOwnerId, secondOwnerId)
+        );
 
         using var verificationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = verificationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -237,40 +254,42 @@ public class IdentityTests : TestBase
             join userRole in context.UserRoles on user.Id equals userRole.UserId
             join role in context.Roles on userRole.RoleId equals role.Id
             where user.IsActive && role.Name == Roles.Owner
-            select user.Id)
-            .CountAsync();
+            select user.Id
+        ).CountAsync();
 
         results.Count(result => result).ShouldBe(1);
         results.Count(result => !result).ShouldBe(1);
         activeOwnerCount.ShouldBe(1);
     }
 
-    private static async Task<bool> TryDeactivateAsync(UserAccountTestClient accounts, Guid actorId, Guid targetId)
+    private static async Task<bool> TryDeactivateAsync(
+        UserAccountTestClient accounts,
+        Guid actorId,
+        Guid targetId
+    )
     {
-        try
+        var result = await accounts.SetStatusAsync(actorId, targetId, false);
+        if (result.IsFailure)
         {
-            await accounts.SetStatusAsync(actorId, targetId, false);
-            return true;
+            result.Error.Kind.ShouldBeOneOf(
+                ApplicationErrorKind.Forbidden,
+                ApplicationErrorKind.Lifecycle
+            );
         }
-        catch (Exception exception) when (exception is ForbiddenAccessException or ConflictException)
-        {
-            return false;
-        }
+
+        return result.IsSuccess;
     }
 
     private static async Task SeedDefaultProfilesAsync()
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var initialiser = scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContextInitialiser>();
+        var initialiser =
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>();
 
         await initialiser.TrySeedAsync();
     }
 
-    private static async Task<Guid> CreateUserAsync(
-        string email,
-        string role,
-        bool isActive)
+    private static async Task<Guid> CreateUserAsync(string email, string role, bool isActive)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -293,6 +312,7 @@ public class IdentityTests : TestBase
     {
         return FunctionalTestSetup.Client.PostAsJsonAsync(
             "/api/v1/users/login",
-            new { Email = email, Password = password });
+            new { Email = email, Password = password }
+        );
     }
 }

@@ -1,7 +1,7 @@
+using System.Data.Common;
 using Npgsql;
 using Respawn;
 using Respawn.Graph;
-using System.Data.Common;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
@@ -28,7 +28,8 @@ internal sealed class DatabaseResetter : IAsyncDisposable
                 DbAdapter = DbAdapter.Postgres,
                 SchemasToInclude = ["public"],
                 TablesToIgnore = [new Table("public", "__EFMigrationsHistory")],
-            });
+            }
+        );
         await connection.CloseAsync();
         return new DatabaseResetter(connection, respawner);
     }

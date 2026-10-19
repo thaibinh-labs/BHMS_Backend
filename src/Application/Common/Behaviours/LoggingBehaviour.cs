@@ -1,23 +1,24 @@
 using System.Diagnostics;
-using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
+using BHMS_Backend.Application.Common.Results;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using ApplicationValidationException = BHMS_Backend.Application.Common.Exceptions.ValidationException;
 
 namespace BHMS_Backend.Application.Common.Behaviours;
 
 public sealed class LoggingBehaviour<TRequest, TResponse>(
     ILogger<TRequest> logger,
     IUser user,
-    IOptions<UseCaseObservabilityOptions> options) : IPipelineBehavior<TRequest, TResponse>
+    IOptions<UseCaseObservabilityOptions> options
+) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var useCase = typeof(TRequest).Name;
         var actorId = user.Id?.ToString("D") ?? string.Empty;
@@ -27,7 +28,8 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
 
         using var activity = ApplicationObservability.ActivitySource.StartActivity(
             $"use_case {useCase}",
-            ActivityKind.Internal);
+            ActivityKind.Internal
+        );
 
         activity?.SetTag(ApplicationObservability.UseCaseTag, useCase);
         if (!string.IsNullOrEmpty(actorId))
@@ -44,15 +46,18 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
 
         try
         {
-            var response = await next();
+            var response = await next(cancellationToken);
             Complete(
                 useCase,
                 actorId,
                 workflowId,
-                UseCaseOutcome.Succeeded,
+                response is IApplicationResult { IsFailure: true }
+                    ? UseCaseOutcome.Rejected
+                    : UseCaseOutcome.Succeeded,
                 startedAt,
                 activity,
-                exceptionType: null);
+                exceptionType: null
+            );
             return response;
         }
         catch (Exception exception)
@@ -65,7 +70,8 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
                 outcome,
                 startedAt,
                 activity,
-                exception.GetType().Name);
+                exception.GetType().Name
+            );
             throw;
         }
     }
@@ -77,7 +83,8 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
         string outcome,
         long startedAt,
         Activity? activity,
-        string? exceptionType)
+        string? exceptionType
+    )
     {
         var durationMilliseconds = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
         var traceId = CorrelationContext.TraceId;
@@ -86,20 +93,28 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
 
         if (exceptionType is null)
         {
-            activity?.SetStatus(ActivityStatusCode.Ok);
+            activity?.SetStatus(
+                outcome == UseCaseOutcome.Succeeded
+                    ? ActivityStatusCode.Ok
+                    : ActivityStatusCode.Unset
+            );
             logger.UseCaseCompleted(
                 useCase,
                 actorId,
                 traceId,
                 workflowId,
                 outcome,
-                durationMilliseconds);
+                durationMilliseconds
+            );
         }
         else
         {
             activity?.SetTag(ApplicationObservability.ErrorTypeTag, exceptionType);
             activity?.SetStatus(
-                outcome == UseCaseOutcome.Failed ? ActivityStatusCode.Error : ActivityStatusCode.Unset);
+                outcome == UseCaseOutcome.Failed
+                    ? ActivityStatusCode.Error
+                    : ActivityStatusCode.Unset
+            );
 
             if (outcome == UseCaseOutcome.Failed)
             {
@@ -110,7 +125,8 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
                     workflowId,
                     outcome,
                     durationMilliseconds,
-                    exceptionType);
+                    exceptionType
+                );
             }
             else
             {
@@ -120,7 +136,8 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
                     traceId,
                     workflowId,
                     outcome,
-                    durationMilliseconds);
+                    durationMilliseconds
+                );
             }
         }
 
@@ -135,15 +152,16 @@ public sealed class LoggingBehaviour<TRequest, TResponse>(
                 workflowId,
                 outcome,
                 durationMilliseconds,
-                options.Value.SlowRequestThresholdMilliseconds);
+                options.Value.SlowRequestThresholdMilliseconds
+            );
         }
     }
 
-    private static string Classify(Exception exception, CancellationToken cancellationToken) => exception switch
-    {
-        OperationCanceledException when cancellationToken.IsCancellationRequested => UseCaseOutcome.Canceled,
-        ApplicationValidationException or ForbiddenAccessException or UnauthorizedAccessException or
-            ConflictException or NotFoundException => UseCaseOutcome.Rejected,
-        _ => UseCaseOutcome.Failed,
-    };
+    private static string Classify(Exception exception, CancellationToken cancellationToken) =>
+        exception switch
+        {
+            OperationCanceledException when cancellationToken.IsCancellationRequested =>
+                UseCaseOutcome.Canceled,
+            _ => UseCaseOutcome.Failed,
+        };
 }

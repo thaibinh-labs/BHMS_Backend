@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
 
@@ -9,11 +10,13 @@ public sealed record UpdateUserAccountCommand(
     Guid UserId,
     Guid AccessVersion,
     string DisplayName,
-    string Reason) : IRequest<UserAccountDocument>, IAuditedRequest
+    string Reason
+) : IRequest<Result<UserAccountDto>>, IAuditedRequest
 {
     AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
 
-    internal AuditOperationDefinition AuditOperation => UserAuditDefinitions.For(Common.Auditing.AuditAction.UpdateUserProfile);
+    internal AuditOperationDefinition AuditOperation =>
+        UserAuditDefinitions.For(Common.Auditing.AuditAction.UpdateUserProfile);
 
     Guid? IAuditedRequest.AuditResourceId => UserId;
 

@@ -12,6 +12,7 @@ using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
@@ -31,18 +32,23 @@ public class CreatePropertyTests : TestBase
     {
         var accessToken = await CreateUserAndAccessTokenAsync("property-owner@local", Roles.Owner);
 
-        using var response = await SendCreateAsync(accessToken, new
-        {
-            Code = "  p-01  ",
-            Name = "  Green House  ",
-            Address = "   ",
-            Description = "  Near the university  ",
-        });
-        var result = await response.Content.ReadFromJsonAsync<CreatePropertyResult>();
+        using var response = await SendCreateAsync(
+            accessToken,
+            new
+            {
+                Code = "  p-01  ",
+                Name = "  Green House  ",
+                Address = "   ",
+                Description = "  Near the university  ",
+            }
+        );
+        var result = await response.Content.ReadFromJsonAsync<PropertyResponse>();
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         result.ShouldNotBeNull();
-        response.Headers.Location.ShouldBe(new Uri($"/api/v1/properties/{result.Id:D}", UriKind.Relative));
+        response.Headers.Location.ShouldBe(
+            new Uri($"/api/v1/properties/{result.Id:D}", UriKind.Relative)
+        );
         result.Id.Version.ShouldBe(7);
         result.Code.ShouldBe("p-01");
         result.Name.ShouldBe("Green House");
@@ -72,15 +78,21 @@ public class CreatePropertyTests : TestBase
     [Test]
     public async Task InvalidFieldsShouldReturnValidationErrorsAndCreateNothing()
     {
-        var accessToken = await CreateUserAndAccessTokenAsync("validation-owner@local", Roles.Owner);
+        var accessToken = await CreateUserAndAccessTokenAsync(
+            "validation-owner@local",
+            Roles.Owner
+        );
 
-        using var response = await SendCreateAsync(accessToken, new
-        {
-            Code = "P\n01",
-            Name = "   ",
-            Address = new string('A', Property.AddressMaxLength + 1),
-            Description = new string('D', Property.DescriptionMaxLength + 1),
-        });
+        using var response = await SendCreateAsync(
+            accessToken,
+            new
+            {
+                Code = "P\n01",
+                Name = "   ",
+                Address = new string('A', Property.AddressMaxLength + 1),
+                Description = new string('D', Property.DescriptionMaxLength + 1),
+            }
+        );
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -101,15 +113,21 @@ public class CreatePropertyTests : TestBase
     public async Task MissingCapabilityShouldReturnForbiddenAndWriteSafeDeniedAudit()
     {
         const string submittedName = "sensitive-name-not-for-denied-audit";
-        var accessToken = await CreateUserAndAccessTokenAsync("property-manager@local", Roles.Manager);
+        var accessToken = await CreateUserAndAccessTokenAsync(
+            "property-manager@local",
+            Roles.Manager
+        );
 
-        using var response = await SendCreateAsync(accessToken, new
-        {
-            Code = "P-02",
-            Name = submittedName,
-            Address = "sensitive-address-not-for-denied-audit",
-            Description = "sensitive-description-not-for-denied-audit",
-        });
+        using var response = await SendCreateAsync(
+            accessToken,
+            new
+            {
+                Code = "P-02",
+                Name = submittedName,
+                Address = "sensitive-address-not-for-denied-audit",
+                Description = "sensitive-description-not-for-denied-audit",
+            }
+        );
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -130,13 +148,16 @@ public class CreatePropertyTests : TestBase
     {
         var accessToken = await CreateNonGlobalCreatorAndAccessTokenAsync();
 
-        using var response = await SendCreateAsync(accessToken, new
-        {
-            Code = "P-03",
-            Name = "Not globally authorized",
-            Address = (string?)null,
-            Description = (string?)null,
-        });
+        using var response = await SendCreateAsync(
+            accessToken,
+            new
+            {
+                Code = "P-03",
+                Name = "Not globally authorized",
+                Address = (string?)null,
+                Description = (string?)null,
+            }
+        );
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -157,34 +178,46 @@ public class CreatePropertyTests : TestBase
         var accessToken = await CreateUserAndAccessTokenAsync("duplicate-owner@local", Roles.Owner);
 
         var responses = await Task.WhenAll(
-            SendCreateAsync(accessToken, new
-            {
-                Code = " P-04 ",
-                Name = "First",
-                Address = (string?)null,
-                Description = (string?)null,
-            }),
-            SendCreateAsync(accessToken, new
-            {
-                Code = "p-04",
-                Name = "Second",
-                Address = (string?)null,
-                Description = (string?)null,
-            }));
+            SendCreateAsync(
+                accessToken,
+                new
+                {
+                    Code = " P-04 ",
+                    Name = "First",
+                    Address = (string?)null,
+                    Description = (string?)null,
+                }
+            ),
+            SendCreateAsync(
+                accessToken,
+                new
+                {
+                    Code = "p-04",
+                    Name = "Second",
+                    Address = (string?)null,
+                    Description = (string?)null,
+                }
+            )
+        );
 
         try
         {
             responses.Count(response => response.StatusCode == HttpStatusCode.Created).ShouldBe(1);
-            var conflict = responses.Single(response => response.StatusCode == HttpStatusCode.Conflict);
+            var conflict = responses.Single(response =>
+                response.StatusCode == HttpStatusCode.Conflict
+            );
             using var problem = JsonDocument.Parse(await conflict.Content.ReadAsStringAsync());
             problem.RootElement.GetProperty("code").GetString().ShouldBe("duplicate_resource");
 
             using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             (await context.Properties.CountAsync()).ShouldBe(1);
-            (await context.AuditEvents.CountAsync(audit =>
-                audit.Action == AuditAction.CreateProperty
-                && audit.Outcome == AuditOutcome.Succeeded)).ShouldBe(1);
+            (
+                await context.AuditEvents.CountAsync(audit =>
+                    audit.Action == AuditAction.CreateProperty
+                    && audit.Outcome == AuditOutcome.Succeeded
+                )
+            ).ShouldBe(1);
         }
         finally
         {
@@ -207,11 +240,16 @@ public class CreatePropertyTests : TestBase
                 scope.ServiceProvider.GetRequiredService<IUser>(),
                 scope.ServiceProvider.GetRequiredService<IAccessService>(),
                 new RejectingAuditService(),
-                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(), scope.ServiceProvider.GetRequiredService<IMapper>());
+                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
+                scope.ServiceProvider.GetRequiredService<IMapper>()
+            );
 
-            await Should.ThrowAsync<InvalidOperationException>(() => handler.Handle(
-                new CreatePropertyCommand("P-05", "Rollback", null, null),
-                CancellationToken.None));
+            await Should.ThrowAsync<InvalidOperationException>(() =>
+                handler.Handle(
+                    new CreatePropertyCommand("P-05", "Rollback", null, null),
+                    CancellationToken.None
+                )
+            );
         }
 
         using var verificationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -238,7 +276,8 @@ public class CreatePropertyTests : TestBase
             FROM pg_indexes
             WHERE schemaname = 'public' AND tablename = 'Properties';
             """,
-            connection);
+            connection
+        );
         await using var reader = await command.ExecuteReaderAsync();
         var names = new List<string>();
         while (await reader.ReadAsync())
@@ -250,7 +289,8 @@ public class CreatePropertyTests : TestBase
         names.ShouldContain("CK_Properties_Code_NotBlank");
         names.ShouldContain("CK_Properties_Name_NotBlank");
         names.ShouldContain("UX_Properties_NormalizedCode");
-        context.Model.FindEntityType(typeof(Property))!
+        context
+            .Model.FindEntityType(typeof(Property))!
             .FindProperty(nameof(Property.Version))!
             .IsConcurrencyToken.ShouldBeTrue();
     }
@@ -268,14 +308,15 @@ public class CreatePropertyTests : TestBase
         json.ShouldContain("/api/v1/properties/{propertyId}/deactivate");
         json.ShouldContain("/api/v1/properties/{propertyId}/reactivate");
         json.ShouldContain("CreatePropertyRequest");
-        json.ShouldContain("CreatePropertyResult");
+        json.ShouldContain("PropertyResponse");
         json.ShouldContain("UpdatePropertyRequest");
         json.ShouldContain("PropertyLifecycleRequest");
         json.ShouldNotContain("/api/v1/users/{userId}/property-scope");
         json.ShouldNotContain("SetUserPropertyScopesRequest");
         json.ShouldNotContain("auditAction", Case.Insensitive);
         json.ShouldNotContain("normalizedCode", Case.Insensitive);
-        document.RootElement.GetProperty("paths")
+        document
+            .RootElement.GetProperty("paths")
             .GetProperty("/api/v1/properties/{propertyId}")
             .TryGetProperty("delete", out _)
             .ShouldBeFalse();
@@ -284,8 +325,8 @@ public class CreatePropertyTests : TestBase
     private static async Task<string> CreateUserAndAccessTokenAsync(string email, string role)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        await scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContextInitialiser>()
+        await scope
+            .ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>()
             .TrySeedAsync();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = new ApplicationUser
@@ -304,8 +345,8 @@ public class CreatePropertyTests : TestBase
     {
         const string email = "non-global-creator@local";
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        await scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContextInitialiser>()
+        await scope
+            .ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>()
             .TrySeedAsync();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
         var role = new ApplicationRole
@@ -317,14 +358,18 @@ public class CreatePropertyTests : TestBase
         };
         (await roleManager.CreateAsync(role)).Succeeded.ShouldBeTrue();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        context.RolePermissions.Add(new RolePermission
-        {
-            RoleId = role.Id,
-            PermissionKey = Capabilities.PropertyCreate,
-            IsActive = true,
-        });
+        context.RolePermissions.Add(
+            new RolePermission
+            {
+                RoleId = role.Id,
+                PermissionKey = Capabilities.PropertyCreate,
+                IsActive = true,
+            }
+        );
         await context.SaveChangesAsync();
-        await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"AspNetRoles\" SET \"IsActive\" = TRUE WHERE \"Id\" = {role.Id}");
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE \"AspNetRoles\" SET \"IsActive\" = TRUE WHERE \"Id\" = {role.Id}"
+        );
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = new ApplicationUser
@@ -341,13 +386,14 @@ public class CreatePropertyTests : TestBase
 
     private static async Task<string> IssueAccessTokenAsync(
         IServiceScope scope,
-        ApplicationUser user)
+        ApplicationUser user
+    )
     {
-        var principal = await scope.ServiceProvider
-            .GetRequiredService<SignInManager<ApplicationUser>>()
+        var principal = await scope
+            .ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>()
             .CreateUserPrincipalAsync(user);
-        var options = scope.ServiceProvider
-            .GetRequiredService<IOptionsMonitor<BearerTokenOptions>>()
+        var options = scope
+            .ServiceProvider.GetRequiredService<IOptionsMonitor<BearerTokenOptions>>()
             .Get(IdentityConstants.BearerScheme);
         var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
         var ticket = new AuthenticationTicket(
@@ -357,7 +403,8 @@ public class CreatePropertyTests : TestBase
                 IssuedUtc = now,
                 ExpiresUtc = now.Add(options.BearerTokenExpiration),
             },
-            IdentityConstants.BearerScheme);
+            IdentityConstants.BearerScheme
+        );
 
         return options.BearerTokenProtector.Protect(ticket);
     }
@@ -381,7 +428,8 @@ public class CreatePropertyTests : TestBase
 
         public Task WriteDeniedAsync(
             AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default
+        )
         {
             throw new InvalidOperationException("Injected audit failure.");
         }

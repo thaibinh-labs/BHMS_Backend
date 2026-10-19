@@ -26,11 +26,14 @@ public class AuditFoundationTests : TestBase
         {
             var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
             var propertyId = await AddPropertyAsync();
-            var result = await service.CreatePropertyRoleAsync(
-                ownerId,
-                propertyId,
-                "AuditedRole",
-                [Capabilities.PropertyRead]);
+            var result = (
+                await service.CreatePropertyRoleAsync(
+                    ownerId,
+                    propertyId,
+                    "AuditedRole",
+                    [Capabilities.PropertyRead]
+                )
+            ).ShouldSucceed();
 
             result.Id.ShouldNotBe(Guid.Empty);
         }
@@ -65,21 +68,26 @@ public class AuditFoundationTests : TestBase
                 scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
                 new RejectingAuditService(),
                 scope.ServiceProvider.GetRequiredService<TimeProvider>(),
-                scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>());
+                scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>()
+            );
 
             var propertyId = await AddPropertyAsync();
-            await Should.ThrowAsync<InvalidOperationException>(() => service.CreatePropertyRoleAsync(
-                ownerId,
-                propertyId,
-                "MustRollback",
-                [Capabilities.PropertyRead]));
+            await Should.ThrowAsync<InvalidOperationException>(() =>
+                service.CreatePropertyRoleAsync(
+                    ownerId,
+                    propertyId,
+                    "MustRollback",
+                    [Capabilities.PropertyRead]
+                )
+            );
         }
 
         using var verificationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var verificationContext = verificationScope.ServiceProvider
-            .GetRequiredService<ApplicationDbContext>();
-        (await verificationContext.Roles.AnyAsync(role => role.DisplayName == "MustRollback"))
-            .ShouldBeFalse();
+        var verificationContext =
+            verificationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (
+            await verificationContext.Roles.AnyAsync(role => role.DisplayName == "MustRollback")
+        ).ShouldBeFalse();
         (await verificationContext.AuditEvents.AnyAsync()).ShouldBeFalse();
     }
 
@@ -100,10 +108,13 @@ public class AuditFoundationTests : TestBase
         }
 
         using var verificationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var verificationContext = verificationScope.ServiceProvider
-            .GetRequiredService<ApplicationDbContext>();
-        (await verificationContext.AuditEvents.AnyAsync(auditEvent =>
-            auditEvent.ResourceId == resourceId)).ShouldBeFalse();
+        var verificationContext =
+            verificationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (
+            await verificationContext.AuditEvents.AnyAsync(auditEvent =>
+                auditEvent.ResourceId == resourceId
+            )
+        ).ShouldBeFalse();
     }
 
     [Test]
@@ -114,13 +125,19 @@ public class AuditFoundationTests : TestBase
         var propertyId = await AddPropertyAsync();
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
-        await Should.ThrowAsync<Ardalis.GuardClauses.NotFoundException>(() =>
-            service.CreatePropertyRoleAsync(
+        (
+            await service.CreatePropertyRoleAsync(
                 staffId,
                 propertyId,
                 "sensitive-role-name",
-                [Capabilities.PropertyRead]));
-        var audit = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().AuditEvents.SingleAsync();
+                [Capabilities.PropertyRead]
+            )
+        ).Error.Kind.ShouldBe(
+            BHMS_Backend.Application.Common.Results.ApplicationErrorKind.NotFound
+        );
+        var audit = await scope
+            .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+            .AuditEvents.SingleAsync();
         audit.Outcome.ShouldBe(AuditOutcome.Denied);
         audit.ChangesJson.ShouldNotContain("sensitive-role-name");
     }
@@ -147,14 +164,18 @@ public class AuditFoundationTests : TestBase
         using (var sqlScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var context = sqlScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await Should.ThrowAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(
-                "DELETE FROM \"AuditEvents\""));
+            await Should.ThrowAsync<PostgresException>(() =>
+                context.Database.ExecuteSqlRawAsync("DELETE FROM \"AuditEvents\"")
+            );
         }
     }
 
     private static AuditEventDraft CreateDraft(Guid resourceId)
     {
-        return BHMS_Backend.Application.Users.Auditing.UserAuditEvents.Bootstrap(resourceId, Roles.Owner);
+        return BHMS_Backend.Application.Users.Auditing.UserAuditEvents.Bootstrap(
+            resourceId,
+            Roles.Owner
+        );
     }
 
     private static async Task<Guid> AddPropertyAsync()
@@ -163,7 +184,8 @@ public class AuditFoundationTests : TestBase
             "AUDIT-P",
             "Audit Property",
             null,
-            null);
+            null
+        );
         await TestApp.AddAsync(property);
 
         return property.Id;
@@ -172,8 +194,8 @@ public class AuditFoundationTests : TestBase
     private static async Task SeedAccessModelAsync()
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        await scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContextInitialiser>()
+        await scope
+            .ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>()
             .TrySeedAsync();
     }
 
@@ -203,7 +225,8 @@ public class AuditFoundationTests : TestBase
 
         public Task WriteDeniedAsync(
             AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default
+        )
         {
             throw new InvalidOperationException("Injected audit failure.");
         }

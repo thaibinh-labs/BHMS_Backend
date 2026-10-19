@@ -7,9 +7,12 @@ public sealed class UpdatePropertyCommandValidator : AbstractValidator<UpdatePro
     public UpdatePropertyCommandValidator()
     {
         RuleFor(command => command.Name)
-            .Must(value => !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= Property.NameMaxLength)
+            .Must(value =>
+                !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= Property.NameMaxLength
+            )
             .WithMessage("Name is required and must be within the field limit.")
-            .Must(value => value is not null && !value.Any(char.IsControl)).WithMessage("Name cannot contain control characters.");
+            .Must(value => value is not null && !value.Any(char.IsControl))
+            .WithMessage("Name cannot contain control characters.");
         RuleFor(command => command.Address)
             .Must(value => value is null || value.Trim().Length <= Property.AddressMaxLength)
             .WithMessage("Address must be within the field limit.")

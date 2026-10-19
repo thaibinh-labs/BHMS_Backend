@@ -10,6 +10,23 @@ This standard is for developers and coding agents contributing to `BHMS_Backend`
 - Prefer simple, readable code over clever abstractions. Add comments to explain a non-obvious reason, invariant, or constraint; do not narrate syntax.
 - Keep public APIs and persisted contracts deliberate. Changes to route, payload, error code, authorization, schema, audit event, or concurrency behavior require review against their owning specification and docs.
 
+### 1.1. Consistent formatting and readable layout
+
+- Use the local CSharpier version pinned in `.config/dotnet-tools.json`; `.editorconfig` defines shared settings. Avoid competing layout formatters.
+- Use UTF-8, LF endings, a final newline, four-space C# indentation, two-space XML indentation, and a 100-column wrapping target.
+- Use Allman braces and braces for control flow. Let the formatter wrap long declarations, calls, and fluent chains; separate logical steps with blank lines.
+- Keep short expressions readable. Review naming, method extraction, and other design changes separately from formatting; preserve business behavior and contract values.
+- Preserve generated files and versioned EF migrations through `.csharpierignore`. Other file types follow their editor settings; preserve Markdown hard line breaks.
+- Run the commands below from the repository root. On a fresh checkout, restore solution dependencies first. Before completing a formatting change, review the diff, preserve staging, build, and run the suites in [Testing strategy](testing-strategy.md).
+
+```powershell
+dotnet tool restore
+dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no-restore
+dotnet csharpier format .
+dotnet csharpier check .
+dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no-restore --verify-no-changes
+```
+
 ## 2. Architecture and dependency direction
 
 This repository is a modular monolith based on Clean Architecture. Keep the existing project boundaries:
@@ -109,6 +126,16 @@ These references informed the general .NET practices above. BHMS-specific contra
 - [Architectural principles for modern .NET web applications](https://learn.microsoft.com/en-us/dotnet/standard/modern-web-apps-azure-architecture/architectural-principles)
 
 ## Repository references
+
+### Results and Web contracts
+
+Follow [result handling](result-handling.md): Application requests return `Result`/`Result<T>`;
+Web owns Request/Response models and maps failures to Problem Details. OpenAPI uses Web contract
+names; verify schema changes with HTTP/OpenAPI contract tests.
+
+Preserve authorization-before-validation, transaction/audit ownership, and per-module retries.
+Failed outcomes must stop commit. Provider faults, broken invariants, audit failures, and
+cancellation remain exceptional.
 
 - [Backend implementation strategy](backend-implementation-strategy.md)
 - [Testing strategy](testing-strategy.md)

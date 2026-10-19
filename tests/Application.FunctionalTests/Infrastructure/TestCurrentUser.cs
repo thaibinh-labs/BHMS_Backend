@@ -16,8 +16,9 @@ internal sealed class TestCurrentUser(IHttpContextAccessor httpContextAccessor) 
             {
                 return actorId;
             }
-            var claim = httpContextAccessor.HttpContext?.User
-                .FindFirstValue(ClaimTypes.NameIdentifier);
+            var claim = httpContextAccessor.HttpContext?.User.FindFirstValue(
+                ClaimTypes.NameIdentifier
+            );
 
             return Guid.TryParse(claim, out var id) ? id : TestApp.GetUserId();
         }

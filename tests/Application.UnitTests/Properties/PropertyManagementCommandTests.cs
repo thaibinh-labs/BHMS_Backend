@@ -22,7 +22,8 @@ public sealed class PropertyManagementCommandTests
 
         attribute.Capability.ShouldBe(Capabilities.PropertyManage);
         command.AuditAction.ShouldBe(AuditAction.UpdateProperty);
-        typeof(UpdatePropertyCommand).GetProperties()
+        typeof(UpdatePropertyCommand)
+            .GetProperties()
             .Select(property => property.Name)
             .ShouldNotContain("Code");
     }
@@ -31,12 +32,15 @@ public sealed class PropertyManagementCommandTests
     public async Task UpdateValidatorShouldRejectInvalidFieldsAndMissingVersion()
     {
         var validator = new UpdatePropertyCommandValidator();
-        var result = await validator.ValidateAsync(new UpdatePropertyCommand(
-            Guid.NewGuid(),
-            " ",
-            new string('A', Property.AddressMaxLength + 1),
-            "Invalid\nDescription",
-            0));
+        var result = await validator.ValidateAsync(
+            new UpdatePropertyCommand(
+                Guid.NewGuid(),
+                " ",
+                new string('A', Property.AddressMaxLength + 1),
+                "Invalid\nDescription",
+                0
+            )
+        );
 
         result.IsValid.ShouldBeFalse();
         var fields = result.Errors.Select(error => error.PropertyName).ToArray();
@@ -52,14 +56,13 @@ public sealed class PropertyManagementCommandTests
     public async Task LifecycleValidatorShouldRejectInvalidReason(string reason)
     {
         var validator = new SetPropertyStatusCommandValidator();
-        var result = await validator.ValidateAsync(new SetPropertyStatusCommand(
-            Guid.NewGuid(),
-            Reactivate: false,
-            reason,
-            Version: 1));
+        var result = await validator.ValidateAsync(
+            new SetPropertyStatusCommand(Guid.NewGuid(), Reactivate: false, reason, Version: 1)
+        );
 
         result.IsValid.ShouldBeFalse();
-        result.Errors.Select(error => error.PropertyName)
+        result
+            .Errors.Select(error => error.PropertyName)
             .ShouldContain(nameof(SetPropertyStatusCommand.Reason));
     }
 
@@ -67,11 +70,14 @@ public sealed class PropertyManagementCommandTests
     public async Task LifecycleValidatorShouldRequireVersionAndEnforceReasonLimit()
     {
         var validator = new SetPropertyStatusCommandValidator();
-        var result = await validator.ValidateAsync(new SetPropertyStatusCommand(
-            Guid.NewGuid(),
-            Reactivate: true,
-            new string('R', 501),
-            Version: 0));
+        var result = await validator.ValidateAsync(
+            new SetPropertyStatusCommand(
+                Guid.NewGuid(),
+                Reactivate: true,
+                new string('R', 501),
+                Version: 0
+            )
+        );
 
         result.IsValid.ShouldBeFalse();
         var fields = result.Errors.Select(error => error.PropertyName).ToArray();
@@ -83,13 +89,13 @@ public sealed class PropertyManagementCommandTests
     public async Task ListValidatorShouldEnforceStatusAndPagingBounds()
     {
         var validator = new GetPropertiesQueryValidator();
-        var result = await validator.ValidateAsync(new GetPropertiesQuery(
-            Search: new string('S', 101),
-            Status: "deleted")
-        {
-            Page = 0,
-            PageSize = 101,
-        });
+        var result = await validator.ValidateAsync(
+            new GetPropertiesQuery(Search: new string('S', 101), Status: "deleted")
+            {
+                Page = 0,
+                PageSize = 101,
+            }
+        );
 
         result.IsValid.ShouldBeFalse();
         var fields = result.Errors.Select(error => error.PropertyName).ToArray();

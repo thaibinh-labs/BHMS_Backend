@@ -6,7 +6,10 @@
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = true)]
 public sealed class AuthorizeAttribute : Attribute
 {
-    public AuthorizeAttribute(string capability, AuthorizationScope scope = AuthorizationScope.Global)
+    public AuthorizeAttribute(
+        string capability,
+        AuthorizationScope scope = AuthorizationScope.Global
+    )
     {
         Capability = capability;
         Scope = scope;

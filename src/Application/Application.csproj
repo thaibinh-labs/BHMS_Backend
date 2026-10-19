@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Application</RootNamespace>
     <AssemblyName>BHMS_Backend.Application</AssemblyName>
@@ -20,5 +19,4 @@
   <ItemGroup>
     <ProjectReference Include="..\Domain\Domain.csproj" />
   </ItemGroup>
-
 </Project>

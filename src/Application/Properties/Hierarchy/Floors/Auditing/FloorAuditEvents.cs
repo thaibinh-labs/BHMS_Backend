@@ -7,7 +7,7 @@ public static class FloorAuditEvents
     public static AuditFieldChange[] Created(string code, string status) =>
         [
             FloorAuditDefinitions.Code.Change(null, code),
-            FloorAuditDefinitions.Status.Change(null, status)
+            FloorAuditDefinitions.Status.Change(null, status),
         ];
 
     public static AuditFieldChange[] StatusChanged(string before, string after) =>
@@ -15,7 +15,8 @@ public static class FloorAuditEvents
 
     public static IReadOnlyCollection<AuditFieldChange> Updated(
         FloorDetailsAuditSnapshot before,
-        FloorDetailsAuditSnapshot after)
+        FloorDetailsAuditSnapshot after
+    )
     {
         var changes = new List<AuditFieldChange>();
 
@@ -26,7 +27,9 @@ public static class FloorAuditEvents
 
         if (before.DisplayOrder != after.DisplayOrder)
         {
-            changes.Add(FloorAuditDefinitions.DisplayOrder.Change(before.DisplayOrder, after.DisplayOrder));
+            changes.Add(
+                FloorAuditDefinitions.DisplayOrder.Change(before.DisplayOrder, after.DisplayOrder)
+            );
         }
 
         return changes;

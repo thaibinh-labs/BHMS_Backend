@@ -16,11 +16,13 @@ internal sealed class RolePermissionConfiguration : IEntityTypeConfiguration<Rol
         });
         builder.Property(rolePermission => rolePermission.PermissionKey).HasMaxLength(128);
         builder.Property(rolePermission => rolePermission.IsActive).HasDefaultValue(true);
-        builder.HasOne(rolePermission => rolePermission.Role)
+        builder
+            .HasOne(rolePermission => rolePermission.Role)
             .WithMany()
             .HasForeignKey(rolePermission => rolePermission.RoleId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(rolePermission => rolePermission.Permission)
+        builder
+            .HasOne(rolePermission => rolePermission.Permission)
             .WithMany()
             .HasForeignKey(rolePermission => rolePermission.PermissionKey)
             .OnDelete(DeleteBehavior.Restrict);

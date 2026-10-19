@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users.Auditing;
 
 namespace BHMS_Backend.Application.Users;
@@ -10,11 +11,20 @@ public sealed class UpdateUserAccountCommandHandler(
     IAccessService access,
     IAuditService audit,
     TimeProvider clock,
-    UserAccountMutationRunner mutations) : IRequestHandler<UpdateUserAccountCommand, UserAccountDocument>
+    UserAccountMutationRunner mutations
+) : IRequestHandler<UpdateUserAccountCommand, Result<UserAccountDto>>
 {
-    public Task<UserAccountDocument> Handle(UpdateUserAccountCommand request, CancellationToken cancellationToken)
+    public Task<Result<UserAccountDto>> Handle(
+        UpdateUserAccountCommand request,
+        CancellationToken cancellationToken
+    )
     {
-        var actorId = user.Id ?? throw new UnauthorizedAccessException();
+        if (user.Id is not { } actorId)
+        {
+            return Task.FromResult(
+                Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated())
+            );
+        }
 
         return mutations.RunAsync(
             actorId,
@@ -23,33 +33,53 @@ public sealed class UpdateUserAccountCommandHandler(
             false,
             async actor =>
             {
-                var target = await UserAccountDocuments.TargetAsync(
+                var targetResult = await UserAccountDocuments.TargetAsync(
                     store,
                     request.UserId,
                     request.AccessVersion,
-                    cancellationToken);
+                    cancellationToken
+                );
+                if (targetResult.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(targetResult.Error);
+                }
+
+                var target = targetResult.Value;
                 var updated = UserAccountDocuments.Touch(target, actorId, clock) with
                 {
-                    DisplayName = request.DisplayName.Trim()
+                    DisplayName = request.DisplayName.Trim(),
                 };
 
-                await store.UpdateAsync(updated, request.AccessVersion, cancellationToken);
+                var profileUpdate = await store.UpdateAsync(
+                    updated,
+                    request.AccessVersion,
+                    cancellationToken
+                );
+                if (profileUpdate.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(profileUpdate.Error);
+                }
 
                 // Audit the field without copying its personal values.
-                audit.StageSucceeded(UserAuditEvents.Succeeded(
-                    actor,
-                    request.AuditOperation,
-                    target.Id,
-                    request.Reason.Trim(),
-                    UserAuditEvents.ProfileChanged()));
+                audit.StageSucceeded(
+                    UserAuditEvents.Succeeded(
+                        actor,
+                        request.AuditOperation,
+                        target.Id,
+                        request.Reason.Trim(),
+                        UserAuditEvents.ProfileChanged()
+                    )
+                );
 
                 return await UserAccountDocuments.ReadAsync(
                     store,
                     access,
                     actorId,
                     target.Id,
-                    cancellationToken);
+                    cancellationToken
+                );
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 }

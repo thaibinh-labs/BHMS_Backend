@@ -9,7 +9,9 @@ public sealed class PageRequestValidator<T> : AbstractValidator<T>
         RuleFor(request => request.PageSize).InclusiveBetween(1, PaginationDefaults.MaxPageSize);
         RuleFor(request => request.Page)
             .Must((request, page) => ((long)page - 1) * request.PageSize <= int.MaxValue)
-            .When(request => request.Page >= 1 && request.PageSize is >= 1 and <= PaginationDefaults.MaxPageSize)
+            .When(request =>
+                request.Page >= 1 && request.PageSize is >= 1 and <= PaginationDefaults.MaxPageSize
+            )
             .WithMessage("The requested page offset exceeds the supported range.");
     }
 }

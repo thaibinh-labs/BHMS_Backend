@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,39 +9,51 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 // Exercise the real Application pipeline with a scope-local actor, including concurrent callers.
 internal sealed class UserAccountTestClient(IServiceProvider services)
 {
-    internal Task<UserAccountDocument> CreateAccountAsync(Guid actorId, CreateUserAccountCommand command)
+    internal Task<Result<UserAccountDto>> CreateAccountAsync(
+        Guid actorId,
+        CreateUserAccountCommand command
+    )
     {
         return SendAsync(actorId, command);
     }
 
-    internal Task<UserAccountDocument> GetAccountAsync(Guid actorId, Guid userId)
+    internal Task<Result<UserAccountDto>> GetAccountAsync(Guid actorId, Guid userId)
     {
         return SendAsync(actorId, new GetUserAccountQuery(userId));
     }
 
-    internal Task<UserAccountDocument> UpdateAccountAsync(Guid actorId, UpdateUserAccountCommand command)
+    internal Task<Result<UserAccountDto>> UpdateAccountAsync(
+        Guid actorId,
+        UpdateUserAccountCommand command
+    )
     {
         return SendAsync(actorId, command);
     }
 
-    internal Task<UserAccountDocument> SetAccountStatusAsync(Guid actorId, SetUserAccountStatusCommand command)
+    internal Task<Result<UserAccountDto>> SetAccountStatusAsync(
+        Guid actorId,
+        SetUserAccountStatusCommand command
+    )
     {
         return SendAsync(actorId, command);
     }
 
-    internal Task<UserAccountDocument> ResetPasswordAsync(Guid actorId, ResetUserPasswordCommand command)
+    internal Task<Result<UserAccountDto>> ResetPasswordAsync(
+        Guid actorId,
+        ResetUserPasswordCommand command
+    )
     {
         return SendAsync(actorId, command);
     }
 
-    internal async Task ChangePasswordAsync(Guid actorId, ChangeOwnPasswordCommand command)
+    internal async Task<Result> ChangePasswordAsync(Guid actorId, ChangeOwnPasswordCommand command)
     {
         var user = (TestCurrentUser)services.GetRequiredService<IUser>();
         var previous = user.OverrideId;
         user.OverrideId = actorId;
         try
         {
-            await services.GetRequiredService<ISender>().Send(command);
+            return await services.GetRequiredService<ISender>().Send(command);
         }
         finally
         {
@@ -48,11 +61,24 @@ internal sealed class UserAccountTestClient(IServiceProvider services)
         }
     }
 
-    internal async Task<UserAccountDocument> SetStatusAsync(Guid actorId, Guid userId, bool isActive)
+    internal async Task<Result<UserAccountDto>> SetStatusAsync(
+        Guid actorId,
+        Guid userId,
+        bool isActive
+    )
     {
-        var version = await services.GetRequiredService<IAccessService>().GetAccessVersionAsync(userId);
-        return await SetAccountStatusAsync(actorId,
-            new SetUserAccountStatusCommand(userId, version, isActive, "Account status administration"));
+        var version = await services
+            .GetRequiredService<IAccessService>()
+            .GetAccessVersionAsync(userId);
+        return await SetAccountStatusAsync(
+            actorId,
+            new SetUserAccountStatusCommand(
+                userId,
+                version,
+                isActive,
+                "Account status administration"
+            )
+        );
     }
 
     private async Task<T> SendAsync<T>(Guid actorId, IRequest<T> command)

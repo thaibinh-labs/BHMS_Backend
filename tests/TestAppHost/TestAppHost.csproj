@@ -1,5 +1,4 @@
 <Project Sdk="Aspire.AppHost.Sdk/13.2.0">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>BHMS_Backend.TestAppHost</RootNamespace>
@@ -15,5 +14,4 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Shared\Shared.csproj" IsAspireProjectResource="false" />
   </ItemGroup>
-
 </Project>

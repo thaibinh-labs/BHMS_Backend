@@ -7,9 +7,6 @@ public sealed class PropertyScopeResolver(IAccessService accessService) : IPrope
 {
     public Task<PropertyScope> ResolveAsync(
         Guid userId,
-        CancellationToken cancellationToken = default) =>
-        accessService.GetPropertyScopeAsync(
-            userId,
-            Capabilities.PropertyRead,
-            cancellationToken);
+        CancellationToken cancellationToken = default
+    ) => accessService.GetPropertyScopeAsync(userId, Capabilities.PropertyRead, cancellationToken);
 }

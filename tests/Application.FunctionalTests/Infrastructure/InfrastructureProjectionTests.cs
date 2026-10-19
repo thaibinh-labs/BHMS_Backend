@@ -10,6 +10,7 @@ using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Endpoints;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,17 +27,35 @@ public sealed class InfrastructureProjectionTests : TestBase
     public async Task CapabilityHttpMappingShouldPreserveCatalogAndOwnerAccessBoundary()
     {
         var ownerId = await TestApp.RunAsOwnerAsync();
-        var staffId = await TestApp.RunAsUserAsync("capability-metadata-staff@local", "SyntheticCredential1234!", []);
-        using var allowed = await HierarchyTestSupport.SendAsync(await HierarchyTestSupport.TokenAsync(ownerId),
-            HttpMethod.Get, "/api/v1/access/capabilities");
+        var staffId = await TestApp.RunAsUserAsync(
+            "capability-metadata-staff@local",
+            "SyntheticCredential1234!",
+            []
+        );
+        using var allowed = await HierarchyTestSupport.SendAsync(
+            await HierarchyTestSupport.TokenAsync(ownerId),
+            HttpMethod.Get,
+            "/api/v1/access/capabilities"
+        );
 
         allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var items = await allowed.Content.ReadFromJsonAsync<CapabilityAccessItem[]>();
-        items.ShouldBe(CapabilityCatalog.All.Select(value => new CapabilityAccessItem(
-            value.Key, value.Module, value.Action, CapabilityCatalog.IsPropertyEligible(value.Key))).ToArray());
+        var items = await allowed.Content.ReadFromJsonAsync<CapabilityResponse[]>();
+        items.ShouldBe(
+            CapabilityCatalog
+                .All.Select(value => new CapabilityResponse(
+                    value.Key,
+                    value.Module,
+                    value.Action,
+                    CapabilityCatalog.IsPropertyEligible(value.Key)
+                ))
+                .ToArray()
+        );
 
-        using var denied = await HierarchyTestSupport.SendAsync(await HierarchyTestSupport.TokenAsync(staffId),
-            HttpMethod.Get, "/api/v1/access/capabilities");
+        using var denied = await HierarchyTestSupport.SendAsync(
+            await HierarchyTestSupport.TokenAsync(staffId),
+            HttpMethod.Get,
+            "/api/v1/access/capabilities"
+        );
         denied.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
@@ -48,27 +67,54 @@ public sealed class InfrastructureProjectionTests : TestBase
     [TestCase(null, "", null, "", "")]
     [TestCase("login", "email", "", "login", "")]
     public async Task AccountAdapterShouldProjectFallbacksAndMetadataWithoutLoadingCredentials(
-        string? login, string? email, string? displayName, string expectedLogin, string expectedDisplayName)
+        string? login,
+        string? email,
+        string? displayName,
+        string expectedLogin,
+        string expectedDisplayName
+    )
     {
         var createdAt = new DateTimeOffset(2026, 10, 16, 3, 0, 0, TimeSpan.Zero);
         var user = new ApplicationUser
         {
-            Id = Guid.Parse(UserId), UserName = login, Email = email, DisplayName = displayName, IsActive = false,
-            CreatedAtUtc = createdAt, CreatedByUserId = Guid.NewGuid(),
-            LastModifiedAtUtc = createdAt.AddMinutes(1), LastModifiedByUserId = Guid.NewGuid(),
-            PasswordHash = "synthetic-password-hash", SecurityStamp = "synthetic-security-stamp",
+            Id = Guid.Parse(UserId),
+            UserName = login,
+            Email = email,
+            DisplayName = displayName,
+            IsActive = false,
+            CreatedAtUtc = createdAt,
+            CreatedByUserId = Guid.NewGuid(),
+            LastModifiedAtUtc = createdAt.AddMinutes(1),
+            LastModifiedByUserId = Guid.NewGuid(),
+            PasswordHash = "synthetic-password-hash",
+            SecurityStamp = "synthetic-security-stamp",
         };
         await TestApp.AddAsync(user);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var mapper = scope.ServiceProvider.GetRequiredService<IMapper>();
         var capture = new ProjectionSqlCapture();
         await using var context = CreateContext(capture);
-        var store = new UserAccountStore(context, scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(), mapper);
+        var store = new UserAccountStore(
+            context,
+            scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+            mapper
+        );
 
         var snapshot = await store.GetAsync(user.Id, CancellationToken.None);
 
-        snapshot.ShouldBe(new UserAccountSnapshot(user.Id, expectedLogin, expectedDisplayName, false, user.AccessVersion,
-            createdAt, user.CreatedByUserId, createdAt.AddMinutes(1), user.LastModifiedByUserId));
+        snapshot.ShouldBe(
+            new UserAccountSnapshot(
+                user.Id,
+                expectedLogin,
+                expectedDisplayName,
+                false,
+                user.AccessVersion,
+                createdAt,
+                user.CreatedByUserId,
+                createdAt.AddMinutes(1),
+                user.LastModifiedByUserId
+            )
+        );
         var sql = capture.Commands.Single();
         sql.ShouldContain("WHERE");
         sql.ShouldNotContain("\"PasswordHash\"");
@@ -86,7 +132,12 @@ public sealed class InfrastructureProjectionTests : TestBase
     {
         var users = new[]
         {
-            new ApplicationUser { DisplayName = null, UserName = "first", IsActive = false },
+            new ApplicationUser
+            {
+                DisplayName = null,
+                UserName = "first",
+                IsActive = false,
+            },
             new ApplicationUser { DisplayName = null, UserName = "second" },
         };
         foreach (var user in users)
@@ -100,11 +151,28 @@ public sealed class InfrastructureProjectionTests : TestBase
             var seedContext = seedScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             foreach (var user in users)
             {
-                eventIds.Add(await HistoricalAuditFixture.AppendAsync(seedContext, new AuditEventDraft(
-                    new AuditActorSnapshot("User", user.Id, [], [Capabilities.PropertyManage]),
-                    "property.update", Capabilities.PropertyManage, "Property", Guid.NewGuid(), propertyId,
-                    "workflow", [new AuditFieldChange("Name", null, "set")],
-                    BusinessReason: "private-reason", ResourceReference: "P-REF")));
+                eventIds.Add(
+                    await HistoricalAuditFixture.AppendAsync(
+                        seedContext,
+                        new AuditEventDraft(
+                            new AuditActorSnapshot(
+                                "User",
+                                user.Id,
+                                [],
+                                [Capabilities.PropertyManage]
+                            ),
+                            "property.update",
+                            Capabilities.PropertyManage,
+                            "Property",
+                            Guid.NewGuid(),
+                            propertyId,
+                            "workflow",
+                            [new AuditFieldChange("Name", null, "set")],
+                            BusinessReason: "private-reason",
+                            ResourceReference: "P-REF"
+                        )
+                    )
+                );
             }
         }
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -115,7 +183,12 @@ public sealed class InfrastructureProjectionTests : TestBase
         var propertyScope = new PropertyScope(false, new HashSet<Guid> { propertyId });
         var filters = new AuditFilters(PropertyId: propertyId, Limit: 1);
 
-        var summaries = await store.ReadEventsAsync(propertyScope, filters, null, CancellationToken.None);
+        var summaries = await store.ReadEventsAsync(
+            propertyScope,
+            filters,
+            null,
+            CancellationToken.None
+        );
 
         summaries.Count.ShouldBe(2); // limit + 1 is retained for the caller's HasMore calculation.
         summaries.Select(value => value.Id).ShouldBe(eventIds, ignoreOrder: true);
@@ -123,7 +196,17 @@ public sealed class InfrastructureProjectionTests : TestBase
         summarySql.ShouldContain("WHERE");
         summarySql.ShouldContain("ORDER BY");
         summarySql.ShouldContain("LIMIT");
-        foreach (var column in new[] { "ActorRolesJson", "ActorCapabilitiesJson", "ChangesJson", "BusinessReason", "TraceId", "RequiredCapability" })
+        foreach (
+            var column in new[]
+            {
+                "ActorRolesJson",
+                "ActorCapabilitiesJson",
+                "ChangesJson",
+                "BusinessReason",
+                "TraceId",
+                "RequiredCapability",
+            }
+        )
         {
             summarySql.ShouldNotContain($"\"{column}\"");
         }
@@ -131,8 +214,15 @@ public sealed class InfrastructureProjectionTests : TestBase
         summarySql.ShouldNotContain("OFFSET");
 
         capture.Commands.Clear();
-        var actors = await store.ReadActorsAsync(propertyScope, filters, null, CancellationToken.None);
-        actors.Select(value => value.Id).ShouldBe(users.Select(value => value.Id).Order().ToArray());
+        var actors = await store.ReadActorsAsync(
+            propertyScope,
+            filters,
+            null,
+            CancellationToken.None
+        );
+        actors
+            .Select(value => value.Id)
+            .ShouldBe(users.Select(value => value.Id).Order().ToArray());
         actors.All(value => value.DisplayName == "").ShouldBeTrue();
         actors.Single(value => value.Id == users[0].Id).IsActive.ShouldBeFalse();
         var actorSql = capture.Commands.Single();
@@ -143,11 +233,28 @@ public sealed class InfrastructureProjectionTests : TestBase
         actorSql.ShouldNotContain("\"Email\"");
         actorSql.ShouldNotContain("COUNT(");
         actorSql.ShouldNotContain("OFFSET");
-        var cursor = new AuditCursor(1, "actors", Guid.NewGuid(), Guid.NewGuid(), filters, actors[0].Id, LastDisplayName: "");
-        var next = await store.ReadActorsAsync(propertyScope, filters, cursor, CancellationToken.None);
+        var cursor = new AuditCursor(
+            1,
+            "actors",
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            filters,
+            actors[0].Id,
+            LastDisplayName: ""
+        );
+        var next = await store.ReadActorsAsync(
+            propertyScope,
+            filters,
+            cursor,
+            CancellationToken.None
+        );
         next.ShouldBe([actors[1]]);
 
-        var detail = await store.ReadDetailAsync(propertyScope, summaries[0].Id, CancellationToken.None);
+        var detail = await store.ReadDetailAsync(
+            propertyScope,
+            summaries[0].Id,
+            CancellationToken.None
+        );
         detail.ShouldNotBeNull();
         detail.Event.ShouldBe(summaries[0]);
         detail.BusinessReason.ShouldBe("private-reason");
@@ -156,17 +263,24 @@ public sealed class InfrastructureProjectionTests : TestBase
         context.ChangeTracker.Entries().ShouldBeEmpty();
     }
 
-    private static ApplicationDbContext CreateContext(ProjectionSqlCapture capture) => new(
-        new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(FunctionalTestSetup.ConnectionString)
-            .AddInterceptors(capture).Options);
+    private static ApplicationDbContext CreateContext(ProjectionSqlCapture capture) =>
+        new(
+            new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseNpgsql(FunctionalTestSetup.ConnectionString)
+                .AddInterceptors(capture)
+                .Options
+        );
 
     private sealed class ProjectionSqlCapture : DbCommandInterceptor
     {
         public List<string> Commands { get; } = [];
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default)
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
         {
             Commands.Add(command.CommandText);
             return ValueTask.FromResult(result);

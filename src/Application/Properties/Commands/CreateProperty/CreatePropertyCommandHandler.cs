@@ -1,8 +1,8 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Domain.Properties;
@@ -15,69 +15,87 @@ public sealed class CreatePropertyCommandHandler(
     IAccessService accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
-    IMapper mapper)
-    : IRequestHandler<CreatePropertyCommand, CreatePropertyResult>
+    IMapper mapper
+) : IRequestHandler<CreatePropertyCommand, Result<PropertyDto>>
 {
-    public async Task<CreatePropertyResult> Handle(
+    public async Task<Result<PropertyDto>> Handle(
         CreatePropertyCommand request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var actorUserId = currentUser.Id ?? throw new UnauthorizedAccessException();
-        await using var transaction = await context.BeginSerializableTransactionAsync(cancellationToken);
-
-        var actor = await accessService.GetAccessSnapshotAsync(actorUserId, cancellationToken);
-        var denialReason = !actor.Capabilities.Contains(Capabilities.PropertyCreate)
-            ? AuditReasonCode.MissingCapability
-            : await accessService.HasGlobalPropertyAccessAsync(actorUserId, cancellationToken)
-            ? null
+        if (currentUser.Id is not { } actorId)
+        {
+            return Result<PropertyDto>.Failure(PropertyErrors.Unauthenticated());
+        }
+        await using var transaction = await context.BeginSerializableTransactionAsync(
+            cancellationToken
+        );
+        var actor = await accessService.GetAccessSnapshotAsync(actorId, cancellationToken);
+        var denialReason =
+            !actor.Capabilities.Contains(Capabilities.PropertyCreate)
+                ? AuditReasonCode.MissingCapability
+            : await accessService.HasGlobalPropertyAccessAsync(actorId, cancellationToken) ? null
             : AuditReasonCode.GlobalPropertyScopeRequired;
-
         if (denialReason is not null)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            await auditService.WriteDeniedAsync(
+            return await PropertyMutationRejection.RejectAsync<PropertyDto>(
+                context,
+                transaction,
+                auditService,
+                PropertyErrors.Forbidden(denialReason),
+                cancellationToken,
                 AuditEventFactory.Denied(
                     request.AuditOperation,
                     actor,
                     null,
                     null,
                     denialReason,
-                    workflowReference: request.AuditWorkflowReference),
-                cancellationToken);
-            throw new ForbiddenAccessException();
+                    workflowReference: request.AuditWorkflowReference
+                )
+            );
         }
 
         var property = Property.Create(
             request.Code,
             request.Name,
             request.Address,
-            request.Description);
-
+            request.Description
+        );
         context.Properties.Add(property);
-
-        auditService.StageSucceeded(AuditEventFactory.Succeeded(
-            request.AuditOperation,
-            actor,
-            property.Id,
-            property.Id,
-            PropertyAuditEvents.Created(property.Code.Value, property.Status.ToCanonicalValue()),
-            workflowReference: request.AuditWorkflowReference));
-
+        auditService.StageSucceeded(
+            AuditEventFactory.Succeeded(
+                request.AuditOperation,
+                actor,
+                property.Id,
+                property.Id,
+                PropertyAuditEvents.Created(
+                    property.Code.Value,
+                    property.Status.ToCanonicalValue()
+                ),
+                workflowReference: request.AuditWorkflowReference
+            )
+        );
         try
         {
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (Exception exception) when (databaseExceptionClassifier.IsUniqueConstraintViolation(
-            exception,
-            DatabaseConstraintNames.PropertyNormalizedCodeUnique))
+        catch (Exception exception)
+            when (databaseExceptionClassifier.IsUniqueConstraintViolation(
+                    exception,
+                    DatabaseConstraintNames.PropertyNormalizedCodeUnique
+                )
+            )
         {
-            await transaction.RollbackAsync(cancellationToken);
-            throw new ConflictException(
-                ConflictKind.Duplicate,
-                "A Property with the same code already exists.");
+            return await PropertyMutationRejection.RejectAsync<PropertyDto>(
+                context,
+                transaction,
+                auditService,
+                PropertyErrors.Duplicate("A Property with the same code already exists."),
+                cancellationToken
+            );
         }
 
-        return mapper.Map<CreatePropertyResult>(property);
+        return Result<PropertyDto>.Success(mapper.Map<PropertyDto>(property));
     }
 }

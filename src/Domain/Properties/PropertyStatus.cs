@@ -14,7 +14,11 @@ public static class PropertyStatusExtensions
         {
             PropertyStatus.Active => "active",
             PropertyStatus.Inactive => "inactive",
-            _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown Property status."),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(status),
+                status,
+                "Unknown Property status."
+            ),
         };
     }
 

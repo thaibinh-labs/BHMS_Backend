@@ -1,6 +1,7 @@
 namespace BHMS_Backend.Application.Users;
 
-public sealed class SetUserAccountStatusCommandValidator : AbstractValidator<SetUserAccountStatusCommand>
+public sealed class SetUserAccountStatusCommandValidator
+    : AbstractValidator<SetUserAccountStatusCommand>
 {
     public SetUserAccountStatusCommandValidator()
     {

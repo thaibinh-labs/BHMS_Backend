@@ -6,5 +6,8 @@ public interface IAuditEventWriter
 {
     void StageSucceeded(ValidatedAuditEvent auditEvent);
 
-    Task WriteDeniedAsync(ValidatedAuditEvent auditEvent, CancellationToken cancellationToken = default);
+    Task WriteDeniedAsync(
+        ValidatedAuditEvent auditEvent,
+        CancellationToken cancellationToken = default
+    );
 }

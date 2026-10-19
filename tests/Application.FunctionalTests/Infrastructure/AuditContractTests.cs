@@ -2,7 +2,6 @@ using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
-using static BHMS_Backend.Application.FunctionalTests.Infrastructure.CapabilityAuthorizationTests;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
@@ -13,6 +12,7 @@ using BHMS_Backend.Infrastructure.Data;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using static BHMS_Backend.Application.FunctionalTests.Infrastructure.CapabilityAuthorizationTests;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
@@ -34,21 +34,44 @@ public sealed class AuditContractTests : TestBase
         if (branch == "MinimizedReplacement")
         {
             var seed = await context.Properties.SingleAsync(value => value.Id == property);
-            seed.UpdateDetails(seed.Name, "Original private address", "Original private description");
+            seed.UpdateDetails(
+                seed.Name,
+                "Original private address",
+                "Original private description"
+            );
             await context.SaveChangesAsync();
             context.ChangeTracker.Clear();
         }
 
-        var before = await context.Properties.AsNoTracking().SingleAsync(value => value.Id == property);
-        await scope.ServiceProvider.GetRequiredService<ISender>().Send(new UpdatePropertyCommand(
-            property,
-            branch is "Name" or "Combined" ? "Changed operational name" : before.Name,
-            branch is "Address" or "Combined" or "MinimizedReplacement" ? "Private address must be minimized" : before.Address,
-            branch is "Description" or "Combined" or "MinimizedReplacement" ? "Private description must be minimized" : before.Description,
-            before.Version));
-        var stored = await context.AuditEvents.AsNoTracking().SingleAsync(value => value.ResourceId == property && value.Action == AuditAction.UpdateProperty);
+        var before = await context
+            .Properties.AsNoTracking()
+            .SingleAsync(value => value.Id == property);
+        await scope
+            .ServiceProvider.GetRequiredService<ISender>()
+            .Send(
+                new UpdatePropertyCommand(
+                    property,
+                    branch is "Name" or "Combined" ? "Changed operational name" : before.Name,
+                    branch is "Address" or "Combined" or "MinimizedReplacement"
+                        ? "Private address must be minimized"
+                        : before.Address,
+                    branch is "Description" or "Combined" or "MinimizedReplacement"
+                        ? "Private description must be minimized"
+                        : before.Description,
+                    before.Version
+                )
+            );
+        var stored = await context
+            .AuditEvents.AsNoTracking()
+            .SingleAsync(value =>
+                value.ResourceId == property && value.Action == AuditAction.UpdateProperty
+            );
         using var json = JsonDocument.Parse(stored.ChangesJson);
-        var names = json.RootElement.EnumerateArray().Select(value => value.GetProperty("name").GetString()).Order().ToArray();
+        var names = json
+            .RootElement.EnumerateArray()
+            .Select(value => value.GetProperty("name").GetString())
+            .Order()
+            .ToArray();
         var expected = branch switch
         {
             "Combined" => new[] { "Address", "Description", "Name" },
@@ -61,9 +84,16 @@ public sealed class AuditContractTests : TestBase
         stored.ChangesJson.ShouldNotContain("Private description");
         stored.ChangesJson.ShouldNotContain("Original private");
 
-        foreach (var change in json.RootElement.EnumerateArray().Where(value => value.GetProperty("name").GetString() != "Name"))
+        foreach (
+            var change in json
+                .RootElement.EnumerateArray()
+                .Where(value => value.GetProperty("name").GetString() != "Name")
+        )
         {
-            change.GetProperty("before").GetString().ShouldBe(branch == "MinimizedReplacement" ? "set" : "unset");
+            change
+                .GetProperty("before")
+                .GetString()
+                .ShouldBe(branch == "MinimizedReplacement" ? "set" : "unset");
             change.GetProperty("after").GetString().ShouldBe("set");
         }
 
@@ -73,7 +103,9 @@ public sealed class AuditContractTests : TestBase
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task ActualFloorProducerShouldPreserveBeforeValuesAndNullableClearing(bool unchanged)
+    public async Task ActualFloorProducerShouldPreserveBeforeValuesAndNullableClearing(
+        bool unchanged
+    )
     {
         var owner = await UserAsync("floor-audit-owner", Roles.Owner);
         var property = await PropertyAsync("FLOOR-AUDIT-P");
@@ -88,13 +120,31 @@ public sealed class AuditContractTests : TestBase
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        await services.GetRequiredService<ISender>().Send(new UpdateFloorCommand(
-            property, building.Id, floor.Id, unchanged ? "Before" : "After", unchanged ? 12 : null, floor.Version));
+        await services
+            .GetRequiredService<ISender>()
+            .Send(
+                new UpdateFloorCommand(
+                    property,
+                    building.Id,
+                    floor.Id,
+                    unchanged ? "Before" : "After",
+                    unchanged ? 12 : null,
+                    floor.Version
+                )
+            );
 
-        var stored = await context.AuditEvents.AsNoTracking().SingleAsync(value =>
-            value.ResourceId == floor.Id && value.Action == AuditAction.UpdateFloor);
-        var changes = JsonSerializer.Deserialize<AuditFieldChange[]>(stored.ChangesJson, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        AuditFieldChange[] expected = unchanged ? [] : [new("DisplayOrder", "12", null), new("Name", "Before", "After")];
+        var stored = await context
+            .AuditEvents.AsNoTracking()
+            .SingleAsync(value =>
+                value.ResourceId == floor.Id && value.Action == AuditAction.UpdateFloor
+            );
+        var changes = JsonSerializer.Deserialize<AuditFieldChange[]>(
+            stored.ChangesJson,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        );
+        AuditFieldChange[] expected = unchanged
+            ? []
+            : [new("DisplayOrder", "12", null), new("Name", "Before", "After")];
         changes.ShouldBe(expected);
         stored.ActorId.ShouldBe(owner);
         stored.PropertyId.ShouldBe(property);
@@ -113,7 +163,9 @@ public sealed class AuditContractTests : TestBase
         {
             var services = scope.ServiceProvider;
             ((TestCurrentUser)services.GetRequiredService<IUser>()).OverrideId = owner;
-            var rejecting = new CorruptingAuditService(services.GetRequiredService<ApplicationAuditService>());
+            var rejecting = new CorruptingAuditService(
+                services.GetRequiredService<ApplicationAuditService>()
+            );
             ((TestAuditService)services.GetRequiredService<IAuditService>()).Override = rejecting;
             var sender = services.GetRequiredService<ISender>();
             var access = services.GetRequiredService<IAccessService>();
@@ -121,39 +173,44 @@ public sealed class AuditContractTests : TestBase
             {
                 "Property" => async () =>
                 {
-                    await sender.Send(new CreatePropertyCommand(
-                        "MUST-ROLLBACK",
-                        "Guarded",
-                        null,
-                        null));
-                }
-                ,
+                    await sender.Send(
+                        new CreatePropertyCommand("MUST-ROLLBACK", "Guarded", null, null)
+                    );
+                },
                 "Account" => async () =>
                 {
-                    await sender.Send(new SetUserAccountStatusCommand(
-                        staff,
-                        await access.GetAccessVersionAsync(staff),
-                        false,
-                        "Deactivate"));
-                }
-                ,
+                    await sender.Send(
+                        new SetUserAccountStatusCommand(
+                            staff,
+                            await access.GetAccessVersionAsync(staff),
+                            false,
+                            "Deactivate"
+                        )
+                    );
+                },
                 _ => async () =>
                 {
-                    await access.CreatePropertyRoleAsync(
-                        owner,
-                        property,
-                        "Must rollback role",
-                        [Capabilities.PropertyRead]);
-                }
-                ,
+                    (
+                        await access.CreatePropertyRoleAsync(
+                            owner,
+                            property,
+                            "Must rollback role",
+                            [Capabilities.PropertyRead]
+                        )
+                    ).ShouldSucceed();
+                },
             };
             await Should.ThrowAsync<AuditContractViolationException>(change);
             rejecting.Denials.ShouldBe(0);
         }
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
         var db = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        (await db.Properties.AsNoTracking().ToListAsync()).ShouldNotContain(value => value.Code.Value == "MUST-ROLLBACK");
-        (await db.Roles.AnyAsync(value => value.DisplayName == "Must rollback role")).ShouldBeFalse();
+        (await db.Properties.AsNoTracking().ToListAsync()).ShouldNotContain(value =>
+            value.Code.Value == "MUST-ROLLBACK"
+        );
+        (
+            await db.Roles.AnyAsync(value => value.DisplayName == "Must rollback role")
+        ).ShouldBeFalse();
         (await db.Users.SingleAsync(value => value.Id == staff)).IsActive.ShouldBeTrue();
         (await db.AuditEvents.CountAsync()).ShouldBe(0);
     }
@@ -164,9 +221,16 @@ public sealed class AuditContractTests : TestBase
 
         public void StageSucceeded(AuditEventDraft auditEvent) =>
             inner.StageSucceeded(
-                auditEvent with { Changes = [new("Unclassified", null, "must never be stored")] });
+                auditEvent with
+                {
+                    Changes = [new("Unclassified", null, "must never be stored")],
+                }
+            );
 
-        public Task WriteDeniedAsync(AuditEventDraft auditEvent, CancellationToken cancellationToken = default)
+        public Task WriteDeniedAsync(
+            AuditEventDraft auditEvent,
+            CancellationToken cancellationToken = default
+        )
         {
             Denials++;
 

@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BHMS_Backend.Infrastructure.Data.Configurations;
 
-internal sealed class PermissionDefinitionConfiguration : IEntityTypeConfiguration<PermissionDefinition>
+internal sealed class PermissionDefinitionConfiguration
+    : IEntityTypeConfiguration<PermissionDefinition>
 {
     public void Configure(EntityTypeBuilder<PermissionDefinition> builder)
     {

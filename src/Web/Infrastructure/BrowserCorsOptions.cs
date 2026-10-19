@@ -12,17 +12,18 @@ public sealed class BrowserCorsOptions
 
     public static bool AreValid(BrowserCorsOptions options)
     {
-        return options.AllowedOrigins.Length > 0
-            && options.AllowedOrigins.All(IsValidOrigin);
+        return options.AllowedOrigins.Length > 0 && options.AllowedOrigins.All(IsValidOrigin);
     }
 
     private static bool IsValidOrigin(string origin)
     {
-        if (string.IsNullOrWhiteSpace(origin)
+        if (
+            string.IsNullOrWhiteSpace(origin)
             || origin == "*"
             || origin.Contains("*", StringComparison.Ordinal)
             || origin.EndsWith("/", StringComparison.Ordinal)
-            || !Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+            || !Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+        )
         {
             return false;
         }
@@ -45,12 +46,22 @@ internal sealed class ConfigureBrowserCorsPolicy(IOptions<BrowserCorsOptions> br
 {
     public void Configure(CorsOptions options)
     {
-        options.AddPolicy(BrowserCorsPolicy.Name, policy =>
-            policy.WithOrigins(browserOptions.Value.AllowedOrigins)
-                .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete)
-                .WithHeaders(
-                    HeaderNames.Authorization,
-                    HeaderNames.ContentType,
-                    "X-Correlation-ID"));
+        options.AddPolicy(
+            BrowserCorsPolicy.Name,
+            policy =>
+                policy
+                    .WithOrigins(browserOptions.Value.AllowedOrigins)
+                    .WithMethods(
+                        HttpMethods.Get,
+                        HttpMethods.Post,
+                        HttpMethods.Put,
+                        HttpMethods.Delete
+                    )
+                    .WithHeaders(
+                        HeaderNames.Authorization,
+                        HeaderNames.ContentType,
+                        "X-Correlation-ID"
+                    )
+        );
     }
 }

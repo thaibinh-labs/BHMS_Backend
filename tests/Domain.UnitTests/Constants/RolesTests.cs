@@ -9,10 +9,9 @@ public class RolesTests
     [Test]
     public void ShouldExposeTheDefaultRoleProfiles()
     {
-        Roles.DefaultProfiles.ShouldBe([
-            Roles.Owner,
-            Roles.Manager,
-            Roles.CashierAccountant,
-        ], ignoreOrder: true);
+        Roles.DefaultProfiles.ShouldBe(
+            [Roles.Owner, Roles.Manager, Roles.CashierAccountant],
+            ignoreOrder: true
+        );
     }
 }

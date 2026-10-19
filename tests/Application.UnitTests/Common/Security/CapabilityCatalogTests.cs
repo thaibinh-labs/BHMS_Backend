@@ -13,8 +13,8 @@ public class CapabilityCatalogTests
     {
         CapabilityCatalog.KnownKeys.Count.ShouldBe(CapabilityCatalog.All.Count);
         CapabilityCatalog.KnownKeys.ShouldAllBe(capability =>
-            capability == capability.ToLowerInvariant()
-            && capability.Contains('.'));
+            capability == capability.ToLowerInvariant() && capability.Contains('.')
+        );
     }
 
     [Test]
@@ -30,6 +30,7 @@ public class CapabilityCatalogTests
         mappings[Roles.CashierAccountant].ShouldNotContain(Capabilities.PaymentCorrect);
         CapabilityCatalog.CriticalOwnerKeys.ShouldBe(
             [Capabilities.AccessUsersManage, Capabilities.AccessRolesManage],
-            ignoreOrder: true);
+            ignoreOrder: true
+        );
     }
 }

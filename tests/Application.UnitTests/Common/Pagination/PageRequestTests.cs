@@ -1,18 +1,21 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Queries.GetBuildings;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloors;
 using BHMS_Backend.Application.Properties.Queries.GetProperties;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using Shouldly;
-using ValidationException = BHMS_Backend.Application.Common.Exceptions.ValidationException;
 
 namespace BHMS_Backend.Application.UnitTests.Common.Pagination;
 
 public sealed class PageRequestTests
 {
-    private readonly MapperConfiguration _mappingConfiguration = new(_ => { }, NullLoggerFactory.Instance);
+    private readonly MapperConfiguration _mappingConfiguration = new(
+        _ => { },
+        NullLoggerFactory.Instance
+    );
 
     [TestCase(1, 1)]
     [TestCase(1, 100)]
@@ -21,7 +24,9 @@ public sealed class PageRequestTests
     [TestCase(21474837, 100)]
     public void ValidatorShouldAcceptRepresentableOffsets(int page, int pageSize)
     {
-        var result = new PageRequestValidator<PageRequest>().Validate(new PageRequest(page, pageSize));
+        var result = new PageRequestValidator<PageRequest>().Validate(
+            new PageRequest(page, pageSize)
+        );
 
         result.IsValid.ShouldBeTrue();
     }
@@ -36,20 +41,31 @@ public sealed class PageRequestTests
     [TestCase(int.MaxValue, 2, "Page")]
     [TestCase(1073741825, 2, "Page")]
     [TestCase(21474838, 100, "Page")]
-    public async Task InvalidPagingShouldFailBeforeQueryExecution(int page, int pageSize, string field)
+    public async Task InvalidPagingShouldFailBeforeQueryExecution(
+        int page,
+        int pageSize,
+        string field
+    )
     {
         // This provider cannot execute EF async reads: validation must fail before reaching it.
         var query = new[] { 1 }.AsQueryable().OrderBy(value => value);
 
-        var exception = await Should.ThrowAsync<ValidationException>(() =>
-            query.ToPagedResultAsync(new PageRequest(page, pageSize), value => value));
+        var exception = await query.ToPagedResultAsync(
+            new PageRequest(page, pageSize),
+            value => value
+        );
 
-        exception.Errors.Keys.ShouldBe([field]);
+        exception.IsFailure.ShouldBeTrue();
+        exception.Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
+        exception.Error.FieldErrors.Keys.ShouldBe([field]);
 
-        var projectedException = await Should.ThrowAsync<ValidationException>(() =>
-            query.ToPagedResultAsync<int, int>(new PageRequest(page, pageSize), _mappingConfiguration));
+        var projectedException = await query.ToPagedResultAsync<int, int>(
+            new PageRequest(page, pageSize),
+            _mappingConfiguration
+        );
 
-        projectedException.Errors.Keys.ShouldBe([field]);
+        projectedException.IsFailure.ShouldBeTrue();
+        projectedException.Error.FieldErrors.Keys.ShouldBe([field]);
     }
 
     [TestCase(0, 20)]
@@ -60,11 +76,19 @@ public sealed class PageRequestTests
     [TestCase(21474837, 100)]
     public void ListValidatorsShouldComposeTheSharedRules(int page, int pageSize)
     {
-        var expected = new PageRequestValidator<PageRequest>().Validate(new PageRequest(page, pageSize))
-            .Errors.Select(error => error.PropertyName).ToArray();
-        var property = new GetPropertiesQueryValidator().Validate(new GetPropertiesQuery { Page = page, PageSize = pageSize });
-        var building = new GetBuildingsQueryValidator().Validate(new GetBuildingsQuery(Guid.NewGuid()) { Page = page, PageSize = pageSize });
-        var floor = new GetFloorsQueryValidator().Validate(new GetFloorsQuery(Guid.NewGuid(), Guid.NewGuid()) { Page = page, PageSize = pageSize });
+        var expected = new PageRequestValidator<PageRequest>()
+            .Validate(new PageRequest(page, pageSize))
+            .Errors.Select(error => error.PropertyName)
+            .ToArray();
+        var property = new GetPropertiesQueryValidator().Validate(
+            new GetPropertiesQuery { Page = page, PageSize = pageSize }
+        );
+        var building = new GetBuildingsQueryValidator().Validate(
+            new GetBuildingsQuery(Guid.NewGuid()) { Page = page, PageSize = pageSize }
+        );
+        var floor = new GetFloorsQueryValidator().Validate(
+            new GetFloorsQuery(Guid.NewGuid(), Guid.NewGuid()) { Page = page, PageSize = pageSize }
+        );
 
         property.Errors.Select(error => error.PropertyName).ShouldBe(expected);
         building.Errors.Select(error => error.PropertyName).ShouldBe(expected);
@@ -91,24 +115,32 @@ public sealed class PageRequestTests
     [TestCase(1, 1000, "PageSize")]
     [TestCase(0, 20, "Page")]
     [TestCase(int.MaxValue, 100, "Page")]
-    public async Task HelperShouldRejectQueryCopiesModifiedAfterValidation(int page, int pageSize, string field)
+    public async Task HelperShouldRejectQueryCopiesModifiedAfterValidation(
+        int page,
+        int pageSize,
+        string field
+    )
     {
         var original = new GetPropertiesQuery();
         new GetPropertiesQueryValidator().Validate(original).IsValid.ShouldBeTrue();
         var modified = original with { Page = page, PageSize = pageSize };
         var query = new[] { 1 }.AsQueryable().OrderBy(value => value);
 
-        var exception = await Should.ThrowAsync<ValidationException>(() =>
-            query.ToPagedResultAsync(modified, value => value));
+        var exception = await query.ToPagedResultAsync(modified, value => value);
 
-        exception.Errors.Keys.ShouldBe([field]);
+        exception.IsFailure.ShouldBeTrue();
+        exception.Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
+        exception.Error.FieldErrors.Keys.ShouldBe([field]);
         original.Page.ShouldBe(1);
         original.PageSize.ShouldBe(20);
 
-        var projectedException = await Should.ThrowAsync<ValidationException>(() =>
-            query.ToPagedResultAsync<int, int>(modified, _mappingConfiguration));
+        var projectedException = await query.ToPagedResultAsync<int, int>(
+            modified,
+            _mappingConfiguration
+        );
 
-        projectedException.Errors.Keys.ShouldBe([field]);
+        projectedException.IsFailure.ShouldBeTrue();
+        projectedException.Error.FieldErrors.Keys.ShouldBe([field]);
     }
 
     [Test]
@@ -119,9 +151,15 @@ public sealed class PageRequestTests
         await cancellation.CancelAsync();
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
-            query.ToPagedResultAsync(new PageRequest(), value => value, cancellation.Token));
+            query.ToPagedResultAsync(new PageRequest(), value => value, cancellation.Token)
+        );
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
-            query.ToPagedResultAsync<int, int>(new PageRequest(), _mappingConfiguration, cancellation.Token));
+            query.ToPagedResultAsync<int, int>(
+                new PageRequest(),
+                _mappingConfiguration,
+                cancellation.Token
+            )
+        );
     }
 }

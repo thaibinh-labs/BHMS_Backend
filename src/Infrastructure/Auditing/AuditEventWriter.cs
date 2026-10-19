@@ -10,9 +10,12 @@ namespace BHMS_Backend.Infrastructure.Auditing;
 public sealed class AuditEventWriter(
     ApplicationDbContext context,
     IDbContextFactory<AuditDbContext> auditContextFactory,
-    TimeProvider timeProvider) : IAuditEventWriter
+    TimeProvider timeProvider
+) : IAuditEventWriter
 {
-    private static readonly JsonSerializerOptions s_serializerOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions s_serializerOptions = new(
+        JsonSerializerDefaults.Web
+    );
 
     public void StageSucceeded(ValidatedAuditEvent auditEvent)
     {
@@ -20,10 +23,15 @@ public sealed class AuditEventWriter(
         context.AuditEvents.Add(CreateEvent(auditEvent));
     }
 
-    public async Task WriteDeniedAsync(ValidatedAuditEvent auditEvent, CancellationToken cancellationToken = default)
+    public async Task WriteDeniedAsync(
+        ValidatedAuditEvent auditEvent,
+        CancellationToken cancellationToken = default
+    )
     {
         RequireOutcome(auditEvent, AuditOutcome.Denied);
-        await using var denialContext = await auditContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var denialContext = await auditContextFactory.CreateDbContextAsync(
+            cancellationToken
+        );
         denialContext.AuditEvents.Add(CreateEvent(auditEvent));
         await denialContext.SaveChangesAsync(cancellationToken);
     }
@@ -31,9 +39,16 @@ public sealed class AuditEventWriter(
     private AuditEvent CreateEvent(ValidatedAuditEvent auditEvent)
     {
         var draft = auditEvent.Draft;
-        var roles = draft.Actor.Roles.OrderBy(role => role.Id).ThenBy(role => role.Name, StringComparer.Ordinal).ToArray();
-        var capabilities = draft.Actor.Capabilities.OrderBy(capability => capability, StringComparer.Ordinal).ToArray();
-        var changes = draft.Changes.OrderBy(change => change.Name, StringComparer.Ordinal).ToArray();
+        var roles = draft
+            .Actor.Roles.OrderBy(role => role.Id)
+            .ThenBy(role => role.Name, StringComparer.Ordinal)
+            .ToArray();
+        var capabilities = draft
+            .Actor.Capabilities.OrderBy(capability => capability, StringComparer.Ordinal)
+            .ToArray();
+        var changes = draft
+            .Changes.OrderBy(change => change.Name, StringComparer.Ordinal)
+            .ToArray();
         var traceId = CorrelationContext.TraceId;
 
         return new AuditEvent(
@@ -54,7 +69,8 @@ public sealed class AuditEventWriter(
             draft.ResourceReference,
             JsonSerializer.Serialize(changes, s_serializerOptions),
             draft.WorkflowReference,
-            string.IsNullOrEmpty(traceId) ? null : traceId);
+            string.IsNullOrEmpty(traceId) ? null : traceId
+        );
     }
 
     private static void RequireOutcome(ValidatedAuditEvent auditEvent, string outcome)

@@ -1,7 +1,7 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
-using BHMS_Backend.Application.Common.Exceptions;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
@@ -9,8 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
 
-public sealed class UserAccountStore(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IMapper mapper)
-    : IUserAccountStore
+public sealed class UserAccountStore(
+    ApplicationDbContext context,
+    UserManager<ApplicationUser> userManager,
+    IMapper mapper
+) : IUserAccountStore
 {
     public async Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
     {
@@ -21,34 +24,44 @@ public sealed class UserAccountStore(ApplicationDbContext context, UserManager<A
         foreach (var userId in userIds.Distinct().Order())
         {
             await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {userId} FOR UPDATE", cancellationToken);
+                $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {userId} FOR UPDATE",
+                cancellationToken
+            );
         }
     }
 
-    public async Task<UserAccountSnapshot?> GetAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<UserAccountSnapshot?> GetAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    )
     {
-        return await context.Users.AsNoTracking()
+        return await context
+            .Users.AsNoTracking()
             .Where(candidate => candidate.Id == userId)
             .ProjectTo<UserAccountSnapshot>(mapper.ConfigurationProvider)
             .SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task UpdateAsync(
+    public async Task<Result> UpdateAsync(
         UserAccountSnapshot account,
         Guid expectedVersion,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var user = await context.Users.SingleOrDefaultAsync(candidate => candidate.Id == account.Id, cancellationToken)
-            ?? throw new NotFoundException("User", account.Id.ToString("D"));
+        var user = await context.Users.SingleOrDefaultAsync(
+            candidate => candidate.Id == account.Id,
+            cancellationToken
+        );
+        if (user is null)
+        {
+            return Result.Failure(UserAccountErrors.NotFound(account.Id));
+        }
 
         await context.Entry(user).ReloadAsync(cancellationToken);
 
         if (user.AccessVersion != expectedVersion)
         {
-            throw new ConflictException(
-                ConflictKind.Concurrency,
-                "The account changed. Reload and retry.",
-                user.AccessVersion.ToString("D"));
+            return Result.Failure(UserAccountErrors.Concurrency(user.AccessVersion));
         }
 
         user.DisplayName = account.DisplayName;
@@ -57,7 +70,7 @@ public sealed class UserAccountStore(ApplicationDbContext context, UserManager<A
         user.LastModifiedAtUtc = account.LastModifiedAtUtc;
         user.LastModifiedByUserId = account.LastModifiedByUserId;
 
-        IdentityService.CheckResult(await userManager.UpdateAsync(user), "profile");
+        return IdentityOutcomeTranslator.Translate(await userManager.UpdateAsync(user), "profile");
     }
 
     public void ClearTracking()

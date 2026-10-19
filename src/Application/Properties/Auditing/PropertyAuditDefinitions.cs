@@ -12,37 +12,25 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
     private static readonly AuditVisibilityRequirement s_manage =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage);
 
-    public static AuditField<string?> Code { get; } = new(
-        "Code",
-        AuditVisibilityRequirement.AuditReader,
-        value => value,
-        _ => true);
+    public static AuditField<string?> Code { get; } =
+        new("Code", AuditVisibilityRequirement.AuditReader, value => value, _ => true);
 
-    public static AuditField<string?> Status { get; } = new(
-        "Status",
-        AuditVisibilityRequirement.AuditReader,
-        value => value,
-        value => value is null or "active" or "inactive");
+    public static AuditField<string?> Status { get; } =
+        new(
+            "Status",
+            AuditVisibilityRequirement.AuditReader,
+            value => value,
+            value => value is null or "active" or "inactive"
+        );
 
-    public static AuditField<string?> Name { get; } = new(
-        "Name",
-        s_read,
-        value => value,
-        _ => true);
+    public static AuditField<string?> Name { get; } =
+        new("Name", s_read, value => value, _ => true);
 
-    public static AuditField<string?> Address { get; } = new(
-        "Address",
-        s_read,
-        AuditValueFormats.Presence,
-        _ => true,
-        ["set", "unset"]);
+    public static AuditField<string?> Address { get; } =
+        new("Address", s_read, AuditValueFormats.Presence, _ => true, ["set", "unset"]);
 
-    public static AuditField<string?> Description { get; } = new(
-        "Description",
-        s_read,
-        AuditValueFormats.Presence,
-        _ => true,
-        ["set", "unset"]);
+    public static AuditField<string?> Description { get; } =
+        new("Description", s_read, AuditValueFormats.Presence, _ => true, ["set", "unset"]);
 
     private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
         Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);
@@ -60,14 +48,16 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.Property,
             [Code, Status],
             requiredCapability: Capabilities.PropertyCreate,
-            requiresProperty: true);
+            requiresProperty: true
+        );
         yield return new(
             AuditAction.UpdateProperty,
             AuditResourceType.Property,
             [Name, Address, Description],
             requiredCapability: Capabilities.PropertyManage,
             variableFields: true,
-            requiresProperty: true);
+            requiresProperty: true
+        );
         yield return new(
             AuditAction.DeactivateProperty,
             AuditResourceType.Property,
@@ -77,7 +67,8 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             requiredCapability: Capabilities.PropertyCreate,
             requiresReason: true,
             requiresProperty: true,
-            requiresReference: true);
+            requiresReference: true
+        );
         yield return new(
             AuditAction.ReactivateProperty,
             AuditResourceType.Property,
@@ -87,6 +78,7 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             requiredCapability: Capabilities.PropertyCreate,
             requiresReason: true,
             requiresProperty: true,
-            requiresReference: true);
+            requiresReference: true
+        );
     }
 }

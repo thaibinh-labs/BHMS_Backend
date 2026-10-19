@@ -1,0 +1,16 @@
+# Build output, IDE state, and dependencies
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+.git/
+.vs/
+**/node_modules/
+
+# Versioned migration artifacts retain their historical/generated layout.
+src/Infrastructure/Data/Migrations/
+
+# Generated code is maintained by its generator.
+**/*.g.cs
+**/*.generated.cs
+**/*.Designer.cs

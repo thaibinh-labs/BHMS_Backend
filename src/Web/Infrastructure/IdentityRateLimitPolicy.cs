@@ -19,6 +19,7 @@ internal static class IdentityRateLimitPolicy
                 PermitLimit = 10,
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1),
-            });
+            }
+        );
     }
 }

@@ -19,7 +19,8 @@ public class WebSmokeTests : TestBase
     {
         var response = await FunctionalTestSetup.Client.PostAsJsonAsync(
             "/api/v1/users/logout",
-            new { });
+            new { }
+        );
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }

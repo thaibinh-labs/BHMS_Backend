@@ -23,11 +23,11 @@ The response has exactly four fields:
 
 ## Query ownership and usage
 
-MediatR page-number queries inherit `PagedQuery<TItem>`. The base record defines init-only `Page` and `PageSize` with the shared defaults, implements `IPagedRequest`, and declares `IRequest<PagedResult<TItem>>`. Derived records define only their own filters/resource identifiers and retain their authorization attributes and `IPropertyRequest` implementation where applicable:
+MediatR page-number queries inherit `PagedQuery<TItem>`. The base record defines init-only `Page` and `PageSize` with the shared defaults, implements `IPagedRequest`, and declares `IRequest<Result<PagedResult<TItem>>>`. Derived records define only their own filters/resource identifiers and retain their authorization attributes and `IPropertyRequest` implementation where applicable:
 
 ```csharp
 public sealed record GetPropertiesQuery(string? Search = null, string? Status = null)
-    : PagedQuery<PropertyListItem>;
+    : PagedQuery<PropertySummaryDto>;
 
 var request = new GetPropertiesQuery(search, status)
 {
@@ -72,11 +72,19 @@ before `SingleOrDefaultAsync`. Profiles supply DTO field conversion; authorizati
 the existing pipeline and query code. The expression overload remains available for policy-derived
 projections such as Users/Property members. Neither overload changes the public response contract.
 
+Both helper overloads return `Result<PagedResult<TItem>>`. Execution-time validation produces an
+`ApplicationErrorKind.Validation` failure with exact field keys before database execution;
+cancellation and provider errors still propagate. Property hierarchy endpoints map successful
+pages to Web-owned `PageResponse<TResponse>`. Access now returns
+`Result<PagedResult<AccessUserSummaryDto>>` and maps it to the same Web page carrier.
+Its obsolete legacy adapter has been removed; camel-case `page`/`pageSize` errors remain unchanged.
+
 Count and item reads do not provide a consistent transaction snapshot. Concurrent changes can affect the results between reads or page requests. Exact counts and deep offsets retain their database cost; the shared helper is not a performance guarantee.
 
-## Existing adoption and compatibility
+## Page contracts
 
-Properties, Buildings, Floors, Users, and Property members now use `PagedResult<T>`. The old `PropertyPage`, `HierarchyPage<T>`, and `AccessPage<T>` types are removed. Routes, parameters, defaults, item fields, search behavior, and ordering remain unchanged. OpenAPI result schema identifiers change with the C# types; generated clients must regenerate their models when adopting the updated document. This requires no database migration.
+Properties, Buildings, Floors, Users, and Property members use `PageResponse<T>` with
+`items`, `totalCount`, `page`, and `pageSize`. OpenAPI uses Web contract type names.
 
 ## Cursor pagination
 

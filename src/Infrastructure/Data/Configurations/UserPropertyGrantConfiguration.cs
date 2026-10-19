@@ -8,11 +8,22 @@ internal sealed class UserPropertyGrantConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<UserPropertyGrant> builder)
     {
-        builder.HasKey(grant => new { grant.UserId, grant.PropertyId, grant.CapabilityKey });
+        builder.HasKey(grant => new
+        {
+            grant.UserId,
+            grant.PropertyId,
+            grant.CapabilityKey,
+        });
         builder.Property(grant => grant.CapabilityKey).HasMaxLength(128);
-        builder.HasOne<UserPropertyScope>().WithMany()
-            .HasForeignKey(grant => new { grant.UserId, grant.PropertyId }).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<PermissionDefinition>().WithMany()
-            .HasForeignKey(grant => grant.CapabilityKey).OnDelete(DeleteBehavior.Restrict);
+        builder
+            .HasOne<UserPropertyScope>()
+            .WithMany()
+            .HasForeignKey(grant => new { grant.UserId, grant.PropertyId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder
+            .HasOne<PermissionDefinition>()
+            .WithMany()
+            .HasForeignKey(grant => grant.CapabilityKey)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

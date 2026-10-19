@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users.Auditing;
 
 namespace BHMS_Backend.Application.Users;
@@ -11,11 +12,20 @@ public sealed class ResetUserPasswordCommandHandler(
     IAccessService access,
     IAuditService audit,
     TimeProvider clock,
-    UserAccountMutationRunner mutations) : IRequestHandler<ResetUserPasswordCommand, UserAccountDocument>
+    UserAccountMutationRunner mutations
+) : IRequestHandler<ResetUserPasswordCommand, Result<UserAccountDto>>
 {
-    public Task<UserAccountDocument> Handle(ResetUserPasswordCommand request, CancellationToken cancellationToken)
+    public Task<Result<UserAccountDto>> Handle(
+        ResetUserPasswordCommand request,
+        CancellationToken cancellationToken
+    )
     {
-        var actorId = user.Id ?? throw new UnauthorizedAccessException();
+        if (user.Id is not { } actorId)
+        {
+            return Task.FromResult(
+                Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated())
+            );
+        }
 
         return mutations.RunAsync(
             actorId,
@@ -24,32 +34,65 @@ public sealed class ResetUserPasswordCommandHandler(
             false,
             async actor =>
             {
-                UserAccountPolicy.RequireOtherAccount(actorId, request.UserId);
+                var otherAccount = UserAccountPolicy.RequireOtherAccount(actorId, request.UserId);
+                if (otherAccount.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(otherAccount.Error);
+                }
 
-                var target = await UserAccountDocuments.TargetAsync(
+                var targetResult = await UserAccountDocuments.TargetAsync(
                     store,
                     request.UserId,
                     request.AccessVersion,
-                    cancellationToken);
+                    cancellationToken
+                );
+                if (targetResult.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(targetResult.Error);
+                }
+
+                var target = targetResult.Value;
                 var updated = UserAccountDocuments.Touch(target, actorId, clock);
 
-                await store.UpdateAsync(updated, request.AccessVersion, cancellationToken);
-                await identity.ResetPasswordAsync(target.Id, request.NewPassword, cancellationToken);
+                var revisionUpdate = await store.UpdateAsync(
+                    updated,
+                    request.AccessVersion,
+                    cancellationToken
+                );
+                if (revisionUpdate.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(revisionUpdate.Error);
+                }
 
-                audit.StageSucceeded(UserAuditEvents.Succeeded(
-                    actor,
-                    request.AuditOperation,
+                var passwordReset = await identity.ResetPasswordAsync(
                     target.Id,
-                    request.Reason.Trim(),
-                    []));
+                    request.NewPassword,
+                    cancellationToken
+                );
+                if (passwordReset.IsFailure)
+                {
+                    return Result<UserAccountDto>.Failure(passwordReset.Error);
+                }
+
+                audit.StageSucceeded(
+                    UserAuditEvents.Succeeded(
+                        actor,
+                        request.AuditOperation,
+                        target.Id,
+                        request.Reason.Trim(),
+                        []
+                    )
+                );
 
                 return await UserAccountDocuments.ReadAsync(
                     store,
                     access,
                     actorId,
                     target.Id,
-                    cancellationToken);
+                    cancellationToken
+                );
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 }

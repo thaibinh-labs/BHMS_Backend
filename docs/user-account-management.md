@@ -1,5 +1,9 @@
 # User account management APIs
 
+Handlers return `Result<UserAccountDto>`; self-password changes return `Result`.
+Web owns Request/Response models. The account runner checks failures before commit,
+rolls back intermediate saves, and records explicit denial reasons. See [result handling](result-handling.md).
+
 Implemented slice: 2026-10-07. Business authority is [MG-06](../../BHMS_Specifications/01-domain/user-permission-audit-specification.md)
 and DEC-074. The approved user-management plan adds Owner profile editing and authenticated
 self-password changes to the specification's account lifecycle and credential separation requirements.

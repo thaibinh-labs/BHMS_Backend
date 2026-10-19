@@ -11,15 +11,21 @@ internal sealed class UserPropertyScopeConfiguration : IEntityTypeConfiguration<
         builder.ToTable("UserPropertyScopes");
         builder.HasKey(scope => new { scope.UserId, scope.PropertyId });
         builder.Property(scope => scope.RoleId).IsRequired();
-        builder.HasOne<ApplicationUser>()
+        builder
+            .HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(scope => scope.UserId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<BHMS_Backend.Domain.Properties.Property>()
+        builder
+            .HasOne<BHMS_Backend.Domain.Properties.Property>()
             .WithMany()
             .HasForeignKey(scope => scope.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<ApplicationRole>().WithMany().HasForeignKey(scope => scope.RoleId).OnDelete(DeleteBehavior.Restrict);
+        builder
+            .HasOne<ApplicationRole>()
+            .WithMany()
+            .HasForeignKey(scope => scope.RoleId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(scope => new { scope.PropertyId, scope.IsActive });
     }
 }

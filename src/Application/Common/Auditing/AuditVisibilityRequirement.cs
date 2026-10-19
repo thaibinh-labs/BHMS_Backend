@@ -6,17 +6,20 @@ namespace BHMS_Backend.Application.Common.Auditing;
 public sealed class AuditReaderContext(
     bool isOwner,
     Guid? propertyId,
-    IEnumerable<string> capabilities)
+    IEnumerable<string> capabilities
+)
 {
     public bool IsOwner { get; } = isOwner;
 
     public Guid? PropertyId { get; } = propertyId;
 
-    public IReadOnlySet<string> Capabilities { get; } = capabilities.ToFrozenSet(StringComparer.Ordinal);
+    public IReadOnlySet<string> Capabilities { get; } =
+        capabilities.ToFrozenSet(StringComparer.Ordinal);
 
     public bool HasAuditAccess =>
         IsOwner
-            || PropertyId is { } id && id != Guid.Empty
+        || PropertyId is { } id
+            && id != Guid.Empty
             && Capabilities.Contains(Common.Security.Capabilities.AuditRead);
 }
 
@@ -29,7 +32,8 @@ public sealed class AuditVisibilityRequirement
     private AuditVisibilityRequirement(
         bool allowAuditReader,
         bool allowOwner,
-        IEnumerable<string> capabilities)
+        IEnumerable<string> capabilities
+    )
     {
         _allowAuditReader = allowAuditReader;
         _allowOwner = allowOwner;
@@ -48,7 +52,10 @@ public sealed class AuditVisibilityRequirement
     {
         if (capabilities.Length == 0)
         {
-            throw new ArgumentException("At least one capability is required.", nameof(capabilities));
+            throw new ArgumentException(
+                "At least one capability is required.",
+                nameof(capabilities)
+            );
         }
 
         return new(false, true, capabilities);
@@ -56,7 +63,9 @@ public sealed class AuditVisibilityRequirement
 
     public bool Allows(AuditReaderContext reader) =>
         reader.HasAuditAccess
-            && (_allowAuditReader
+        && (
+            _allowAuditReader
             || _allowOwner && reader.IsOwner
-            || CapabilityKeys.Any(reader.Capabilities.Contains));
+            || CapabilityKeys.Any(reader.Capabilities.Contains)
+        );
 }

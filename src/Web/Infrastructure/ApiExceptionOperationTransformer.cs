@@ -12,13 +12,18 @@ namespace BHMS_Backend.Web.Infrastructure;
 /// </summary>
 internal sealed class ApiExceptionOperationTransformer : IOpenApiOperationTransformer
 {
-    public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    public Task TransformAsync(
+        OpenApiOperation operation,
+        OpenApiOperationTransformerContext context,
+        CancellationToken cancellationToken
+    )
     {
         operation.Responses ??= [];
         operation.Responses.TryAdd("400", new OpenApiResponse { Description = "Bad Request" });
 
-        var requiresAuth = context.Description.ActionDescriptor.EndpointMetadata
-            .Any(m => m is IAuthorizeData);
+        var requiresAuth = context.Description.ActionDescriptor.EndpointMetadata.Any(m =>
+            m is IAuthorizeData
+        );
 
         if (requiresAuth)
         {

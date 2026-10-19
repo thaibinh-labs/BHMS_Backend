@@ -8,9 +8,9 @@ using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Application.FunctionalTests.Properties;
 
@@ -23,21 +23,38 @@ internal static class HierarchyTestSupport
         return building;
     }
 
-    internal sealed class FailAfterSaveContext(IApplicationDbContext inner) : IApplicationDbContext
+    internal sealed class FailAfterSaveContext(
+        IApplicationDbContext inner,
+        Exception? failure = null
+    ) : IApplicationDbContext
     {
+        public void ClearTracking() => inner.ClearTracking();
+
         public DbSet<Property> Properties => inner.Properties;
         public DbSet<Building> Buildings => inner.Buildings;
         public DbSet<Floor> Floors => inner.Floors;
-        public void SetOriginalPropertyVersion(Property property, uint version) => inner.SetOriginalPropertyVersion(property, version);
-        public void SetOriginalBuildingVersion(Building building, uint version) => inner.SetOriginalBuildingVersion(building, version);
-        public void SetOriginalFloorVersion(Floor floor, uint version) => inner.SetOriginalFloorVersion(floor, version);
-        public Task<IApplicationTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken = default)
-            => inner.BeginSerializableTransactionAsync(cancellationToken);
+
+        public void SetOriginalPropertyVersion(Property property, uint version) =>
+            inner.SetOriginalPropertyVersion(property, version);
+
+        public void SetOriginalBuildingVersion(Building building, uint version) =>
+            inner.SetOriginalBuildingVersion(building, version);
+
+        public void SetOriginalFloorVersion(Floor floor, uint version) =>
+            inner.SetOriginalFloorVersion(floor, version);
+
+        public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
+            CancellationToken cancellationToken = default
+        ) => inner.BeginSerializableTransactionAsync(cancellationToken);
+
         public async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
         {
             await inner.SaveChangesAsync(cancellationToken);
             // Exercise rollback after the business record and success audit reached PostgreSQL.
-            throw new InvalidOperationException("Injected failure after SaveChanges and before commit.");
+            throw failure
+                ?? new InvalidOperationException(
+                    "Injected failure after SaveChanges and before commit."
+                );
         }
     }
 
@@ -52,29 +69,62 @@ internal static class HierarchyTestSupport
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        var user = await services.GetRequiredService<UserManager<ApplicationUser>>().FindByIdAsync(userId.ToString("D"));
+        var user = await services
+            .GetRequiredService<UserManager<ApplicationUser>>()
+            .FindByIdAsync(userId.ToString("D"));
         user.ShouldNotBeNull();
-        var principal = await services.GetRequiredService<SignInManager<ApplicationUser>>().CreateUserPrincipalAsync(user);
-        var options = services.GetRequiredService<IOptionsMonitor<BearerTokenOptions>>().Get(IdentityConstants.BearerScheme);
+        var principal = await services
+            .GetRequiredService<SignInManager<ApplicationUser>>()
+            .CreateUserPrincipalAsync(user);
+        var options = services
+            .GetRequiredService<IOptionsMonitor<BearerTokenOptions>>()
+            .Get(IdentityConstants.BearerScheme);
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        return options.BearerTokenProtector.Protect(new AuthenticationTicket(principal,
-            new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now.Add(options.BearerTokenExpiration) },
-            IdentityConstants.BearerScheme));
+        return options.BearerTokenProtector.Protect(
+            new AuthenticationTicket(
+                principal,
+                new AuthenticationProperties
+                {
+                    IssuedUtc = now,
+                    ExpiresUtc = now.Add(options.BearerTokenExpiration),
+                },
+                IdentityConstants.BearerScheme
+            )
+        );
     }
 
-    public static async Task AssignAsync(Guid ownerId, Guid userId, Property property,
-        string roleName, IReadOnlyCollection<string>? extraCapabilities = null)
+    public static async Task AssignAsync(
+        Guid ownerId,
+        Guid userId,
+        Property property,
+        string roleName,
+        IReadOnlyCollection<string>? extraCapabilities = null
+    )
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        var role = await services.GetRequiredService<RoleManager<ApplicationRole>>().FindByNameAsync(roleName);
+        var role = await services
+            .GetRequiredService<RoleManager<ApplicationRole>>()
+            .FindByNameAsync(roleName);
         role.ShouldNotBeNull();
         var access = services.GetRequiredService<IAccessService>();
-        await access.SetUserAccessAsync(ownerId, userId, await access.GetAccessVersionAsync(userId), false,
-            [new PropertyAccessAssignment(property.Id, role.Id, extraCapabilities ?? [])]);
+        (
+            await access.SetUserAccessAsync(
+                ownerId,
+                userId,
+                await access.GetAccessVersionAsync(userId),
+                false,
+                [new PropertyAccessAssignment(property.Id, role.Id, extraCapabilities ?? [])]
+            )
+        ).ShouldSucceed();
     }
 
-    public static async Task<HttpResponseMessage> SendAsync(string token, HttpMethod method, string path, object? body = null)
+    public static async Task<HttpResponseMessage> SendAsync(
+        string token,
+        HttpMethod method,
+        string path,
+        object? body = null
+    )
     {
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -85,7 +135,10 @@ internal static class HierarchyTestSupport
         return await FunctionalTestSetup.Client.SendAsync(request);
     }
 
-    public static async Task<T> ReadAsync<T>(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)
+    public static async Task<T> ReadAsync<T>(
+        HttpResponseMessage response,
+        HttpStatusCode expected = HttpStatusCode.OK
+    )
         where T : class
     {
         response.StatusCode.ShouldBe(expected, await response.Content.ReadAsStringAsync());

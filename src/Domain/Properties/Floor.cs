@@ -15,7 +15,13 @@ public sealed class Floor : BaseAuditableEntity
     public PropertyStatus Status { get; private set; }
     public uint Version { get; private set; }
 
-    public static Floor Create(Guid propertyId, Guid buildingId, string code, string name, int? displayOrder = null)
+    public static Floor Create(
+        Guid propertyId,
+        Guid buildingId,
+        string code,
+        string name,
+        int? displayOrder = null
+    )
     {
         if (propertyId == Guid.Empty || buildingId == Guid.Empty)
         {
@@ -43,29 +49,38 @@ public sealed class Floor : BaseAuditableEntity
         DisplayOrder = displayOrder;
     }
 
-    public void Deactivate()
+    public LifecycleTransitionOutcome Deactivate()
     {
         if (Status != PropertyStatus.Active)
         {
-            throw new InvalidOperationException("Only an active Floor can be deactivated.");
+            return LifecycleTransitionOutcome.InvalidCurrentState;
         }
         Status = PropertyStatus.Inactive;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
-    public void Reactivate()
+    public LifecycleTransitionOutcome Reactivate()
     {
         if (Status != PropertyStatus.Inactive)
         {
-            throw new InvalidOperationException("Only an inactive Floor can be reactivated.");
+            return LifecycleTransitionOutcome.InvalidCurrentState;
         }
         Status = PropertyStatus.Active;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
     private static string NormalizeName(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > NameMaxLength || name.Any(char.IsControl))
+        if (
+            string.IsNullOrWhiteSpace(name)
+            || name.Trim().Length > NameMaxLength
+            || name.Any(char.IsControl)
+        )
         {
-            throw new ArgumentException("A name within the field limit without control characters is required.", nameof(name));
+            throw new ArgumentException(
+                "A name within the field limit without control characters is required.",
+                nameof(name)
+            );
         }
         return name.Trim();
     }

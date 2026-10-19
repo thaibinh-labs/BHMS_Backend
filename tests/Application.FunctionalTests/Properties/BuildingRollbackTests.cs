@@ -2,8 +2,8 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
-using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.UpdateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
+using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.UpdateBuilding;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -30,19 +30,68 @@ public sealed class BuildingRollbackTests : TestBase
         var originalStatus = building.Status;
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        var context = new HierarchyTestSupport.FailAfterSaveContext(services.GetRequiredService<IApplicationDbContext>());
+        var context = new HierarchyTestSupport.FailAfterSaveContext(
+            services.GetRequiredService<IApplicationDbContext>()
+        );
         var user = services.GetRequiredService<IUser>();
         var access = services.GetRequiredService<IAccessService>();
         var audit = services.GetRequiredService<IAuditService>();
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
         Func<Task> action = operation switch
         {
-            "create" => async () => { await new CreateBuildingCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
-                .Handle(new CreateBuildingCommand(property.Id, "NEW", "New"), CancellationToken.None); },
-            "update" => async () => { await new UpdateBuildingCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
-                .Handle(new UpdateBuildingCommand(property.Id, building.Id, "Changed", building.Version), CancellationToken.None); },
-            _ => async () => { await new SetBuildingStatusCommandHandler(context, user, access, audit, classifier, services.GetRequiredService<IMapper>())
-                .Handle(new SetBuildingStatusCommand(property.Id, building.Id, operation == "reactivate", "Reason", building.Version), CancellationToken.None); },
+            "create" => async () =>
+            {
+                await new CreateBuildingCommandHandler(
+                    context,
+                    user,
+                    access,
+                    audit,
+                    classifier,
+                    services.GetRequiredService<IMapper>()
+                ).Handle(
+                    new CreateBuildingCommand(property.Id, "NEW", "New"),
+                    CancellationToken.None
+                );
+            },
+            "update" => async () =>
+            {
+                await new UpdateBuildingCommandHandler(
+                    context,
+                    user,
+                    access,
+                    audit,
+                    classifier,
+                    services.GetRequiredService<IMapper>()
+                ).Handle(
+                    new UpdateBuildingCommand(
+                        property.Id,
+                        building.Id,
+                        "Changed",
+                        building.Version
+                    ),
+                    CancellationToken.None
+                );
+            },
+            _ => async () =>
+            {
+                await new SetBuildingStatusCommandHandler(
+                    context,
+                    user,
+                    access,
+                    audit,
+                    classifier,
+                    services.GetRequiredService<IMapper>()
+                ).Handle(
+                    new SetBuildingStatusCommand(
+                        property.Id,
+                        building.Id,
+                        operation == "reactivate",
+                        "Reason",
+                        building.Version
+                    ),
+                    CancellationToken.None
+                );
+            },
         };
         await Should.ThrowAsync<InvalidOperationException>(action);
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -51,6 +100,8 @@ public sealed class BuildingRollbackTests : TestBase
         persisted.Name.ShouldBe("Original");
         persisted.Status.ShouldBe(originalStatus);
         persisted.Version.ShouldBe(building.Version);
-        (await db.AuditEvents.AnyAsync(item => item.ResourceType == AuditResourceType.Building)).ShouldBeFalse();
+        (
+            await db.AuditEvents.AnyAsync(item => item.ResourceType == AuditResourceType.Building)
+        ).ShouldBeFalse();
     }
 }

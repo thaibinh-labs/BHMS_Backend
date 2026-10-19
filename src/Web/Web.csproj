@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
-
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Web</RootNamespace>
     <AssemblyName>BHMS_Backend.Web</AssemblyName>
@@ -28,5 +27,4 @@
     <!-- Pin the build-tool dependency when the Web SDK prunes the transitive Xml package. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
-
 </Project>
