@@ -25,7 +25,7 @@ public sealed class CreateFloorCommandHandler(
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<FloorDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<FloorDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         await using var transaction = await context.BeginSerializableTransactionAsync(
             cancellationToken
@@ -48,7 +48,7 @@ public sealed class CreateFloorCommandHandler(
             if (!access.Value.EffectiveCapabilities.Contains(Capabilities.PropertyManage))
             {
                 return await RejectAsync(
-                    PropertyErrors.Forbidden(AuditReasonCode.MissingCapability)
+                    ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
                 );
             }
 
@@ -59,7 +59,7 @@ public sealed class CreateFloorCommandHandler(
             if (property is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Property",
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
@@ -75,7 +75,7 @@ public sealed class CreateFloorCommandHandler(
             if (building is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Building",
                         request.BuildingId,
                         AuditReasonCode.TargetNotFound
@@ -89,7 +89,7 @@ public sealed class CreateFloorCommandHandler(
             )
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "The parent Property and Building must be active.",
                         AuditReasonCode.HierarchyParentInactive
                     )
@@ -131,7 +131,7 @@ public sealed class CreateFloorCommandHandler(
                 context,
                 transaction,
                 auditService,
-                PropertyErrors.Duplicate(
+                ApplicationErrors.Duplicate(
                     "A Floor with the same code already exists in this Building."
                 ),
                 cancellationToken

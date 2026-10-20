@@ -29,7 +29,7 @@ public static class IdentityOutcomeTranslator
             error.Code.StartsWith("Password", StringComparison.Ordinal)
         );
         return Result.Failure(
-            UserAccountErrors.Validation(
+            ApplicationErrors.Validation(
                 errors
                     .GroupBy(error => error.Code == "PasswordMismatch" ? "currentPassword" : field)
                     .ToDictionary(

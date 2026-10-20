@@ -24,7 +24,7 @@ public sealed class CreateUserAccountCommandHandler(
         if (user.Id is not { } actorId)
         {
             return Task.FromResult(
-                Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated())
+                Result<UserAccountDto>.Failure(ApplicationErrors.Unauthenticated())
             );
         }
         // Keep the same identity and workflow reference if the entire transaction is retried.
@@ -108,7 +108,7 @@ public sealed class CreateUserAccountCommandHandler(
                     )
                     {
                         return Result<UserAccountDto>.Failure(
-                            UserAccountErrors.Validation(
+                            ApplicationErrors.Validation(
                                 new Dictionary<string, string[]>
                                 {
                                     ["access.assignments"] =

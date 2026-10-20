@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Web / API error contracts |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (error factory guidance/source review; verification reported separately) |
 
 API errors use the established RFC 9457-style Problem Details contract. HTTP mapping belongs to
 Web; Application expresses semantic outcomes independently of ASP.NET Core.
@@ -38,8 +38,10 @@ Clients branch on status/code rather than English title/detail wording.
 ## Application and Web usage
 
 All Application MediatR use cases and appropriate direct Access/Identity boundaries return
-`Result`/`Result<T>`. Error factories remain beside their modules. There is no exception-to-Result
-bridge, legacy Result helper, or business-exception compatibility handler.
+`Result`/`Result<T>`. `ApplicationErrors` constructs shared error categories; module factories retain
+business messages, audit defaults, and version formatting. Shared construction does not infer audit
+reasons. There is no exception-to-Result bridge, legacy Result helper, or business-exception
+compatibility handler.
 
 Web checks `IsFailure` and calls `result.Error.ToHttpResult()`; successful DTOs map to Web-owned
 Response records. The Result and its internal denial metadata are never serialized.

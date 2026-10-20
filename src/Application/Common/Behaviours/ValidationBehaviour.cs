@@ -28,9 +28,7 @@ public sealed class ValidationBehaviour<TRequest, TResponse>(
                     group => group.Key,
                     group => group.Select(failure => failure.ErrorMessage).Distinct().ToArray()
                 );
-            return TResponse.Failure(
-                new ApplicationError(ApplicationErrorKind.Validation, fieldErrors: fields)
-            );
+            return TResponse.Failure(ApplicationErrors.Validation(fields));
         }
         return await next(cancellationToken);
     }

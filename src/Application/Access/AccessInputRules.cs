@@ -12,15 +12,19 @@ public static class AccessInputRules
     {
         if (values is null)
         {
-            return Result.Failure(AccessErrors.Validation(field, "This field is required."));
+            return Result.Failure(ApplicationErrors.Validation(field, "This field is required."));
         }
         if (values.Any(value => value is null))
         {
-            return Result.Failure(AccessErrors.Validation(field, "Each capability is required."));
+            return Result.Failure(
+                ApplicationErrors.Validation(field, "Each capability is required.")
+            );
         }
         if (values.Count != values.Distinct(StringComparer.Ordinal).Count())
         {
-            return Result.Failure(AccessErrors.Validation(field, "Capabilities must be unique."));
+            return Result.Failure(
+                ApplicationErrors.Validation(field, "Capabilities must be unique.")
+            );
         }
 
         return Result.Success();
@@ -33,7 +37,7 @@ public static class AccessInputRules
     {
         if (assignments is null || assignments.Any(item => item is null))
         {
-            return Result.Failure(AccessErrors.Validation(field, "This field is required."));
+            return Result.Failure(ApplicationErrors.Validation(field, "This field is required."));
         }
 
         foreach (var assignment in assignments)
@@ -47,7 +51,7 @@ public static class AccessInputRules
         if (assignments.Count != assignments.Select(item => item.PropertyId).Distinct().Count())
         {
             return Result.Failure(
-                AccessErrors.Validation(field, "Property assignments must be unique.")
+                ApplicationErrors.Validation(field, "Property assignments must be unique.")
             );
         }
 

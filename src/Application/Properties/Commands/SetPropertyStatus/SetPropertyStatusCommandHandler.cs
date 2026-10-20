@@ -25,7 +25,7 @@ public sealed class SetPropertyStatusCommandHandler(
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<PropertyStatusDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<PropertyStatusDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         await using var transaction = await context.BeginSerializableTransactionAsync(
             cancellationToken
@@ -43,7 +43,7 @@ public sealed class SetPropertyStatusCommandHandler(
                     ? AuditReasonCode.GlobalPropertyScopeRequired
                     : AuditReasonCode.MissingCapability;
                 return await RejectAsync(
-                    PropertyErrors.Forbidden(reason),
+                    ApplicationErrors.Forbidden(reason),
                     AuditEventFactory.Denied(
                         request.AuditOperation,
                         actor,
@@ -65,7 +65,7 @@ public sealed class SetPropertyStatusCommandHandler(
             if (property is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Property",
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
@@ -104,7 +104,7 @@ public sealed class SetPropertyStatusCommandHandler(
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "The Property cannot make the requested lifecycle transition.",
                         AuditReasonCode.PropertyLifecycleConflict
                     ),
@@ -193,7 +193,7 @@ public sealed class SetPropertyStatusCommandHandler(
                 .SingleOrDefaultAsync(cancellationToken);
             return Result<PropertyStatusDto>.Failure(
                 currentVersion is null
-                    ? PropertyErrors.NotFound("Property", request.PropertyId)
+                    ? ApplicationErrors.NotFound("Property", request.PropertyId)
                     : PropertyErrors.Concurrency(message, currentVersion)
             );
         }

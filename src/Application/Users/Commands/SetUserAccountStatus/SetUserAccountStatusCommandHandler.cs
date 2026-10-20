@@ -23,7 +23,7 @@ public sealed class SetUserAccountStatusCommandHandler(
         if (user.Id is not { } actorId)
         {
             return Task.FromResult(
-                Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated())
+                Result<UserAccountDto>.Failure(ApplicationErrors.Unauthenticated())
             );
         }
 
@@ -74,7 +74,7 @@ public sealed class SetUserAccountStatusCommandHandler(
                 )
                 {
                     return Result<UserAccountDto>.Failure(
-                        UserAccountErrors.Lifecycle(
+                        ApplicationErrors.Lifecycle(
                             UserAccountPolicy.LastActiveOwnerError,
                             AuditReasonCode.LastActiveOwner
                         )
@@ -88,7 +88,7 @@ public sealed class SetUserAccountStatusCommandHandler(
                 )
                 {
                     return Result<UserAccountDto>.Failure(
-                        UserAccountErrors.Lifecycle(
+                        ApplicationErrors.Lifecycle(
                             "Staff reactivation requires a valid readable Property assignment.",
                             AuditReasonCode.InvalidAssignment
                         )

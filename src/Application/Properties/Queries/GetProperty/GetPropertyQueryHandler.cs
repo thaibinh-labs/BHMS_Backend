@@ -20,7 +20,7 @@ public sealed class GetPropertyQueryHandler(
     {
         if (currentUser.Id is not { } userId)
         {
-            return Result<PropertyDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<PropertyDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         var scope = await scopeResolver.ResolveAsync(userId, cancellationToken);
         var propertyIds = scope.PropertyIds.ToArray();
@@ -34,7 +34,9 @@ public sealed class GetPropertyQueryHandler(
             .SingleOrDefaultAsync(cancellationToken);
 
         return property is null
-            ? Result<PropertyDto>.Failure(PropertyErrors.NotFound("Property", request.PropertyId))
+            ? Result<PropertyDto>.Failure(
+                ApplicationErrors.NotFound("Property", request.PropertyId)
+            )
             : Result<PropertyDto>.Success(property);
     }
 }

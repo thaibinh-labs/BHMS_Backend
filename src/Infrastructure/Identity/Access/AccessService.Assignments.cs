@@ -132,7 +132,7 @@ public sealed partial class AccessService
                 if (isOwner && assignments.Count != 0)
                 {
                     return Result<UserAccessDto>.Failure(
-                        AccessErrors.Validation(
+                        ApplicationErrors.Validation(
                             "assignments",
                             "Owner has global scope and cannot have operational assignments.",
                             AuditReasonCode.InvalidAssignment
@@ -232,7 +232,7 @@ public sealed partial class AccessService
                     if (assignments.Count == 0)
                     {
                         return Result<UserAccessDto>.Failure(
-                            AccessErrors.Validation(
+                            ApplicationErrors.Validation(
                                 "assignments",
                                 "An active staff account must retain a valid readable assignment.",
                                 AuditReasonCode.InvalidAssignment
@@ -346,7 +346,7 @@ public sealed partial class AccessService
                     if (grants.Count != 0)
                     {
                         return Result<PropertyAccess>.Failure(
-                            AccessErrors.Validation(
+                            ApplicationErrors.Validation(
                                 "extraCapabilities",
                                 "Removed memberships cannot retain active grants.",
                                 AuditReasonCode.InvalidAssignment
@@ -377,7 +377,7 @@ public sealed partial class AccessService
                     if (readable.PropertyIds.Count == 0)
                     {
                         return Result<PropertyAccess>.Failure(
-                            AccessErrors.Validation(
+                            ApplicationErrors.Validation(
                                 "assignments",
                                 "An active staff account must retain a valid readable assignment.",
                                 AuditReasonCode.InvalidAssignment
@@ -471,7 +471,7 @@ public sealed partial class AccessService
         if (existing is not { IsActive: true } && property.Status != PropertyStatus.Active)
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "propertyId",
                     "A newly assigned Property must be active.",
                     AuditReasonCode.InvalidAssignment
@@ -492,7 +492,7 @@ public sealed partial class AccessService
         if (!CanAssign(role, assignment.PropertyId))
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "roleId",
                     "Role must be active and assignable within this Property.",
                     AuditReasonCode.InvalidAssignment
@@ -502,7 +502,7 @@ public sealed partial class AccessService
         if (!assignment.ExtraCapabilities.All(CapabilityCatalog.IsKnown))
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "extraCapabilities",
                     "Every grant must be a known property-eligible capability.",
                     AuditReasonCode.UnknownCapability
@@ -513,7 +513,7 @@ public sealed partial class AccessService
         if (!assignment.ExtraCapabilities.All(CapabilityCatalog.IsPropertyEligible))
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "extraCapabilities",
                     "Every grant must be a known property-eligible capability.",
                     AuditReasonCode.ProtectedOwner
@@ -525,7 +525,7 @@ public sealed partial class AccessService
         if (!roleCapabilities.All(CapabilityCatalog.IsPropertyEligible))
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "roleId",
                     "Operational roles cannot contain Owner-only capabilities.",
                     AuditReasonCode.ProtectedOwner
@@ -539,7 +539,7 @@ public sealed partial class AccessService
         if (!effective.Contains(Capabilities.PropertyRead))
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "roleId",
                     "Each active membership requires property.read.",
                     AuditReasonCode.InvalidAssignment

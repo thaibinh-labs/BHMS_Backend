@@ -28,7 +28,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
 
         if (user.Id is not { } userId)
         {
-            return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Unauthenticated));
+            return TResponse.Failure(ApplicationErrors.Unauthenticated());
         }
 
         AuditActorSnapshot? actor = null;
@@ -36,7 +36,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
         {
             if (!CapabilityCatalog.IsKnown(attribute.Capability))
             {
-                return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Forbidden));
+                return TResponse.Failure(ApplicationErrors.Forbidden());
             }
 
             bool hasCapability;
@@ -45,7 +45,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
             {
                 if (request is not IPropertyRequest propertyRequest)
                 {
-                    return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Forbidden));
+                    return TResponse.Failure(ApplicationErrors.Forbidden());
                 }
 
                 propertyId = propertyRequest.PropertyId;
@@ -111,7 +111,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                     );
                 }
 
-                return TResponse.Failure(new ApplicationError(ApplicationErrorKind.Forbidden));
+                return TResponse.Failure(ApplicationErrors.Forbidden());
             }
         }
         return await next(cancellationToken);

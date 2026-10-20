@@ -25,7 +25,7 @@ public sealed class SetBuildingStatusCommandHandler(
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<BuildingDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<BuildingDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         await using var transaction = await context.BeginSerializableTransactionAsync(
             cancellationToken
@@ -48,7 +48,7 @@ public sealed class SetBuildingStatusCommandHandler(
             if (!access.Value.EffectiveCapabilities.Contains(Capabilities.PropertyManage))
             {
                 return await RejectAsync(
-                    PropertyErrors.Forbidden(AuditReasonCode.MissingCapability)
+                    ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
                 );
             }
 
@@ -59,7 +59,7 @@ public sealed class SetBuildingStatusCommandHandler(
             if (property is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Property",
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
@@ -75,7 +75,7 @@ public sealed class SetBuildingStatusCommandHandler(
             if (building is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Building",
                         request.BuildingId,
                         AuditReasonCode.TargetNotFound
@@ -90,7 +90,7 @@ public sealed class SetBuildingStatusCommandHandler(
             if (request.Reactivate && (property.Status != PropertyStatus.Active))
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "The parent Property must be active.",
                         AuditReasonCode.HierarchyParentInactive
                     )
@@ -109,7 +109,7 @@ public sealed class SetBuildingStatusCommandHandler(
             )
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "Active Floors prevent Building deactivation.",
                         AuditReasonCode.HierarchyActiveDescendants
                     )
@@ -121,7 +121,7 @@ public sealed class SetBuildingStatusCommandHandler(
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "The Building cannot make the requested transition.",
                         AuditReasonCode.BuildingLifecycleConflict
                     )
@@ -194,7 +194,7 @@ public sealed class SetBuildingStatusCommandHandler(
                 .SingleOrDefaultAsync(cancellationToken);
             return Result<BuildingDto>.Failure(
                 currentVersion is null
-                    ? PropertyErrors.NotFound("Building", request.BuildingId)
+                    ? ApplicationErrors.NotFound("Building", request.BuildingId)
                     : PropertyErrors.Concurrency(
                         "The hierarchy changed. Reload and retry.",
                         currentVersion

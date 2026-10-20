@@ -180,7 +180,7 @@ public sealed class GetAuditDetailQueryHandler(
         if (stored is null)
         {
             return Result<AuditDetailDto>.Failure(
-                AuditErrors.NotFound("AuditEvent", request.EventId)
+                ApplicationErrors.NotFound("AuditEvent", request.EventId)
             );
         }
 
@@ -203,7 +203,7 @@ public sealed class GetAuditDetailQueryHandler(
             if (!propertyAccess.EffectiveCapabilities.Contains(Capabilities.AuditRead))
             {
                 return Result<AuditDetailDto>.Failure(
-                    AuditErrors.NotFound("AuditEvent", request.EventId)
+                    ApplicationErrors.NotFound("AuditEvent", request.EventId)
                 );
             }
 

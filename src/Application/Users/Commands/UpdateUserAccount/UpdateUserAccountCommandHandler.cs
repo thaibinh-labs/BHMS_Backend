@@ -22,7 +22,7 @@ public sealed class UpdateUserAccountCommandHandler(
         if (user.Id is not { } actorId)
         {
             return Task.FromResult(
-                Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated())
+                Result<UserAccountDto>.Failure(ApplicationErrors.Unauthenticated())
             );
         }
 

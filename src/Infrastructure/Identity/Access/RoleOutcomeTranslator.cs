@@ -27,13 +27,13 @@ public static class RoleOutcomeTranslator
         if (result.Errors.Any(error => error.Code == "ProtectedOwnerInvariant"))
         {
             return Result.Failure(
-                AccessErrors.Lifecycle(
+                ApplicationErrors.Lifecycle(
                     "The protected Owner must remain active and retain critical administration capabilities.",
                     AuditReasonCode.ProtectedOwner
                 )
             );
         }
 
-        return Result.Failure(AccessErrors.Validation("name", "The role name is invalid."));
+        return Result.Failure(ApplicationErrors.Validation("name", "The role name is invalid."));
     }
 }

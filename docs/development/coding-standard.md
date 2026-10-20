@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (error factory guidance/source review; verification reported separately) |
 
 This standard is for developers and coding agents contributing to `BHMS_Backend`. It combines the repository's established contracts with practical .NET guidance. The repository's `.editorconfig`, build settings, approved decisions, and business specifications are the enforceable sources of truth; this document explains how to apply them.
 
@@ -138,8 +138,10 @@ These references informed the general .NET practices above. BHMS-specific contra
 ### Results and Web contracts
 
 Follow [result handling](../architecture/result-handling.md): Application requests return `Result`/`Result<T>`;
-Web owns Request/Response models and maps failures to Problem Details. OpenAPI uses Web contract
-names; verify schema changes with HTTP/OpenAPI contract tests.
+Web owns Request/Response models and maps failures to Problem Details. Use `ApplicationErrors`
+for shared error construction; retain module factories for semantic messages, audit defaults,
+and version formatting. OpenAPI uses Web contract names; verify schema changes with HTTP/OpenAPI
+contract tests.
 
 Preserve authorization-before-validation, transaction/audit ownership, and per-module retries.
 Failed outcomes must stop commit. Provider faults, broken invariants, audit failures, and

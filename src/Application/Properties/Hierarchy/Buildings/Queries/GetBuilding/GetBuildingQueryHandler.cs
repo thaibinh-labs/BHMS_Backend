@@ -22,7 +22,9 @@ public sealed class GetBuildingQueryHandler(IApplicationDbContext context, IMapp
             .SingleOrDefaultAsync(cancellationToken);
 
         return item is null
-            ? Result<BuildingDto>.Failure(PropertyErrors.NotFound("Building", request.BuildingId))
+            ? Result<BuildingDto>.Failure(
+                ApplicationErrors.NotFound("Building", request.BuildingId)
+            )
             : Result<BuildingDto>.Success(item);
     }
 }

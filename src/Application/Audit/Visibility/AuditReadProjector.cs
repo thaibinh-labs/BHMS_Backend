@@ -18,7 +18,7 @@ public sealed class AuditReadProjector(AuditContractCatalog catalog)
             || !reader.IsOwner && reader.PropertyId != stored.Event.PropertyId
         )
         {
-            return Result<AuditDetailDto>.Failure(AuditErrors.Forbidden());
+            return Result<AuditDetailDto>.Failure(ApplicationErrors.Forbidden());
         }
 
         var definition = catalog.Find(stored.Event.Action, stored.Event.ResourceType);

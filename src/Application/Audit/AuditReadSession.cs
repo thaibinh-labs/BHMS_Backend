@@ -18,7 +18,7 @@ public sealed class AuditReadSession(
     {
         if (user.Id is not { } readerId)
         {
-            return Result<AuditReaderSession>.Failure(AuditErrors.Unauthenticated());
+            return Result<AuditReaderSession>.Failure(ApplicationErrors.Unauthenticated());
         }
 
         var version = await access.GetAccessVersionAsync(readerId, cancellationToken);
@@ -30,7 +30,7 @@ public sealed class AuditReadSession(
 
         if (!scope.HasGlobalAccess && scope.PropertyIds.Count == 0)
         {
-            return Result<AuditReaderSession>.Failure(AuditErrors.Forbidden());
+            return Result<AuditReaderSession>.Failure(ApplicationErrors.Forbidden());
         }
 
         if (
@@ -40,7 +40,7 @@ public sealed class AuditReadSession(
         )
         {
             return Result<AuditReaderSession>.Failure(
-                AuditErrors.NotFound("Property", propertyId.Value)
+                ApplicationErrors.NotFound("Property", propertyId.Value)
             );
         }
 
@@ -69,7 +69,7 @@ public sealed class AuditReadSession(
     {
         if (await access.GetAccessVersionAsync(readerId, cancellationToken) != version)
         {
-            return Result.Failure(AuditErrors.Forbidden());
+            return Result.Failure(ApplicationErrors.Forbidden());
         }
         return Result.Success();
     }

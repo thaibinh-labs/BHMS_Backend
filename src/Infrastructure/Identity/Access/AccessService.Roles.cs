@@ -40,7 +40,7 @@ public sealed partial class AccessService
                 if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 128)
                 {
                     return Result<RoleAccessDto>.Failure(
-                        AccessErrors.Validation(
+                        ApplicationErrors.Validation(
                             "name",
                             "Role name must contain 1 to 128 characters."
                         )
@@ -347,7 +347,7 @@ public sealed partial class AccessService
                 if (scope.PropertyIds.Count == 0)
                 {
                     return Result<RoleAccessDto>.Failure(
-                        AccessErrors.Validation(
+                        ApplicationErrors.Validation(
                             "capabilities",
                             "Role change would leave an active staff account without readable access.",
                             AuditReasonCode.InvalidAssignment
@@ -397,7 +397,7 @@ public sealed partial class AccessService
         if (!capabilities.All(CapabilityCatalog.IsKnown))
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "capabilities",
                     UnknownCapabilityError,
                     AuditReasonCode.UnknownCapability
@@ -408,7 +408,7 @@ public sealed partial class AccessService
         if (propertyEligible && !capabilities.All(CapabilityCatalog.IsPropertyEligible))
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "capabilities",
                     "Operational roles cannot contain Owner-only capabilities.",
                     AuditReasonCode.ProtectedOwner
@@ -542,13 +542,13 @@ public sealed partial class AccessService
                     group => group.Select(failure => failure.ErrorMessage).ToArray()
                 );
             return Result<PagedResult<AccessUserSummaryDto>>.Failure(
-                new ApplicationError(ApplicationErrorKind.Validation, fieldErrors: errors)
+                ApplicationErrors.Validation(errors)
             );
         }
         if (search is { Length: > 100 })
         {
             return Result<PagedResult<AccessUserSummaryDto>>.Failure(
-                AccessErrors.Validation("search", "Search is limited to 100 characters.")
+                ApplicationErrors.Validation("search", "Search is limited to 100 characters.")
             );
         }
 

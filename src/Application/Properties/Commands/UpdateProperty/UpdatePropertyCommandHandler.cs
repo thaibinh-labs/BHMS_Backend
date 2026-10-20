@@ -24,7 +24,7 @@ public sealed class UpdatePropertyCommandHandler(
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<PropertyDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<PropertyDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         await using var transaction = await context.BeginSerializableTransactionAsync(
             cancellationToken
@@ -51,7 +51,7 @@ public sealed class UpdatePropertyCommandHandler(
                 context,
                 transaction,
                 auditService,
-                PropertyErrors.Forbidden(AuditReasonCode.MissingCapability),
+                ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability),
                 cancellationToken,
                 AuditEventFactory.Denied(
                     request.AuditOperation,
@@ -77,7 +77,7 @@ public sealed class UpdatePropertyCommandHandler(
                 context,
                 transaction,
                 auditService,
-                PropertyErrors.NotFound(
+                ApplicationErrors.NotFound(
                     "Property",
                     request.PropertyId,
                     AuditReasonCode.TargetNotFound
@@ -148,7 +148,7 @@ public sealed class UpdatePropertyCommandHandler(
                 .SingleOrDefaultAsync(cancellationToken);
             return Result<PropertyDto>.Failure(
                 currentVersion is null
-                    ? PropertyErrors.NotFound("Property", request.PropertyId)
+                    ? ApplicationErrors.NotFound("Property", request.PropertyId)
                     : PropertyErrors.Concurrency(
                         "The Property changed after it was read. Reload and retry.",
                         currentVersion

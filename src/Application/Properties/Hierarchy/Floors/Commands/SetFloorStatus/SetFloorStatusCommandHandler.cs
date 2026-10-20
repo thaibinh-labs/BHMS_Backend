@@ -25,7 +25,7 @@ public sealed class SetFloorStatusCommandHandler(
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<FloorDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<FloorDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         await using var transaction = await context.BeginSerializableTransactionAsync(
             cancellationToken
@@ -48,7 +48,7 @@ public sealed class SetFloorStatusCommandHandler(
             if (!access.Value.EffectiveCapabilities.Contains(Capabilities.PropertyManage))
             {
                 return await RejectAsync(
-                    PropertyErrors.Forbidden(AuditReasonCode.MissingCapability)
+                    ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
                 );
             }
 
@@ -59,7 +59,7 @@ public sealed class SetFloorStatusCommandHandler(
             if (property is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Property",
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
@@ -75,7 +75,7 @@ public sealed class SetFloorStatusCommandHandler(
             if (building is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Building",
                         request.BuildingId,
                         AuditReasonCode.TargetNotFound
@@ -93,7 +93,7 @@ public sealed class SetFloorStatusCommandHandler(
             if (floor is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Floor",
                         request.FloorId,
                         AuditReasonCode.TargetNotFound
@@ -114,7 +114,7 @@ public sealed class SetFloorStatusCommandHandler(
             )
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "The parent Property and Building must be active.",
                         AuditReasonCode.HierarchyParentInactive
                     )
@@ -126,7 +126,7 @@ public sealed class SetFloorStatusCommandHandler(
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "The Floor cannot make the requested transition.",
                         AuditReasonCode.FloorLifecycleConflict
                     )
@@ -200,7 +200,7 @@ public sealed class SetFloorStatusCommandHandler(
                 .SingleOrDefaultAsync(cancellationToken);
             return Result<FloorDto>.Failure(
                 currentVersion is null
-                    ? PropertyErrors.NotFound("Floor", request.FloorId)
+                    ? ApplicationErrors.NotFound("Floor", request.FloorId)
                     : PropertyErrors.Concurrency(
                         "The hierarchy changed. Reload and retry.",
                         currentVersion

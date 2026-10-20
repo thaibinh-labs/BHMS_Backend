@@ -25,7 +25,7 @@ public sealed class CreateBuildingCommandHandler(
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<BuildingDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<BuildingDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         await using var transaction = await context.BeginSerializableTransactionAsync(
             cancellationToken
@@ -48,7 +48,7 @@ public sealed class CreateBuildingCommandHandler(
             if (!access.Value.EffectiveCapabilities.Contains(Capabilities.PropertyManage))
             {
                 return await RejectAsync(
-                    PropertyErrors.Forbidden(AuditReasonCode.MissingCapability)
+                    ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
                 );
             }
 
@@ -59,7 +59,7 @@ public sealed class CreateBuildingCommandHandler(
             if (property is null)
             {
                 return await RejectAsync(
-                    PropertyErrors.NotFound(
+                    ApplicationErrors.NotFound(
                         "Property",
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
@@ -70,7 +70,7 @@ public sealed class CreateBuildingCommandHandler(
             if (property.Status != PropertyStatus.Active)
             {
                 return await RejectAsync(
-                    PropertyErrors.Lifecycle(
+                    ApplicationErrors.Lifecycle(
                         "The parent Property must be active.",
                         AuditReasonCode.HierarchyParentInactive
                     )
@@ -106,7 +106,7 @@ public sealed class CreateBuildingCommandHandler(
                 context,
                 transaction,
                 auditService,
-                PropertyErrors.Duplicate(
+                ApplicationErrors.Duplicate(
                     "A Building with the same code already exists in this Property."
                 ),
                 cancellationToken

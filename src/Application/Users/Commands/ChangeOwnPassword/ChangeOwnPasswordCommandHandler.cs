@@ -21,7 +21,7 @@ public sealed class ChangeOwnPasswordCommandHandler(
     {
         if (user.Id is not { } actorId)
         {
-            return Result.Failure(UserAccountErrors.Unauthenticated());
+            return Result.Failure(ApplicationErrors.Unauthenticated());
         }
 
         var operation = UserAuditDefinitions.For(AuditAction.ChangeUserPassword);

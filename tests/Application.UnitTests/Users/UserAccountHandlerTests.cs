@@ -302,7 +302,7 @@ public sealed class UserAccountHandlerTests
             )
             .ReturnsAsync(
                 Result.Failure(
-                    UserAccountErrors.Validation(
+                    ApplicationErrors.Validation(
                         new Dictionary<string, string[]>
                         {
                             ["currentPassword"] = ["Invalid password."],

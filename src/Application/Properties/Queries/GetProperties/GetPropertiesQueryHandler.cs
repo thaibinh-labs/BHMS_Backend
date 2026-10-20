@@ -22,7 +22,7 @@ public sealed class GetPropertiesQueryHandler(
         if (currentUser.Id is not { } userId)
         {
             return Result<PagedResult<PropertySummaryDto>>.Failure(
-                PropertyErrors.Unauthenticated()
+                ApplicationErrors.Unauthenticated()
             );
         }
         var scope = await scopeResolver.ResolveAsync(userId, cancellationToken);

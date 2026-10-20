@@ -57,7 +57,7 @@ public sealed partial class AccessService
         )
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "access",
                     "Account onboarding requires an account without existing assignments.",
                     AuditReasonCode.InvalidAssignment
@@ -68,7 +68,7 @@ public sealed partial class AccessService
         if (isOwner ? assignments.Count != 0 : assignments.Count == 0)
         {
             return Result.Failure(
-                AccessErrors.Validation(
+                ApplicationErrors.Validation(
                     "access.assignments",
                     "Owner has global scope; staff require readable Property assignments.",
                     AuditReasonCode.InvalidAssignment

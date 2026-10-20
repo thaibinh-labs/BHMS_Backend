@@ -40,7 +40,7 @@ public sealed class UserAccountMutationRunner(
                     var account = await store.GetAsync(actorId, cancellationToken);
                     authorization = account is { IsActive: true }
                         ? Result.Success()
-                        : Result.Failure(UserAccountErrors.Unauthenticated());
+                        : Result.Failure(ApplicationErrors.Unauthenticated());
                 }
                 else
                 {

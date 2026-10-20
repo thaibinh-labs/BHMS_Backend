@@ -50,9 +50,8 @@ public static class PaginationExtensions
         if (!validation.IsValid)
         {
             return Result<PagedResult<TItem>>.Failure(
-                new ApplicationError(
-                    ApplicationErrorKind.Validation,
-                    fieldErrors: validation
+                ApplicationErrors.Validation(
+                    validation
                         .Errors.GroupBy(failure => failure.PropertyName)
                         .ToDictionary(
                             group => group.Key,

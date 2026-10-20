@@ -13,15 +13,15 @@ public static class UserAccountPolicy
         IReadOnlyCollection<string> globalCapabilities
     ) =>
         !globalCapabilities.Contains(Capabilities.AccessUsersManage)
-            ? Result.Failure(UserAccountErrors.Forbidden(AuditReasonCode.MissingCapability))
+            ? Result.Failure(ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability))
         : !hasGlobalPropertyAccess
             ? Result.Failure(
-                UserAccountErrors.Forbidden(AuditReasonCode.GlobalPropertyScopeRequired)
+                ApplicationErrors.Forbidden(AuditReasonCode.GlobalPropertyScopeRequired)
             )
         : Result.Success();
 
     public static Result RequireOtherAccount(Guid actorId, Guid targetId) =>
         actorId == targetId
-            ? Result.Failure(UserAccountErrors.Forbidden(AuditReasonCode.SelfAssignment))
+            ? Result.Failure(ApplicationErrors.Forbidden(AuditReasonCode.SelfAssignment))
             : Result.Success();
 }

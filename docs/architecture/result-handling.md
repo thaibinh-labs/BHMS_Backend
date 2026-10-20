@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / result pipeline and Web error mapping |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (error factory guidance/source review; verification reported separately) |
 
 Conventions for application outcomes, Web contracts, and transaction ownership.
 
@@ -15,7 +15,7 @@ Conventions for application outcomes, Web contracts, and transaction ownership.
 | Layer | Contract and responsibility |
 | --- | --- |
 | Domain | Business invariants and lifecycle outcomes; no Application or HTTP dependency |
-| Application | `Result`/`Result<T>`, module-owned error factories and DTOs, authorization, validation, orchestration, transaction/audit decisions |
+| Application | `Result`/`Result<T>`, shared error construction, module-owned semantic factories and DTOs, authorization, validation, orchestration, transaction/audit decisions |
 | Infrastructure | Existing application ports, EF/Identity/provider translation, persistence, protected cursor encoding; retain meaningful snapshots, predicates and nullable reads |
 | Web | Request/Response models, mechanical mapping, success status/Location and Problem Details; framework-owned authentication remains framework-owned |
 
@@ -56,9 +56,14 @@ return Result.Success();
 | CurrentVersion | Optional Concurrency-only string after authoritative authorization |
 | DenialReasonCode | Optional internal audit reason, independent of public HTTP code |
 
-Construct errors at their actual rejecting guard using module factories: `PropertyErrors`,
-`UserAccountErrors`, `AccessErrors`, or `AuditErrors`. Do not infer business/audit classification
-from English text, field names, or a catch-all validation category. Keep HTTP types, exception
+Construct errors at their actual rejecting guard using `ApplicationErrors` for shared categories.
+Retain module factories only for business messages, audit defaults, or version formatting:
+`PropertyErrors.Concurrency`, `UserAccountErrors`, semantic Access errors, and `AuditErrors.InvalidCursor`.
+Shared factories default denial metadata to null; they never infer an audit reason. Module factories
+delegate construction while preserving their explicit policy. `ApplicationError` retains constructor
+invariants and defensive copying. No factory performs authorization, rollback, auditing, or retries.
+Do not infer business/audit classification from English text, field names, or a catch-all
+validation category. Keep HTTP types, exception
 objects, raw requests, credentials, and arbitrary metadata out of errors.
 
 Unknown provider failures, audit-contract/persistence failures, broken invariants, and cancellation
@@ -183,7 +188,7 @@ ordering remain unchanged. Neither pagination form promises a database snapshot.
 
 ## 7. Extension and verification checklist
 
-- Define the module request/DTO/errors and explicit audit ownership first.
+- Define the module request/DTO, semantic errors where needed, and explicit audit ownership first.
 - Keep Request/Response models in Web and use the owning AutoMapper profiles for mechanical mapping.
 - Preserve nulls, field casing, authorization order, and endpoint success behavior; review schema changes.
 - Check every callback Result before final save/commit; retain locks, retries, invalidation, and masking.

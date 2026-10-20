@@ -16,7 +16,7 @@ public sealed class GetUserAccountQueryHandler(
     {
         if (user.Id is not { } actorId)
         {
-            return Result<UserAccountDto>.Failure(UserAccountErrors.Unauthenticated());
+            return Result<UserAccountDto>.Failure(ApplicationErrors.Unauthenticated());
         }
 
         var actor = await access.GetAccessSnapshotAsync(actorId, cancellationToken);

@@ -34,7 +34,7 @@ public sealed partial class AccessService
                 if (owners.Length == 0)
                 {
                     return Result.Failure(
-                        AccessErrors.Validation(
+                        ApplicationErrors.Validation(
                             "owners",
                             "Development reset requires an active protected Owner.",
                             AuditReasonCode.InvalidAssignment

@@ -25,7 +25,7 @@ public sealed class CreatePropertyCommandHandler(
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<PropertyDto>.Failure(PropertyErrors.Unauthenticated());
+            return Result<PropertyDto>.Failure(ApplicationErrors.Unauthenticated());
         }
         await using var transaction = await context.BeginSerializableTransactionAsync(
             cancellationToken
@@ -42,7 +42,7 @@ public sealed class CreatePropertyCommandHandler(
                 context,
                 transaction,
                 auditService,
-                PropertyErrors.Forbidden(denialReason),
+                ApplicationErrors.Forbidden(denialReason),
                 cancellationToken,
                 AuditEventFactory.Denied(
                     request.AuditOperation,
@@ -91,7 +91,7 @@ public sealed class CreatePropertyCommandHandler(
                 context,
                 transaction,
                 auditService,
-                PropertyErrors.Duplicate("A Property with the same code already exists."),
+                ApplicationErrors.Duplicate("A Property with the same code already exists."),
                 cancellationToken
             );
         }

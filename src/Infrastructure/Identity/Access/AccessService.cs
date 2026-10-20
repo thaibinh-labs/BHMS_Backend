@@ -133,7 +133,7 @@ public sealed partial class AccessService(
 
         if (user is null || requireActive && !user.IsActive)
         {
-            return Result<PropertyAccess>.Failure(AccessErrors.Unauthenticated());
+            return Result<PropertyAccess>.Failure(ApplicationErrors.Unauthenticated());
         }
 
         if (await HasGlobalPropertyAccessAsync(userId, cancellationToken))

@@ -14,7 +14,7 @@ public static class AccessPolicy
     ) =>
         targetActive && targetOwner && !retainOwner && activeOwners <= 1
             ? Result.Failure(
-                AccessErrors.Lifecycle(
+                ApplicationErrors.Lifecycle(
                     "At least one active User must retain the protected Owner role.",
                     AuditReasonCode.LastActiveOwner
                 )
@@ -31,7 +31,7 @@ public static class AccessPolicy
         )
             ? Result.Success()
             : Result.Failure(
-                AccessErrors.Lifecycle(
+                ApplicationErrors.Lifecycle(
                     "The protected Owner must remain active and retain critical administration capabilities.",
                     AuditReasonCode.ProtectedOwner
                 )
