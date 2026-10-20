@@ -1,0 +1,154 @@
+# BHMS Backend Coding Standard
+
+| Metadata | Value |
+| --- | --- |
+| Type | guide |
+| Status | current |
+| Owner | Backend engineering |
+| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
+| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+
+This standard is for developers and coding agents contributing to `BHMS_Backend`. It combines the repository's established contracts with practical .NET guidance. The repository's `.editorconfig`, build settings, approved decisions, and business specifications are the enforceable sources of truth; this document explains how to apply them.
+
+## 1. Non-negotiable project baseline
+
+- Target the framework and package versions already selected in the repository. Shared build properties currently target `net10.0`, enable nullable reference types and implicit usings, and treat warnings as errors. Do not downgrade or override these settings to hide a problem.
+- Follow `.editorconfig` for formatting and naming: four spaces, LF endings, final newline, file-scoped namespaces, PascalCase public types/members, camelCase parameters/locals, and underscore-prefixed private instance fields. Private static fields use the configured `s_` prefix. Preserve existing conventions where a setting is only a suggestion.
+- Use clear, descriptive names. Use `Async` suffixes for asynchronous methods. Use `var` only when the assigned type is apparent, consistent with the current `.editorconfig` preference for explicit types otherwise.
+- Prefer simple, readable code over clever abstractions. Add comments to explain a non-obvious reason, invariant, or constraint; do not narrate syntax.
+- Keep public APIs and persisted contracts deliberate. Changes to route, payload, error code, authorization, schema, audit event, or concurrency behavior require review against their owning specification and docs.
+
+### 1.1. Consistent formatting and readable layout
+
+- Use the local CSharpier version pinned in `.config/dotnet-tools.json`; `.editorconfig` defines shared settings. Avoid competing layout formatters.
+- Use UTF-8, LF endings, a final newline, four-space C# indentation, two-space XML indentation, and a 100-column wrapping target.
+- Use Allman braces and braces for control flow. Let the formatter wrap long declarations, calls, and fluent chains; separate logical steps with blank lines.
+- Keep short expressions readable. Review naming, method extraction, and other design changes separately from formatting; preserve business behavior and contract values.
+- Preserve generated files and versioned EF migrations through `.csharpierignore`. Other file types follow their editor settings; preserve Markdown hard line breaks.
+- Run the commands below from the repository root. On a fresh checkout, restore solution dependencies first. Before completing a formatting change, review the diff, preserve staging, build, and run the suites in [Testing strategy](testing-strategy.md).
+
+```powershell
+dotnet tool restore
+dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no-restore
+dotnet csharpier format .
+dotnet csharpier check .
+dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no-restore --verify-no-changes
+```
+
+## 2. Architecture and dependency direction
+
+This repository is a modular monolith based on Clean Architecture. Keep the existing project boundaries:
+
+| Project | Responsibility | Must not own |
+| --- | --- | --- |
+| `Domain` | Business entities/value objects, invariants, domain events | EF Core, ASP.NET Core, transport or provider details |
+| `Application` | Use cases, validation, authorization decisions, orchestration, application ports | HTTP response formatting or provider-specific persistence |
+| `Infrastructure` | EF Core/Npgsql, external adapters, persistence configuration | Business policy that belongs to Domain/Application |
+| `Web` | HTTP endpoints, authentication middleware, API mapping, composition | Core business rules or direct business-data access that bypasses Application |
+| `ServiceDefaults`, `AppHost`, `Shared` | Hosting/observability defaults, local orchestration, intentionally shared contracts | New business behavior unless an existing decision assigns it there |
+
+Dependencies point inward: Domain has no project dependency; Application depends on Domain; Infrastructure implements ports owned inward; Web composes the application and infrastructure. Keep each use case close to its business module. Do not create a generic repository, duplicate the existing MediatR pipeline, add a pass-through service layer, or create a new project merely to follow a generic pattern. In particular, use the established `IApplicationDbContext` and EF Core design unless an approved decision changes it.
+
+For mechanical DTO conversion, follow the [AutoMapper contributor guidance](automapper-guidance.md).
+Keep profiles in their owning layer/module and preserve explicit domain mutations, authorization,
+audit production, and reader-specific masking. Validate query projections against PostgreSQL;
+mapping configuration validation alone does not prove provider behavior.
+
+## 3. Domain and application behavior
+
+- Make invalid business state difficult to represent. Put invariants and valid state transitions in the Domain, not only in an endpoint or validator.
+- Use Application handlers to coordinate one use case: load required state, authorize, invoke domain behavior, persist, and return an application result.
+- Keep input validation distinct from business invariants. Validators provide early, field-oriented feedback; domain methods remain authoritative when invariants matter.
+- Use explicit application ports for external effects. Keep application code independent of ASP.NET Core and database-provider exception types.
+- Use transactions for operations whose writes must succeed or fail together. Preserve documented isolation, audit atomicity, idempotency, and concurrency contracts; do not split an atomic use case into independently committed steps.
+- For BHMS resource authorization, a capability grant does not itself grant access to every resource. Enforce the required resource scope and default to denial. Do not infer a new global or property-scoped permission from role names or UI visibility.
+- Do not publish external side effects before the database transaction commits. Follow the documented outbox/event boundary when one exists; do not invent one for a task that does not need it.
+
+## 4. ASP.NET Core and API contracts
+
+- Keep HTTP-specific types and status mapping in `Web`. Application returns semantic outcomes; Web maps them to the established error taxonomy in `docs/integration/api-error-contract.md`.
+- Return the documented Problem Details shape and stable machine-readable `code`. Clients branch on stable codes/status, never English `title` or `detail` text.
+- Do not return unexpected exception details, provider messages, stack traces, credentials, or sensitive values. Unexpected failures use the generic API contract and safe server-side diagnostics.
+- Validate and normalize untrusted input at the boundary, while retaining Domain enforcement. Do not trust client-provided actor identity, scope, version, ownership, or authorization decisions.
+- Preserve authentication, HTTPS/HSTS, CORS allowlists, correlation, rate limiting, and endpoint authorization policies. Do not use permissive CORS or anonymous access as a shortcut.
+- Keep response payloads explicit and stable. Do not serialize persistence entities directly as an API contract.
+
+## 5. Persistence and EF Core
+
+- Use asynchronous EF Core APIs for I/O and pass the caller's `CancellationToken` through handlers, adapters, and database calls. Do not block on tasks or mix sync and async I/O without a documented reason.
+- Project only the fields needed for read responses, bound result sizes, and use the [shared pagination convention](../integration/pagination.md). Use no-tracking reads when entities will not be modified.
+- Be deliberate with relationship loading; avoid accidental N+1 queries and unbounded collection loads. Use raw SQL only when a concrete need is demonstrated and parameterize it; never concatenate untrusted values into SQL.
+- Enforce important data invariants with database constraints as well as application checks when concurrency or persistence integrity requires it. Handle provider-specific errors through the established classifier/adapter boundary.
+- Treat EF migrations as versioned production artifacts. After changing the model, generate and review the migration, designer, and model snapshot together; inspect generated SQL and any handwritten SQL/trigger behavior. Never rewrite an applied migration; add a forward fix.
+- Keep `EnsureCreated`/`EnsureDeleted` out of migration-managed databases and tests. Follow `docs/operations/database-migrations.md` for local, test, and production migration behavior.
+- Preserve optimistic concurrency and stable named constraints as documented. Do not catch every `DbUpdateException` and report it as a duplicate or conflict.
+
+## 6. Security, privacy, and observability
+
+- Never commit secrets, connection strings with credentials, signing keys, tokens, or personal data. Use the configured secret store or environment/user-secret mechanism described in `docs/operations/configuration-and-secrets.md`.
+- Do not log request/command objects wholesale. Log safe, structured, allowlisted metadata; do not log passwords, bearer tokens, personal identifiers, contact details, payment evidence, or financial payloads. Correlation IDs and opaque internal IDs are not authorization proofs.
+- Keep logs useful without leaking payloads. Avoid high-cardinality metric labels and sensitive values in traces, exception data, or metric dimensions. Follow `docs/operations/safe-observability.md`.
+- Catch only exceptions that the current layer can handle meaningfully. Preserve exception context for safe diagnostics, map expected failures deliberately, and let unexpected failures reach the centralized handling path.
+- Use parameterized queries and framework output encoding. Apply least privilege to authorization and database access; reject unknown capabilities and default to denial.
+
+## 7. Testing standard
+
+Use the existing test projects and select the narrowest test boundary that proves the behavior:
+
+| Test project | Appropriate proof |
+| --- | --- |
+| `Domain.UnitTests` | Pure domain invariants and state transitions |
+| `Application.UnitTests` | Handler/pipeline decisions using test doubles for ports; validation and semantic outcomes |
+| `Infrastructure.UnitTests` | Adapter/configuration logic that does not require external I/O |
+| `Web.FunctionalTests` | HTTP contracts and middleware behavior in-process without a real database |
+| `Application.FunctionalTests` | End-to-end application behavior through HTTP/DI with real PostgreSQL via Aspire |
+| `Infrastructure.IntegrationTests` | Infrastructure adapter, migration, and PostgreSQL behavior directly |
+
+- Tests should be isolated, deterministic, self-checking, and named for the behavior/scenario/result. Use Arrange–Act–Assert where it improves clarity.
+- Unit tests must not pretend to verify database semantics by mocking EF provider behavior. Use the real PostgreSQL integration/functional boundary for constraints, migrations, transactions, concurrency, and provider mappings.
+- Assert stable API behavior (status, content type, stable code/schema, and relevant side effects), not incidental message wording or implementation details.
+- Avoid adding tests that duplicate existing coverage without a new scenario. Do not weaken an assertion to make a change pass; explain and update the contract if it intentionally changed.
+- Follow `docs/development/testing-strategy.md` for fixtures, database reset, supported commands, and current test boundaries. Report exactly which verification was run; distinguish mock-backed, focused, PostgreSQL-backed, and environment-blocked evidence.
+
+## 8. Change and review workflow
+
+1. Read the relevant specification, decision/checkpoint document, and existing implementation before changing a contract.
+2. Inspect `git status` and preserve unrelated user changes.
+3. Make a small vertical change that includes necessary behavior, API/persistence changes, documentation, and focused coverage.
+4. For schema changes, follow `docs/operations/database-migrations.md`; for API/security/error changes, follow their owning docs under `docs/`.
+5. Review the final diff for scope, security, migration artifacts, generated files, and accidental formatting churn.
+6. Report files changed, checks run and results, and any unverified behavior or unresolved source conflict.
+
+## 9. Microsoft .NET references
+
+These references informed the general .NET practices above. BHMS-specific contracts in this repository remain authoritative where they add stricter requirements.
+
+- [C# coding conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions)
+- [C# identifier naming conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/identifier-names)
+- [.NET dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
+- [ASP.NET Core security topics](https://learn.microsoft.com/en-us/aspnet/core/security/?view=aspnetcore-10.0)
+- [Handle errors in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling?view=aspnetcore-10.0)
+- [EF Core efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
+- [EF Core asynchronous programming](https://learn.microsoft.com/en-us/ef/core/miscellaneous/async)
+- [.NET unit testing best practices](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices)
+- [Architectural principles for modern .NET web applications](https://learn.microsoft.com/en-us/dotnet/standard/modern-web-apps-azure-architecture/architectural-principles)
+
+## Repository references
+
+### Results and Web contracts
+
+Follow [result handling](../architecture/result-handling.md): Application requests return `Result`/`Result<T>`;
+Web owns Request/Response models and maps failures to Problem Details. OpenAPI uses Web contract
+names; verify schema changes with HTTP/OpenAPI contract tests.
+
+Preserve authorization-before-validation, transaction/audit ownership, and per-module retries.
+Failed outcomes must stop commit. Provider faults, broken invariants, audit failures, and
+cancellation remain exceptional.
+
+- [Backend implementation strategy](../implementation/plans/backend-implementation-strategy.md)
+- [Testing strategy](testing-strategy.md)
+- [API error contract](../integration/api-error-contract.md)
+- [Database migration lifecycle](../operations/database-migrations.md)
+- [Capability authorization](../integration/access/property-authorization.md)
+- [Safe observability](../operations/safe-observability.md)
+- [Configuration and secrets](../operations/configuration-and-secrets.md)

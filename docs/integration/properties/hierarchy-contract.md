@@ -1,0 +1,55 @@
+# Property hierarchy API contract
+
+| Metadata | Value |
+| --- | --- |
+| Type | contract |
+| Status | current |
+| Owner | Properties / Web and Application |
+| Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
+| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+
+Implemented resources are Property, Building, and Floor. Room and its downstream dependency
+checks remain explicitly deferred. Business authority is MG-01 and the
+[approved Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md);
+authorization follows [DEC-074](../access/property-authorization.md).
+
+## Routes and schemas
+
+| Resource | Collection route | Source |
+| --- | --- | --- |
+| Property | /api/v1/properties | [Properties endpoints](../../../src/Web/Endpoints/Properties.cs) |
+| Building | /api/v1/properties/{propertyId}/buildings | [Buildings endpoints](../../../src/Web/Endpoints/Buildings.cs) |
+| Floor | /api/v1/properties/{propertyId}/buildings/{buildingId}/floors | [Floors endpoints](../../../src/Web/Endpoints/Floors.cs) |
+
+Each collection supports POST create (201) and GET list (200). Its item route appends the
+resource-specific ID and supports GET detail and PUT update (200). POST item/deactivate and
+item/reactivate return 200. No hierarchy DELETE or Room endpoint is implemented.
+Creation returns Location for the detail route. Web-owned Request/Response records define the
+exact payload; consult runtime `/openapi/v1.json` and the endpoint source before building a client.
+
+Property creation accepts code/name and optional address/description. Building creation takes its
+Property from the route; Floor creation takes its Property/Building from the route. Updates preserve
+immutable codes. Floor owns optional non-negative displayOrder. Property address/description are
+nullable. Resource responses include canonical status and required uint version.
+
+## Authorization, concurrency, and errors
+
+All routes authenticate. Property create/lifecycle requires property.create and protected Owner
+global authority; Property updates and Building/Floor mutations require property.manage in context.
+Reads require property.read with current capability-aware scope. Resource ancestry is checked
+against persistence; route/body IDs are not authorization evidence.
+
+Lists apply scope before search/status filters, totals, ordering, and paging. Page-number responses
+follow [shared pagination](../pagination.md): defaults 1/20, maximum size 100, stable normalized
+code/ID ordering. Parent/status/field validation remains in the owning use case.
+
+Updates and lifecycle operations require the last-read uint version mapped to PostgreSQL xmin.
+Lifecycle requests require a business reason. Malformed input returns 400; missing capability
+returns 403; hidden and missing resources share 404; duplicate/lifecycle/concurrency conflicts
+use stable 409 codes. See the [error contract](../api-error-contract.md).
+
+Module transactions refresh authoritative access and preserve business/audit atomicity. Existing
+Building/Floor descendant and parent-creation race checks do not establish Room-dependent checks.
+The [Stage 2 traceability checklist](../../implementation/traceability/stage-2-traceability-checklist.md)
+is the acceptance ledger; the [2.5 evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md)
+records historical results, not a new test run.

@@ -1,0 +1,57 @@
+# Backend application overview
+
+| Metadata | Value |
+| --- | --- |
+| Type | guide |
+| Status | current |
+| Owner | Backend engineering |
+| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
+| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+
+BHMS Backend is a modular monolith on .NET 10 with ASP.NET Core Minimal APIs, MediatR,
+FluentValidation, EF Core/Npgsql, Identity protected bearer tokens, and local Aspire orchestration.
+The source projects and approved specifications define the actual boundaries.
+
+## Responsibilities and dependency direction
+
+| Boundary | Responsibility |
+| --- | --- |
+| Domain | Business entities, pure invariants, and state transitions; no outer-layer dependency |
+| Application | Use cases, authorization/policy, validation, results, and inward-owned I/O ports |
+| Infrastructure | EF Core/PostgreSQL, Identity, audit persistence, and external adapters |
+| Web | HTTP Request/Response models, Problem Details mapping, authentication, and composition |
+| AppHost / ServiceDefaults / Shared | Local orchestration, hosting/telemetry defaults, shared resource names |
+
+Application depends on Domain; Infrastructure implements Application ports; Web composes the
+application and adapters. Keep the existing IApplicationDbContext/EF Core approach; do not add a
+generic repository or speculative services. See the [coding standard](../development/coding-standard.md).
+
+## Current modules and request flow
+
+Users and Access implement accounts, authentication, protected Owner, and DEC-074 contextual
+membership/role/grant administration. Properties implements Property, Building, and Floor.
+Audit implements scoped list/detail/actor/filter reads; shared audit contracts serve all producers.
+Room, Tenant, Contract, billing, and reporting remain roadmap work, not released endpoints.
+
+```text
+HTTP authentication + active-account validation
+  -> Web Request mapping
+  -> Application logging -> authorization -> validation -> handler
+  -> module policy + authoritative resource scope
+  -> Domain behavior + Infrastructure I/O in the module transaction
+  -> typed Result / safe DTO
+  -> Web Response or Problem Details
+```
+
+Collections apply capability-aware scope before filters, totals, and pagination. Mutations retain
+their module-owned transaction, current-access refresh, concurrency checks, audit, and retries.
+Required success audit commits with the business write; a recognized denial is written separately
+after rollback. Technical faults remain exceptional. See [result handling](result-handling.md),
+[audit core](audit-core-implementation.md), and [authorization](../integration/access/property-authorization.md).
+
+## Reading and extending the system
+
+Start with the [documentation index](../README.md), the relevant approved specification, and the
+module API contract. Reuse existing vertical-slice and mapping conventions. Add a module's API
+contract under integration, its unfinished delivery plan under implementation/plans, and dated
+test results under evidence. Do not create future modules or endpoints merely to populate docs.

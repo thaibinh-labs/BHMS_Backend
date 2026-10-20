@@ -1,0 +1,64 @@
+# Web security and health boundaries
+
+| Metadata | Value |
+| --- | --- |
+| Type | runbook |
+| Status | current |
+| Owner | Web / hosting operations |
+| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
+| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+
+Source: [BrowserCorsOptions and policy](../../src/Web/Infrastructure/BrowserCorsOptions.cs),
+[Web pipeline](../../src/Web/Program.cs), and [service defaults](../../src/ServiceDefaults).
+This describes current source; the [original checkpoint](../archive/history/web-security-and-health.md)
+retains earlier CORS and environment-blocked evidence.
+
+## Browser CORS policy
+
+BrowserClient loads Cors:AllowedOrigins and validates a nonempty set of absolute HTTP/HTTPS
+origins. Wildcards, trailing slash, path, query, fragment, and user information are rejected.
+Development supplies localhost Vite origins; Production must configure its origins explicitly.
+
+The current allowlist is GET, POST, PUT, DELETE and Authorization, Content-Type,
+X-Correlation-ID. Cross-origin credentials are not enabled. PATCH is not allowed by this policy.
+Policy support does not create an endpoint or authorize a caller. Adding an actual method/header
+requires a deliberate policy update and preflight coverage.
+
+```text
+Cors__AllowedOrigins__0=https://app.example.com
+Cors__AllowedOrigins__1=https://admin.example.com
+```
+
+## Transport and middleware
+
+```text
+ExceptionHandler / StatusCodePages
+  -> HSTS outside Development
+  -> HTTPS redirection -> Routing -> CORS -> RateLimiter
+  -> Authentication -> ActiveAccountMiddleware -> Authorization
+  -> OpenAPI / health / API endpoints
+```
+
+HTTP redirects to HTTPS. HSTS applies outside Development, with the framework's localhost
+exclusion. Reverse-proxy TLS termination requires a separately reviewed trusted forwarding setup;
+this guide does not establish deployed certificates/proxy trust. Identity rate limiting and
+token/account checks are documented in the [session contract](../integration/users/identity.md).
+
+## Health probes
+
+| Endpoint | Dependency | Healthy / unhealthy |
+| --- | --- | --- |
+| /health/live | Process self check | 200 / 503 |
+| /health/ready | PostgreSQL connectivity | 200 / 503 |
+| /health | Readiness alias | 200 / 503 |
+
+The PostgreSQL check has a three-second timeout. Responses contain only aggregate status,
+never exception, check, connection, or database details. A database outage makes readiness
+unhealthy without requiring liveness to fail or the process to restart.
+
+## Verification limits
+
+WebSecurityAndHealthTests and BrowserCorsOptionsTests exercise the HTTP/policy/configuration
+boundary in-process. They do not prove real database availability, production TLS/proxy trust,
+or certificate validity. PostgreSQL readiness belongs to the real Aspire test boundary; deployment
+needs separate evidence. No tests were rerun during this documentation-only migration.

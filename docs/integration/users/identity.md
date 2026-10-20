@@ -1,0 +1,68 @@
+# Authentication and current-user contract
+
+| Metadata | Value |
+| --- | --- |
+| Type | contract |
+| Status | current |
+| Owner | Users / Web and Identity adapters |
+| Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
+| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+
+Source: [Users endpoints](../../../src/Web/Endpoints/Users.cs),
+[active-account middleware](../../../src/Web/Infrastructure/ActiveAccountMiddleware.cs), and
+[Identity rate limiting](../../../src/Web/Infrastructure/IdentityRateLimitPolicy.cs).
+Business authorization follows [DEC-074 access](../access/property-authorization.md).
+
+## Public surface
+
+| Method and route | Access | Behavior |
+| --- | --- | --- |
+| POST /api/v1/users/login | Anonymous; Identity rate limit | ASP.NET Identity LoginRequest; returns protected bearer access/refresh tokens for an active account |
+| POST /api/v1/users/refresh | Anonymous; Identity rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
+| POST /api/v1/users/logout | Authenticated | Accepts an empty JSON object and returns 200; client discards its tokens |
+| GET /api/v1/users/me | Authenticated | Server-derived current identity and global access snapshot |
+| POST /api/v1/users/change-password | Authenticated; Identity rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
+
+There is no public registration endpoint. Login credentials use the framework LoginRequest wire
+shape, including email/password and optional two-factor fields. Login rejection returns a generic
+401 without revealing unknown, inactive, locked, or incorrect-credential account state.
+The fixed-window Identity limiter permits 10 requests per minute per remote IP, with no queue.
+Login, refresh, and self-password changes share that policy. Rate rejection is 429.
+
+The current-user response contains `id`, `displayName`, `isActive`, `hasGlobalPropertyAccess`,
+`globalCapabilities`, and opaque `accessVersion`. Global capabilities never substitute for a
+Property's contextual access response. Legacy Roles/Capabilities union fields are not the current
+contract. Request/response definitions remain Web-owned; the runtime schema is `/openapi/v1.json`.
+
+## Session and error boundaries
+
+ActiveAccountMiddleware revalidates account status and security stamp on authenticated requests.
+Deactivation and relevant credential/access changes invalidate stale access and refresh tokens.
+Logout itself is a client token-discard acknowledgement, not server revocation of every token.
+Expected failures use the [API error taxonomy](../api-error-contract.md); self-password revision,
+credential, and audit behavior is covered by [account management](user-account-management.md).
+
+Identity uses ASP.NET Core protected bearer tokens, not a custom JWT authority. Production key
+persistence/token-authority setup remains deployment work; this documentation does not prove a
+production hosting configuration. Historical checkpoint evidence is retained in
+[Identity P1 history](../../archive/history/identity-p1.md).
+
+## One-time Owner bootstrap
+
+Configure `Identity:BootstrapOwner:Enabled`, `Email`, and `Password` through Web user-secrets or
+deployment secrets only. The options validator rejects partial configuration and credentials left
+configured while Enabled is false. Existing active Owner prevents another automatic bootstrap;
+an existing conflicting identifier is not silently promoted.
+
+```powershell
+dotnet user-secrets set "Identity:BootstrapOwner:Enabled" "true" --project src/Web
+dotnet user-secrets set "Identity:BootstrapOwner:Email" "<owner-login>" --project src/Web
+dotnet user-secrets set "Identity:BootstrapOwner:Password" "<one-time-password>" --project src/Web
+dotnet run --project src/AppHost
+```
+
+After confirming bootstrap and login, remove all three values from the same secret provider.
+Outside Development, database migrations must already be applied; startup seeds only with the
+explicit bootstrap flag. No fallback credentials belong in tracked configuration.
+See [configuration](../../operations/configuration-and-secrets.md) and
+[migration lifecycle](../../operations/database-migrations.md).

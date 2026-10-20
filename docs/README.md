@@ -1,0 +1,134 @@
+# Backend documentation
+
+| Metadata | Value |
+| --- | --- |
+| Type | index |
+| Status | current |
+| Owner | Backend engineering |
+| Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
+| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+
+## Reading paths
+
+- **Onboarding:** application overview → coding/testing standards → relevant module contract.
+- **Implementing a module:** approved Specifications/decisions → current contract and shared guides → active plan/traceability → dated evidence.
+- **Consuming APIs:** integration contracts → endpoint/Web contracts and runtime /openapi/v1.json → recorded HTTP/OpenAPI evidence.
+- **Operating:** configuration → migration lifecycle → Web security/health → explicit maintenance runbooks.
+
+BHMS_Specifications owns business intent. Current source and contract tests establish implemented
+behavior. Plans are not release contracts, snapshots are historical, and previous test results
+do not establish current runtime/deployment acceptance. Follow the
+[documentation standard](documentation-standard.md). The root [contributor instructions](../AGENTS.md)
+and [repository README](../README.md) provide working commands.
+
+## Documentation governance
+
+- [Documentation standard](documentation-standard.md) — placement, authority, ownership, status, templates, and checks.
+
+## Architecture
+
+Responsibilities and shared implementation rules.
+
+- [Backend application overview](architecture/application-overview.md)
+- [Shared audit core implementation](architecture/audit-core-implementation.md)
+- [Modular audit visibility policy](architecture/audit-visibility-policy.md)
+- [Application result handling - contributor guidance](architecture/result-handling.md)
+
+## Development
+
+Contributor conventions and verification boundaries.
+
+- [AutoMapper contributor guidance](development/automapper-guidance.md)
+- [BHMS Backend Coding Standard](development/coding-standard.md)
+- [Testing strategy](development/testing-strategy.md)
+
+## Integration
+
+Shared and module-specific consumer contracts.
+
+- [Property authorization and access API contract](integration/access/property-authorization.md) — `integration/access`
+- [API Problem Details contract](integration/api-error-contract.md)
+- [Audit read API contract](integration/audit/audit-read-api-contract.md) — `integration/audit`
+- [Pagination conventions](integration/pagination.md)
+- [Property hierarchy API contract](integration/properties/hierarchy-contract.md) — `integration/properties`
+- [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
+- [User account management APIs](integration/users/user-account-management.md) — `integration/users`
+
+## Operations
+
+Configuration, maintenance, and operational procedures.
+
+- [Configuration and secret boundary](operations/configuration-and-secrets.md)
+- [Database migration lifecycle](operations/database-migrations.md)
+- [Property authorization maintenance](operations/property-authorization-maintenance.md)
+- [Safe logging and observability](operations/safe-observability.md)
+- [Web security and health boundaries](operations/web-security-and-health.md)
+
+## Implementation
+
+Remaining delivery, accepted technical decisions, and traceability.
+
+- [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
+- [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
+- [Stage 2 implementation plan — remaining Room delivery](implementation/plans/stage-2-implementation-plan.md) — `implementation/plans`
+- [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
+
+## Evidence
+
+Dated observations; past passes do not certify current deployment.
+
+- [Shared audit core verification evidence](evidence/audit/audit-core-evidence.md) — `evidence/audit`
+- [Audit read API implementation evidence](evidence/audit/audit-read-api-evidence.md) — `evidence/audit`
+- [Audit visibility policy evidence](evidence/audit/audit-visibility-evidence.md) — `evidence/audit`
+- [Documentation restructuring evidence](evidence/documentation-restructure-evidence.md)
+- [Pagination implementation evidence](evidence/platform/pagination-evidence.md) — `evidence/platform`
+- [C0 historical OpenAPI snapshot](evidence/result-handling/contracts/result-handling-c0-openapi.json) — `evidence/result-handling/contracts`
+- [Result refactor C0 — baseline and compatibility record](evidence/result-handling/result-handling-c0-baseline.md) — `evidence/result-handling`
+- [Result refactor C1 — foundation and compatibility evidence](evidence/result-handling/result-handling-c1-evidence.md) — `evidence/result-handling`
+- [C2 — Properties, Buildings, and Floors evidence](evidence/result-handling/result-handling-c2-evidence.md) — `evidence/result-handling`
+- [C3 — Users and Identity evidence](evidence/result-handling/result-handling-c3-evidence.md) — `evidence/result-handling`
+- [C4 - Access administration evidence](evidence/result-handling/result-handling-c4-evidence.md) — `evidence/result-handling`
+- [C5 - Audit reads and final enforcement evidence](evidence/result-handling/result-handling-c5-evidence.md) — `evidence/result-handling`
+- [Checkpoint 2.5 hierarchy implementation and evidence](evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md) — `evidence/stage-2`
+- [Stage 2 entry gate evidence](evidence/stage-2/stage-2-entry-gate-evidence.md) — `evidence/stage-2`
+- [User account management evidence](evidence/users/user-account-management-evidence.md) — `evidence/users`
+
+## Archive
+
+Historical narratives and completed plans; follow current successors.
+
+- [Audit foundation](archive/history/audit-foundation.md) — `archive/history`
+- [BHMS Backend — Business Analysis và Implementation Strategy](archive/history/backend-implementation-strategy.md) — `archive/history`
+- [Capability authorization: data-driven RBAC trước PropertyScope](archive/history/capability-authorization.md) — `archive/history`
+- [Configuration và secret boundary](archive/history/configuration-and-secrets.md) — `archive/history`
+- [Database migration lifecycle](archive/history/database-migrations.md) — `archive/history`
+- [Identity P1: authentication, bootstrap và account lifecycle](archive/history/identity-p1.md) — `archive/history`
+- [Safe logging and observability](archive/history/safe-observability.md) — `archive/history`
+- [Stage 2 implementation plan — MG-01 Property/Room and MG-06 PropertyScope](archive/history/stage-2-implementation-plan.md) — `archive/history`
+- [Web security and health boundaries](archive/history/web-security-and-health.md) — `archive/history`
+- [Audit read APIs — implementation checklist](archive/plans/audit-read-api-implementation-plan.md) — `archive/plans`
+- [AutoMapper adoption — implementation checklist](archive/plans/automapper-implementation-plan.md) — `archive/plans`
+- [Property authorization — DEC-074 implementation and verification plan](archive/plans/property-authorization-plan.md) — `archive/plans`
+- [Backend result and data contract refactor — implementation checklist](archive/plans/result-handling-refactor-plan.md) — `archive/plans`
+
+## Templates
+
+Reusable skeletons; these are not approved BHMS contracts.
+
+- [Contract document template](templates/contract.md)
+- [Decision document template](templates/decision.md)
+- [Evidence document template](templates/evidence.md)
+- [Guide document template](templates/guide.md)
+- [Plan document template](templates/plan.md)
+- [Runbook document template](templates/runbook.md)
+
+## Compatibility pages
+
+Existing frontend links require these five forwarding pages. Backend readers should use the
+canonical documents listed above; forwarding pages are not independent guidance.
+
+- [Legacy api-error-contract.md](api-error-contract.md) → [integration/api-error-contract.md](integration/api-error-contract.md).
+- [Legacy audit-read-api-contract.md](audit-read-api-contract.md) → [integration/audit/audit-read-api-contract.md](integration/audit/audit-read-api-contract.md).
+- [Legacy audit-read-api-evidence.md](audit-read-api-evidence.md) → [evidence/audit/audit-read-api-evidence.md](evidence/audit/audit-read-api-evidence.md).
+- [Legacy stage-2-entry-gate-and-decisions.md](stage-2-entry-gate-and-decisions.md) → [implementation/decisions/stage-2-entry-gate-and-decisions.md](implementation/decisions/stage-2-entry-gate-and-decisions.md).
+- [Legacy stage-2-traceability-checklist.md](stage-2-traceability-checklist.md) → [implementation/traceability/stage-2-traceability-checklist.md](implementation/traceability/stage-2-traceability-checklist.md).
