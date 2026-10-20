@@ -6,11 +6,11 @@
 | Status | current |
 | Owner | Users / Web and Application |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (C3 shared execution; verification in C3 evidence) |
 
 Handlers return `Result<UserAccountDto>`; self-password changes return `Result`.
-Web owns Request/Response models. The account runner checks failures before commit,
-rolls back intermediate saves, and records explicit denial reasons. See [result handling](../../architecture/result-handling.md).
+Web owns Request/Response models. The account runner retains locking/authorization and delegates
+failure completion, intermediate-save rollback, and explicit denial writing to the shared executor. See [result handling](../../architecture/result-handling.md).
 
 Implemented slice: 2026-10-07. Business authority is [MG-06](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md)
 and DEC-074. The approved user-management plan adds Owner profile editing and authenticated
@@ -20,12 +20,13 @@ self-password changes to the specification's account lifecycle and credential se
 
 Account commands and queries use individual Application handlers under `Application/Users`.
 Handlers own account policy, expected-revision checks, lifecycle decisions, onboarding orchestration,
-transaction retries, and minimized audit. The existing FluentValidation pipeline validates input
+and minimized audit snapshots. Shared execution owns transaction cleanup and retries. The existing FluentValidation pipeline validates input
 before handlers; normalization trims accepted profile/reason values separately and never trims passwords.
 
 `IIdentityService` exposes primitive Identity operations only: inactive identity creation, password
 reset/change, security-stamp invalidation, and username lookup. `IUserAccountStore` is a narrow
-Application port for snapshots, ordered locks, revision-protected updates, and tracker reset.
+Application port for snapshots, ordered locks, and revision-protected updates. Tracking cleanup
+belongs to the shared executor through `IApplicationDbContext`.
 Both Infrastructure adapters share the scoped `ApplicationDbContext` used by `IApplicationDbContext`.
 No Identity entity or provider-specific exception is exposed to Application. Readable membership
 queries are shared with contextual scope resolution and deliberately ignore account activation when
@@ -37,9 +38,11 @@ security/business commands still require minimized audit. Credential strength/cu
 verification remains authoritative in Identity. Denied reasons distinguish `identity.credential_rejected`,
 `identity.duplicate_login`, `identity.concurrency_conflict`, and `identity.identity_rejected` from
 existing missing-capability, self-assignment, last-Owner, target-not-found, and invalid-assignment reasons.
-Serialization/deadlock retries clear tracking and rerun the whole transaction up to three times.
-Exhausted retries preserve the infrastructure failure; neither exhausted retries nor unexpected
-infrastructure failures generate misleading denied events.
+Serialization/deadlock failures clear tracking and rerun the whole transaction for at most three
+total attempts, reacquiring locks and rebuilding actor snapshots. Exhaustion returns a neutral
+`409 concurrency_conflict` with no denied event. Raw EF or Identity concurrency fails immediately,
+without retry or denial. Unknown infrastructure failures remain exceptional and generate no
+fabricated business denial. See [C3 evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
 
 ## Public contracts
 
@@ -84,9 +87,11 @@ access is persisted. This intermediate state is never committed or returned to c
 ## Lifecycle, concurrency and credentials
 
 Account writes run in Serializable transactions with ordered user/role locks, authoritative access
-checks and up to three retries for PostgreSQL serialization/deadlock failures. Expected GUID revisions
+checks and at most three total attempts for PostgreSQL serialization/deadlock failures. Expected GUID revisions
 are opaque equality values, shared with existing access mutations. Stale revisions return
-`409 concurrency_conflict`; clients reload rather than automatically replaying stale writes.
+`409 concurrency_conflict` without `currentVersion`; clients reload rather than automatically
+replaying stale writes. Explicit stale guards retain one minimized denied audit. Input revisions
+and successful account/access response revisions remain intact.
 
 Profile edits rotate accessVersion without revoking sessions. Account status, password and existing
 access changes rotate accessVersion and the Identity security stamp. The existing middleware and

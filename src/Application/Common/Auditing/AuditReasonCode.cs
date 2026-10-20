@@ -2,6 +2,12 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public static class AuditReasonCode
 {
+    public const string PropertyDuplicateCode = "property.duplicate_code";
+    public const string BuildingDuplicateCode = "building.duplicate_code";
+    public const string FloorDuplicateCode = "floor.duplicate_code";
+    public const string PropertyConcurrencyConflict = "property.concurrency_conflict";
+    public const string BuildingConcurrencyConflict = "building.concurrency_conflict";
+    public const string FloorConcurrencyConflict = "floor.concurrency_conflict";
     public const string DuplicateRole = "access.duplicate_role";
     public const string AccessConcurrencyConflict = "access.concurrency_conflict";
     public const string UserCredentialRejected = "identity.credential_rejected";

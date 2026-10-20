@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Auditing;
@@ -68,7 +69,13 @@ public class AuditFoundationTests : TestBase
                 scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
                 new RejectingAuditService(),
                 scope.ServiceProvider.GetRequiredService<TimeProvider>(),
-                scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>()
+                scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>(),
+                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
+                new MutationExecutor(
+                    context,
+                    scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
+                    new RejectingAuditService()
+                )
             );
 
             var propertyId = await AddPropertyAsync();

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -178,7 +179,13 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
                 services.GetRequiredService<UserManager<ApplicationUser>>(),
                 new RejectingAuditService(),
                 services.GetRequiredService<TimeProvider>(),
-                services.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>()
+                services.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>(),
+                services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                new MutationExecutor(
+                    services.GetRequiredService<ApplicationDbContext>(),
+                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                    new RejectingAuditService()
+                )
             );
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [propertyId])
@@ -300,15 +307,15 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         );
         staleResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         staleProblem.RootElement.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
-        staleProblem
-            .RootElement.GetProperty("currentVersion")
-            .GetString()
-            .ShouldBe(updateJson.RootElement.GetProperty("version").GetUInt32().ToString());
+        staleProblem.RootElement.TryGetProperty("currentVersion", out _).ShouldBeFalse();
 
         using var auditScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var audit = await auditScope
             .ServiceProvider.GetRequiredService<ApplicationDbContext>()
-            .AuditEvents.SingleAsync(auditEvent => auditEvent.Action == AuditAction.UpdateProperty);
+            .AuditEvents.SingleAsync(auditEvent =>
+                auditEvent.Action == AuditAction.UpdateProperty
+                && auditEvent.Outcome == AuditOutcome.Succeeded
+            );
         audit.PropertyId.ShouldBe(assignedPropertyId);
         audit.ChangesJson.ShouldContain("Updated name");
     }

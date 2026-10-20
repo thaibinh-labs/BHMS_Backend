@@ -1,6 +1,7 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.UpdateBuilding;
@@ -47,7 +48,8 @@ public sealed class BuildingRollbackTests : TestBase
                     access,
                     audit,
                     classifier,
-                    services.GetRequiredService<IMapper>()
+                    services.GetRequiredService<IMapper>(),
+                    new MutationExecutor(context, classifier, audit)
                 ).Handle(
                     new CreateBuildingCommand(property.Id, "NEW", "New"),
                     CancellationToken.None
@@ -60,8 +62,8 @@ public sealed class BuildingRollbackTests : TestBase
                     user,
                     access,
                     audit,
-                    classifier,
-                    services.GetRequiredService<IMapper>()
+                    services.GetRequiredService<IMapper>(),
+                    new MutationExecutor(context, classifier, audit)
                 ).Handle(
                     new UpdateBuildingCommand(
                         property.Id,
@@ -79,8 +81,8 @@ public sealed class BuildingRollbackTests : TestBase
                     user,
                     access,
                     audit,
-                    classifier,
-                    services.GetRequiredService<IMapper>()
+                    services.GetRequiredService<IMapper>(),
+                    new MutationExecutor(context, classifier, audit)
                 ).Handle(
                     new SetBuildingStatusCommand(
                         property.Id,

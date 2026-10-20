@@ -20,9 +20,7 @@ internal static class UserAccountDocuments
 
         if (expectedVersion is { } version && version != account.AccessVersion)
         {
-            return Result<UserAccountSnapshot>.Failure(
-                UserAccountErrors.Concurrency(account.AccessVersion)
-            );
+            return Result<UserAccountSnapshot>.Failure(UserAccountErrors.Concurrency());
         }
 
         return Result<UserAccountSnapshot>.Success(account);

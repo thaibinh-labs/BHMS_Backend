@@ -139,13 +139,14 @@ These references informed the general .NET practices above. BHMS-specific contra
 
 Follow [result handling](../architecture/result-handling.md): Application requests return `Result`/`Result<T>`;
 Web owns Request/Response models and maps failures to Problem Details. Use `ApplicationErrors`
-for shared error construction; retain module factories for semantic messages, audit defaults,
-and version formatting. OpenAPI uses Web contract names; verify schema changes with HTTP/OpenAPI
+for shared error construction; retain module factories for semantic messages and audit defaults. OpenAPI uses Web contract names; verify schema changes with HTTP/OpenAPI
 contract tests.
 
-Preserve authorization-before-validation, transaction/audit ownership, and per-module retries.
-Failed outcomes must stop commit. Provider faults, broken invariants, audit failures, and
-cancellation remain exceptional.
+Preserve authorization-before-validation and module-owned business/audit policy. Use the shared
+`MutationExecutor` for transaction cleanup and fixed retry profiles; failed outcomes stop commit.
+Recognized technical concurrency returns a neutral conflict without a denial or currentVersion;
+unknown provider faults, broken invariants, audit failures, and cancellation remain exceptional.
+See the [accepted execution decision](../implementation/decisions/shared-mutation-execution.md).
 
 - [Backend implementation strategy](../implementation/plans/backend-implementation-strategy.md)
 - [Testing strategy](testing-strategy.md)

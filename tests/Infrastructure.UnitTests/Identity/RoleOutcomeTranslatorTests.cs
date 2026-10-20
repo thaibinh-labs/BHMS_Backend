@@ -10,11 +10,7 @@ namespace BHMS_Backend.Infrastructure.UnitTests.Identity;
 public sealed class RoleOutcomeTranslatorTests
 {
     [TestCase("DuplicateRoleName", ApplicationErrorKind.Duplicate, AuditReasonCode.DuplicateRole)]
-    [TestCase(
-        "ConcurrencyFailure",
-        ApplicationErrorKind.Concurrency,
-        AuditReasonCode.AccessConcurrencyConflict
-    )]
+    [TestCase("ConcurrencyFailure", ApplicationErrorKind.Concurrency, null)]
     [TestCase(
         "ProtectedOwnerInvariant",
         ApplicationErrorKind.Lifecycle,
@@ -35,6 +31,7 @@ public sealed class RoleOutcomeTranslatorTests
         );
         result.Error.Kind.ShouldBe(kind);
         result.Error.DenialReasonCode.ShouldBe(reason);
+        result.Error.CurrentVersion.ShouldBeNull();
         result.Error.SafeMessage?.ShouldNotContain("sensitive provider detail");
         result
             .Error.FieldErrors.Values.SelectMany(values => values)

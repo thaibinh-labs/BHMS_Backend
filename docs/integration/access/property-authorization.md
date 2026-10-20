@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Access / Application and Identity adapters |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (C3 shared execution; verification in C3 evidence) |
 
 Business authority is [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration) and MG-06. Current route declarations are in [AccessAdministration](../../../src/Web/Endpoints/AccessAdministration.cs).
 
@@ -27,7 +27,16 @@ Property creation/lifecycle, invoice.correct and payment.correct are hard Owner-
 
 Role reductions/deactivation validate affected assignments: an active staff account retains at least one valid readable membership. Deactivation archives memberships/grants for that role. Shared edits invalidate all affected assigned users across Properties; local edits invalidate assigned users at that Property. A per-user revision/security stamp invalidates that user’s sessions across contexts; unrelated users are untouched.
 
-Writes use Serializable transactions, authorization row locks, concurrency tokens and expected revisions. SQLSTATE 40001/40P01 retry up to three times with cleared tracked state and rebuilt actor snapshots. Stale expected revisions return 409 concurrency_conflict. Mappings/memberships/grants, revisions/security stamps and required success audit share one transaction; failures roll back the complete mutation. Denials use minimized audit payloads.
+Writes use shared Serializable execution, authorization row locks, concurrency tokens, and expected
+revisions. SQLSTATE 40001/40P01 permits three total attempts with cleared tracking and rebuilt actor
+snapshots. Raw EF/Identity concurrency never retries. Technical exhaustion returns neutral
+409 concurrency_conflict without a denial; explicit stale revisions return the same public code
+with one minimized business denial. Neither path returns currentVersion. Unknown faults propagate.
+
+The private Access coordinator keeps visibility-before-write-authorization checks and captures denial
+metadata inside the transaction. Mappings/memberships/grants, revisions/security stamps, and required
+success audit share one atomic outcome. Role creation IDs are stable across retries; entities and
+reads are rebuilt per attempt. See [C3 evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
 
 ## Public API contracts
 

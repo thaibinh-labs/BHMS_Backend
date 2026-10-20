@@ -1,10 +1,12 @@
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Application.Users.Auditing;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
@@ -117,11 +119,10 @@ public sealed class UserAccountHandlerTests
             });
         _database = new();
         _mutations = new(
-            _context.Object,
             _store.Object,
             _access.Object,
-            _audit.Object,
-            _database.Object
+            _database.Object,
+            new MutationExecutor(_context.Object, _database.Object, _audit.Object)
         );
     }
 
@@ -220,7 +221,7 @@ public sealed class UserAccountHandlerTests
     {
         var failure = await StatusHandler()
             .Handle(new(_target.Id, Guid.NewGuid(), true, "No-op"), CancellationToken.None);
-        failure.Error.CurrentVersion.ShouldBe(_target.AccessVersion.ToString("D"));
+        failure.Error.CurrentVersion.ShouldBeNull();
         VerifyDenied(AuditReasonCode.UserConcurrencyConflict);
         _audit.Verify(audit => audit.StageSucceeded(It.IsAny<AuditEventDraft>()), Times.Never);
     }
@@ -340,19 +341,19 @@ public sealed class UserAccountHandlerTests
     {
         var retry = new InvalidOperationException("Synthetic serialization failure");
         _database.Setup(database => database.IsSerializationFailure(retry)).Returns(true);
-        var failure = await Should.ThrowAsync<InvalidOperationException>(() =>
-            _mutations.RunAsync<Result>(
-                _actorId,
-                _target.Id,
-                UserAuditDefinitions.For(AuditAction.UpdateUserProfile),
-                false,
-                _ => throw retry,
-                CancellationToken.None
-            )
+        var result = await _mutations.RunAsync<Result>(
+            _actorId,
+            _target.Id,
+            UserAuditDefinitions.For(AuditAction.UpdateUserProfile),
+            false,
+            _ => throw retry,
+            CancellationToken.None
         );
-        failure.ShouldBeSameAs(retry);
+        result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
+        result.Error.CurrentVersion.ShouldBeNull();
+        result.Error.DenialReasonCode.ShouldBeNull();
         _transactions.Count.ShouldBe(3);
-        _store.Verify(store => store.ClearTracking(), Times.Exactly(3));
+        _context.Verify(context => context.ClearTracking(), Times.Exactly(3));
         _audit.Verify(
             audit =>
                 audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>()),
@@ -408,7 +409,107 @@ public sealed class UserAccountHandlerTests
         );
         createdIds.Count.ShouldBe(2);
         createdIds.Distinct().Count().ShouldBe(1);
-        _store.Verify(store => store.ClearTracking(), Times.Once);
+        _context.Verify(context => context.ClearTracking(), Times.Once);
+    }
+
+    [Test]
+    public async Task RawConcurrencyShouldStopAfterOneAttemptWithoutDenialOrVersion()
+    {
+        var failure = new DbUpdateConcurrencyException("Synthetic provider conflict.");
+        _database.Setup(database => database.IsOptimisticConcurrency(failure)).Returns(true);
+        _context
+            .Setup(context => context.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(failure);
+
+        var result = await _mutations.RunAsync(
+            _actorId,
+            _target.Id,
+            UserAuditDefinitions.For(AuditAction.UpdateUserProfile),
+            false,
+            _ => Task.FromResult(Result.Success()),
+            CancellationToken.None
+        );
+
+        result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
+        result.Error.CurrentVersion.ShouldBeNull();
+        result.Error.DenialReasonCode.ShouldBeNull();
+        _transactions.Count.ShouldBe(1);
+        _context.Verify(context => context.ClearTracking(), Times.Once);
+        _access.Verify(
+            access => access.GetAccessSnapshotAsync(_actorId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _audit.Verify(
+            audit =>
+                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task ReturnedTechnicalConcurrencyShouldNotBePromotedToABusinessDenial()
+    {
+        var result = await _mutations.RunAsync(
+            _actorId,
+            _target.Id,
+            UserAuditDefinitions.For(AuditAction.UpdateUserProfile),
+            false,
+            _ =>
+                Task.FromResult(
+                    Result.Failure(ApplicationErrors.Concurrency("Provider conflict."))
+                ),
+            CancellationToken.None
+        );
+
+        result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
+        result.Error.DenialReasonCode.ShouldBeNull();
+        result.Error.CurrentVersion.ShouldBeNull();
+        _transactions.Count.ShouldBe(1);
+        _context.Verify(
+            context => context.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _audit.Verify(
+            audit =>
+                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task RetriedAttemptsShouldReacquireLocksAndReauthorizeTheActor()
+    {
+        var failure = new InvalidOperationException("Synthetic deadlock.");
+        _database.Setup(database => database.IsDeadlock(failure)).Returns(true);
+        var result = await _mutations.RunAsync<Result>(
+            _actorId,
+            _target.Id,
+            UserAuditDefinitions.For(AuditAction.UpdateUserProfile),
+            false,
+            _ => throw failure,
+            CancellationToken.None
+        );
+
+        result.Error.DenialReasonCode.ShouldBeNull();
+        _store.Verify(
+            store =>
+                store.LockAsync(
+                    It.Is<IEnumerable<Guid>>(ids =>
+                        ids.SequenceEqual(new[] { _actorId, _target.Id })
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Exactly(3)
+        );
+        _access.Verify(
+            access => access.GetAccessSnapshotAsync(_actorId, It.IsAny<CancellationToken>()),
+            Times.Exactly(3)
+        );
+        _access.Verify(
+            access => access.HasGlobalPropertyAccessAsync(_actorId, It.IsAny<CancellationToken>()),
+            Times.Exactly(3)
+        );
+        _context.Verify(context => context.ClearTracking(), Times.Exactly(3));
     }
 
     [TestCase(true)]
@@ -447,7 +548,7 @@ public sealed class UserAccountHandlerTests
                 transaction => transaction.RollbackAsync(It.IsAny<CancellationToken>()),
                 Times.Once
             );
-        _store.Verify(store => store.ClearTracking(), Times.Once);
+        _context.Verify(context => context.ClearTracking(), Times.Once);
         _audit.Verify(
             audit =>
                 audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>()),
@@ -517,8 +618,8 @@ public sealed class UserAccountHandlerTests
         _transactions.Count.ShouldBe(1);
         _transactions
             .Single()
-            .Verify(transaction => transaction.RollbackAsync(source.Token), Times.Once);
-        _store.Verify(store => store.ClearTracking(), Times.Once);
+            .Verify(transaction => transaction.RollbackAsync(CancellationToken.None), Times.Once);
+        _context.Verify(context => context.ClearTracking(), Times.Once);
         _audit.Verify(
             audit =>
                 audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>()),

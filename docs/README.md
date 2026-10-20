@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (C5 backend mutation acceptance indexed; completed plan archived) |
 
 ## Reading paths
 
@@ -69,6 +69,7 @@ Configuration, maintenance, and operational procedures.
 Remaining delivery, accepted technical decisions, and traceability.
 
 - [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
+- [Shared mutation execution decision](implementation/decisions/shared-mutation-execution.md) — accepted lifecycle and failure policy; all current mutation modules adopted it.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
 - [Stage 2 implementation plan — remaining Room delivery](implementation/plans/stage-2-implementation-plan.md) — `implementation/plans`
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
@@ -82,6 +83,11 @@ Dated observations; past passes do not certify current deployment.
 - [Audit visibility policy evidence](evidence/audit/audit-visibility-evidence.md) — `evidence/audit`
 - [Documentation restructuring evidence](evidence/documentation-restructure-evidence.md)
 - [Pagination implementation evidence](evidence/platform/pagination-evidence.md) — `evidence/platform`
+- [Shared mutation C1 evidence](evidence/platform/shared-mutation-c1-evidence.md) — foundation checks; PostgreSQL and module acceptance remain open.
+- [Shared mutation C2 evidence](evidence/platform/shared-mutation-c2-evidence.md) — Property/hierarchy migration, conflict metadata, denial audits, and PostgreSQL acceptance.
+- [Shared mutation C3 evidence](evidence/platform/shared-mutation-c3-evidence.md) — Users/Access coordinators, Identity conflicts, retry rollback, and staged acceptance.
+- [Shared mutation C5 evidence](evidence/platform/shared-mutation-c5-evidence.md) — consolidated backend acceptance, PostgreSQL execution, final review, and explicit exclusions.
+- [Shared mutation C4 evidence](evidence/platform/shared-mutation-c4-evidence.md) — optional-version compatibility, current contract/audit guidance, and source review; C5 remains open.
 - [C0 historical OpenAPI snapshot](evidence/result-handling/contracts/result-handling-c0-openapi.json) — `evidence/result-handling/contracts`
 - [Result refactor C0 — baseline and compatibility record](evidence/result-handling/result-handling-c0-baseline.md) — `evidence/result-handling`
 - [Result refactor C1 — foundation and compatibility evidence](evidence/result-handling/result-handling-c1-evidence.md) — `evidence/result-handling`
@@ -106,6 +112,7 @@ Historical narratives and completed plans; follow current successors.
 - [Safe logging and observability](archive/history/safe-observability.md) — `archive/history`
 - [Stage 2 implementation plan — MG-01 Property/Room and MG-06 PropertyScope](archive/history/stage-2-implementation-plan.md) — `archive/history`
 - [Web security and health boundaries](archive/history/web-security-and-health.md) — `archive/history`
+- [Shared mutation execution — completed checklist](archive/plans/shared-mutation-execution-plan.md) — C1–C5 delivery and backend acceptance; `archive/plans`
 - [Audit read APIs — implementation checklist](archive/plans/audit-read-api-implementation-plan.md) — `archive/plans`
 - [AutoMapper adoption — implementation checklist](archive/plans/automapper-implementation-plan.md) — `archive/plans`
 - [Property authorization — DEC-074 implementation and verification plan](archive/plans/property-authorization-plan.md) — `archive/plans`

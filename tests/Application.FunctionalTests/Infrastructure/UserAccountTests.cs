@@ -6,6 +6,7 @@ using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Properties;
@@ -132,6 +133,8 @@ public sealed class UserAccountTests : TestBase
             new { updated.AccessVersion, Reason = "Stale view" }
         );
         await ProblemAsync(stale, HttpStatusCode.Conflict, "concurrency_conflict");
+        using var staleProblem = JsonDocument.Parse(await stale.Content.ReadAsStringAsync());
+        staleProblem.RootElement.TryGetProperty("currentVersion", out _).ShouldBeFalse();
         using var enabled = await SendAsync(
             token,
             HttpMethod.Post,
@@ -787,6 +790,8 @@ public sealed class UserAccountTests : TestBase
             }
         );
         await ProblemAsync(stale, HttpStatusCode.Conflict, "concurrency_conflict");
+        using var staleProblem = JsonDocument.Parse(await stale.Content.ReadAsStringAsync());
+        staleProblem.RootElement.TryGetProperty("currentVersion", out _).ShouldBeFalse();
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var denied = await scope
             .ServiceProvider.GetRequiredService<ApplicationDbContext>()
@@ -884,11 +889,14 @@ public sealed class UserAccountTests : TestBase
             audit = rejectingAudit.Object;
         }
         var runner = new UserAccountMutationRunner(
-            db,
             store,
             services.GetRequiredService<IAccessService>(),
-            audit,
-            services.GetRequiredService<IDatabaseExceptionClassifier>()
+            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+            new MutationExecutor(
+                db,
+                services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                audit
+            )
         );
         var operation = UserAuditDefinitions.For(AuditAction.ResetUserPassword);
         Task<Result> RunAsync() =>

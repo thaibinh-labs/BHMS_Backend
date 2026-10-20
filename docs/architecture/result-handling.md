@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / result pipeline and Web error mapping |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (error factory guidance/source review; verification reported separately) |
+| Last reviewed | 2026-10-20 (C4 compatibility/guidance review; checks in C4 evidence) |
 
 Conventions for application outcomes, Web contracts, and transaction ownership.
 
@@ -42,7 +42,7 @@ the wrapper does not make an arbitrary payload immutable.
 
 ```csharp
 return Result<PropertyDto>.Success(dto);
-return Result<PropertyDto>.Failure(PropertyErrors.Concurrency("The Property changed. Reload and retry.", currentVersion));
+return Result<PropertyDto>.Failure(ApplicationErrors.Concurrency());
 return Result.Success();
 ```
 
@@ -53,12 +53,12 @@ return Result.Success();
 | Kind | Validation, Unauthenticated, Forbidden, NotFound, Duplicate, Lifecycle, Concurrency |
 | SafeMessage | Optional deliberately safe text; no provider/request/credential details |
 | FieldErrors | Validation-only, defensively copied field/message collections; exact casing |
-| CurrentVersion | Optional Concurrency-only string after authoritative authorization |
+| CurrentVersion | Compatibility-only optional Concurrency string; current mutations omit it |
 | DenialReasonCode | Optional internal audit reason, independent of public HTTP code |
 
 Construct errors at their actual rejecting guard using `ApplicationErrors` for shared categories.
-Retain module factories only for business messages, audit defaults, or version formatting:
-`PropertyErrors.Concurrency`, `UserAccountErrors`, semantic Access errors, and `AuditErrors.InvalidCursor`.
+Retain module factories only for business messages or audit defaults:
+`UserAccountErrors`, semantic Access errors, and `AuditErrors.InvalidCursor`.
 Shared factories default denial metadata to null; they never infer an audit reason. Module factories
 delegate construction while preserving their explicit policy. `ApplicationError` retains constructor
 invariants and defensive copying. No factory performs authorization, rollback, auditing, or retries.
@@ -101,7 +101,7 @@ middleware retain their own challenge/forbid behavior.
 | NotFound | 404 / resource_not_found |
 | Duplicate | 409 / duplicate_resource |
 | Lifecycle | 409 / lifecycle_conflict |
-| Concurrency | 409 / concurrency_conflict, optional authorized currentVersion |
+| Concurrency | 409 / concurrency_conflict; current mutations omit currentVersion |
 
 Only deliberately safe missing/conflict messages become `detail`. Internal denial metadata is never
 serialized. All errors retain the shared content type, titles, codes, and trace correlation.
@@ -109,8 +109,11 @@ A completion Result maps to its endpoint's established success behavior, not aut
 
 ## 4. Transactions, audit, and retries
 
-Keep the existing module transaction owner. Never return a failed Result while a coordinator still
-commits normal callback returns.
+All mutation paths use the scoped `MutationExecutor` with a fixed module profile.
+It owns transaction lifecycle, cleanup, and independent denial completion; modules own guards,
+domain changes, and success audit staging. The Users runner retains ordered account locks and
+authorization; Access `ChangeAsync` retains management/visibility checks and direct-port signatures.
+Never return a failed Result while a coordinator still commits normal callback returns.
 
 | Outcome | Transaction/audit behavior |
 | --- | --- |
@@ -118,18 +121,31 @@ commits normal callback returns.
 | Guard rejection | Roll back/dispose and clear tracking before one required independent denial |
 | Malformed authorized input | Field errors, no business writes or denied event |
 | Read rejection | No new denied-audit behavior |
-| Retryable provider failure | Roll back/reset and retry only under the module's existing policy |
+| Retryable provider failure | Roll back/reset; apply the fixed profile, then return neutral conflict on exhaustion |
 | Unexpected/cancellation/audit fault | Roll back and propagate; never claim an audit was durably written |
 
 A failed callback must stop final SaveChanges/commit and undo intermediate Identity/EF saves.
 Cleanup or required denied-write faults escape without retry/reclassification.
-`DenialReasonCode` is consumed by the owning mutation coordinator, not by a universal audit pipeline.
+Module coordinators mark explicit stale guards using their known business reason and the typed
+attempt helper. The executor completes required denials; no universal audit pipeline infers policy.
+Use `MutationAudit.Capture` to store explicitly supplied actor/resource context, then
+`MutationAudit.PrepareDenialAsync` to construct minimized denial drafts from that context.
+The request overload copies only operation/workflow metadata; modules still resolve the actor,
+choose authoritative IDs (including null), and select explicit reasons. Neither helper performs reads.
+`ApplicationErrors.Concurrency()` owns the default safe message; explicit messages and optional
+versions remain available for generic compatibility.
 
-| Module | Existing policy |
+| Module | Execution policy |
 | --- | --- |
-| Properties/hierarchy | Serialization maps to concurrency; no new retry loop or automatic denial |
-| Users/accounts | Three serialization/deadlock attempts; exhausted provider failure propagates without denial |
-| Access | Three serialization/deadlock/raw EF concurrency attempts; exhaustion returns concurrency without denial |
+| Properties/hierarchy | One attempt; raw EF/serialization/deadlock returns neutral concurrency; explicit stale revisions and named duplicate keys produce one denial |
+| Users/accounts | Three total serialization/deadlock attempts; exhaustion/raw concurrency returns neutral conflict without denial |
+| Access | Three total serialization/deadlock attempts; raw EF/Identity concurrency is immediate, without retry or denial |
+
+All mutation conflicts omit `currentVersion` and perform no version recovery query. Property/hierarchy
+DTOs are projected after commit. Account/access DTOs are prepared from their transaction's authoritative
+reads/Identity saves and released only after commit; their opaque revisions remain unchanged. The typed stale-rejection
+helper marks explicit client mismatches; technical failures carry no denial reason. The six
+resource-specific stale/duplicate reasons are listed in the [hierarchy contract](../integration/properties/hierarchy-contract.md).
 
 Access explicit stale revisions and duplicate roles use additive `access.concurrency_conflict` and
 `access.duplicate_role` reasons. Self-change, protected Owner, grant authority, scope, unknown-key,
@@ -144,12 +160,14 @@ its request/validator, and [Buildings](../../src/Web/Endpoints/Buildings.cs):
 1. Web binds `BuildingLifecycleRequest` and sends the Application command.
 2. The pipeline authenticates and resolves the required capability/Property context before validation.
    A pre-handler mutation denial is recorded once; malformed authorized input returns field errors.
-3. The handler opens its existing Serializable transaction and resolves authoritative resource state.
+3. The shared executor opens a Serializable transaction; the handler resolves authoritative access
+   and resource ancestry through the module hierarchy helper.
 4. Stale revision, parent/descendant state, and Domain lifecycle outcomes become module errors.
    The Domain rejected transition leaves state unchanged.
-5. Rejection cleanup completes before an independent denial, where required. Concurrency retains
-   its existing no-denial policy and only discloses an authorized version.
-6. Success stages explicit audit changes, saves/commits atomically, and returns `BuildingDto`.
+5. Rejection cleanup completes before one required independent denial. Explicit stale revisions
+   are audited; raw concurrency is not. Neither path reloads or discloses a current version.
+6. The handler stages explicit audit changes; the executor saves/commits atomically and then
+   projects the committed entity to `BuildingDto`.
 7. Web maps the successful DTO to `BuildingResponse` or maps the error to Problem Details.
 
 The transport pattern is:
@@ -161,7 +179,7 @@ return result.IsFailure
     : TypedResults.Ok(mapper.Map<BuildingResponse>(result.Value));
 ```
 
-Account onboarding remains inside its account runner transaction. Access keeps direct Application
+Account onboarding runs through the account runner inside the shared executor transaction. Access keeps direct Application
 ports instead of requiring a MediatR migration. `UpdateScopedRoleAsync` owns role/path relationship
 checks and preserves visibility resolution before write-capability authorization.
 

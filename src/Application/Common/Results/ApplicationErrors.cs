@@ -37,7 +37,7 @@ public static class ApplicationErrors
         new(ApplicationErrorKind.Lifecycle, message, denialReasonCode: denialReason);
 
     public static ApplicationError Concurrency(
-        string message,
+        string message = "The resource changed concurrently. Reload and retry.",
         string? currentVersion = null,
         string? denialReason = null
     ) =>

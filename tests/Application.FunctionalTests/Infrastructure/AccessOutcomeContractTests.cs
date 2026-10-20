@@ -331,12 +331,14 @@ public sealed class AccessOutcomeContractTests : TestBase
             using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             problem.RootElement.GetProperty("code").GetString().ShouldBe(code);
             problem.RootElement.TryGetProperty("denialReasonCode", out _).ShouldBeFalse();
+            problem.RootElement.TryGetProperty("currentVersion", out _).ShouldBeFalse();
         }
         else
         {
             var result = await invoke();
             result.Error.Kind.ShouldBe(expectedKind);
             result.Error.DenialReasonCode.ShouldBe(expectedReason);
+            result.Error.CurrentVersion.ShouldBeNull();
             db.Database.CurrentTransaction.ShouldBeNull();
             db.ChangeTracker.Entries().ShouldBeEmpty();
             (await db.SaveChangesAsync()).ShouldBe(0);

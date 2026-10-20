@@ -61,7 +61,7 @@ public sealed class UserAccountStore(
 
         if (user.AccessVersion != expectedVersion)
         {
-            return Result.Failure(UserAccountErrors.Concurrency(user.AccessVersion));
+            return Result.Failure(UserAccountErrors.Concurrency());
         }
 
         user.DisplayName = account.DisplayName;
@@ -71,10 +71,5 @@ public sealed class UserAccountStore(
         user.LastModifiedByUserId = account.LastModifiedByUserId;
 
         return IdentityOutcomeTranslator.Translate(await userManager.UpdateAsync(user), "profile");
-    }
-
-    public void ClearTracking()
-    {
-        context.ChangeTracker.Clear();
     }
 }

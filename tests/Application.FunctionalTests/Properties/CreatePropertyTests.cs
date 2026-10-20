@@ -5,6 +5,7 @@ using System.Text.Json;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Domain.Constants;
@@ -241,7 +242,12 @@ public class CreatePropertyTests : TestBase
                 scope.ServiceProvider.GetRequiredService<IAccessService>(),
                 new RejectingAuditService(),
                 scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
-                scope.ServiceProvider.GetRequiredService<IMapper>()
+                scope.ServiceProvider.GetRequiredService<IMapper>(),
+                new MutationExecutor(
+                    scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
+                    scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
+                    new RejectingAuditService()
+                )
             );
 
             await Should.ThrowAsync<InvalidOperationException>(() =>

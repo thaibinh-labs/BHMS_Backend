@@ -1,6 +1,7 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
@@ -14,69 +15,70 @@ public sealed class SetPropertyStatusCommandHandler(
     IAccessService accessService,
     IPropertyScopeResolver scopeResolver,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier,
-    IMapper mapper
+    IMapper mapper,
+    MutationExecutor mutations
 ) : IRequestHandler<SetPropertyStatusCommand, Result<PropertyStatusDto>>
 {
-    public async Task<Result<PropertyStatusDto>> Handle(
+    public Task<Result<PropertyStatusDto>> Handle(
         SetPropertyStatusCommand request,
         CancellationToken cancellationToken
     )
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<PropertyStatusDto>.Failure(ApplicationErrors.Unauthenticated());
+            return Task.FromResult(
+                Result<PropertyStatusDto>.Failure(ApplicationErrors.Unauthenticated())
+            );
         }
-        await using var transaction = await context.BeginSerializableTransactionAsync(
-            cancellationToken
-        );
-        var failureHandlingStarted = false;
-        try
+        var execution = new MutationExecution<Property, Result<PropertyStatusDto>>(
+            MutationProfile.Properties,
+            MutateAsync,
+            property => Result<PropertyStatusDto>.Success(mapper.Map<PropertyStatusDto>(property))
+        )
         {
-            var actor = await accessService.GetAccessSnapshotAsync(actorId, cancellationToken);
+            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
+        };
+        return mutations.ExecuteAsync(execution, cancellationToken);
+
+        async Task<Result<Property>> MutateAsync(MutationAttempt attempt, CancellationToken token)
+        {
+            var actor = await accessService.GetAccessSnapshotAsync(actorId, token);
+            MutationAudit.Capture(attempt, request, actor, request.PropertyId, null);
             if (
                 !actor.Capabilities.Contains(Capabilities.PropertyCreate)
-                || !await accessService.HasGlobalPropertyAccessAsync(actorId, cancellationToken)
+                || !await accessService.HasGlobalPropertyAccessAsync(actorId, token)
             )
             {
                 var reason = actor.Capabilities.Contains(Capabilities.PropertyCreate)
                     ? AuditReasonCode.GlobalPropertyScopeRequired
                     : AuditReasonCode.MissingCapability;
-                return await RejectAsync(
-                    ApplicationErrors.Forbidden(reason),
-                    AuditEventFactory.Denied(
-                        request.AuditOperation,
-                        actor,
-                        request.PropertyId,
-                        null,
-                        reason
-                    )
-                );
+                return Result<Property>.Failure(ApplicationErrors.Forbidden(reason));
             }
 
-            var scope = await scopeResolver.ResolveAsync(actorId, cancellationToken);
+            var scope = await scopeResolver.ResolveAsync(actorId, token);
             var propertyIds = scope.PropertyIds.ToArray();
             var property = await context.Properties.SingleOrDefaultAsync(
                 candidate =>
                     candidate.Id == request.PropertyId
                     && (scope.HasGlobalAccess || propertyIds.Contains(candidate.Id)),
-                cancellationToken
+                token
             );
             if (property is null)
             {
-                return await RejectAsync(
+                return Result<Property>.Failure(
                     ApplicationErrors.NotFound(
                         "Property",
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
-                    ),
-                    AuditEventFactory.Denied(
-                        request.AuditOperation,
-                        actor,
-                        request.PropertyId,
-                        null,
-                        AuditReasonCode.TargetNotFound
                     )
+                );
+            }
+
+            attempt.AuditContext = attempt.AuditContext! with { PropertyId = property.Id };
+            if (property.Version != request.Version)
+            {
+                return attempt.RejectStaleRevision<Property>(
+                    AuditReasonCode.PropertyConcurrencyConflict
                 );
             }
 
@@ -88,13 +90,13 @@ public sealed class SetPropertyStatusCommandHandler(
                         building =>
                             building.PropertyId == property.Id
                             && building.Status == PropertyStatus.Active,
-                        cancellationToken
+                        token
                     )
                     || await context.Floors.AnyAsync(
                         floor =>
                             floor.PropertyId == property.Id
                             && floor.Status == PropertyStatus.Active,
-                        cancellationToken
+                        token
                     )
                 );
             var transition =
@@ -103,16 +105,9 @@ public sealed class SetPropertyStatusCommandHandler(
                 : property.Deactivate();
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
-                return await RejectAsync(
+                return Result<Property>.Failure(
                     ApplicationErrors.Lifecycle(
                         "The Property cannot make the requested lifecycle transition.",
-                        AuditReasonCode.PropertyLifecycleConflict
-                    ),
-                    AuditEventFactory.Denied(
-                        request.AuditOperation,
-                        actor,
-                        property.Id,
-                        property.Id,
                         AuditReasonCode.PropertyLifecycleConflict
                     )
                 );
@@ -133,69 +128,7 @@ public sealed class SetPropertyStatusCommandHandler(
                     resourceReference: property.Code.Value
                 )
             );
-            try
-            {
-                await context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return await ConcurrencyAsync(
-                    "The Property changed after it was read. Reload and retry.",
-                    scope
-                );
-            }
-            return Result<PropertyStatusDto>.Success(mapper.Map<PropertyStatusDto>(property));
-        }
-        catch (Exception exception)
-            when (!failureHandlingStarted
-                && databaseExceptionClassifier.IsSerializationFailure(exception)
-            )
-        {
-            return await ConcurrencyAsync("The hierarchy changed. Reload and retry.");
-        }
-
-        Task<Result<PropertyStatusDto>> RejectAsync(ApplicationError error, AuditEventDraft denial)
-        {
-            failureHandlingStarted = true;
-            return PropertyMutationRejection.RejectAsync<PropertyStatusDto>(
-                context,
-                transaction,
-                auditService,
-                error,
-                cancellationToken,
-                denial
-            );
-        }
-
-        async Task<Result<PropertyStatusDto>> ConcurrencyAsync(
-            string message,
-            PropertyScope? originalScope = null
-        )
-        {
-            failureHandlingStarted = true;
-            await PropertyMutationRejection.RollbackAsync(context, transaction, cancellationToken);
-            var scope =
-                originalScope
-                ?? await accessService.GetPropertyScopeAsync(
-                    actorId,
-                    Capabilities.PropertyCreate,
-                    cancellationToken
-                );
-            var propertyIds = scope.PropertyIds.ToArray();
-            var currentVersion = await context
-                .Properties.AsNoTracking()
-                .Where(candidate =>
-                    candidate.Id == request.PropertyId
-                    && (scope.HasGlobalAccess || propertyIds.Contains(candidate.Id))
-                )
-                .Select(candidate => (uint?)candidate.Version)
-                .SingleOrDefaultAsync(cancellationToken);
-            return Result<PropertyStatusDto>.Failure(
-                currentVersion is null
-                    ? ApplicationErrors.NotFound("Property", request.PropertyId)
-                    : PropertyErrors.Concurrency(message, currentVersion)
-            );
+            return Result<Property>.Success(property);
         }
     }
 }

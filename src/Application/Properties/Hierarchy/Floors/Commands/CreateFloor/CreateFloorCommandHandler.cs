@@ -3,7 +3,6 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
 
@@ -15,80 +14,63 @@ public sealed class CreateFloorCommandHandler(
     IAccessService accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
-    IMapper mapper
+    IMapper mapper,
+    MutationExecutor mutations
 ) : IRequestHandler<CreateFloorCommand, Result<FloorDto>>
 {
-    public async Task<Result<FloorDto>> Handle(
+    public Task<Result<FloorDto>> Handle(
         CreateFloorCommand request,
         CancellationToken cancellationToken
     )
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<FloorDto>.Failure(ApplicationErrors.Unauthenticated());
+            return Task.FromResult(Result<FloorDto>.Failure(ApplicationErrors.Unauthenticated()));
         }
-        await using var transaction = await context.BeginSerializableTransactionAsync(
-            cancellationToken
-        );
-        var actor = new AuditActorSnapshot(AuditActorKind.User, actorId, [], []);
-        var failureHandlingStarted = false;
-
-        try
+        var execution = new MutationExecution<Floor, Result<FloorDto>>(
+            MutationProfile.Properties,
+            MutateAsync,
+            entity => Result<FloorDto>.Success(mapper.Map<FloorDto>(entity))
+        )
         {
-            var access = await accessService.GetPropertyAccessAsync(
+            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
+            TranslateConstraint = exception =>
+                databaseExceptionClassifier.IsUniqueConstraintViolation(
+                    exception,
+                    DatabaseConstraintNames.FloorNormalizedCodeUnique
+                )
+                    ? ApplicationErrors.Duplicate(
+                        "A Floor with the same code already exists in this Building.",
+                        AuditReasonCode.FloorDuplicateCode
+                    )
+                    : null,
+        };
+        return mutations.ExecuteAsync(execution, cancellationToken);
+
+        async Task<Result<Floor>> MutateAsync(MutationAttempt attempt, CancellationToken token)
+        {
+            var parents = await HierarchyMutationAccess.LoadBuildingAsync(
+                context,
+                accessService,
+                attempt,
                 actorId,
+                request,
                 request.PropertyId,
-                cancellationToken
+                request.BuildingId,
+                token
             );
-            if (access.IsFailure)
+            if (parents.IsFailure)
             {
-                return await RejectAsync(access.Error);
+                return Result<Floor>.Failure(parents.Error);
             }
-            actor = access.Value.ToAuditActor(actorId);
-            if (!access.Value.EffectiveCapabilities.Contains(Capabilities.PropertyManage))
-            {
-                return await RejectAsync(
-                    ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
-                );
-            }
-
-            var property = await context.Properties.SingleOrDefaultAsync(
-                candidate => candidate.Id == request.PropertyId,
-                cancellationToken
-            );
-            if (property is null)
-            {
-                return await RejectAsync(
-                    ApplicationErrors.NotFound(
-                        "Property",
-                        request.PropertyId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
-
-            var building = await context.Buildings.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == request.BuildingId && candidate.PropertyId == property.Id,
-                cancellationToken
-            );
-            if (building is null)
-            {
-                return await RejectAsync(
-                    ApplicationErrors.NotFound(
-                        "Building",
-                        request.BuildingId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
-
+            var (property, building) = parents.Value;
+            var actor = attempt.AuditContext!.Actor;
             if (
                 property.Status != PropertyStatus.Active
                 || building.Status != PropertyStatus.Active
             )
             {
-                return await RejectAsync(
+                return Result<Floor>.Failure(
                     ApplicationErrors.Lifecycle(
                         "The parent Property and Building must be active.",
                         AuditReasonCode.HierarchyParentInactive
@@ -114,65 +96,7 @@ public sealed class CreateFloorCommandHandler(
                     changes
                 )
             );
-            await context.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return Result<FloorDto>.Success(mapper.Map<FloorDto>(floor));
-        }
-        catch (Exception exception)
-            when (!failureHandlingStarted
-                && databaseExceptionClassifier.IsUniqueConstraintViolation(
-                    exception,
-                    DatabaseConstraintNames.FloorNormalizedCodeUnique
-                )
-            )
-        {
-            failureHandlingStarted = true;
-            return await PropertyMutationRejection.RejectAsync<FloorDto>(
-                context,
-                transaction,
-                auditService,
-                ApplicationErrors.Duplicate(
-                    "A Floor with the same code already exists in this Building."
-                ),
-                cancellationToken
-            );
-        }
-        catch (Exception exception)
-            when (!failureHandlingStarted
-                && (
-                    exception is DbUpdateConcurrencyException
-                    || databaseExceptionClassifier.IsSerializationFailure(exception)
-                )
-            )
-        {
-            return await ConcurrencyAsync();
-        }
-
-        Task<Result<FloorDto>> RejectAsync(ApplicationError error)
-        {
-            // Independent audit failures must not be reclassified by the business database catches.
-            failureHandlingStarted = true;
-            return HierarchyDenial.RejectAsync<FloorDto>(
-                context,
-                transaction,
-                auditService,
-                actor,
-                request,
-                error,
-                cancellationToken
-            );
-        }
-
-        async Task<Result<FloorDto>> ConcurrencyAsync()
-        {
-            failureHandlingStarted = true;
-            return await PropertyMutationRejection.RejectAsync<FloorDto>(
-                context,
-                transaction,
-                auditService,
-                PropertyErrors.Concurrency("The hierarchy changed. Reload and retry."),
-                cancellationToken
-            );
+            return Result<Floor>.Success(floor);
         }
     }
 }

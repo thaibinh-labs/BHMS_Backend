@@ -6,10 +6,28 @@
 | Status | active |
 | Owner | Properties / acceptance |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (C5 shared mutation acceptance; unrelated deferred checks unchanged) |
 
 > Authorization amendment (2026-09-29): [DEC-074 property authorization plan](../../integration/access/property-authorization.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
 
+
+C2 changes conflict response enrichment and explicit stale/duplicate audit behavior under the
+[shared execution decision](../decisions/shared-mutation-execution.md). Its focused
+[evidence](../../evidence/platform/shared-mutation-c2-evidence.md) supplements historical checkpoint
+results; unrelated Room and cross-module acceptance below remains deferred. C3 adds
+[Users/Access PostgreSQL evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
+The [C4 compatibility review](../../evidence/platform/shared-mutation-c4-evidence.md) preserves
+input/success revisions while documenting version-free conflict responses and neutral technical
+contention. [C5 acceptance](../../evidence/platform/shared-mutation-c5-evidence.md) reran the
+required unit/Web suites plus 237 Application and 13 Infrastructure PostgreSQL test bodies.
+The executable supplement below does not close any Stage 2 release or Room row.
+
+| Done | Execution contract | Tests and dated evidence |
+| --- | --- | --- |
+| [x] | Optional generic error version remains serializable; absent values remain absent over HTTP. | `ResultTests`, `ApplicationErrorsTests`, `ResultProblemDetailsTests`, `ProblemDetailsContractTests`; C4 evidence |
+| [x] | Property/hierarchy stale writes return version-free conflicts and one minimized denial; successful versions match persisted state. | `SharedPropertyMutationTests`, `PropertyResultTransactionTests`; C2/C3 PostgreSQL evidence |
+| [x] | Users/Access raw concurrency is immediate and unaudited; serialization/deadlock permits three total attempts with neutral exhaustion. | `UserAccountHandlerTests`, `MutationExecutorTests`, `AccessFailurePersistenceTests`, `UserMutationPersistenceTests`; C3 evidence |
+| [x] | Users/Access stale revisions omit currentVersion and retain explicit denial policy. | `UserAccountTests`, `AccessOutcomeContractTests`; C3 PostgreSQL evidence |
 
 ## 1. How to use this checklist
 
@@ -77,7 +95,7 @@ Application, or Infrastructure unit test.
 | [x] | `S2-23-03` | AF | Missing and out-of-scope Property detail share the same `404` contract. | `REQ-PERM-004`; `BR-PERM-010`; `WF-AUTH-001`; `AC-MG06-001` |
 | [x] | `S2-23-04` | AF | Assigned Manager with `property.manage` updates allowed fields inside scope; Cashier/read-only actor cannot. | `REQ-PROP-001`; `REQ-PERM-004`; `WF-PROP-001`; `AC-MG06-001` |
 | [x] | `S2-23-05` | AU/AF | Update rejects code mutation, invalid fields, and omitted/stale version. | `REQ-PROP-001`; `BR-PROP-001`; `WF-PROP-001`; `S2-D08`, `S2-D13` |
-| [x] | `S2-23-06` | AF | Stale Property version returns `409 concurrency_conflict`, includes readable current version, and does not overwrite newer values. | `WF-PROP-001`; P1 DoD concurrency; `S2-D08` |
+| [x] | `S2-23-06` | AF | Stale Property version returns `409 concurrency_conflict` without `currentVersion`, writes one minimized stale denial, and does not overwrite newer values. | `WF-PROP-001`; P1 DoD concurrency; `S2-D08` |
 | [x] | `S2-23-07` | AF | Successful update returns the refreshed version and commits one minimized Property-bound audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`; `WF-AUDIT-001` |
 | [x] | `S2-23-08` | AF | Failed/denied update leaves business state unchanged and does not create a success audit. | `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`; `WF-AUDIT-001` |
 

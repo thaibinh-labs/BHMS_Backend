@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
@@ -312,8 +313,12 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
                 services.GetRequiredService<IAccessService>(),
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 new RejectingAuditService(),
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                services.GetRequiredService<IMapper>()
+                services.GetRequiredService<IMapper>(),
+                new MutationExecutor(
+                    services.GetRequiredService<IApplicationDbContext>(),
+                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                    new RejectingAuditService()
+                )
             );
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 handler.Handle(
@@ -338,8 +343,12 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
                 services.GetRequiredService<IAccessService>(),
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 new RejectingAuditService(),
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                services.GetRequiredService<IMapper>()
+                services.GetRequiredService<IMapper>(),
+                new MutationExecutor(
+                    services.GetRequiredService<IApplicationDbContext>(),
+                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                    new RejectingAuditService()
+                )
             );
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 handler.Handle(

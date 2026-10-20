@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Reflection;
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Auditing;
@@ -24,7 +22,7 @@ public sealed class ApplicationErrorsTests
             (ApplicationErrors.Validation("Name", "Required."), ApplicationErrorKind.Validation),
             (ApplicationErrors.Duplicate("Duplicate."), ApplicationErrorKind.Duplicate),
             (ApplicationErrors.Lifecycle("Inactive."), ApplicationErrorKind.Lifecycle),
-            (ApplicationErrors.Concurrency("Reload."), ApplicationErrorKind.Concurrency),
+            (ApplicationErrors.Concurrency(), ApplicationErrorKind.Concurrency),
         ];
         foreach (var (error, kind) in neutral)
         {
@@ -32,6 +30,8 @@ public sealed class ApplicationErrorsTests
             error.DenialReasonCode.ShouldBeNull();
             error.CurrentVersion.ShouldBeNull();
         }
+        neutral[^1]
+            .Error.SafeMessage.ShouldBe("The resource changed concurrently. Reload and retry.");
         ApplicationError[] explicitReasons =
         [
             ApplicationErrors.Forbidden("reason"),
@@ -106,49 +106,19 @@ public sealed class ApplicationErrorsTests
         var missing = UserAccountErrors.NotFound(id);
         missing.SafeMessage.ShouldBe($"Queried object {id:D} was not found, Key: User");
         missing.DenialReasonCode.ShouldBe(AuditReasonCode.TargetNotFound);
-        var account = UserAccountErrors.Concurrency(id);
-        account.CurrentVersion.ShouldBe(id.ToString("D"));
-        account.SafeMessage.ShouldBe("The account changed. Reload and retry.");
+        var account = UserAccountErrors.Concurrency();
+        account.CurrentVersion.ShouldBeNull();
+        account.SafeMessage.ShouldBe("The resource changed concurrently. Reload and retry.");
         account.DenialReasonCode.ShouldBe(AuditReasonCode.UserConcurrencyConflict);
         UserAccountErrors.Concurrency().CurrentVersion.ShouldBeNull();
         UserAccountErrors
             .Concurrency()
-            .SafeMessage.ShouldBe("The account changed concurrently. Reload and retry.");
+            .SafeMessage.ShouldBe("The resource changed concurrently. Reload and retry.");
         UserAccountErrors
             .DuplicateLogin()
             .DenialReasonCode.ShouldBe(AuditReasonCode.UserDuplicateLogin);
         UserAccountErrors
             .DuplicateLogin()
             .SafeMessage.ShouldBe("The login identifier is already in use.");
-    }
-
-    [TestCase(null, null)]
-    [TestCase(0u, "0")]
-    [TestCase(uint.MaxValue, "4294967295")]
-    public void PropertyVersionFormattingShouldRemainInvariant(uint? version, string? expected)
-    {
-        // The factory is intentionally internal; inspect it without widening production visibility.
-        var factory = typeof(ApplicationError).Assembly.GetType(
-            "BHMS_Backend.Application.Properties.PropertyErrors",
-            throwOnError: true
-        )!;
-        var method = factory.GetMethod(
-            "Concurrency",
-            BindingFlags.Static | BindingFlags.NonPublic
-        )!;
-        var previous = CultureInfo.CurrentCulture;
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");
-            var error = (ApplicationError)method.Invoke(null, ["Reload.", version])!;
-            error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
-            error.SafeMessage.ShouldBe("Reload.");
-            error.CurrentVersion.ShouldBe(expected);
-            error.DenialReasonCode.ShouldBeNull();
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = previous;
-        }
     }
 }

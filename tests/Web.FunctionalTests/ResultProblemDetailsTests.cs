@@ -38,6 +38,7 @@ public sealed class ResultProblemDetailsTests
     [TestCase("duplicate", HttpStatusCode.Conflict)]
     [TestCase("lifecycle", HttpStatusCode.Conflict)]
     [TestCase("concurrency", HttpStatusCode.Conflict)]
+    [TestCase("concurrency-without-version", HttpStatusCode.Conflict)]
     public async Task TypedRejectionsShouldPreservePublicCodesWithoutExposingAuditMetadata(
         string path,
         HttpStatusCode status
@@ -66,6 +67,10 @@ public sealed class ResultProblemDetailsTests
         if (path == "concurrency")
         {
             actual["currentVersion"]!.GetValue<string>().ShouldBe("17");
+        }
+        else
+        {
+            actual.ContainsKey("currentVersion").ShouldBeFalse();
         }
 
         if (path == "validation")
@@ -124,6 +129,10 @@ public sealed class ResultProblemDetailsTests
                 "The resource changed after it was loaded.",
                 currentVersion: "17",
                 denialReasonCode: auditReason
+            ),
+            "concurrency-without-version" => ApplicationErrors.Concurrency(
+                "The resource changed concurrently. Reload and retry.",
+                denialReason: auditReason
             ),
             _ => throw new ArgumentOutOfRangeException(nameof(path)),
         };

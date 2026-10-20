@@ -15,6 +15,4 @@ public interface IUserAccountStore
         Guid expectedVersion,
         CancellationToken cancellationToken
     );
-
-    void ClearTracking();
 }

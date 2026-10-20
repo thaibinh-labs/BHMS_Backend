@@ -6,14 +6,13 @@ using BHMS_Backend.Application.Common.Results;
 namespace BHMS_Backend.Application.Users;
 
 public sealed class UserAccountMutationRunner(
-    IApplicationDbContext context,
     IUserAccountStore store,
     IAccessService accessService,
-    IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptions
+    IDatabaseExceptionClassifier databaseExceptions,
+    MutationExecutor mutations
 )
 {
-    public async Task<TOutcome> RunAsync<TOutcome>(
+    public Task<TOutcome> RunAsync<TOutcome>(
         Guid actorId,
         Guid targetId,
         AuditOperationDefinition operation,
@@ -23,110 +22,58 @@ public sealed class UserAccountMutationRunner(
     )
         where TOutcome : IApplicationResult<TOutcome>
     {
-        for (var attempt = 1; attempt <= 3; attempt++)
+        var execution = new MutationExecution<TOutcome, TOutcome>(
+            MutationProfile.Users,
+            MutateAsync,
+            outcome => outcome
+        )
         {
-            await using var transaction = await context.BeginSerializableTransactionAsync(
-                cancellationToken
-            );
-            AuditActorSnapshot? actor = null;
-            var rejecting = false;
-            try
-            {
-                await store.LockAsync([actorId, targetId], cancellationToken);
-                actor = await accessService.GetAccessSnapshotAsync(actorId, cancellationToken);
-                Result authorization;
-                if (selfService)
-                {
-                    var account = await store.GetAsync(actorId, cancellationToken);
-                    authorization = account is { IsActive: true }
-                        ? Result.Success()
-                        : Result.Failure(ApplicationErrors.Unauthenticated());
-                }
-                else
-                {
-                    authorization = UserAccountPolicy.RequireOwner(
-                        await accessService.HasGlobalPropertyAccessAsync(
-                            actorId,
-                            cancellationToken
-                        ),
-                        actor.Capabilities
-                    );
-                }
-                if (authorization.IsFailure)
-                {
-                    return await RejectAsync(authorization.Error);
-                }
-
-                var result = await change(actor);
-                if (result.IsFailure)
-                {
-                    return await RejectAsync(result.Error);
-                }
-
-                await context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return result;
-            }
-            catch (Exception exception)
-                when (!rejecting
-                    && (
-                        databaseExceptions.IsSerializationFailure(exception)
-                        || databaseExceptions.IsDeadlock(exception)
-                    )
+            TranslateConstraint = exception =>
+                databaseExceptions.IsUniqueConstraintViolation(
+                    exception,
+                    DatabaseConstraintNames.UserNameUnique
                 )
+                    ? UserAccountErrors.DuplicateLogin()
+                    : null,
+            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
+        };
+        return mutations.ExecuteAsync(execution, cancellationToken);
+
+        async Task<Result<TOutcome>> MutateAsync(MutationAttempt attempt, CancellationToken token)
+        {
+            await store.LockAsync([actorId, targetId], token);
+            var actor = await accessService.GetAccessSnapshotAsync(actorId, token);
+            MutationAudit.Capture(attempt, operation, actor, targetId, null);
+            Result authorization;
+            if (selfService)
             {
-                await transaction.RollbackAsync(cancellationToken);
-                store.ClearTracking();
-                if (attempt == 3)
-                {
-                    throw;
-                }
+                var account = await store.GetAsync(actorId, token);
+                authorization = account is { IsActive: true }
+                    ? Result.Success()
+                    : Result.Failure(ApplicationErrors.Unauthenticated());
             }
-            catch (Exception exception)
-                when (!rejecting
-                    && (
-                        exception is DbUpdateConcurrencyException
-                        || databaseExceptions.IsUniqueConstraintViolation(
-                            exception,
-                            DatabaseConstraintNames.UserNameUnique
-                        )
-                    )
-                )
+            else
             {
-                return await RejectAsync(
-                    exception is DbUpdateConcurrencyException
-                        ? UserAccountErrors.Concurrency()
-                        : UserAccountErrors.DuplicateLogin()
+                authorization = UserAccountPolicy.RequireOwner(
+                    await accessService.HasGlobalPropertyAccessAsync(actorId, token),
+                    actor.Capabilities
                 );
             }
-            catch when (!rejecting)
+            if (authorization.IsFailure)
             {
-                await transaction.RollbackAsync(cancellationToken);
-                store.ClearTracking();
-                throw;
+                return Result<TOutcome>.Failure(authorization.Error);
             }
-
-            async Task<TOutcome> RejectAsync(ApplicationError error)
+            var result = await change(actor);
+            if (result.IsFailure)
             {
-                // Cleanup/audit faults must escape without being retried or reclassified.
-                rejecting = true;
-                await transaction.RollbackAsync(cancellationToken);
-                await transaction.DisposeAsync();
-                store.ClearTracking();
-                if (error.DenialReasonCode is { } reason)
-                {
-                    actor ??= await accessService.GetAccessSnapshotAsync(
-                        actorId,
-                        cancellationToken
-                    );
-                    await auditService.WriteDeniedAsync(
-                        AuditEventFactory.Denied(operation, actor, targetId, null, reason),
-                        cancellationToken
-                    );
-                }
-                return TOutcome.Failure(error);
+                // Only explicit revision guards carry this business reason; provider conflicts do not.
+                return
+                    result.Error.Kind == ApplicationErrorKind.Concurrency
+                    && result.Error.DenialReasonCode == AuditReasonCode.UserConcurrencyConflict
+                    ? attempt.RejectStaleRevision<TOutcome>(AuditReasonCode.UserConcurrencyConflict)
+                    : Result<TOutcome>.Failure(result.Error);
             }
+            return Result<TOutcome>.Success(result);
         }
-        throw new InvalidOperationException("Account mutation retry loop exited unexpectedly.");
     }
 }

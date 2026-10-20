@@ -6,6 +6,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
@@ -19,6 +20,7 @@ public static class DependencyInjection
 {
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
+        builder.Services.AddScoped<MutationExecutor>();
         builder.Services.AddScoped<UserAccountMutationRunner>();
         builder.Services.AddScoped<AuditReadSession>();
         // Construct now so invalid or duplicate definitions fail before serving requests.

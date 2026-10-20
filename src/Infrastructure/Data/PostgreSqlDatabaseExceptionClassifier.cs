@@ -1,10 +1,19 @@
 using BHMS_Backend.Application.Common.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
 internal sealed class PostgreSqlDatabaseExceptionClassifier : IDatabaseExceptionClassifier
 {
+    public bool IsOptimisticConcurrency(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return exception is DbUpdateConcurrencyException
+            || exception.InnerException is not null
+                && IsOptimisticConcurrency(exception.InnerException);
+    }
+
     public bool IsUniqueConstraintViolation(Exception exception, string constraintName)
     {
         ArgumentNullException.ThrowIfNull(exception);

@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (C3 shared mutation source review; acceptance in C3 evidence) |
 
 BHMS Backend is a modular monolith on .NET 10 with ASP.NET Core Minimal APIs, MediatR,
 FluentValidation, EF Core/Npgsql, Identity protected bearer tokens, and local Aspire orchestration.
@@ -43,10 +43,12 @@ HTTP authentication + active-account validation
   -> Web Response or Problem Details
 ```
 
-Collections apply capability-aware scope before filters, totals, and pagination. Mutations retain
-their module-owned transaction, current-access refresh, concurrency checks, audit, and retries.
-Required success audit commits with the business write; a recognized denial is written separately
-after rollback. Technical faults remain exceptional. See [result handling](result-handling.md),
+Collections apply capability-aware scope before filters, totals, and pagination. Property/hierarchy,
+Users, and Access mutations use shared transaction execution with module-specific attempt profiles.
+The Users and Access coordinators retain authorization, ordered locking, and direct-port orchestration.
+Modules own current-access refresh, concurrency guards, domain rules, and audit snapshots.
+Required success audit commits with the business write; required denials are written separately
+after rollback. Shared execution translates known persistence conflicts; unknown faults remain exceptional. See [result handling](result-handling.md),
 [audit core](audit-core-implementation.md), and [authorization](../integration/access/property-authorization.md).
 
 ## Reading and extending the system

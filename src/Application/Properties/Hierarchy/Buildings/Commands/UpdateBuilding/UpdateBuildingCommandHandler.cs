@@ -3,7 +3,6 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Domain.Properties;
 
@@ -14,82 +13,59 @@ public sealed class UpdateBuildingCommandHandler(
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier,
-    IMapper mapper
+    IMapper mapper,
+    MutationExecutor mutations
 ) : IRequestHandler<UpdateBuildingCommand, Result<BuildingDto>>
 {
-    public async Task<Result<BuildingDto>> Handle(
+    public Task<Result<BuildingDto>> Handle(
         UpdateBuildingCommand request,
         CancellationToken cancellationToken
     )
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Result<BuildingDto>.Failure(ApplicationErrors.Unauthenticated());
+            return Task.FromResult(
+                Result<BuildingDto>.Failure(ApplicationErrors.Unauthenticated())
+            );
         }
-        await using var transaction = await context.BeginSerializableTransactionAsync(
-            cancellationToken
-        );
-        var actor = new AuditActorSnapshot(AuditActorKind.User, actorId, [], []);
-        var failureHandlingStarted = false;
-
-        try
+        var execution = new MutationExecution<Building, Result<BuildingDto>>(
+            MutationProfile.Properties,
+            MutateAsync,
+            entity => Result<BuildingDto>.Success(mapper.Map<BuildingDto>(entity))
+        )
         {
-            var access = await accessService.GetPropertyAccessAsync(
+            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
+        };
+        return mutations.ExecuteAsync(execution, cancellationToken);
+
+        async Task<Result<Building>> MutateAsync(MutationAttempt attempt, CancellationToken token)
+        {
+            var parents = await HierarchyMutationAccess.LoadBuildingAsync(
+                context,
+                accessService,
+                attempt,
                 actorId,
+                request,
                 request.PropertyId,
-                cancellationToken
+                request.BuildingId,
+                token
             );
-            if (access.IsFailure)
+            if (parents.IsFailure)
             {
-                return await RejectAsync(access.Error);
+                return Result<Building>.Failure(parents.Error);
             }
-            actor = access.Value.ToAuditActor(actorId);
-            if (!access.Value.EffectiveCapabilities.Contains(Capabilities.PropertyManage))
-            {
-                return await RejectAsync(
-                    ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
-                );
-            }
-
-            var property = await context.Properties.SingleOrDefaultAsync(
-                candidate => candidate.Id == request.PropertyId,
-                cancellationToken
-            );
-            if (property is null)
-            {
-                return await RejectAsync(
-                    ApplicationErrors.NotFound(
-                        "Property",
-                        request.PropertyId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
-
-            var building = await context.Buildings.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == request.BuildingId && candidate.PropertyId == property.Id,
-                cancellationToken
-            );
-            if (building is null)
-            {
-                return await RejectAsync(
-                    ApplicationErrors.NotFound(
-                        "Building",
-                        request.BuildingId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
+            var (property, building) = parents.Value;
+            var actor = attempt.AuditContext!.Actor;
             if (building.Version != request.Version)
             {
-                return await ConcurrencyAsync();
+                return attempt.RejectStaleRevision<Building>(
+                    AuditReasonCode.BuildingConcurrencyConflict
+                );
             }
 
             if (property.Status != PropertyStatus.Active)
             {
-                return await RejectAsync(
+                return Result<Building>.Failure(
                     ApplicationErrors.Lifecycle(
                         "The parent Property must be active.",
                         AuditReasonCode.HierarchyParentInactive
@@ -110,63 +86,7 @@ public sealed class UpdateBuildingCommandHandler(
                     changes
                 )
             );
-            await context.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return Result<BuildingDto>.Success(mapper.Map<BuildingDto>(building));
-        }
-        catch (Exception exception)
-            when (!failureHandlingStarted
-                && (
-                    exception is DbUpdateConcurrencyException
-                    || databaseExceptionClassifier.IsSerializationFailure(exception)
-                )
-            )
-        {
-            return await ConcurrencyAsync();
-        }
-
-        Task<Result<BuildingDto>> RejectAsync(ApplicationError error)
-        {
-            // Independent audit failures must not be reclassified by the business database catches.
-            failureHandlingStarted = true;
-            return HierarchyDenial.RejectAsync<BuildingDto>(
-                context,
-                transaction,
-                auditService,
-                actor,
-                request,
-                error,
-                cancellationToken
-            );
-        }
-
-        async Task<Result<BuildingDto>> ConcurrencyAsync()
-        {
-            failureHandlingStarted = true;
-            await PropertyMutationRejection.RollbackAsync(context, transaction, cancellationToken);
-            var scope = await accessService.GetPropertyScopeAsync(
-                actorId,
-                Capabilities.PropertyManage,
-                cancellationToken
-            );
-            var propertyIds = scope.PropertyIds.ToArray();
-            var currentVersion = await context
-                .Buildings.AsNoTracking()
-                .Where(candidate =>
-                    candidate.Id == request.BuildingId
-                    && candidate.PropertyId == request.PropertyId
-                    && (scope.HasGlobalAccess || propertyIds.Contains(candidate.PropertyId))
-                )
-                .Select(candidate => (uint?)candidate.Version)
-                .SingleOrDefaultAsync(cancellationToken);
-            return Result<BuildingDto>.Failure(
-                currentVersion is null
-                    ? ApplicationErrors.NotFound("Building", request.BuildingId)
-                    : PropertyErrors.Concurrency(
-                        "The hierarchy changed. Reload and retry.",
-                        currentVersion
-                    )
-            );
+            return Result<Building>.Success(building);
         }
     }
 }

@@ -1,5 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
@@ -34,8 +35,12 @@ public sealed class HierarchyConcurrencyTests : TestBase
                         services.GetRequiredService<IUser>(),
                         services.GetRequiredService<IAccessService>(),
                         services.GetRequiredService<IAuditService>(),
-                        services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                        services.GetRequiredService<IMapper>()
+                        services.GetRequiredService<IMapper>(),
+                        new MutationExecutor(
+                            context,
+                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                            services.GetRequiredService<IAuditService>()
+                        )
                     );
                     return await handler.Handle(
                         new SetBuildingStatusCommand(
@@ -62,7 +67,12 @@ public sealed class HierarchyConcurrencyTests : TestBase
                         services.GetRequiredService<IAccessService>(),
                         services.GetRequiredService<IAuditService>(),
                         services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                        services.GetRequiredService<IMapper>()
+                        services.GetRequiredService<IMapper>(),
+                        new MutationExecutor(
+                            context,
+                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                            services.GetRequiredService<IAuditService>()
+                        )
                     );
                     return await handler.Handle(
                         new CreateFloorCommand(property.Id, building.Id, "F", "Floor", null),
@@ -111,8 +121,12 @@ public sealed class HierarchyConcurrencyTests : TestBase
                         services.GetRequiredService<IAccessService>(),
                         services.GetRequiredService<BHMS_Backend.Application.Common.Security.IPropertyScopeResolver>(),
                         services.GetRequiredService<IAuditService>(),
-                        services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                        services.GetRequiredService<IMapper>()
+                        services.GetRequiredService<IMapper>(),
+                        new MutationExecutor(
+                            context,
+                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                            services.GetRequiredService<IAuditService>()
+                        )
                     );
                     return await handler.Handle(
                         new SetPropertyStatusCommand(property.Id, false, "Close", property.Version),
@@ -133,7 +147,12 @@ public sealed class HierarchyConcurrencyTests : TestBase
                         services.GetRequiredService<IAccessService>(),
                         services.GetRequiredService<IAuditService>(),
                         services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                        services.GetRequiredService<IMapper>()
+                        services.GetRequiredService<IMapper>(),
+                        new MutationExecutor(
+                            context,
+                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                            services.GetRequiredService<IAuditService>()
+                        )
                     );
                     return await handler.Handle(
                         new CreateBuildingCommand(property.Id, "RACE", "Block"),

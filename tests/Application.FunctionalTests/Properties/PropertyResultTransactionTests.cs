@@ -1,9 +1,9 @@
-using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
@@ -38,7 +38,8 @@ public sealed class PropertyResultTransactionTests : TestBase
         var db = services.GetRequiredService<ApplicationDbContext>();
         var context = new HierarchyTestSupport.FailAfterSaveContext(
             db,
-            new DbUpdateConcurrencyException("Injected after real save.")
+            new DbUpdateConcurrencyException("Injected after real save."),
+            rejectReadsAfterClear: true
         );
         var user = services.GetRequiredService<IUser>();
         var access = services.GetRequiredService<IAccessService>();
@@ -53,8 +54,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 access,
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 audit,
-                classifier,
-                mapper
+                mapper,
+                new MutationExecutor(context, classifier, audit)
             ).Handle(
                 new UpdatePropertyCommand(property.Id, "Changed", null, null, property.Version),
                 CancellationToken.None
@@ -64,8 +65,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 user,
                 access,
                 audit,
-                classifier,
-                mapper
+                mapper,
+                new MutationExecutor(context, classifier, audit)
             ).Handle(
                 new UpdateBuildingCommand(property.Id, building.Id, "Changed", building.Version),
                 CancellationToken.None
@@ -75,8 +76,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 user,
                 access,
                 audit,
-                classifier,
-                mapper
+                mapper,
+                new MutationExecutor(context, classifier, audit)
             ).Handle(
                 new UpdateFloorCommand(
                     property.Id,
@@ -91,13 +92,8 @@ public sealed class PropertyResultTransactionTests : TestBase
         };
 
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
-        var originalVersion =
-            resource == "property" ? property.Version
-            : resource == "building" ? building.Version
-            : floor.Version;
-        result.Error.CurrentVersion.ShouldBe(
-            originalVersion.ToString(CultureInfo.InvariantCulture)
-        );
+        result.Error.CurrentVersion.ShouldBeNull();
+        result.Error.DenialReasonCode.ShouldBeNull();
         db.Database.CurrentTransaction.ShouldBeNull();
         db.ChangeTracker.Entries().ShouldBeEmpty();
         (await db.SaveChangesAsync()).ShouldBe(0);
@@ -130,7 +126,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 access,
                 audit,
                 classifier,
-                mapper
+                mapper,
+                new MutationExecutor(db, classifier, audit)
             ).Handle(
                 new CreatePropertyCommand(" p ", "Duplicate", null, null),
                 CancellationToken.None
@@ -141,7 +138,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 access,
                 audit,
                 classifier,
-                mapper
+                mapper,
+                new MutationExecutor(db, classifier, audit)
             ).Handle(
                 new CreateBuildingCommand(property.Id, " b ", "Duplicate"),
                 CancellationToken.None
@@ -152,7 +150,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 access,
                 audit,
                 classifier,
-                mapper
+                mapper,
+                new MutationExecutor(db, classifier, audit)
             ).Handle(
                 new CreateFloorCommand(property.Id, building.Id, " f ", "Duplicate", null),
                 CancellationToken.None
@@ -166,7 +165,25 @@ public sealed class PropertyResultTransactionTests : TestBase
         (await db.Properties.CountAsync()).ShouldBe(1);
         (await db.Buildings.CountAsync()).ShouldBe(1);
         (await db.Floors.CountAsync()).ShouldBe(1);
-        (await db.AuditEvents.AnyAsync(item => item.PropertyId == property.Id)).ShouldBeFalse();
+        var reason = resource switch
+        {
+            "property" => AuditReasonCode.PropertyDuplicateCode,
+            "building" => AuditReasonCode.BuildingDuplicateCode,
+            _ => AuditReasonCode.FloorDuplicateCode,
+        };
+        var denial = await db
+            .AuditEvents.AsNoTracking()
+            .SingleAsync(item => item.ReasonCode == reason);
+        denial.Outcome.ShouldBe(AuditOutcome.Denied);
+        denial.ResourceId.ShouldBeNull();
+        denial.PropertyId.ShouldBe(resource == "property" ? (Guid?)null : property.Id);
+        denial.BusinessReason.ShouldBeNull();
+        denial.ChangesJson.ShouldBe("[]");
+        (
+            await db.AuditEvents.AnyAsync(item =>
+                item.PropertyId == property.Id && item.Outcome == AuditOutcome.Succeeded
+            )
+        ).ShouldBeFalse();
     }
 
     [TestCase("property")]
@@ -192,8 +209,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 access,
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 audit,
-                classifier,
-                mapper
+                mapper,
+                new MutationExecutor(db, classifier, audit)
             ).Handle(
                 new SetPropertyStatusCommand(property.Id, true, "Reason", property.Version),
                 CancellationToken.None
@@ -203,8 +220,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 user,
                 access,
                 audit,
-                classifier,
-                mapper
+                mapper,
+                new MutationExecutor(db, classifier, audit)
             ).Handle(
                 new SetBuildingStatusCommand(
                     property.Id,
@@ -220,8 +237,8 @@ public sealed class PropertyResultTransactionTests : TestBase
                 user,
                 access,
                 audit,
-                classifier,
-                mapper
+                mapper,
+                new MutationExecutor(db, classifier, audit)
             ).Handle(
                 new SetFloorStatusCommand(
                     property.Id,
@@ -251,7 +268,7 @@ public sealed class PropertyResultTransactionTests : TestBase
     }
 
     [Test]
-    public async Task StaleNoOpPropertyUpdateShouldReturnConcurrencyWithoutWritingAudit()
+    public async Task StaleNoOpPropertyUpdateShouldReturnConcurrencyAndOneMinimizedDenial()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("NO-OP");
@@ -271,13 +288,16 @@ public sealed class PropertyResultTransactionTests : TestBase
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
         problem["code"]!.GetValue<string>().ShouldBe("concurrency_conflict");
-        problem["currentVersion"]!
-            .GetValue<string>()
-            .ShouldBe(property.Version.ToString(CultureInfo.InvariantCulture));
+        problem.AsObject().ContainsKey("currentVersion").ShouldBeFalse();
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         (await db.Properties.AsNoTracking().SingleAsync()).Version.ShouldBe(property.Version);
-        (await db.AuditEvents.AnyAsync(item => item.PropertyId == property.Id)).ShouldBeFalse();
+        var denial = await db
+            .AuditEvents.AsNoTracking()
+            .SingleAsync(item => item.PropertyId == property.Id);
+        denial.Outcome.ShouldBe(AuditOutcome.Denied);
+        denial.ReasonCode.ShouldBe(AuditReasonCode.PropertyConcurrencyConflict);
+        denial.ChangesJson.ShouldBe("[]");
     }
 
     private static async Task<(Property, Building, Floor)> SeedAsync()

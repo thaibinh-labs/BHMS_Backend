@@ -4,6 +4,7 @@ using System.Text.Json;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -77,12 +78,15 @@ public sealed class BuildingHierarchyTests : TestBase
         var events = await context
             .AuditEvents.Where(audit => audit.ResourceId == building.Id)
             .ToListAsync();
-        events.Count.ShouldBe(2);
+        events.Count.ShouldBe(4);
+        events.Count(audit => audit.Outcome == AuditOutcome.Succeeded).ShouldBe(2);
         events
-            .All(audit =>
-                audit.PropertyId == property.Id && audit.Outcome == AuditOutcome.Succeeded
+            .Count(audit =>
+                audit.Outcome == AuditOutcome.Denied
+                && audit.ReasonCode == AuditReasonCode.BuildingConcurrencyConflict
             )
-            .ShouldBeTrue();
+            .ShouldBe(2);
+        events.All(audit => audit.PropertyId == property.Id).ShouldBeTrue();
         (await context.Buildings.SingleAsync(item => item.Id == building.Id)).Name.ShouldBe(
             "Updated"
         );
@@ -358,7 +362,12 @@ public sealed class BuildingHierarchyTests : TestBase
             services.GetRequiredService<IAccessService>(),
             new RejectingAuditService(),
             services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            services.GetRequiredService<IMapper>()
+            services.GetRequiredService<IMapper>(),
+            new MutationExecutor(
+                context,
+                services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                new RejectingAuditService()
+            )
         );
         await Should.ThrowAsync<InvalidOperationException>(() =>
             handler.Handle(

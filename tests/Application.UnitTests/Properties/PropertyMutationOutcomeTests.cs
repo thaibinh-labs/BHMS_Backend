@@ -1,6 +1,7 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
@@ -38,7 +39,7 @@ public sealed class PropertyMutationOutcomeTests
 
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
         result.Error.DenialReasonCode.ShouldBe(AuditReasonCode.MissingCapability);
-        probe.Events.ShouldBe(["rollback", "dispose", "clear", "denial", "dispose"]);
+        probe.Events.ShouldBe(["rollback", "dispose", "clear", "denial"]);
         probe.Context.Verify(
             context => context.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never
@@ -60,6 +61,8 @@ public sealed class PropertyMutationOutcomeTests
         );
     }
 
+    [TestCase("property-create")]
+    [TestCase("property-update")]
     [TestCase("property-status")]
     [TestCase("building-create")]
     [TestCase("building-update")]
@@ -129,6 +132,50 @@ public sealed class PropertyMutationOutcomeTests
         );
     }
 
+    [TestCase("property-create")]
+    [TestCase("property-update")]
+    [TestCase("property-status")]
+    [TestCase("building-create")]
+    [TestCase("building-update")]
+    [TestCase("building-status")]
+    [TestCase("floor-create")]
+    [TestCase("floor-update")]
+    [TestCase("floor-status")]
+    public async Task SerializationDuringAuthorizationShouldReturnOneNeutralConflict(
+        string operation
+    )
+    {
+        var probe = new Probe();
+        var failure = new InvalidOperationException("Synthetic serialization failure.");
+        probe
+            .Access.Setup(access => access.GetAccessSnapshotAsync(probe.ActorId, probe.Token))
+            .ThrowsAsync(failure);
+        probe
+            .Access.Setup(access =>
+                access.GetPropertyAccessAsync(probe.ActorId, probe.PropertyId, probe.Token)
+            )
+            .ThrowsAsync(failure);
+        probe
+            .Classifier.Setup(classifier => classifier.IsSerializationFailure(failure))
+            .Returns(true);
+
+        var result = await probe.RunAsync(operation);
+
+        result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
+        result.Error.CurrentVersion.ShouldBeNull();
+        result.Error.DenialReasonCode.ShouldBeNull();
+        probe.Events.ShouldBe(["rollback", "dispose", "clear"]);
+        probe.Context.Verify(
+            context => context.BeginSerializableTransactionAsync(probe.Token),
+            Times.Once
+        );
+        probe.Context.Verify(
+            context => context.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        probe.Audit.VerifyNoOtherCalls();
+    }
+
     private sealed class Probe
     {
         public readonly Guid ActorId = Guid.NewGuid();
@@ -147,11 +194,28 @@ public sealed class PropertyMutationOutcomeTests
         public Probe()
         {
             _user.SetupGet(user => user.Id).Returns(ActorId);
+            Classifier
+                .Setup(classifier =>
+                    classifier.IsUniqueConstraintViolation(
+                        It.IsAny<Exception>(),
+                        It.IsAny<string>()
+                    )
+                )
+                .Returns(false);
+            Classifier
+                .Setup(classifier => classifier.IsOptimisticConcurrency(It.IsAny<Exception>()))
+                .Returns(false);
+            Classifier
+                .Setup(classifier => classifier.IsSerializationFailure(It.IsAny<Exception>()))
+                .Returns(false);
+            Classifier
+                .Setup(classifier => classifier.IsDeadlock(It.IsAny<Exception>()))
+                .Returns(false);
             Context
                 .Setup(context => context.BeginSerializableTransactionAsync(Token))
                 .ReturnsAsync(Transaction.Object);
             Transaction
-                .Setup(transaction => transaction.RollbackAsync(Token))
+                .Setup(transaction => transaction.RollbackAsync(CancellationToken.None))
                 .Callback(() => Events.Add("rollback"))
                 .Returns(Task.CompletedTask);
             Transaction
@@ -184,7 +248,8 @@ public sealed class PropertyMutationOutcomeTests
                     Access.Object,
                     Audit.Object,
                     Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(new CreatePropertyCommand("P", "Property", null, null), Token),
                 "property-update" => await new UpdatePropertyCommandHandler(
                     Context.Object,
@@ -192,8 +257,8 @@ public sealed class PropertyMutationOutcomeTests
                     Access.Object,
                     _scope.Object,
                     Audit.Object,
-                    Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(new UpdatePropertyCommand(PropertyId, "Property", null, null, 1), Token),
                 "property-status" => await new SetPropertyStatusCommandHandler(
                     Context.Object,
@@ -201,8 +266,8 @@ public sealed class PropertyMutationOutcomeTests
                     Access.Object,
                     _scope.Object,
                     Audit.Object,
-                    Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(new SetPropertyStatusCommand(PropertyId, false, "Reason", 1), Token),
                 "building-create" => await new CreateBuildingCommandHandler(
                     Context.Object,
@@ -210,15 +275,16 @@ public sealed class PropertyMutationOutcomeTests
                     Access.Object,
                     Audit.Object,
                     Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(new CreateBuildingCommand(PropertyId, "B", "Building"), Token),
                 "building-update" => await new UpdateBuildingCommandHandler(
                     Context.Object,
                     _user.Object,
                     Access.Object,
                     Audit.Object,
-                    Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(
                     new UpdateBuildingCommand(PropertyId, Guid.NewGuid(), "Building", 1),
                     Token
@@ -228,8 +294,8 @@ public sealed class PropertyMutationOutcomeTests
                     _user.Object,
                     Access.Object,
                     Audit.Object,
-                    Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(
                     new SetBuildingStatusCommand(PropertyId, Guid.NewGuid(), false, "Reason", 1),
                     Token
@@ -240,7 +306,8 @@ public sealed class PropertyMutationOutcomeTests
                     Access.Object,
                     Audit.Object,
                     Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(
                     new CreateFloorCommand(PropertyId, Guid.NewGuid(), "F", "Floor", null),
                     Token
@@ -250,8 +317,8 @@ public sealed class PropertyMutationOutcomeTests
                     _user.Object,
                     Access.Object,
                     Audit.Object,
-                    Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(
                     new UpdateFloorCommand(
                         PropertyId,
@@ -268,8 +335,8 @@ public sealed class PropertyMutationOutcomeTests
                     _user.Object,
                     Access.Object,
                     Audit.Object,
-                    Classifier.Object,
-                    _mapper.Object
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(
                     new SetFloorStatusCommand(
                         PropertyId,

@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Properties / Web and Application |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (C2 shared mutation execution; verification in C2 evidence) |
 
 Implemented resources are Property, Building, and Floor. Room and its downstream dependency
 checks remain explicitly deferred. Business authority is MG-01 and the
@@ -48,7 +48,26 @@ Lifecycle requests require a business reason. Malformed input returns 400; missi
 returns 403; hidden and missing resources share 404; duplicate/lifecycle/concurrency conflicts
 use stable 409 codes. See the [error contract](../api-error-contract.md).
 
-Module transactions refresh authoritative access and preserve business/audit atomicity. Existing
+All nine mutation handlers use the shared executor with one Serializable attempt. They refresh
+authoritative access inside the transaction and preserve business/audit atomicity. Conflict
+responses omit `currentVersion`; there is no post-rollback resource/version lookup. Clients must
+reload before deliberately resubmitting. Successful DTOs contain the persisted version after commit.
+
+Explicit stale revisions, including no-ops and lifecycle requests, produce one independent
+minimized denied audit after cleanup. Recognized duplicate-key rejection does the same; raw
+EF concurrency, serialization/deadlock contention, and unexpected faults do not produce denials.
+Initial hidden/missing guards remain 404; database concurrency failures return 409 directly.
+Denied records never copy submitted lifecycle reasons or change values.
+
+| Resource | Duplicate reason | Explicit stale reason |
+| --- | --- | --- |
+| Property | `property.duplicate_code` | `property.concurrency_conflict` |
+| Building | `building.duplicate_code` | `building.concurrency_conflict` |
+| Floor | `floor.duplicate_code` | `floor.concurrency_conflict` |
+
+See the [accepted execution decision](../../implementation/decisions/shared-mutation-execution.md)
+and [C2 evidence](../../evidence/platform/shared-mutation-c2-evidence.md) for scope and validation.
+Existing
 Building/Floor descendant and parent-creation race checks do not establish Room-dependent checks.
 The [Stage 2 traceability checklist](../../implementation/traceability/stage-2-traceability-checklist.md)
 is the acceptance ledger; the [2.5 evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md)

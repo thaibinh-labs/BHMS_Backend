@@ -6,6 +6,7 @@ using System.Text.Json;
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
@@ -208,7 +209,13 @@ public sealed class PropertyDelegationContractTests : TestBase
                 manager,
                 audit,
                 services.GetRequiredService<TimeProvider>(),
-                services.GetRequiredService<IHostEnvironment>()
+                services.GetRequiredService<IHostEnvironment>(),
+                services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                new MutationExecutor(
+                    services.GetRequiredService<ApplicationDbContext>(),
+                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                    audit
+                )
             );
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 service.SetMemberAccessAsync(
@@ -271,7 +278,13 @@ public sealed class PropertyDelegationContractTests : TestBase
             services.GetRequiredService<UserManager<ApplicationUser>>(),
             services.GetRequiredService<IAuditService>(),
             services.GetRequiredService<TimeProvider>(),
-            production.Object
+            production.Object,
+            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+            new MutationExecutor(
+                context,
+                services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                services.GetRequiredService<IAuditService>()
+            )
         );
         (await forbidden.ResetDevelopmentAccessAsync(owner)).Error.Kind.ShouldBe(
             ApplicationErrorKind.Forbidden
@@ -440,7 +453,13 @@ public sealed class PropertyDelegationContractTests : TestBase
             services.GetRequiredService<UserManager<ApplicationUser>>(),
             barrier,
             services.GetRequiredService<TimeProvider>(),
-            services.GetRequiredService<IHostEnvironment>()
+            services.GetRequiredService<IHostEnvironment>(),
+            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+            new MutationExecutor(
+                services.GetRequiredService<ApplicationDbContext>(),
+                services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                barrier
+            )
         );
         var edit = Task.Run(() =>
             editor.UpdateRoleAsync(

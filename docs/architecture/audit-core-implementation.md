@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / shared audit and module producers |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (shared mutation audit ownership/source review; checks in C4 evidence) |
 
 Implementation date: 2026-10-14. This follows the selected plan to centralize audit contracts and validation while retaining module-owned business orchestration. Business authority remains [MG-06](../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md), DEC-074, and the existing approved backend checkpoints. Read authorization and masking follow [the visibility policy](audit-visibility-policy.md); public endpoints follow [the read contract](../integration/audit/audit-read-api-contract.md).
 
@@ -22,7 +22,7 @@ flowchart TD
     S --> V[ValidatedAuditEvent: frozen private copy]
     V --> W[IAuditEventWriter: AuditEventWriter]
     W --> B[Succeeded: existing business DbContext and transaction]
-    W --> N[Denied: independent AuditDbContext after module rollback]
+    W --> N[Denied: independent AuditDbContext after executor cleanup]
     C --> P[AuditReadProjector]
     R[Scoped audit query and current reader context] --> P
 ```
@@ -44,7 +44,13 @@ Property auditing lives under `Application/Properties/Auditing`. Building and Fl
 
 Each hierarchy provider declares its four operations directly: create, update, deactivate, and reactivate. There is no resource-type switch, shared operation builder, or dependency from Building/Floor auditing to Property audit definitions/factories. The small Code/Name/Status and visibility declarations are deliberately owned per resource so future changes cannot silently alter siblings. Property retains Address/Description; Floor owns DisplayOrder. Property creation/lifecycle requires `property.create`; Property updates and all Building/Floor mutations require `property.manage`. Lifecycle reason visibility continues to require `property.manage` or Owner audit access independently of the mutation capability.
 
-Transactions, lock ordering, serializable retries, concurrency handling, access invalidation, and rejection classification stay with their existing module handlers/services. There is no generic transaction or exception-to-denial pipeline. Self-service password changes retain their existing handler-owned denial behavior; adding audit metadata does not enroll them in another authorization behavior.
+`MutationExecutor` owns Serializable transactions, rollback/dispose/tracking cleanup, bounded
+technical retries, and independent denial completion for Properties, Users, and Access. Modules
+retain authorization, ordered locks, explicit revision guards, domain changes, access invalidation,
+and success-audit staging. The Users runner and Access coordinator capture authoritative actor and
+resource metadata inside each attempt; denial preparation after cleanup performs no enrichment read.
+Self-service password policy remains in its handler. Shared execution does not infer a denial from
+an arbitrary exception or enroll a request in another authorization behavior.
 
 ## Write contracts
 
@@ -116,11 +122,20 @@ New operations should use an operation-specific snapshot when paired inputs beco
 
 ## Persistence and rejection invariants
 
-Successful business mutations and required success audit share the module-owned transaction.
-Recognized business denials roll back intermediate saves before the independent denied write.
-Malformed input, audit-read rejections, cancellation, and exhausted technical retries do not
-become business-denial events. Required audit failures propagate and prevent a false success.
-See [result handling](result-handling.md) for typed outcomes and module-specific retry ownership.
+Successful business mutations and required success audit share the executor-owned transaction,
+including intermediate Identity saves. Failed attempts roll back, dispose, and clear tracking before
+classification or an independent denied write. Explicit stale client revisions and recognized
+sensitive duplicate keys produce one minimized denial with the module's stable reason. Raw
+EF/Identity concurrency returns an immediate neutral conflict without retry or denial. Serialization
+and deadlock failures use one total attempt for Properties and three for Users/Access; exhaustion
+returns the same neutral conflict without a denial. No mutation conflict includes `currentVersion`.
+
+Malformed input, audit-read rejections, cancellation, and unknown infrastructure failures do not
+become business-denial events. Required audit failures propagate; denied-write, cleanup, and
+post-commit projection faults are never retried. The pipeline retains ownership of pre-handler
+mutation denials, so a stopped handler cannot duplicate them. See
+[result handling](result-handling.md) and the
+[accepted execution decision](../implementation/decisions/shared-mutation-execution.md).
 
 Audit events are append-only: both EF contexts reject modified/deleted events, and the PostgreSQL
 trigger rejects direct UPDATE/DELETE. Historical actor/resource identifiers have no foreign-key

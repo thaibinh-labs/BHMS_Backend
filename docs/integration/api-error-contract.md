@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Web / API error contracts |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (error factory guidance/source review; verification reported separately) |
+| Last reviewed | 2026-10-20 (C4 compatibility and client recovery review; checks in C4 evidence) |
 
 API errors use the established RFC 9457-style Problem Details contract. HTTP mapping belongs to
 Web; Application expresses semantic outcomes independently of ASP.NET Core.
@@ -16,8 +16,9 @@ Web; Application expresses semantic outcomes independently of ASP.NET Core.
 Error responses include HTTP status, `Content-Type: application/problem+json`, `type`, `title`,
 `status`, stable machine-readable `code`, and correlation `traceId`.
 
-Optional fields are `errors` for field validation, `currentVersion` after authorized concurrency
-resolution, and deliberately safe `detail` for missing/conflicting resources. Unexpected exception,
+Optional fields are `errors` for field validation and deliberately safe `detail` for
+missing/conflicting resources. Generic errors retain optional `currentVersion` serialization for
+compatibility; current production mutations never supply it. Unexpected exception,
 provider, database, credential, and stack details are never copied into the body.
 
 Clients branch on status/code rather than English title/detail wording.
@@ -32,14 +33,14 @@ Clients branch on status/code rather than English title/detail wording.
 | 404 | resource_not_found | Missing or intentionally hidden resource |
 | 409 | duplicate_resource | Duplicate business key |
 | 409 | lifecycle_conflict | Invalid state transition or protected lifecycle invariant |
-| 409 | concurrency_conflict | Stale/concurrent mutation; optional safe currentVersion |
+| 409 | concurrency_conflict | Stale/concurrent mutation; no currentVersion in mutation responses |
 | 500 | unexpected_error | Unexpected failure with a generic safe body |
 
 ## Application and Web usage
 
 All Application MediatR use cases and appropriate direct Access/Identity boundaries return
 `Result`/`Result<T>`. `ApplicationErrors` constructs shared error categories; module factories retain
-business messages, audit defaults, and version formatting. Shared construction does not infer audit
+business messages and audit defaults. Shared construction does not infer audit
 reasons. There is no exception-to-Result bridge, legacy Result helper, or business-exception
 compatibility handler.
 
@@ -49,14 +50,24 @@ Authorization precedes validation in the typed pipeline. Preserve established fi
 including Audit query validator keys, lower-case `cursor`, and Access's camel-case paging keys.
 
 ```csharp
-return Result<PropertyDto>.Failure(new ApplicationError(
-    ApplicationErrorKind.Concurrency,
-    "The resource changed after it was loaded.",
-    currentVersion: authorizedVersion));
+return Result<PropertyDto>.Failure(ApplicationErrors.Concurrency(
+    "The resource changed concurrently. Reload and retry."));
 ```
 
-A current version may be omitted. Resolve and authorize its disclosure before constructing the
-error. Raw provider errors and cancellation remain exceptional. Centralized exception handling
+All mutation conflicts omit `currentVersion` and do not perform version recovery reads after
+rollback. Client input revisions and successful response versions remain required. The optional
+error property and generic serializer remain supported for compatibility; it is not populated
+by current production mutation paths. Any future supplied version requires authorized disclosure.
+On `409 concurrency_conflict`, clients reload the resource and required access/revision context,
+reconcile the user's intended change, and deliberately resubmit with
+the refreshed revision. Do not automatically replay a write or infer the new version from the error.
+A reload may return 403/404 if authority or visibility changed. This backend phase documents client
+expectations; it does not change or verify frontend behavior.
+
+Recognized EF/Identity concurrency and exhausted serialization/deadlock failures map to a neutral
+concurrency conflict without a denied audit. Only serialization/deadlock failures retry: Properties
+have one attempt, Users/Access have three total attempts. Explicit stale revisions and named duplicate keys
+produce one minimized denial after rollback. Unknown provider errors and cancellation remain exceptional. Centralized exception handling
 retains safe unexpected errors and framework authentication behavior; bearer challenge/forbid and
 status-code middleware retain their own boundaries.
 

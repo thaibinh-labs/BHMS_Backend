@@ -6,7 +6,7 @@ namespace BHMS_Backend.Application.FunctionalTests.Properties;
 public sealed class HierarchyOpenApiTests : TestBase
 {
     [Test]
-    public async Task OffsetListsShouldShareTheResultContractAndRetainFlatParameterDefaults()
+    public async Task OffsetListsShouldUseWebPageContractsAndRetainFlatParameterDefaults()
     {
         using var response = await FunctionalTestSetup.Client.GetAsync("/openapi/v1.json");
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -45,7 +45,7 @@ public sealed class HierarchyOpenApiTests : TestBase
                 .GetProperty("application/json")
                 .GetProperty("schema");
             var reference = schema.GetProperty("$ref").GetString()!;
-            reference.ShouldContain("PagedResult");
+            reference.ShouldStartWith("#/components/schemas/PageResponseOf");
             AssertFields(
                 schemas,
                 reference.Split('/')[^1],

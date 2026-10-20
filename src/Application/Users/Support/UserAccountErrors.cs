@@ -8,14 +8,8 @@ public static class UserAccountErrors
     public static ApplicationError NotFound(Guid id) =>
         ApplicationErrors.NotFound("User", id, AuditReasonCode.TargetNotFound);
 
-    public static ApplicationError Concurrency(Guid? version = null) =>
-        ApplicationErrors.Concurrency(
-            version is null
-                ? "The account changed concurrently. Reload and retry."
-                : "The account changed. Reload and retry.",
-            currentVersion: version?.ToString("D"),
-            denialReason: AuditReasonCode.UserConcurrencyConflict
-        );
+    public static ApplicationError Concurrency() =>
+        ApplicationErrors.Concurrency(denialReason: AuditReasonCode.UserConcurrencyConflict);
 
     public static ApplicationError DuplicateLogin() =>
         ApplicationErrors.Duplicate(

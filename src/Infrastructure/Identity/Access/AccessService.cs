@@ -10,7 +10,6 @@ using BHMS_Backend.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
-using Npgsql;
 
 namespace BHMS_Backend.Infrastructure.Identity;
 
@@ -20,7 +19,9 @@ public sealed partial class AccessService(
     UserManager<ApplicationUser> userManager,
     IAuditService auditService,
     TimeProvider timeProvider,
-    IHostEnvironment environment
+    IHostEnvironment environment,
+    IDatabaseExceptionClassifier databaseExceptions,
+    MutationExecutor mutations
 ) : IAccessService
 {
     public const string LastActiveOwnerError =
@@ -481,7 +482,7 @@ public sealed partial class AccessService(
         return Result<AuditActorSnapshot>.Success(access.ToAuditActor(actorId));
     }
 
-    private async Task<TOutcome> ChangeAsync<TOutcome>(
+    private Task<TOutcome> ChangeAsync<TOutcome>(
         Guid actorId,
         Guid? propertyId,
         AuditOperationDefinition operation,
@@ -492,104 +493,61 @@ public sealed partial class AccessService(
     )
         where TOutcome : IApplicationResult<TOutcome>
     {
-        for (var attempt = 1; attempt <= 3; attempt++)
+        var execution = new MutationExecution<TOutcome, TOutcome>(
+            MutationProfile.Access,
+            MutateAsync,
+            outcome => outcome
+        )
         {
-            await using var transaction = await context.BeginSerializableTransactionAsync(
-                cancellationToken
-            );
-            AuditActorSnapshot? actor = null;
-            var rejecting = false;
-            try
-            {
-                var authorization = authorize is null
-                    ? await RequireManagementAsync(
-                        actorId,
-                        propertyId,
-                        operation.RequiredCapability!,
-                        cancellationToken
-                    )
-                    : await authorize();
-                if (authorization.IsFailure)
-                {
-                    return await RejectAsync(authorization.Error);
-                }
-                actor = authorization.Value;
-                var result = await change(actor);
-                if (result.IsFailure)
-                {
-                    return await RejectAsync(result.Error);
-                }
-                await context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return result;
-            }
-            catch (Exception exception) when (!rejecting && IsRetryable(exception))
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                context.ChangeTracker.Clear();
-                if (attempt == 3)
-                {
-                    return TOutcome.Failure(
-                        AccessErrors.Concurrency(
-                            "Access changed concurrently. Reload and retry.",
-                            audit: false
-                        )
-                    );
-                }
-            }
-            catch (Exception exception)
-                when (!rejecting
-                    && operation.Action == AuditAction.CreateRole
-                    && IsRoleNameConflict(exception)
+            TranslateConstraint = exception =>
+                operation.Action == AuditAction.CreateRole
+                && databaseExceptions.IsUniqueConstraintViolation(
+                    exception,
+                    DatabaseConstraintNames.RoleNameUnique
                 )
-            {
-                return await RejectAsync(AccessErrors.DuplicateRole());
-            }
-            catch when (!rejecting)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                context.ChangeTracker.Clear();
-                throw;
-            }
+                    ? AccessErrors.DuplicateRole()
+                    : null,
+            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
+        };
+        return mutations.ExecuteAsync(execution, cancellationToken);
 
-            async Task<TOutcome> RejectAsync(ApplicationError error)
+        async Task<Result<TOutcome>> MutateAsync(MutationAttempt attempt, CancellationToken token)
+        {
+            var authorization = authorize is null
+                ? await RequireManagementAsync(
+                    actorId,
+                    propertyId,
+                    operation.RequiredCapability!,
+                    token
+                )
+                : await authorize();
+            if (authorization.IsFailure)
             {
-                rejecting = true;
-                await transaction.RollbackAsync(cancellationToken);
-                await transaction.DisposeAsync();
-                context.ChangeTracker.Clear();
-                if (error.DenialReasonCode is { } reason)
+                if (authorization.Error.DenialReasonCode is not null)
                 {
-                    actor ??= await GetAccessSnapshotAsync(actorId, cancellationToken);
-                    await auditService.WriteDeniedAsync(
-                        AuditEventFactory.Denied(operation, actor, resourceId, propertyId, reason),
-                        cancellationToken
-                    );
+                    // Capture the actor before rollback; preserve visibility checks before write authorization.
+                    var deniedActor = await GetAccessSnapshotAsync(actorId, token);
+                    MutationAudit.Capture(attempt, operation, deniedActor, resourceId, propertyId);
                 }
-                return TOutcome.Failure(error);
+                return Result<TOutcome>.Failure(authorization.Error);
             }
+            var actor = authorization.Value;
+            MutationAudit.Capture(attempt, operation, actor, resourceId, propertyId);
+            var result = await change(actor);
+            if (result.IsFailure)
+            {
+                // The Identity translator and database classifier return neutral technical conflicts.
+                return
+                    result.Error.Kind == ApplicationErrorKind.Concurrency
+                    && result.Error.DenialReasonCode == AuditReasonCode.AccessConcurrencyConflict
+                    ? attempt.RejectStaleRevision<TOutcome>(
+                        AuditReasonCode.AccessConcurrencyConflict
+                    )
+                    : Result<TOutcome>.Failure(result.Error);
+            }
+            return Result<TOutcome>.Success(result);
         }
-        throw new InvalidOperationException("Access retry loop exited unexpectedly.");
     }
-
-    private static bool IsRoleNameConflict(Exception exception) =>
-        exception
-            is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: DatabaseConstraintNames.RoleNameUnique
-            }
-        || exception.InnerException is not null && IsRoleNameConflict(exception.InnerException);
-
-    private static bool IsRetryable(Exception exception) =>
-        exception is DbUpdateConcurrencyException
-        || exception
-            is PostgresException
-            {
-                SqlState: PostgresErrorCodes.SerializationFailure
-                    or PostgresErrorCodes.DeadlockDetected
-            }
-        || exception.InnerException is not null && IsRetryable(exception.InnerException);
 
     private void Stage(
         AuditActorSnapshot actor,

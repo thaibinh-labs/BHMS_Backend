@@ -21,7 +21,7 @@ public static class RoleOutcomeTranslator
 
         if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))
         {
-            return Result.Failure(AccessErrors.Concurrency("The role changed. Reload and retry."));
+            return Result.Failure(ApplicationErrors.Concurrency());
         }
 
         if (result.Errors.Any(error => error.Code == "ProtectedOwnerInvariant"))

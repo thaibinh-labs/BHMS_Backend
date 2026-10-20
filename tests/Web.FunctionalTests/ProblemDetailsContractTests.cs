@@ -108,7 +108,7 @@ public class ProblemDetailsContractTests
     }
 
     [Test]
-    public async Task ConcurrencyConflictShouldIncludeTheCurrentVersion()
+    public async Task GenericConcurrencyErrorShouldSerializeAnExplicitCompatibilityVersion()
     {
         var response = await _client.GetAsync("/__tests/errors/concurrency");
         using var document = await AssertProblemDetails(

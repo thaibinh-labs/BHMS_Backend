@@ -25,14 +25,52 @@ internal static class HierarchyTestSupport
 
     internal sealed class FailAfterSaveContext(
         IApplicationDbContext inner,
-        Exception? failure = null
+        Exception? failure = null,
+        bool rejectReadsAfterClear = false
     ) : IApplicationDbContext
     {
-        public void ClearTracking() => inner.ClearTracking();
+        private bool _cleared;
 
-        public DbSet<Property> Properties => inner.Properties;
-        public DbSet<Building> Buildings => inner.Buildings;
-        public DbSet<Floor> Floors => inner.Floors;
+        public void ClearTracking()
+        {
+            inner.ClearTracking();
+            _cleared = true;
+        }
+
+        private void CheckRead()
+        {
+            if (_cleared && rejectReadsAfterClear)
+            {
+                throw new InvalidOperationException(
+                    "Post-rollback resource enrichment is forbidden."
+                );
+            }
+        }
+
+        public DbSet<Property> Properties
+        {
+            get
+            {
+                CheckRead();
+                return inner.Properties;
+            }
+        }
+        public DbSet<Building> Buildings
+        {
+            get
+            {
+                CheckRead();
+                return inner.Buildings;
+            }
+        }
+        public DbSet<Floor> Floors
+        {
+            get
+            {
+                CheckRead();
+                return inner.Floors;
+            }
+        }
 
         public void SetOriginalPropertyVersion(Property property, uint version) =>
             inner.SetOriginalPropertyVersion(property, version);

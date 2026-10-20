@@ -2,6 +2,7 @@ using System.Net;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
@@ -131,14 +132,16 @@ public sealed class FloorHierarchyTests : TestBase
         var audits = await context
             .AuditEvents.Where(audit => audit.ResourceId == floor.Id)
             .ToListAsync();
-        audits.Count.ShouldBe(2);
+        audits.Count.ShouldBe(3);
+        audits.Count(audit => audit.Outcome == AuditOutcome.Succeeded).ShouldBe(2);
         audits
-            .All(audit =>
-                audit.PropertyId == property.Id && audit.Outcome == AuditOutcome.Succeeded
+            .Single(audit => audit.Outcome == AuditOutcome.Denied)
+            .ReasonCode.ShouldBe(AuditReasonCode.FloorConcurrencyConflict);
+        audits.All(audit => audit.PropertyId == property.Id).ShouldBeTrue();
+        audits
+            .Single(audit =>
+                audit.Action == AuditAction.UpdateFloor && audit.Outcome == AuditOutcome.Succeeded
             )
-            .ShouldBeTrue();
-        audits
-            .Single(audit => audit.Action == AuditAction.UpdateFloor)
             .ChangesJson.ShouldContain("DisplayOrder");
     }
 
@@ -499,7 +502,8 @@ public sealed class FloorHierarchyTests : TestBase
                     access,
                     audit,
                     classifier,
-                    services.GetRequiredService<IMapper>()
+                    services.GetRequiredService<IMapper>(),
+                    new MutationExecutor(context, classifier, audit)
                 ).Handle(
                     new CreateFloorCommand(property.Id, building.Id, "NEW", "New", null),
                     CancellationToken.None
@@ -512,8 +516,8 @@ public sealed class FloorHierarchyTests : TestBase
                     user,
                     access,
                     audit,
-                    classifier,
-                    services.GetRequiredService<IMapper>()
+                    services.GetRequiredService<IMapper>(),
+                    new MutationExecutor(context, classifier, audit)
                 ).Handle(
                     new UpdateFloorCommand(
                         property.Id,
@@ -533,8 +537,8 @@ public sealed class FloorHierarchyTests : TestBase
                     user,
                     access,
                     audit,
-                    classifier,
-                    services.GetRequiredService<IMapper>()
+                    services.GetRequiredService<IMapper>(),
+                    new MutationExecutor(context, classifier, audit)
                 ).Handle(
                     new SetFloorStatusCommand(
                         property.Id,

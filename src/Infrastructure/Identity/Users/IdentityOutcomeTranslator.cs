@@ -22,7 +22,7 @@ public static class IdentityOutcomeTranslator
 
         if (errors.Any(error => error.Code == "ConcurrencyFailure"))
         {
-            return Result.Failure(UserAccountErrors.Concurrency());
+            return Result.Failure(ApplicationErrors.Concurrency());
         }
 
         var credentialFailure = errors.Any(error =>

@@ -15,15 +15,11 @@ public sealed class IdentityOutcomeTranslatorTests
         AuditReasonCode.UserDuplicateLogin
     )]
     [TestCase("DuplicateEmail", ApplicationErrorKind.Duplicate, AuditReasonCode.UserDuplicateLogin)]
-    [TestCase(
-        "ConcurrencyFailure",
-        ApplicationErrorKind.Concurrency,
-        AuditReasonCode.UserConcurrencyConflict
-    )]
+    [TestCase("ConcurrencyFailure", ApplicationErrorKind.Concurrency, null)]
     public void KnownCodesShouldCarryExplicitFailureAndAuditClassification(
         string code,
         ApplicationErrorKind kind,
-        string reason
+        string? reason
     )
     {
         var result = IdentityOutcomeTranslator.Translate(
@@ -34,6 +30,7 @@ public sealed class IdentityOutcomeTranslatorTests
         );
         result.Error.Kind.ShouldBe(kind);
         result.Error.DenialReasonCode.ShouldBe(reason);
+        result.Error.CurrentVersion.ShouldBeNull();
         result.Error.SafeMessage.ShouldNotBeNull();
         result.Error.SafeMessage.ShouldNotContain("sensitive provider detail");
     }

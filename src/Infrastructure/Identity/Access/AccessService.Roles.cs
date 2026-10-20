@@ -17,8 +17,10 @@ public sealed partial class AccessService
         string name,
         IReadOnlyCollection<string> capabilities,
         CancellationToken cancellationToken = default
-    ) =>
-        ChangeAsync(
+    )
+    {
+        var roleId = Guid.CreateVersion7();
+        return ChangeAsync(
             actorId,
             propertyId,
             AccessAuditDefinitions.For(AuditAction.CreateRole),
@@ -58,6 +60,7 @@ public sealed partial class AccessService
 
                 var role = new ApplicationRole
                 {
+                    Id = roleId,
                     Name = $"{propertyId:N}:{name.Trim()}",
                     DisplayName = name.Trim(),
                     PropertyId = propertyId,
@@ -104,6 +107,7 @@ public sealed partial class AccessService
             },
             cancellationToken
         );
+    }
 
     public async Task<Result<RoleAccessDto>> UpdateRoleAsync(
         Guid actorId,

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Infrastructure.Data;
@@ -21,8 +22,10 @@ public sealed class AccessFailurePersistenceTests : TestBase
     [TestCase("serialization", 3)]
     [TestCase("optimistic", 3)]
     [TestCase("serialization", 2)]
+    [TestCase("deadlock", 3)]
+    [TestCase("deadlock", 2)]
     [TestCase("unknown", 1)]
-    public async Task IntermediateRoleSaveShouldRollbackOnFailureAndRespectTheExistingRetryPolicy(
+    public async Task IntermediateRoleSaveShouldRollbackAndUseSharedTransientRetryPolicy(
         string mode,
         int failures
     )
@@ -71,9 +74,11 @@ public sealed class AccessFailurePersistenceTests : TestBase
             {
                 result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
                 result.Error.DenialReasonCode.ShouldBeNull();
+                result.Error.CurrentVersion.ShouldBeNull();
             }
         }
-        probe.InsertAttempts.ShouldBe(mode == "unknown" ? 1 : 3);
+        probe.InsertAttempts.ShouldBe(mode is "unknown" or "optimistic" ? 1 : 3);
+        probe.RoleIds.Distinct().Count().ShouldBe(1);
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         db.Database.CurrentTransaction.ShouldBeNull();
         if (failures != 2)
@@ -167,7 +172,13 @@ public sealed class AccessFailurePersistenceTests : TestBase
             services.GetRequiredService<UserManager<ApplicationUser>>(),
             audit,
             TimeProvider.System,
-            services.GetRequiredService<IHostEnvironment>()
+            services.GetRequiredService<IHostEnvironment>(),
+            services.GetRequiredService<IDatabaseExceptionClassifier>(),
+            new MutationExecutor(
+                db,
+                services.GetRequiredService<IDatabaseExceptionClassifier>(),
+                audit
+            )
         );
         (
             await Should.ThrowAsync<PostgresException>(() =>
@@ -202,6 +213,7 @@ public sealed class AccessFailurePersistenceTests : TestBase
         public string Mode { get; } = mode;
         public int Remaining = failures;
         public int InsertAttempts;
+        public ConcurrentBag<Guid> RoleIds { get; } = [];
         public ConcurrentBag<PostgresException> ProviderFailures { get; } = [];
         public TaskCompletionSource Ready { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -224,6 +236,14 @@ public sealed class AccessFailurePersistenceTests : TestBase
                 );
             if (insertsRole)
             {
+                foreach (
+                    var entry in ChangeTracker
+                        .Entries<ApplicationRole>()
+                        .Where(entry => entry.State == EntityState.Added)
+                )
+                {
+                    probe.RoleIds.Add(entry.Entity.Id);
+                }
                 var arrival = Interlocked.Increment(ref probe.InsertAttempts);
                 if (probe.Mode == "race")
                 {
@@ -257,9 +277,12 @@ public sealed class AccessFailurePersistenceTests : TestBase
                     "Injected after real role save.",
                     "",
                     "",
-                    probe.Mode == "unknown"
-                        ? PostgresErrorCodes.UniqueViolation
-                        : PostgresErrorCodes.SerializationFailure,
+                    probe.Mode switch
+                    {
+                        "unknown" => PostgresErrorCodes.UniqueViolation,
+                        "deadlock" => PostgresErrorCodes.DeadlockDetected,
+                        _ => PostgresErrorCodes.SerializationFailure,
+                    },
                     constraintName: probe.Mode == "unknown" ? "UnrelatedConstraint" : null
                 );
             }
