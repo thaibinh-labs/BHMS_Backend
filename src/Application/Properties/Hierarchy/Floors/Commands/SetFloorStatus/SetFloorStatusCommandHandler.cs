@@ -92,6 +92,26 @@ public sealed class SetFloorStatusCommandHandler(
                 );
             }
 
+            if (
+                !request.Reactivate
+                && await context.Rooms.AnyAsync(
+                    room =>
+                        room.PropertyId == property.Id
+                        && room.BuildingId == building.Id
+                        && room.FloorId == floor.Id
+                        && room.Status != RoomStatus.Inactive,
+                    token
+                )
+            )
+            {
+                return Result<Floor>.Failure(
+                    ApplicationErrors.Lifecycle(
+                        "Active Rooms prevent Floor deactivation.",
+                        AuditReasonCode.HierarchyActiveDescendants
+                    )
+                );
+            }
+
             var beforeStatus = floor.Status.ToCanonicalValue();
             var transition = request.Reactivate ? floor.Reactivate() : floor.Deactivate();
             if (transition != LifecycleTransitionOutcome.Succeeded)

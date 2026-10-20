@@ -10,6 +10,8 @@ public interface IApplicationDbContext
 
     DbSet<Floor> Floors { get; }
 
+    DbSet<Room> Rooms { get; }
+
     void SetOriginalFloorVersion(Floor floor, uint version);
 
     void SetOriginalBuildingVersion(Building building, uint version);

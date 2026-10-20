@@ -75,18 +75,27 @@ public sealed class SetBuildingStatusCommandHandler(
 
             if (
                 !request.Reactivate
-                && await context.Floors.AnyAsync(
-                    floor =>
-                        floor.PropertyId == property.Id
-                        && floor.BuildingId == building.Id
-                        && floor.Status == PropertyStatus.Active,
-                    token
+                && (
+                    await context.Rooms.AnyAsync(
+                        room =>
+                            room.PropertyId == property.Id
+                            && room.BuildingId == building.Id
+                            && room.Status != RoomStatus.Inactive,
+                        token
+                    )
+                    || await context.Floors.AnyAsync(
+                        floor =>
+                            floor.PropertyId == property.Id
+                            && floor.BuildingId == building.Id
+                            && floor.Status == PropertyStatus.Active,
+                        token
+                    )
                 )
             )
             {
                 return Result<Building>.Failure(
                     ApplicationErrors.Lifecycle(
-                        "Active Floors prevent Building deactivation.",
+                        "Active descendants prevent Building deactivation.",
                         AuditReasonCode.HierarchyActiveDescendants
                     )
                 );

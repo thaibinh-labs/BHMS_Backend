@@ -10,6 +10,7 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
+using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Application.Users.Auditing;
 using Microsoft.Extensions.Hosting;
@@ -30,6 +31,7 @@ public static class DependencyInjection
                     new PropertyAuditDefinitions(),
                     new BuildingAuditDefinitions(),
                     new FloorAuditDefinitions(),
+                    new RoomAuditDefinitions(),
                     new UserAuditDefinitions(),
                     new AccessAuditDefinitions(),
                 ],

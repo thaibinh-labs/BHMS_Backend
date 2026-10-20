@@ -72,6 +72,15 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<Room> Rooms
+        {
+            get
+            {
+                CheckRead();
+                return inner.Rooms;
+            }
+        }
+
         public void SetOriginalPropertyVersion(Property property, uint version) =>
             inner.SetOriginalPropertyVersion(property, version);
 

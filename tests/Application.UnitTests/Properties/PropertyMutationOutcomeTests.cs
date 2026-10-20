@@ -13,6 +13,7 @@ using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.UpdateBui
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
+using BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
@@ -30,6 +31,7 @@ public sealed class PropertyMutationOutcomeTests
     [TestCase("floor-create")]
     [TestCase("floor-update")]
     [TestCase("floor-status")]
+    [TestCase("room-create")]
     public async Task CapabilityRejectionShouldCleanUpBeforeWritingOneDenialWithoutSaving(
         string operation
     )
@@ -70,6 +72,7 @@ public sealed class PropertyMutationOutcomeTests
     [TestCase("floor-create")]
     [TestCase("floor-update")]
     [TestCase("floor-status")]
+    [TestCase("room-create")]
     public async Task IndependentDenialFailureShouldPropagateEvenIfClassifierWouldRecognizeIt(
         string operation
     )
@@ -141,6 +144,7 @@ public sealed class PropertyMutationOutcomeTests
     [TestCase("floor-create")]
     [TestCase("floor-update")]
     [TestCase("floor-status")]
+    [TestCase("room-create")]
     public async Task SerializationDuringAuthorizationShouldReturnOneNeutralConflict(
         string operation
     )
@@ -310,6 +314,28 @@ public sealed class PropertyMutationOutcomeTests
                     new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
                 ).Handle(
                     new CreateFloorCommand(PropertyId, Guid.NewGuid(), "F", "Floor", null),
+                    Token
+                ),
+                "room-create" => await new CreateRoomCommandHandler(
+                    Context.Object,
+                    _user.Object,
+                    Access.Object,
+                    Audit.Object,
+                    Classifier.Object,
+                    _mapper.Object,
+                    new MutationExecutor(Context.Object, Classifier.Object, Audit.Object)
+                ).Handle(
+                    new CreateRoomCommand(
+                        PropertyId,
+                        null,
+                        null,
+                        "R",
+                        "Studio",
+                        null,
+                        0,
+                        1,
+                        "available"
+                    ),
                     Token
                 ),
                 "floor-update" => await new UpdateFloorCommandHandler(

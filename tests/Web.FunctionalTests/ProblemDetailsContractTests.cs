@@ -139,6 +139,19 @@ public class ProblemDetailsContractTests
         document.RootElement.TryGetProperty("detail", out _).ShouldBeFalse();
     }
 
+    [Test]
+    public async Task BindingFailureShouldReturnSafeValidationProblemDetails()
+    {
+        using var response = await _client.GetAsync("/__tests/errors/binding");
+        using var document = await AssertProblemDetails(
+            response,
+            HttpStatusCode.BadRequest,
+            "validation_failed"
+        );
+        document.RootElement.TryGetProperty("detail", out _).ShouldBeFalse();
+        (await response.Content.ReadAsStringAsync()).ShouldNotContain("Submitted secret");
+    }
+
     private static async Task<JsonDocument> AssertProblemDetails(
         HttpResponseMessage response,
         HttpStatusCode expectedStatus,

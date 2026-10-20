@@ -6,13 +6,14 @@
 | Status | active |
 | Owner | Properties / backend engineering |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (checkpoint 2.6 delivery; remaining checkpoints preserved) |
 
 ## Outcome and current boundary
 
 Stage 2 covers MG-01 Property/Building/Floor/Room and the contextual authorization/audit seams
-required by that slice. Property, Building, and Floor are implemented. Room, Room-dependent
-descendant/race tests, and the full Stage 2 release gate remain unfinished.
+required by that slice. Property, Building, Floor, Room creation and Room-dependent parent
+descendant/race protections are implemented. Room update/lifecycle/read delivery and the full
+Stage 2 release gate remain unfinished.
 
 The [original plan](../../archive/history/stage-2-implementation-plan.md) preserves completed
 checkpoint descriptions and older proposals. They are historical, not current contracts.
@@ -24,8 +25,9 @@ Use the [current hierarchy contract](../../integration/properties/hierarchy-cont
 ## Authority and locked implementation boundaries
 
 Business authority remains the accepted MG-01/MG-06 specifications and approved decision log in
-BHMS_Specifications. The existing S2 decisions govern Room's planned representation and field
-limits; they do not establish released Room endpoints. DEC-074 supersedes legacy global staff
+BHMS_Specifications. The existing S2 decisions govern Room's representation and field limits;
+the [Room creation contract](../../integration/properties/room-contract.md) defines delivered POST
+behavior. Other planned Room endpoints remain unreleased. DEC-074 supersedes legacy global staff
 role unions and property-ID-only access writes. Current Application outcomes are typed Results;
 Web owns transport contracts and Problem Details, following the result-handling contributor guide.
 
@@ -41,31 +43,25 @@ until their modules exist; do not fabricate zeros or authoritative empty collect
 | Checkpoint | Recorded state |
 | --- | --- |
 | 2.0–2.3 | Completed for recorded checkpoint scope; evidence and traceability retained |
-| 2.4 | Property lifecycle implemented; full Room-descendant/race acceptance remains open |
-| 2.5 | Building/Floor implemented; Room-dependent acceptance remains open |
-| 2.6–2.8 | Room implementation remains planned |
+| 2.4–2.5 | Hierarchy implemented; Room-dependent protection delivered with checkpoint 2.6 |
+| 2.6 | Room creation implemented; acceptance recorded in checkpoint evidence and traceability |
+| 2.7–2.8 | Room update/lifecycle and reads remain planned |
 | 2.9 | Full Stage 2 integration/release gate remains open |
 
 ## Remaining checkpoints
 
-### Checkpoint 2.6 — `CreateRoom` vertical slice
+### Checkpoint 2.6 — `CreateRoom` vertical slice — implemented
 
 Trace: `REQ-ROOM-001`, `REQ-ROOM-002`, `REQ-ROOM-004`, `BR-ROOM-001`–`BR-ROOM-004`,
 `WF-ROOM-001`, `AC-MG01-001`–`AC-MG01-003`.
 
-Deliverables:
+Delivered Domain/persistence, scoped POST creation, atomic audit and Room-dependent parent
+protections. See the [Room contract](../../integration/properties/room-contract.md) and
+[checkpoint 2.6 evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md).
 
-1. Add Room, `RoomStatus`, Money, optional area, and valid semantic transition methods to Domain.
-2. Add domain tests for capacity, rent, area, initial available/inactive states, and forbidden
-   transitions.
-3. Add Room configuration with Property-wide code uniqueness, composite hierarchy FKs, checks,
-   filter indexes, restrictive delete behavior, and `xmin`.
-4. Add CreateRoom command/validator/handler/endpoint with scoped parent resolution and one atomic
-   save/audit.
-5. Test direct-to-Property, Building-only, Floor hierarchy, mismatched branches, inactive ancestors,
-   duplicate Room code across Buildings, invalid commercial data, rollback, and audit Property ID.
-
-Exit: `AC-MG01-001`–`AC-MG01-003` are fully executable through production paths.
+Exit: creation clauses of `AC-MG01-001` and the hierarchy/validation behaviors of
+`AC-MG01-002`–`AC-MG01-003` execute through production paths. The availability-search clause of
+`AC-MG01-001` remains deferred to checkpoint 2.8; no Room GET is introduced in 2.6.
 
 ### Checkpoint 2.7 — Room update and lifecycle
 
@@ -130,8 +126,8 @@ evidence is linked to its consuming stage.
   production path and assigned test body execute successfully.
 - Implement pure Room state/invariant unit tests; HTTP/schema tests; real PostgreSQL constraints,
   migration, scope, transaction/audit rollback, concurrency, and parent/child-race tests.
-- Revisit the explicitly deferred S2-24/S2-25 acceptance when Room is present. A successful build
-  or unrelated all-suite run cannot close a missing Room scenario.
+- Room-dependent S2-24/S2-25 acceptance is linked to checkpoint 2.6 tests and evidence. A successful
+  build or unrelated all-suite run cannot close a missing scenario.
 - Follow the testing strategy and reviewed migration lifecycle. Record environment blockers,
   benchmarks, and deployment acceptance separately.
 

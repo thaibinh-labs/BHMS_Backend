@@ -6,10 +6,11 @@
 | Status | accepted |
 | Owner | Properties / backend technical decisions |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (Room creation boundary applied; verification in checkpoint 2.6 evidence) |
 
 These are the accepted S2-D01–S2-D16 checkpoint decisions, not a second business decision log.
-Room-specific decisions remain planned until Room implementation. DEC-074 supersedes the
+Room creation now applies the Room field, Money, state and hierarchy decisions; Room update/read
+delivery remains planned. DEC-074 supersedes the
 older role/scope administration model. Current session routes use `/api/v1/users`.
 
 The [original entry-gate evidence](../../evidence/stage-2/stage-2-entry-gate-evidence.md) records
@@ -97,3 +98,11 @@ is added before Checkpoint 2.4, when it gets its first required consumer.
 
 The planned executable evidence for these decisions is maintained in
 [`stage-2-traceability-checklist.md`](../traceability/stage-2-traceability-checklist.md).
+
+## Room creation boundary (checkpoint 2.6)
+
+Follow `WF-ROOM-001`: all selected ancestors must be active when creating either an available or
+inactive Room. Only POST creation is delivered here; Room reads stay in checkpoint 2.8. The
+creation response includes the Room data and persisted version, with a future detail Location.
+The availability-search clause of `AC-MG01-001` cannot be closed by creation evidence alone.
+See the [Room API contract](../../integration/properties/room-contract.md).

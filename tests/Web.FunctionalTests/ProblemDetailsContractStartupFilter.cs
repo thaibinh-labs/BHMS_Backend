@@ -58,6 +58,16 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                         )
                 );
                 endpoints.MapGet("/__tests/observability/failure", SendSensitiveRequest);
+                endpoints.MapGet(
+                    "/__tests/errors/binding",
+                    static () =>
+                        Throw(
+                            new BadHttpRequestException(
+                                "Submitted secret must not leak.",
+                                StatusCodes.Status400BadRequest
+                            )
+                        )
+                );
             });
         };
     }

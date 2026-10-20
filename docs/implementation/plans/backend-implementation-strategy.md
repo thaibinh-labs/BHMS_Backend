@@ -6,7 +6,7 @@
 | Status | active |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-20 (Room creation delivery and remaining Stage 2 boundary) |
 
 This is the maintained roadmap, not an implementation or deployment acceptance certificate.
 The [original strategy](../../archive/history/backend-implementation-strategy.md) preserves the
@@ -18,7 +18,7 @@ template assessment and earlier proposals. Follow approved Specifications, DEC-0
 | Stage | Current documentation boundary | Next work |
 | --- | --- | --- |
 | 0–1: baseline/platform | Identity, contextual authorization, migrations, audit, safe errors/telemetry, and test boundaries exist | Maintain current contracts; do not repeat historical template cleanup |
-| 2: Property/Room | Property, Building, Floor implemented; Room and full Stage 2 exit remain unfinished | Follow the Stage 2 plan and unchanged deferred traceability |
+| 2: Property/Room | Hierarchy and Room creation implemented; Room updates/lifecycle/reads and full Stage 2 exit remain unfinished | Follow the Stage 2 plan and executable traceability |
 | 3: Tenant/Occupancy | Future backend implementation | Use accepted MG-02; do not create placeholder projections |
 | 4: Contract/Deposit | Future backend implementation | Use accepted MG-03 and its dependencies |
 | 5: Meter/Service | Future backend implementation | Use accepted MG-04 and its state machines |

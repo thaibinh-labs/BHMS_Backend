@@ -216,6 +216,100 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Room", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Area")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid?>("BuildingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("CurrentRentalPrice")
+                        .HasColumnType("bigint")
+                        .HasColumnName("CurrentRentalAmount");
+
+                    b.Property<Guid?>("FloorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("TypeLabel")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Rooms_PropertyId_NormalizedCode");
+
+                    b.HasIndex("PropertyId", "TypeLabel");
+
+                    b.HasIndex("PropertyId", "BuildingId", "FloorId");
+
+                    b.HasIndex("PropertyId", "Status", "NormalizedCode", "Id");
+
+                    b.ToTable("Rooms", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Rooms_Area", "\"Area\" IS NULL OR \"Area\" > 0");
+
+                            t.HasCheckConstraint("CK_Rooms_Capacity", "\"Capacity\" >= 1");
+
+                            t.HasCheckConstraint("CK_Rooms_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0");
+
+                            t.HasCheckConstraint("CK_Rooms_CurrentRentalAmount", "\"CurrentRentalAmount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Rooms_FloorRequiresBuilding", "\"FloorId\" IS NULL OR \"BuildingId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Rooms_Status", "\"Status\" IN ('available', 'pending_move_in', 'occupied', 'inactive')");
+
+                            t.HasCheckConstraint("CK_Rooms_TypeLabel_NotBlank", "length(btrim(\"TypeLabel\")) > 0");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Auditing.AuditEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -789,6 +883,30 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.Navigation("Code")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Properties.Room", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Rooms_Properties_PropertyId");
+
+                    b.HasOne("BHMS_Backend.Domain.Properties.Building", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId", "BuildingId")
+                        .HasPrincipalKey("PropertyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Rooms_Buildings_PropertyId_BuildingId");
+
+                    b.HasOne("BHMS_Backend.Domain.Properties.Floor", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId", "BuildingId", "FloorId")
+                        .HasPrincipalKey("PropertyId", "BuildingId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Rooms_Floors_PropertyId_BuildingId_FloorId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.ApplicationRole", b =>

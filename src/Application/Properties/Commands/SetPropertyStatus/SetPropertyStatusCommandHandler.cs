@@ -92,6 +92,11 @@ public sealed class SetPropertyStatusCommandHandler(
                             && building.Status == PropertyStatus.Active,
                         token
                     )
+                    || await context.Rooms.AnyAsync(
+                        room =>
+                            room.PropertyId == property.Id && room.Status != RoomStatus.Inactive,
+                        token
+                    )
                     || await context.Floors.AnyAsync(
                         floor =>
                             floor.PropertyId == property.Id

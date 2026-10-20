@@ -40,6 +40,8 @@ public class ApplicationDbContext
     public DbSet<Building> Buildings => Set<Building>();
     public DbSet<Floor> Floors => Set<Floor>();
 
+    public DbSet<Room> Rooms => Set<Room>();
+
     public void ClearTracking() => ChangeTracker.Clear();
 
     public void SetOriginalFloorVersion(Floor floor, uint version)

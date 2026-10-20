@@ -12,12 +12,15 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
         CancellationToken cancellationToken
     )
     {
-        // Business rejections are mapped from Results at endpoints. Framework authentication
-        // failures retain 401; unexpected faults never expose exception/provider details.
-        var status =
-            exception is UnauthorizedAccessException
-                ? StatusCodes.Status401Unauthorized
-                : StatusCodes.Status500InternalServerError;
+        // Binding failures contain submitted JSON/provider details; preserve only their safe status.
+        // Business rejections are mapped from Results at endpoints.
+        var status = exception switch
+        {
+            BadHttpRequestException { StatusCode: StatusCodes.Status400BadRequest } =>
+                StatusCodes.Status400BadRequest,
+            UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
+            _ => StatusCodes.Status500InternalServerError,
+        };
         httpContext.Response.StatusCode = status;
         await problemDetailsService.WriteAsync(
             new ProblemDetailsContext

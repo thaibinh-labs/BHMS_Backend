@@ -2,6 +2,7 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public static class AuditReasonCode
 {
+    public const string RoomDuplicateCode = "room.duplicate_code";
     public const string PropertyDuplicateCode = "property.duplicate_code";
     public const string BuildingDuplicateCode = "building.duplicate_code";
     public const string FloorDuplicateCode = "floor.duplicate_code";

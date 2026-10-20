@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C3 shared mutation source review; acceptance in C3 evidence) |
+| Last reviewed | 2026-10-20 (Room creation and hierarchy protection reflected) |
 
 BHMS Backend is a modular monolith on .NET 10 with ASP.NET Core Minimal APIs, MediatR,
 FluentValidation, EF Core/Npgsql, Identity protected bearer tokens, and local Aspire orchestration.
@@ -29,9 +29,10 @@ generic repository or speculative services. See the [coding standard](../develop
 ## Current modules and request flow
 
 Users and Access implement accounts, authentication, protected Owner, and DEC-074 contextual
-membership/role/grant administration. Properties implements Property, Building, and Floor.
+membership/role/grant administration. Properties implements Property, Building, Floor and
+[Room creation](../integration/properties/room-contract.md), including parent descendant guards.
 Audit implements scoped list/detail/actor/filter reads; shared audit contracts serve all producers.
-Room, Tenant, Contract, billing, and reporting remain roadmap work, not released endpoints.
+Room update/lifecycle/reads, Tenant, Contract, billing and reporting remain roadmap work.
 
 ```text
 HTTP authentication + active-account validation

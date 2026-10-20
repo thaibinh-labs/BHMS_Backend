@@ -6,10 +6,11 @@
 | Status | current |
 | Owner | Properties / Web and Application |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C2 shared mutation execution; verification in C2 evidence) |
+| Last reviewed | 2026-10-20 (Room descendant guards; verification in checkpoint 2.6 evidence) |
 
-Implemented resources are Property, Building, and Floor. Room and its downstream dependency
-checks remain explicitly deferred. Business authority is MG-01 and the
+Property, Building and Floor support their hierarchy workflows. Room creation and Room-dependent
+parent deactivation guards are implemented; see the [Room creation contract](room-contract.md).
+Business authority is MG-01 and the
 [approved Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md);
 authorization follows [DEC-074](../access/property-authorization.md).
 
@@ -23,7 +24,7 @@ authorization follows [DEC-074](../access/property-authorization.md).
 
 Each collection supports POST create (201) and GET list (200). Its item route appends the
 resource-specific ID and supports GET detail and PUT update (200). POST item/deactivate and
-item/reactivate return 200. No hierarchy DELETE or Room endpoint is implemented.
+item/reactivate return 200. No hierarchy DELETE endpoint is implemented.
 Creation returns Location for the detail route. Web-owned Request/Response records define the
 exact payload; consult runtime `/openapi/v1.json` and the endpoint source before building a client.
 
@@ -67,8 +68,8 @@ Denied records never copy submitted lifecycle reasons or change values.
 
 See the [accepted execution decision](../../implementation/decisions/shared-mutation-execution.md)
 and [C2 evidence](../../evidence/platform/shared-mutation-c2-evidence.md) for scope and validation.
-Existing
-Building/Floor descendant and parent-creation race checks do not establish Room-dependent checks.
+Room-dependent descendant guards and parent-creation races have their own
+[checkpoint 2.6 evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md).
 The [Stage 2 traceability checklist](../../implementation/traceability/stage-2-traceability-checklist.md)
 is the acceptance ledger; the [2.5 evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md)
 records historical results, not a new test run.

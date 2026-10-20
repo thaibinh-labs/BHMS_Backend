@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C5 backend mutation acceptance indexed; completed plan archived) |
+| Last reviewed | 2026-10-20 (checkpoint 2.6 Room contract and acceptance indexed) |
 
 ## Reading paths
 
@@ -51,6 +51,7 @@ Shared and module-specific consumer contracts.
 - [Audit read API contract](integration/audit/audit-read-api-contract.md) — `integration/audit`
 - [Pagination conventions](integration/pagination.md)
 - [Property hierarchy API contract](integration/properties/hierarchy-contract.md) — `integration/properties`
+- [Room creation API contract](integration/properties/room-contract.md) — scoped creation and parent lifecycle protection.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 
@@ -96,6 +97,7 @@ Dated observations; past passes do not certify current deployment.
 - [C4 - Access administration evidence](evidence/result-handling/result-handling-c4-evidence.md) — `evidence/result-handling`
 - [C5 - Audit reads and final enforcement evidence](evidence/result-handling/result-handling-c5-evidence.md) — `evidence/result-handling`
 - [Checkpoint 2.5 hierarchy implementation and evidence](evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md) — `evidence/stage-2`
+- [Checkpoint 2.6 Room implementation and evidence](evidence/stage-2/checkpoint-2.6-room-evidence.md) — creation, persistence, audit and parent protections.
 - [Stage 2 entry gate evidence](evidence/stage-2/stage-2-entry-gate-evidence.md) — `evidence/stage-2`
 - [User account management evidence](evidence/users/user-account-management-evidence.md) — `evidence/users`
 

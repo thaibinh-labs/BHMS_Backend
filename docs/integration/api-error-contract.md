@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Web / API error contracts |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C4 compatibility and client recovery review; checks in C4 evidence) |
+| Last reviewed | 2026-10-20 (safe binding failures verified with Room creation; C4 compatibility retained) |
 
 API errors use the established RFC 9457-style Problem Details contract. HTTP mapping belongs to
 Web; Application expresses semantic outcomes independently of ASP.NET Core.
@@ -70,6 +70,10 @@ have one attempt, Users/Access have three total attempts. Explicit stale revisio
 produce one minimized denial after rollback. Unknown provider errors and cancellation remain exceptional. Centralized exception handling
 retains safe unexpected errors and framework authentication behavior; bearer challenge/forbid and
 status-code middleware retain their own boundaries.
+
+Framework request-binding exceptions with status 400 return safe `validation_failed` Problem
+Details, including malformed JSON and omitted required JSON members. Exception messages and
+submitted values are never included. Other unexpected exceptions retain the generic 500 contract.
 
 Duplicate roles use Duplicate, last-Owner and
 protected Owner state guards use Lifecycle, and explicit stale revisions use Concurrency.

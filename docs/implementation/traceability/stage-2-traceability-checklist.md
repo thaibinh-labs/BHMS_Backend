@@ -6,7 +6,7 @@
 | Status | active |
 | Owner | Properties / acceptance |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C5 shared mutation acceptance; unrelated deferred checks unchanged) |
+| Last reviewed | 2026-10-20 (checkpoint 2.6 and deferred Room-dependent hierarchy evidence verified) |
 
 > Authorization amendment (2026-09-29): [DEC-074 property authorization plan](../../integration/access/property-authorization.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
 
@@ -106,17 +106,17 @@ Application, or Infrastructure unit test.
 | [x] | `S2-24-01` | DU | Property permits only active-to-inactive and inactive-to-active transitions. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023` |
 | [x] | `S2-24-02` | AU | Lifecycle request requires a nonblank reason within the locked limit and a version. | `REQ-AUDIT-003`; `BR-AUDIT-005`; `S2-D08`, `S2-D14` |
 | [x] | `S2-24-03` | AF | Deactivate/reactivate requires `property.create`, global scope, and target visibility. | `REQ-PERM-004`; `BR-PERM-001`–`BR-PERM-002`; `WF-AUTH-001`; `S2-D11` |
-| [ ] | `S2-24-04` | AF | Property with any active Building, Floor, or Room cannot be deactivated. | `REQ-PROP-004`; `BR-PROP-006`; `DEC-023` |
-| [ ] | `S2-24-05` | AF | Serializable parent-deactivation versus child-creation race has one valid winner and stable conflict for the loser. | `BR-PROP-005`–`BR-PROP-006`; P1 DoD concurrency |
+| [x] | `S2-24-04` | AF | Property with any active Building, Floor, or Room cannot be deactivated. | `REQ-PROP-004`; `BR-PROP-006`; `DEC-023` |
+| [x] | `S2-24-05` | AF | Serializable parent-deactivation versus child-creation race has one valid winner and stable conflict for the loser. | `BR-PROP-005`–`BR-PROP-006`; P1 DoD concurrency |
 | [x] | `S2-24-06` | AF | Stale lifecycle version returns `409` and leaves status unchanged. | `REQ-PROP-004`; `S2-D08`; P1 DoD concurrency |
 | [x] | `S2-24-07` | AF | Successful transition and reason/resource snapshot audit commit atomically. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-005`, `BR-AUDIT-007` |
-| [ ] | `S2-24-08` | AF | Dependency/scope denial rolls back, records only a safe denied audit, and never records success. | `REQ-AUDIT-008`; `BR-AUDIT-002`, `BR-AUDIT-006`; `WF-AUDIT-001` |
+| [x] | `S2-24-08` | AF | Dependency/scope denial rolls back, records only a safe denied audit, and never records success. | `REQ-AUDIT-008`; `BR-AUDIT-002`, `BR-AUDIT-006`; `WF-AUDIT-001` |
 | [x] | `S2-24-09` | WU | Explicit deactivate/reactivate endpoints exist and no Property DELETE endpoint is mapped. | `REQ-PROP-004`; `BR-PROP-007`; `DEC-023`; `S2-D10` |
 
-`S2-24-04`, `S2-24-05`, and the dependency-denial portion of `S2-24-08` remain open for Room evidence
-in Checkpoint 2.6. Checkpoint 2.5 verifies active Building/Floor blocking, the coordinated
-Property-deactivation/Building-creation race, and minimized descendant-denial audit. Scope denial
-and rollback remain covered. See [hierarchy evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md).
+`S2-24-04`, `S2-24-05` and `S2-24-08` now include Room descendant, coordinated creation race and
+minimized denial evidence from [checkpoint 2.6](../../evidence/stage-2/checkpoint-2.6-room-evidence.md).
+Earlier Building/Floor and scope/rollback coverage was rerun with the full PostgreSQL suite;
+[checkpoint 2.5 evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md) remains historical.
 
 ## 7. Checkpoint 2.5 — Building and Floor hierarchy slices
 
@@ -127,37 +127,41 @@ and rollback remain covered. See [hierarchy evidence](../../evidence/stage-2/che
 | [x] | `S2-25-03` | AF | Building code duplicate within one Property conflicts; the same code in another Property succeeds. | `BR-PROP-002`; `WF-PROP-001`; `AC-MG01-002` |
 | [x] | `S2-25-04` | AF/II | Missing, inactive, or cross-scope Property prevents Building creation; restrictive/composite database keys reject bypass. | `REQ-PROP-003`; `REQ-PERM-007`; `BR-PROP-005`; `BR-PERM-004`; `AC-MG01-002` |
 | [x] | `S2-25-05` | AF | Building stale update/lifecycle version returns `409` without a lost update. | `REQ-PROP-004`; `S2-D08`; P1 DoD concurrency |
-| [ ] | `S2-25-06` | AF | Active descendant blocks Building deactivation and inactive parent blocks reactivation. | `BR-PROP-005`–`BR-PROP-006`; `DEC-023` |
+| [x] | `S2-25-06` | AF | Active descendant blocks Building deactivation and inactive parent blocks reactivation. | `BR-PROP-005`–`BR-PROP-006`; `DEC-023` |
 | [x] | `S2-25-07` | AF | Scoped Manager creates/reads/updates Floor under an active authoritative Building and Property. | `REQ-PROP-002`–`REQ-PROP-005`; `WF-PROP-001`; `AC-MG01-002` |
 | [x] | `S2-25-08` | AF | Floor code duplicate within one Building conflicts; the same code in another Building succeeds. | `BR-PROP-002`; `WF-PROP-001`; `AC-MG01-002` |
 | [x] | `S2-25-09` | AF/II | Floor without Building or with cross-Property/cross-Building parents is rejected by Application and composite database constraints. | `REQ-PROP-003`; `BR-PROP-003`; `AC-MG01-002` |
 | [x] | `S2-25-10` | AF | Missing capability and out-of-scope Building/Floor operations are denied without existence disclosure. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
-| [ ] | `S2-25-11` | AF | Floor stale version, active-descendant deactivation, and inactive-parent reactivation guards are enforced. | `REQ-PROP-004`; `BR-PROP-005`–`BR-PROP-006`; `DEC-023`; `S2-D08` |
+| [x] | `S2-25-11` | AF | Floor stale version, active-descendant deactivation, and inactive-parent reactivation guards are enforced. | `REQ-PROP-004`; `BR-PROP-005`–`BR-PROP-006`; `DEC-023`; `S2-D08` |
 | [x] | `S2-25-12` | AF | Every hierarchy mutation writes one atomic audit with authoritative Property ID; rollback/denial writes no false success. | `REQ-AUDIT-001`–`REQ-AUDIT-003`, `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002` |
 | [x] | `S2-25-13` | WU | Nested lowercase plural routes and explicit lifecycle actions exist; Building/Floor DELETE routes do not. | `REQ-PROP-002`, `REQ-PROP-004`; `DEC-023`; `S2-D09`–`S2-D10` |
 
-Checkpoint 2.5 current-schema evidence is recorded in [hierarchy evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md).
-`S2-25-06` is partial: active Floor blocks Building deactivation and inactive Property blocks reactivation;
-direct/nested Room descendants remain deferred. `S2-25-11` is partial: Floor versions and ancestor guards
-are verified; active Room descendant blocking remains deferred. Keep both rows open until Checkpoint 2.6.
-The Property/Building and Building/Floor coordinated races use real PostgreSQL transactions.
+Checkpoint 2.5 historical execution is recorded in [hierarchy evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md).
+`S2-25-06` and `S2-25-11` now include direct/nested Room descendant guards; existing version and
+inactive-parent scenarios were rerun. See [checkpoint 2.6 evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md).
+Hierarchy creation/deactivation races use coordinated real PostgreSQL transactions.
 
 ## 8. Checkpoint 2.6 — CreateRoom vertical slice
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-26-01` | DU | Money rejects negative/non-VND input; area is optional positive decimal; capacity is at least one. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003`; `S2-D05`–`S2-D06` |
-| [ ] | `S2-26-02` | DU | Room validates code/type limits and may start only `available` or `inactive`. | `REQ-ROOM-001`–`REQ-ROOM-004`; `BR-ROOM-012`; `WF-ROOM-001` |
-| [ ] | `S2-26-03` | AF | Room can be created directly under an active Property. | `REQ-PROP-002`; `REQ-ROOM-001`; `WF-ROOM-001`; `AC-MG01-001` |
-| [ ] | `S2-26-04` | AF | Room can be created under an active Building without a Floor. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
-| [ ] | `S2-26-05` | AF | Room can be created under an active matching Property/Building/Floor branch. | `REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
-| [ ] | `S2-26-06` | AF/II | Floor-without-Building and cross-Property/cross-Building branches are rejected by Application and PostgreSQL. | `REQ-PROP-003`; `BR-PROP-003`; `REQ-PERM-007`; `BR-PERM-004`; `AC-MG01-002` |
-| [ ] | `S2-26-07` | AF | Any inactive selected ancestor prevents creation of an available Room. | `BR-PROP-005`; `WF-ROOM-001` |
-| [ ] | `S2-26-08` | AF | Property-wide duplicate Room code conflicts even when the Rooms are in different Buildings. | `BR-ROOM-001`; `WF-ROOM-001`; `AC-MG01-003`; `DEC-022` |
-| [ ] | `S2-26-09` | AF | Invalid capacity, rent, area, type, or code returns field errors and creates no partial data. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
-| [ ] | `S2-26-10` | AF | Missing `property.manage` or out-of-scope parent is denied without leaking the hierarchy. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
-| [ ] | `S2-26-11` | II | Room named checks, Property-wide uniqueness, composite hierarchy foreign keys, filter indexes, restrictive deletes, and `xmin` are present. | `REQ-PROP-003`; `BR-ROOM-001`–`BR-ROOM-004`; `S2-D08` |
-| [ ] | `S2-26-12` | AF | CreateRoom returns current version and commits one authoritative Property-bound audit; forced audit failure rolls back Room. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-007`; `WF-AUDIT-001` |
+| [x] | `S2-26-01` | DU | Money rejects negative/non-VND input; area is optional positive decimal; capacity is at least one. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003`; `S2-D05`–`S2-D06` |
+| [x] | `S2-26-02` | DU | Room validates code/type limits and may start only `available` or `inactive`. | `REQ-ROOM-001`–`REQ-ROOM-004`; `BR-ROOM-012`; `WF-ROOM-001` |
+| [x] | `S2-26-03` | AF | Room can be created directly under an active Property. | `REQ-PROP-002`; `REQ-ROOM-001`; `WF-ROOM-001`; `AC-MG01-001` |
+| [x] | `S2-26-04` | AF | Room can be created under an active Building without a Floor. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
+| [x] | `S2-26-05` | AF | Room can be created under an active matching Property/Building/Floor branch. | `REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
+| [x] | `S2-26-06` | AF/II | Floor-without-Building and cross-Property/cross-Building branches are rejected by Application and PostgreSQL. | `REQ-PROP-003`; `BR-PROP-003`; `REQ-PERM-007`; `BR-PERM-004`; `AC-MG01-002` |
+| [x] | `S2-26-07` | AF | Any inactive selected ancestor prevents creation of an available Room. | `BR-PROP-005`; `WF-ROOM-001` |
+| [x] | `S2-26-08` | AF | Property-wide duplicate Room code conflicts even when the Rooms are in different Buildings. | `BR-ROOM-001`; `WF-ROOM-001`; `AC-MG01-003`; `DEC-022` |
+| [x] | `S2-26-09` | AF | Invalid capacity, rent, area, type, or code returns field errors and creates no partial data. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
+| [x] | `S2-26-10` | AF | Missing `property.manage` or out-of-scope parent is denied without leaking the hierarchy. | `REQ-PERM-004`, `REQ-PERM-006`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
+| [x] | `S2-26-11` | II | Room named checks, Property-wide uniqueness, composite hierarchy foreign keys, filter indexes, restrictive deletes, and `xmin` are present. | `REQ-PROP-003`; `BR-ROOM-001`–`BR-ROOM-004`; `S2-D08` |
+| [x] | `S2-26-12` | AF | CreateRoom returns current version and commits one authoritative Property-bound audit; forced audit failure rolls back Room. | `REQ-AUDIT-001`–`REQ-AUDIT-003`; `BR-AUDIT-001`, `BR-AUDIT-007`; `WF-AUDIT-001` |
+
+Checkpoint 2.6 execution and test mappings are recorded in
+[Room evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md). All selected ancestors are
+required active for both initial Room states. Room GET/search remains deferred to 2.8, including
+the availability-search clause of `AC-MG01-001`.
 
 ## 9. Checkpoint 2.7 — Room update and lifecycle
 
