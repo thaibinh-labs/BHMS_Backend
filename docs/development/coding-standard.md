@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (error factory guidance/source review; verification reported separately) |
+| Last reviewed | 2026-10-21 (logical blank-line grouping guidance; verification reported separately) |
 
 This standard is for developers and coding agents contributing to `BHMS_Backend`. It combines the repository's established contracts with practical .NET guidance. The repository's `.editorconfig`, build settings, approved decisions, and business specifications are the enforceable sources of truth; this document explains how to apply them.
 
@@ -22,7 +22,10 @@ This standard is for developers and coding agents contributing to `BHMS_Backend`
 
 - Use the local CSharpier version pinned in `.config/dotnet-tools.json`; `.editorconfig` defines shared settings. Avoid competing layout formatters.
 - Use UTF-8, LF endings, a final newline, four-space C# indentation, two-space XML indentation, and a 100-column wrapping target.
-- Use Allman braces and braces for control flow. Let the formatter wrap long declarations, calls, and fluent chains; separate logical steps with blank lines.
+- Use Allman braces and braces for control flow. Let the formatter wrap long declarations, calls, and fluent chains.
+- Keep related statements together, including an operation and its immediate error check. Use exactly one blank line between distinct logical steps, registration responsibilities, and test Arrange/Act/Assert sections.
+- Avoid blank lines inside fluent chains or between a comment and its code. Choose logical groups during code review; let CSharpier handle layout and redundant whitespace.
+- Apply incrementally to edited code without changing behavior or reformatting unrelated files.
 - Keep short expressions readable. Review naming, method extraction, and other design changes separately from formatting; preserve business behavior and contract values.
 - Preserve generated files and versioned EF migrations through `.csharpierignore`. Other file types follow their editor settings; preserve Markdown hard line breaks.
 - Run the commands below from the repository root. On a fresh checkout, restore solution dependencies first. Before completing a formatting change, review the diff, preserve staging, build, and run the suites in [Testing strategy](testing-strategy.md).
