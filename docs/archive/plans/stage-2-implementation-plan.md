@@ -1,39 +1,39 @@
-# Stage 2 implementation plan — remaining Room delivery
+# Stage 2 delivery plan — complete
 
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | active |
+| Status | complete |
 | Owner | Properties / backend engineering |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (checkpoint 2.6 delivery; remaining checkpoints preserved) |
+| Last reviewed | 2026-10-20 (checkpoints 2.7–2.9 implemented and local backend acceptance verified) |
 
 ## Outcome and current boundary
 
 Stage 2 covers MG-01 Property/Building/Floor/Room and the contextual authorization/audit seams
 required by that slice. Property, Building, Floor, Room creation and Room-dependent parent
-descendant/race protections are implemented. Room update/lifecycle/read delivery and the full
-Stage 2 release gate remain unfinished.
+descendant/race protections are implemented. Room update/lifecycle/read delivery and local Stage 2 backend release acceptance are complete.
+Frontend, deployment and explicit benchmarks remain outside this acceptance.
 
 The [original plan](../../archive/history/stage-2-implementation-plan.md) preserves completed
 checkpoint descriptions and older proposals. They are historical, not current contracts.
 Use the [current hierarchy contract](../../integration/properties/hierarchy-contract.md),
 [DEC-074 access contract](../../integration/access/property-authorization.md),
-[approved technical decisions](../decisions/stage-2-entry-gate-and-decisions.md), and the
-[executable traceability checklist](../traceability/stage-2-traceability-checklist.md).
+[approved technical decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md), and the
+[executable traceability checklist](../../implementation/traceability/stage-2-traceability-checklist.md).
 
 ## Authority and locked implementation boundaries
 
 Business authority remains the accepted MG-01/MG-06 specifications and approved decision log in
 BHMS_Specifications. The existing S2 decisions govern Room's representation and field limits;
 the [Room creation contract](../../integration/properties/room-contract.md) defines delivered POST
-behavior. Other planned Room endpoints remain unreleased. DEC-074 supersedes legacy global staff
+behavior. Room update, lifecycle and read endpoints are now delivered. DEC-074 supersedes legacy global staff
 role unions and property-ID-only access writes. Current Application outcomes are typed Results;
 Web owns transport contracts and Problem Details, following the result-handling contributor guide.
 
 Room implementation must retain separate aggregates and authoritative Property ancestry, immutable
 display/normalized codes, GUID v7 IDs, xmin optimistic concurrency, no DELETE, and named database
-constraints. Proposed Room Building/Floor references are nullable, with Floor requiring Building
+constraints. Room Building/Floor references are nullable, with Floor requiring Building
 and composite relationships preventing cross-Property/branch links. Availability derives from
 canonical Room state. MG-02 occupant counts and later Contract/Meter projections are unavailable
 until their modules exist; do not fabricate zeros or authoritative empty collections.
@@ -45,10 +45,10 @@ until their modules exist; do not fabricate zeros or authoritative empty collect
 | 2.0–2.3 | Completed for recorded checkpoint scope; evidence and traceability retained |
 | 2.4–2.5 | Hierarchy implemented; Room-dependent protection delivered with checkpoint 2.6 |
 | 2.6 | Room creation implemented; acceptance recorded in checkpoint evidence and traceability |
-| 2.7–2.8 | Room update/lifecycle and reads remain planned |
-| 2.9 | Full Stage 2 integration/release gate remains open |
+| 2.7–2.8 | Room updates/lifecycle and scoped reads implemented and verified |
+| 2.9 | Stage 2-owned local backend release acceptance complete; downstream exclusions retained |
 
-## Remaining checkpoints
+## Completed checkpoints
 
 ### Checkpoint 2.6 — `CreateRoom` vertical slice — implemented
 
@@ -60,8 +60,8 @@ protections. See the [Room contract](../../integration/properties/room-contract.
 [checkpoint 2.6 evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md).
 
 Exit: creation clauses of `AC-MG01-001` and the hierarchy/validation behaviors of
-`AC-MG01-002`–`AC-MG01-003` execute through production paths. The availability-search clause of
-`AC-MG01-001` remains deferred to checkpoint 2.8; no Room GET is introduced in 2.6.
+`AC-MG01-002`–`AC-MG01-003` execute through production paths. Checkpoint 2.8 now verifies the availability-search
+clause of `AC-MG01-001`; checkpoint 2.6 itself introduced no Room GET.
 
 ### Checkpoint 2.7 — Room update and lifecycle
 
@@ -105,7 +105,7 @@ without leaking counts or resource existence. Role names alone do not establish 
 
 Deliverables:
 
-1. Execute the [Stage 2 traceability checklist](../traceability/stage-2-traceability-checklist.md).
+1. Execute the [Stage 2 traceability checklist](../../implementation/traceability/stage-2-traceability-checklist.md).
 2. Apply all migrations to an empty PostgreSQL database and an upgraded Stage 1 database.
 3. Restart Web against persisted Stage 2 data.
 4. Run concurrent duplicate, stale-version, parent-deactivation/child-creation, and scope-change
@@ -133,4 +133,13 @@ evidence is linked to its consuming stage.
 
 Do not extend this plan into Tenant, Contract, Meter, billing, reporting, Bed, reservations,
 maintenance, checkout, transfers, or inventory. Their specifications remain independent inputs
-for later delivery. This documentation migration does not implement any Room behavior.
+for later delivery. Dated evidence records implementation and local verification; completion does not certify deployment.
+
+## Completion evidence
+
+- [Checkpoint 2.7 mutations](../../evidence/stage-2/checkpoint-2.7-room-evidence.md)
+- [Checkpoint 2.8 reads](../../evidence/stage-2/checkpoint-2.8-room-evidence.md)
+- [Checkpoint 2.9 release acceptance](../../evidence/stage-2/checkpoint-2.9-release-evidence.md)
+
+Contract snapshot comparison, live Occupancy/Contract dependency checks and production
+pending/occupied transitions remain with MG-02/MG-03. Stage 2 does not fabricate those facts.

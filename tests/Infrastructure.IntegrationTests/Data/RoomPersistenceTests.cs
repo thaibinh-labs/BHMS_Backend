@@ -227,7 +227,11 @@ public partial class DatabaseConnectivityTests
                 if (upgrade)
                 {
                     var migrations = db.Database.GetMigrations().ToArray();
-                    await db.GetService<IMigrator>().MigrateAsync(migrations[^2]);
+                    var roomIndex = Array.FindIndex(
+                        migrations,
+                        name => name.EndsWith("_RoomHierarchy", StringComparison.Ordinal)
+                    );
+                    await db.GetService<IMigrator>().MigrateAsync(migrations[roomIndex - 1]);
                 }
                 else
                 {

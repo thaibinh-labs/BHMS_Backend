@@ -12,6 +12,8 @@ public interface IApplicationDbContext
 
     DbSet<Room> Rooms { get; }
 
+    void SetOriginalRoomVersion(Room room, uint version);
+
     void SetOriginalFloorVersion(Floor floor, uint version);
 
     void SetOriginalBuildingVersion(Building building, uint version);

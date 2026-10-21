@@ -214,6 +214,9 @@ public sealed class HierarchyConcurrencyTests : TestBase
         public DbSet<Floor> Floors => inner.Floors;
         public DbSet<Room> Rooms => inner.Rooms;
 
+        public void SetOriginalRoomVersion(Room room, uint version) =>
+            inner.SetOriginalRoomVersion(room, version);
+
         public void SetOriginalFloorVersion(Floor floor, uint version) =>
             inner.SetOriginalFloorVersion(floor, version);
 

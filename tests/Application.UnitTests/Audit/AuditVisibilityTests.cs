@@ -47,6 +47,13 @@ public sealed class AuditVisibilityTests
         yield return Case(AuditAction.ReactivateBuilding, "Building", "Status");
         yield return Case(AuditAction.CreateFloor, "Floor", "Code,Status");
         yield return Case(AuditAction.CreateRoom, "Room", "Code,Status");
+        yield return Case(
+            AuditAction.UpdateRoom,
+            "Room",
+            "TypeLabel,Area,CurrentRentalAmount,Capacity,BuildingId,FloorId"
+        );
+        yield return Case(AuditAction.DeactivateRoom, "Room", "Status");
+        yield return Case(AuditAction.ReactivateRoom, "Room", "Status");
         yield return Case(AuditAction.UpdateFloor, "Floor", "Name,DisplayOrder");
         yield return Case(AuditAction.DeactivateFloor, "Floor", "Status");
         yield return Case(AuditAction.ReactivateFloor, "Floor", "Status");

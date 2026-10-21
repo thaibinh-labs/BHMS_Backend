@@ -140,6 +140,27 @@ public sealed class RoomTests
         }
     }
 
+    [Test]
+    public void InvalidUpdateShouldLeaveEveryFieldAndIdentityUnchanged()
+    {
+        var room = Create();
+        var id = room.Id;
+        var property = room.PropertyId;
+        Should.Throw<ArgumentException>(() =>
+            room.UpdateDetails("Changed", 0.001m, Money.Create(200), 3, Guid.NewGuid(), null)
+        );
+        room.TypeLabel.ShouldBe("Studio");
+        room.Area.ShouldBeNull();
+        room.Capacity.ShouldBe(2);
+        room.BuildingId.ShouldBeNull();
+        room.CurrentRentalPrice.Amount.ShouldBe(1_000_000);
+        room.UpdateDetails(" Updated ", 20, Money.Create(200), 3, null, null);
+        room.Id.ShouldBe(id);
+        room.PropertyId.ShouldBe(property);
+        room.Code.Value.ShouldBe("p-101");
+        room.TypeLabel.ShouldBe("Updated");
+    }
+
     private static Room Create(
         string code = " p-101 ",
         string typeLabel = " Studio ",

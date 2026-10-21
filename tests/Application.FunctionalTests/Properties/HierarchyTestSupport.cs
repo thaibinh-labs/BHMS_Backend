@@ -84,6 +84,9 @@ internal static class HierarchyTestSupport
         public void SetOriginalPropertyVersion(Property property, uint version) =>
             inner.SetOriginalPropertyVersion(property, version);
 
+        public void SetOriginalRoomVersion(Room room, uint version) =>
+            inner.SetOriginalRoomVersion(room, version);
+
         public void SetOriginalBuildingVersion(Building building, uint version) =>
             inner.SetOriginalBuildingVersion(building, version);
 

@@ -65,7 +65,9 @@ public sealed class RoomCreationTests : TestBase
         result.Area.ShouldBe(Room.MaximumArea);
         result.Capacity.ShouldBe(2);
         result.Version.ShouldBeGreaterThan(0u);
-        response.Headers.Location!.ToString().ShouldBe($"/api/v1/rooms/{result.Id:D}");
+        response
+            .Headers.Location!.ToString()
+            .ShouldBe($"/api/v1/properties/{property.Id:D}/rooms/{result.Id:D}");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var room = await context.Rooms.AsNoTracking().SingleAsync();
@@ -312,7 +314,6 @@ public sealed class RoomCreationTests : TestBase
     [TestCase("currentRentalAmount")]
     [TestCase("status")]
     [TestCase("capacity")]
-    [TestCase("propertyId")]
     [TestCase("code")]
     [TestCase("typeLabel")]
     public async Task MissingRequiredValuesShouldNotDefaultIntoValidData(string field)
@@ -458,8 +459,24 @@ public sealed class RoomCreationTests : TestBase
             ["status"] = "available",
         };
 
-    internal static Task<HttpResponseMessage> CreateAsync(string token, object body) =>
-        HierarchyTestSupport.SendAsync(token, HttpMethod.Post, "/api/v1/rooms", body);
+    internal static Task<HttpResponseMessage> CreateAsync(string token, object body)
+    {
+        var payload = JsonSerializer.SerializeToElement(
+            body,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        );
+        var propertyId = payload.GetProperty("propertyId").GetGuid();
+        var fields = payload
+            .EnumerateObject()
+            .Where(field => field.Name != "propertyId")
+            .ToDictionary(field => field.Name, field => field.Value);
+        return HierarchyTestSupport.SendAsync(
+            token,
+            HttpMethod.Post,
+            $"/api/v1/properties/{propertyId}/rooms",
+            fields
+        );
+    }
 
     private static async Task AssertNoRoomsOrSuccessAsync()
     {

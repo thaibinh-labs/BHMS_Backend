@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Access / Application and Identity adapters |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C3 shared execution; verification in C3 evidence) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
 Business authority is [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration) and MG-06. Current route declarations are in [AccessAdministration](../../../src/Web/Endpoints/AccessAdministration.cs).
 
@@ -65,3 +65,19 @@ Clients consume global access separately from contextual Property access. The pr
 ## Operations and verification
 
 See [authorization maintenance](../../operations/property-authorization-maintenance.md), the [completed implementation plan](../../archive/plans/property-authorization-plan.md), and its dated 2026-09-29 execution record. Current result/error mapping follows [result handling](../../architecture/result-handling.md); no recorded test was rerun for this documentation migration.
+
+## Room Property context
+
+Room create/list/detail/update/lifecycle routes explicitly name the Property under
+`/api/v1/properties/{propertyId}/rooms`. Requests use existing Property authorization metadata;
+there is no separate Room authorization scope. The shared pipeline checks contextual read/manage
+capability before Application field validation. Handlers constrain Room identity and every selected
+branch to the requested Property; authorized access to another Property does not permit a mismatch.
+Missing/hidden Properties return 404, visible Properties lacking capability return 403, and a missing
+or mismatched Room returns 404 after authorization and valid input.
+
+Mutations refresh authoritative access inside their Serializable transaction. User/role locks
+serialize access changes against in-flight writes. Reads do not write denial audits. Every Room
+operation, including collection reads by Owner, explicitly names its Property; flat Room discovery
+is removed. Global accounts/shared roles, Owner-only Property lifecycle and capability-specific
+audit reads retain their existing boundaries.

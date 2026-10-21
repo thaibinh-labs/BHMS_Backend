@@ -6,5 +6,13 @@ namespace BHMS_Backend.Web.Mapping;
 
 public sealed class RoomResponseMappingProfile : Profile
 {
-    public RoomResponseMappingProfile() => CreateMap<RoomDto, RoomResponse>();
+    public RoomResponseMappingProfile()
+    {
+        CreateMap<RoomDto, RoomResponse>();
+        CreateMap<RoomReadDto, RoomReadResponse>();
+        CreateMap<
+            BHMS_Backend.Application.Common.Pagination.PagedResult<RoomReadDto>,
+            PageResponse<RoomReadResponse>
+        >();
+    }
 }

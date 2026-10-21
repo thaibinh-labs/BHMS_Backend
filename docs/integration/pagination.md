@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / shared pagination |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
 Page-number pagination is the default for BHMS list APIs. Cursor pagination is selected explicitly for use cases that need sequential traversal of large or frequently growing datasets, such as Audit history.
 
@@ -91,7 +91,7 @@ Count and item reads do not provide a consistent transaction snapshot. Concurren
 
 ## Page contracts
 
-Properties, Buildings, Floors, Users, and Property members use `PageResponse<T>` with
+Properties, Buildings, Floors, Rooms, Users, and Property members use `PageResponse<T>` with
 `items`, `totalCount`, `page`, and `pageSize`. OpenAPI uses Web contract type names.
 
 ## Cursor pagination
@@ -113,3 +113,11 @@ Before adopting cursor pagination for another use case, define its deterministic
 ## Verification evidence
 
 See the [dated verification record](../evidence/platform/pagination-evidence.md). Historical passes do not establish current acceptance.
+
+Room lists use a module-owned joined projection, with optional Building/Floor left joins, and sort
+by normalized Property code, normalized Room code and Room ID. Scope and filters remain in SQL
+before count/paging. See the [Room contract](properties/room-contract.md).
+
+Room lists use only `/api/v1/properties/{propertyId}/rooms`. Property authorization precedes
+validation; capability-aware scope and the route Property constrain SQL before filtering/counting/
+paging. There is no cross-Property Room list route.

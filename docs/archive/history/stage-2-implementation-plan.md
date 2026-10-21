@@ -8,7 +8,7 @@
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | Historical record; not re-executed |
 
-> Historical checkpoint record. Read the [maintained successor](../../implementation/plans/stage-2-implementation-plan.md) for current behavior.
+> Historical checkpoint record. Read the [maintained successor](../plans/stage-2-implementation-plan.md) for current behavior.
 > Original dates, statements, test outcomes, and deferred acceptance below describe their recorded checkpoint; this migration does not revalidate them.
 
 > Authorization amendment (2026-09-29): [DEC-074 property authorization plan](../../integration/access/property-authorization.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.

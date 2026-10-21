@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (Room creation and hierarchy protection reflected) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
 BHMS Backend is a modular monolith on .NET 10 with ASP.NET Core Minimal APIs, MediatR,
 FluentValidation, EF Core/Npgsql, Identity protected bearer tokens, and local Aspire orchestration.
@@ -30,9 +30,9 @@ generic repository or speculative services. See the [coding standard](../develop
 
 Users and Access implement accounts, authentication, protected Owner, and DEC-074 contextual
 membership/role/grant administration. Properties implements Property, Building, Floor and
-[Room creation](../integration/properties/room-contract.md), including parent descendant guards.
+[Room workflows](../integration/properties/room-contract.md), including scoped reads, commercial updates, lifecycle and parent guards.
 Audit implements scoped list/detail/actor/filter reads; shared audit contracts serve all producers.
-Room update/lifecycle/reads, Tenant, Contract, billing and reporting remain roadmap work.
+Tenant, Contract, billing and reporting remain roadmap work.
 
 ```text
 HTTP authentication + active-account validation
@@ -58,3 +58,8 @@ Start with the [documentation index](../README.md), the relevant approved specif
 module API contract. Reuse existing vertical-slice and mapping conventions. Add a module's API
 contract under integration, its unfinished delivery plan under implementation/plans, and dated
 test results under evidence. Do not create future modules or endpoints merely to populate docs.
+
+Room operations name their Property in the route and use the existing Property authorization
+pipeline. Handlers verify Room/ancestor membership inside that context; mutations refresh access
+inside Serializable execution. Room collection reads also require the route Property; cross-Property discovery is not exposed.
+See the [Room contract](../integration/properties/room-contract.md).

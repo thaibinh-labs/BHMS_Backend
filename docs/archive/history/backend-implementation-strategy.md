@@ -986,7 +986,7 @@ Review toàn bộ platform thay đổi:
 
 ### Stage 2 — MG-01 Property/Room + MG-06 scope foundation
 
-Detailed execution plan: [`stage-2-implementation-plan.md`](../../implementation/plans/stage-2-implementation-plan.md).
+Detailed execution plan: [`stage-2-implementation-plan.md`](../plans/stage-2-implementation-plan.md).
 
 Thứ tự:
 

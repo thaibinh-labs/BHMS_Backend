@@ -3,10 +3,45 @@
 | Metadata | Value |
 | --- | --- |
 | Type | guide |
-| Status | active |
+| Status | complete |
 | Owner | Properties / acceptance |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (checkpoint 2.6 and deferred Room-dependent hierarchy evidence verified) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+
+## Property context correction — 2026-10-21
+
+The original checkpoint evidence below records its dated baseline. The subsequent route/authorization
+revision is tracked separately in [correction evidence](../../evidence/stage-2/room-property-context-correction-evidence.md).
+
+- [x] Nested Room routes and OpenAPI/creation schema acceptance.
+- [x] Selected-Property mismatch rejection and minimized audit acceptance.
+- [x] Nested list authorization acceptance (cross-Property discovery subsequently removed).
+- [x] Full suites, formatting, model drift and documentation verification — 898 tests passed across six projects; two explicit benchmarks excluded.
+
+## Property-only Room listing refinement — 2026-10-21
+
+All Room operations now require explicit route Property context, including Owner collection reads.
+Flat GET discovery and its unused query/helper are removed. Previous results above are historical
+for their tested revision; [correction evidence](../../evidence/stage-2/room-property-context-correction-evidence.md)
+records separate results for this refinement.
+
+- [x] Removed flat GET in OpenAPI and HTTP, with nested filter/paging/scope regression verification — 343 Application unit, 73 Web and 353 PostgreSQL Application functional tests passed.
+
+## Completion summary
+
+The original 2026-10-20 baseline has all **104 Stage 2 executable rows** checked. The four shared-execution supplement rows below
+are also checked. Final checkpoint totals:
+
+| Checkpoint | Verified rows | Status |
+| --- | ---: | --- |
+| 2.7 — Room update and lifecycle | 10 / 10 | Complete |
+| 2.8 — scoped Room reads and availability | 9 / 9 | Complete |
+| 2.9 — local backend release acceptance | 12 / 12 | Complete |
+
+The checklist review matched the saved six-suite TRX results to the
+[release evidence](../../evidence/stage-2/checkpoint-2.9-release-evidence.md): **892 passed, zero
+failures**. That baseline review did not rerun application tests; the 2026-10-21 correction has separate current execution evidence above. Two explicit large-volume benchmark cases,
+frontend/deployment acceptance and the downstream-module clauses in section 12 remain excluded.
 
 > Authorization amendment (2026-09-29): [DEC-074 property authorization plan](../../integration/access/property-authorization.md) is current for contextual Role/grant resolution, editable shared/local mappings, delegation, public access contracts and reset. Conflicting global staff unions/property-ID-only writes below are historical checkpoint evidence. Existing deferred business/hierarchy work remains deferred.
 
@@ -14,7 +49,7 @@
 C2 changes conflict response enrichment and explicit stale/duplicate audit behavior under the
 [shared execution decision](../decisions/shared-mutation-execution.md). Its focused
 [evidence](../../evidence/platform/shared-mutation-c2-evidence.md) supplements historical checkpoint
-results; unrelated Room and cross-module acceptance below remains deferred. C3 adds
+results without closing Room or cross-module acceptance at that time. C3 adds
 [Users/Access PostgreSQL evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
 The [C4 compatibility review](../../evidence/platform/shared-mutation-c4-evidence.md) preserves
 input/success revisions while documenting version-free conflict responses and neutral technical
@@ -160,54 +195,60 @@ Hierarchy creation/deactivation races use coordinated real PostgreSQL transactio
 
 Checkpoint 2.6 execution and test mappings are recorded in
 [Room evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md). All selected ancestors are
-required active for both initial Room states. Room GET/search remains deferred to 2.8, including
+required active for both initial Room states. Checkpoint 2.8 now delivers Room GET/search and
 the availability-search clause of `AC-MG01-001`.
 
 ## 9. Checkpoint 2.7 — Room update and lifecycle
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-27-01` | DU/AU | Update accepts only type, area, current rent, capacity, allowed location IDs, and version; it has no code, occupant count, or arbitrary status setter. | `REQ-ROOM-003`; `BR-ROOM-005`, `BR-ROOM-012`; `WF-ROOM-002`; `S2-D13` |
-| [ ] | `S2-27-02` | AF | Current-rent update changes only the Room proposal boundary and exposes no Contract-history mutation. | `REQ-ROOM-003`; `BR-ROOM-006`; `AC-MG01-004` |
-| [ ] | `S2-27-03` | AF | Invalid capacity/area/rent/type returns field errors and does not partially update Room. | `REQ-ROOM-002`–`REQ-ROOM-003`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
-| [ ] | `S2-27-04` | AF | Same-Property relocation validates the whole authoritative branch; cross-Property or inactive-parent relocation fails. | `REQ-PROP-003`; `BR-PROP-003`–`BR-PROP-005`; `REQ-PERM-007`; `WF-ROOM-002` |
-| [ ] | `S2-27-05` | DU/AF | Available Room can deactivate and inactive Room can reactivate only beneath active hierarchy. | `REQ-ROOM-006`; `BR-ROOM-011`–`BR-ROOM-012`; `WF-ROOM-003`; `AC-MG01-006` |
-| [ ] | `S2-27-06` | DU | Pending/occupied and every unsupported Room transition are rejected by the MG-01 state contract. | `REQ-ROOM-004`–`REQ-ROOM-006`; `BR-ROOM-008`–`BR-ROOM-012`; `AC-MG01-005`–`AC-MG01-006` |
-| [ ] | `S2-27-07` | AF | Stale update/deactivate/reactivate version returns `409` with no lost update. | `WF-ROOM-002`–`WF-ROOM-003`; `S2-D08`; P1 DoD concurrency |
-| [ ] | `S2-27-08` | AF | Missing capability/out-of-scope Room update or lifecycle request returns non-disclosing denial. | `REQ-PERM-004`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
-| [ ] | `S2-27-09` | AF | Successful mutation audits changed fields/reason/resource code atomically; failure/denial leaves no false success audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`, `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`, `BR-AUDIT-005`–`BR-AUDIT-007` |
-| [ ] | `S2-27-10` | WU | Room update and explicit lifecycle routes are mapped; no DELETE or generic status endpoint exists. | `REQ-ROOM-003`, `REQ-ROOM-006`; `BR-ROOM-012`; `S2-D10` |
+| [x] | `S2-27-01` | DU/AU | Update accepts only type, area, current rent, capacity, allowed location IDs, and version; it has no code, occupant count, or arbitrary status setter. | `REQ-ROOM-003`; `BR-ROOM-005`, `BR-ROOM-012`; `WF-ROOM-002`; `S2-D13` |
+| [x] | `S2-27-02` | AF | Current-rent update changes only the Room proposal boundary and exposes no Contract-history mutation. | `REQ-ROOM-003`; `BR-ROOM-006`; `AC-MG01-004` |
+| [x] | `S2-27-03` | AF | Invalid capacity/area/rent/type returns field errors and does not partially update Room. | `REQ-ROOM-002`–`REQ-ROOM-003`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
+| [x] | `S2-27-04` | AF | Same-Property relocation validates the whole authoritative branch; cross-Property or inactive-parent relocation fails. | `REQ-PROP-003`; `BR-PROP-003`–`BR-PROP-005`; `REQ-PERM-007`; `WF-ROOM-002` |
+| [x] | `S2-27-05` | DU/AF | Available Room can deactivate and inactive Room can reactivate only beneath active hierarchy. | `REQ-ROOM-006`; `BR-ROOM-011`–`BR-ROOM-012`; `WF-ROOM-003`; `AC-MG01-006` |
+| [x] | `S2-27-06` | DU | Pending/occupied and every unsupported Room transition are rejected by the MG-01 state contract. | `REQ-ROOM-004`–`REQ-ROOM-006`; `BR-ROOM-008`–`BR-ROOM-012`; `AC-MG01-005`–`AC-MG01-006` |
+| [x] | `S2-27-07` | AF | Stale update/deactivate/reactivate version returns `409` with no lost update. | `WF-ROOM-002`–`WF-ROOM-003`; `S2-D08`; P1 DoD concurrency |
+| [x] | `S2-27-08` | AF | Missing capability/out-of-scope Room update or lifecycle request returns non-disclosing denial. | `REQ-PERM-004`; `BR-PERM-009`–`BR-PERM-010`; `AC-MG06-001` |
+| [x] | `S2-27-09` | AF | Successful mutation audits changed fields/reason/resource code atomically; failure/denial leaves no false success audit. | `REQ-AUDIT-001`–`REQ-AUDIT-003`, `REQ-AUDIT-008`; `BR-AUDIT-001`–`BR-AUDIT-002`, `BR-AUDIT-005`–`BR-AUDIT-007` |
+| [x] | `S2-27-10` | WU | Room update and explicit lifecycle routes are mapped; no DELETE or generic status endpoint exists. | `REQ-ROOM-003`, `REQ-ROOM-006`; `BR-ROOM-012`; `S2-D10` |
+
+Execution and test mappings: [dated evidence](../../evidence/stage-2/checkpoint-2.7-room-evidence.md).
 
 ## 10. Checkpoint 2.8 — scoped Room search, detail, and availability
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-28-01` | AF | Owner sees all Rooms; assigned Manager/Cashier/custom-equivalent actors see only Rooms in their scope. | `REQ-ROOM-008`; `REQ-PERM-004`–`REQ-PERM-005`; `AC-MG06-001` |
-| [ ] | `S2-28-02` | AF | Scope applies before Room filter, normalized search, total count, stable sort, and pagination. | `REQ-ROOM-008`; `BR-PERM-003`; `WF-ROOM-004`; `AC-MG06-001` |
-| [ ] | `S2-28-03` | AF | Property, Building, Floor, type-label, status, and code filters work alone and in representative combinations. | `REQ-ROOM-008`; `WF-ROOM-004` |
-| [ ] | `S2-28-04` | AF | Stable normalized Property/Room code plus ID ordering prevents duplicates/omissions across pages. | `REQ-ROOM-008`; `WF-ROOM-004`; `S2-D16` |
-| [ ] | `S2-28-05` | AF | `availableOnly` returns exactly canonical `available` Rooms; inactive/pending/occupied are excluded. | `REQ-ROOM-004`–`REQ-ROOM-005`; `BR-ROOM-008`–`BR-ROOM-010`; `AC-MG01-005`–`AC-MG01-006` |
-| [ ] | `S2-28-06` | AF | Direct-Property, Building-only, and Floor Rooms project the correct optional location. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-001`–`AC-MG01-002` |
-| [ ] | `S2-28-07` | AF | Missing and out-of-scope Room detail share `404`; list/count reveal no out-of-scope existence. | `REQ-PERM-005`; `BR-PERM-003`, `BR-PERM-010`; `AC-MG06-001` |
-| [ ] | `S2-28-08` | AF | Invalid filters/page bounds return field errors; maximum page size is enforced. | `WF-ROOM-004`; `S2-D16` |
-| [ ] | `S2-28-09` | AF | SQL projection is no-tracking and represents occupant count/Occupants/Contracts/Meters as unavailable, not fabricated values. | `REQ-ROOM-007`, `REQ-ROOM-009`; `BR-ROOM-005`; `S2-D15` |
+| [x] | `S2-28-01` | AF | Owner can read any explicitly selected Property; assigned Manager/Cashier/custom-equivalent actors can read only authorized selected Properties. | `REQ-ROOM-008`; `REQ-PERM-004`–`REQ-PERM-005`; `AC-MG06-001` |
+| [x] | `S2-28-02` | AF | Scope applies before Room filter, normalized search, total count, stable sort, and pagination. | `REQ-ROOM-008`; `BR-PERM-003`; `WF-ROOM-004`; `AC-MG06-001` |
+| [x] | `S2-28-03` | AF | Required route Property context combines with independent Building, Floor, type-label, status, and code filters. | `REQ-ROOM-008`; `WF-ROOM-004` |
+| [x] | `S2-28-04` | AF | Stable normalized Property/Room code plus ID ordering prevents duplicates/omissions across pages. | `REQ-ROOM-008`; `WF-ROOM-004`; `S2-D16` |
+| [x] | `S2-28-05` | AF | `availableOnly` returns exactly canonical `available` Rooms; inactive/pending/occupied are excluded. | `REQ-ROOM-004`–`REQ-ROOM-005`; `BR-ROOM-008`–`BR-ROOM-010`; `AC-MG01-005`–`AC-MG01-006` |
+| [x] | `S2-28-06` | AF | Direct-Property, Building-only, and Floor Rooms project the correct optional location. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-001`–`AC-MG01-002` |
+| [x] | `S2-28-07` | AF | Missing and out-of-scope Room detail share `404`; list/count reveal no out-of-scope existence. | `REQ-PERM-005`; `BR-PERM-003`, `BR-PERM-010`; `AC-MG06-001` |
+| [x] | `S2-28-08` | AF | Invalid filters/page bounds return field errors; maximum page size is enforced. | `WF-ROOM-004`; `S2-D16` |
+| [x] | `S2-28-09` | AF | SQL projection is no-tracking and represents occupant count/Occupants/Contracts/Meters as unavailable, not fabricated values. | `REQ-ROOM-007`, `REQ-ROOM-009`; `BR-ROOM-005`; `S2-D15` |
+
+Execution and test mappings: [dated evidence](../../evidence/stage-2/checkpoint-2.8-room-evidence.md).
 
 ## 11. Checkpoint 2.9 — Stage 2 integration and release gate
 
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
-| [ ] | `S2-29-01` | AF/II | All Stage 2 migrations apply to an empty database and upgrade the Stage 1 schema without data loss. | `DEC-072`; P1 DoD migration gate |
-| [ ] | `S2-29-02` | AF | Web restart against persisted Stage 2 data preserves business rows, scopes, versions, and seed idempotency. | P1 DoD migration gate |
-| [ ] | `S2-29-03` | AF | Concurrent normalized duplicate creation has one winner and stable duplicate conflict. | `BR-PROP-001`, `BR-PROP-002`, `BR-ROOM-001`; `AC-MG01-003` |
-| [ ] | `S2-29-04` | AF | Concurrent stale-version writes never silently overwrite the winning value. | `WF-ROOM-002`; P1 DoD concurrency |
-| [ ] | `S2-29-05` | AF | Parent-deactivation/child-creation race preserves the active-descendant invariant. | `BR-PROP-005`–`BR-PROP-006`; `DEC-023` |
-| [ ] | `S2-29-06` | AF | Concurrent scope change and business request uses a fresh actor snapshot and cannot commit stale authority. | `REQ-PERM-010`; `BR-PERM-013`; `WF-AUTH-001`; `DEC-072` |
-| [ ] | `S2-29-07` | WU/AF | OpenAPI and ProblemDetails expose the locked routes/status/error/version contracts without persistence entities. | P1 DoD API contract; `S2-D08`–`S2-D10` |
-| [ ] | `S2-29-08` | AF | Audit can be queried by authoritative Property/resource/action while applying viewer PropertyScope. | `REQ-AUDIT-002`, `REQ-AUDIT-006`–`REQ-AUDIT-007`; `BR-PERM-007`; `WF-AUDIT-002` |
-| [ ] | `S2-29-09` | AU/WU | Logs, traces, errors, and audit do not contain credentials, submitted bodies, or sensitive proof values. | `REQ-PRIVACY-006`; `REQ-AUDIT-008`; `BR-AUDIT-006`; `AC-MG06-006` |
-| [ ] | `S2-29-10` | WU/AF | Liveness remains process-only and readiness reflects PostgreSQL health with Stage 2 registered. | Stage 1 health contract; P1 DoD |
-| [ ] | `S2-29-11` | Solution | Build, every test project, EF pending-model check, migration SQL review, `git diff --check`, and worktree review pass. | P1 DoD |
-| [ ] | `S2-29-12` | Documentation | Stage 2-owned portions of `AC-MG01-001`–`AC-MG01-006` and `AC-MG06-001` are linked to passing tests; downstream-owned clauses remain explicitly deferred. | `AC-MG01-001`–`AC-MG01-006`; `AC-MG06-001` |
+| [x] | `S2-29-01` | AF/II | All Stage 2 migrations apply to an empty database and upgrade the Stage 1 schema without data loss. | `DEC-072`; P1 DoD migration gate |
+| [x] | `S2-29-02` | AF | Web restart against persisted Stage 2 data preserves business rows, scopes, versions, and seed idempotency. | P1 DoD migration gate |
+| [x] | `S2-29-03` | AF | Concurrent normalized duplicate creation has one winner and stable duplicate conflict. | `BR-PROP-001`, `BR-PROP-002`, `BR-ROOM-001`; `AC-MG01-003` |
+| [x] | `S2-29-04` | AF | Concurrent stale-version writes never silently overwrite the winning value. | `WF-ROOM-002`; P1 DoD concurrency |
+| [x] | `S2-29-05` | AF | Parent-deactivation/child-creation race preserves the active-descendant invariant. | `BR-PROP-005`–`BR-PROP-006`; `DEC-023` |
+| [x] | `S2-29-06` | AF | Concurrent scope change and business request uses a fresh actor snapshot and cannot commit stale authority. | `REQ-PERM-010`; `BR-PERM-013`; `WF-AUTH-001`; `DEC-072` |
+| [x] | `S2-29-07` | WU/AF | OpenAPI and ProblemDetails expose the locked routes/status/error/version contracts without persistence entities. | P1 DoD API contract; `S2-D08`–`S2-D10` |
+| [x] | `S2-29-08` | AF | Audit can be queried by authoritative Property/resource/action while applying viewer PropertyScope. | `REQ-AUDIT-002`, `REQ-AUDIT-006`–`REQ-AUDIT-007`; `BR-PERM-007`; `WF-AUDIT-002` |
+| [x] | `S2-29-09` | AU/WU | Logs, traces, errors, and audit do not contain credentials, submitted bodies, or sensitive proof values. | `REQ-PRIVACY-006`; `REQ-AUDIT-008`; `BR-AUDIT-006`; `AC-MG06-006` |
+| [x] | `S2-29-10` | WU/AF | Liveness remains process-only and readiness reflects PostgreSQL health with Stage 2 registered. | Stage 1 health contract; P1 DoD |
+| [x] | `S2-29-11` | Solution | Build, every test project, EF pending-model check, migration SQL review, `git diff --check`, and worktree review pass. | P1 DoD |
+| [x] | `S2-29-12` | Documentation | Stage 2-owned portions of `AC-MG01-001`–`AC-MG01-006` and `AC-MG06-001` are linked to passing tests; downstream-owned clauses remain explicitly deferred. | `AC-MG01-001`–`AC-MG01-006`; `AC-MG06-001` |
+
+Execution and test mappings: [dated evidence](../../evidence/stage-2/checkpoint-2.9-release-evidence.md).
 
 ## 12. Explicitly deferred evidence
 

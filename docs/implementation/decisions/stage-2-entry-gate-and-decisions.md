@@ -6,11 +6,10 @@
 | Status | accepted |
 | Owner | Properties / backend technical decisions |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (Room creation boundary applied; verification in checkpoint 2.6 evidence) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
 These are the accepted S2-D01–S2-D16 checkpoint decisions, not a second business decision log.
-Room creation now applies the Room field, Money, state and hierarchy decisions; Room update/read
-delivery remains planned. DEC-074 supersedes the
+Room creation, update, lifecycle and read paths apply the Room field, Money, state and hierarchy decisions. DEC-074 supersedes the
 older role/scope administration model. Current session routes use `/api/v1/users`.
 
 The [original entry-gate evidence](../../evidence/stage-2/stage-2-entry-gate-evidence.md) records
@@ -33,7 +32,7 @@ the earlier scope-assignment text does not grant delegates global onboarding aut
 | `S2-D06` | Area is nullable `decimal(10,2)` and must be positive when present. | Maximum representable area is `99,999,999.99`; values are rounded only by explicit validation, never silently by persistence. |
 | `S2-D07` | Room type is a required trimmed label on `Room`, not a separate entity. | No speculative RoomType lifecycle/table is added. |
 | `S2-D08` | Every mutable MG-01 aggregate exposes required `uint Version`, mapped by Npgsql `IsRowVersion()` to PostgreSQL `xmin`. | Create/read responses return the version; update/lifecycle requests require it; stale writes map to `409 concurrency_conflict`. |
-| `S2-D09` | New Stage 2 routes use lowercase plural resources below `/api/v1`. | Examples: `/api/v1/properties` and `/api/v1/rooms`. Existing Stage 1 `/api/Users` routes remain compatible and are not a naming template for new routes. |
+| `S2-D09` | New Stage 2 routes use lowercase plural resources below `/api/v1`. | Examples: `/api/v1/properties` and `/api/v1/properties/{propertyId}/rooms`. Existing Stage 1 `/api/Users` routes remain compatible and are not a naming template for new routes. |
 | `S2-D10` | No Property hierarchy or Room DELETE endpoint is exposed. | Update corrects input; explicit deactivate/reactivate commands preserve identity and history. |
 | `S2-D11` | `CreateProperty` requires `property.create` and global management scope, which in P1 is derived only from an active protected Owner assignment. | The request accepts no role/capability/scope claim and never grants implicit scope to a non-global creator. The handler refreshes authoritative actor access inside its transaction. |
 | `S2-D12` | Per-user PropertyScope assignment requires `access.users.manage`. | `access.roles.manage` remains limited to Role and RolePermission definitions/mappings despite the broader wording of `WF-PERM-001`. |
@@ -102,7 +101,26 @@ The planned executable evidence for these decisions is maintained in
 ## Room creation boundary (checkpoint 2.6)
 
 Follow `WF-ROOM-001`: all selected ancestors must be active when creating either an available or
-inactive Room. Only POST creation is delivered here; Room reads stay in checkpoint 2.8. The
-creation response includes the Room data and persisted version, with a future detail Location.
-The availability-search clause of `AC-MG01-001` cannot be closed by creation evidence alone.
+inactive Room. Checkpoint 2.6 delivered POST creation; 2.7/2.8 add update, lifecycle and reads. The
+creation response remains compatible and its Location resolves to detail. The availability-search
+clause of `AC-MG01-001` requires the 2.8 production read-path evidence.
 See the [Room API contract](../../integration/properties/room-contract.md).
+
+## Room update/read boundary (checkpoints 2.7–2.8)
+
+All Room updates require active selected ancestors; inactive Rooms remain editable under active
+ancestors. Property/code identity is immutable. PUT replaces nullable area/location values, and
+same-Property relocation is permitted while no downstream history source exists. Type-label filters
+are exact trimmed case-sensitive matches. Optional location filters are independent and combine
+with other filters using AND, including canonical availableOnly. Room operations authorize the explicit route Property before validation and constrain Room identity
+to that Property in handlers. Mutations repeat authorization inside their transactions. Downstream
+collections remain absent and occupant count remains null.
+
+## Explicit Property context correction (2026-10-21)
+
+Room create/list/detail/update/lifecycle use `/api/v1/properties/{propertyId}/rooms` and existing
+Property authorization. This supersedes flat creation/item routes and persisted-Room context
+inference. Creation no longer accepts Property identity in its body. The subsequent approved
+refinement removes flat GET discovery too: every Room request must select a Property. Building/Floor remain optional Room
+locations. Global Owner, delegated access and Audit boundaries are unchanged. See the
+[correction evidence](../../evidence/stage-2/room-property-context-correction-evidence.md).

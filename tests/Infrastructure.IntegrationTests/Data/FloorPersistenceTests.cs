@@ -88,6 +88,8 @@ public partial class DatabaseConnectivityTests
     [TestCase("building.reactivate", "Building")]
     [TestCase("floor.deactivate", "Floor")]
     [TestCase("floor.reactivate", "Floor")]
+    [TestCase("room.deactivate", "Room")]
+    [TestCase("room.reactivate", "Room")]
     public async Task HierarchyLifecycleAuditShouldRequireReasonAndReferenceEvenForDirectSql(
         string action,
         string resourceType

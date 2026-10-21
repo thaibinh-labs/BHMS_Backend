@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (checkpoint 2.6 Room contract and acceptance indexed) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
 ## Reading paths
 
@@ -51,7 +51,7 @@ Shared and module-specific consumer contracts.
 - [Audit read API contract](integration/audit/audit-read-api-contract.md) — `integration/audit`
 - [Pagination conventions](integration/pagination.md)
 - [Property hierarchy API contract](integration/properties/hierarchy-contract.md) — `integration/properties`
-- [Room creation API contract](integration/properties/room-contract.md) — scoped creation and parent lifecycle protection.
+- [Room API contract](integration/properties/room-contract.md) — scoped CRUD/lifecycle, availability and parent protection.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 
@@ -72,7 +72,6 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
 - [Shared mutation execution decision](implementation/decisions/shared-mutation-execution.md) — accepted lifecycle and failure policy; all current mutation modules adopted it.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
-- [Stage 2 implementation plan — remaining Room delivery](implementation/plans/stage-2-implementation-plan.md) — `implementation/plans`
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 
 ## Evidence
@@ -98,6 +97,10 @@ Dated observations; past passes do not certify current deployment.
 - [C5 - Audit reads and final enforcement evidence](evidence/result-handling/result-handling-c5-evidence.md) — `evidence/result-handling`
 - [Checkpoint 2.5 hierarchy implementation and evidence](evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md) — `evidence/stage-2`
 - [Checkpoint 2.6 Room implementation and evidence](evidence/stage-2/checkpoint-2.6-room-evidence.md) — creation, persistence, audit and parent protections.
+- [Checkpoint 2.7 Room mutation evidence](evidence/stage-2/checkpoint-2.7-room-evidence.md) — update, lifecycle, audit and concurrency.
+- [Checkpoint 2.8 Room read evidence](evidence/stage-2/checkpoint-2.8-room-evidence.md) — scoped SQL search/detail and availability.
+- [Room Property context correction](evidence/stage-2/room-property-context-correction-evidence.md) — explicit route scope and regression verification.
+- [Checkpoint 2.9 Stage 2 release evidence](evidence/stage-2/checkpoint-2.9-release-evidence.md) — consolidated acceptance and downstream exclusions.
 - [Stage 2 entry gate evidence](evidence/stage-2/stage-2-entry-gate-evidence.md) — `evidence/stage-2`
 - [User account management evidence](evidence/users/user-account-management-evidence.md) — `evidence/users`
 
@@ -114,6 +117,7 @@ Historical narratives and completed plans; follow current successors.
 - [Safe logging and observability](archive/history/safe-observability.md) — `archive/history`
 - [Stage 2 implementation plan — MG-01 Property/Room and MG-06 PropertyScope](archive/history/stage-2-implementation-plan.md) — `archive/history`
 - [Web security and health boundaries](archive/history/web-security-and-health.md) — `archive/history`
+- [Stage 2 delivery plan — complete](archive/plans/stage-2-implementation-plan.md) — completed backend delivery and downstream exclusions.
 - [Shared mutation execution — completed checklist](archive/plans/shared-mutation-execution-plan.md) — C1–C5 delivery and backend acceptance; `archive/plans`
 - [Audit read APIs — implementation checklist](archive/plans/audit-read-api-implementation-plan.md) — `archive/plans`
 - [AutoMapper adoption — implementation checklist](archive/plans/automapper-implementation-plan.md) — `archive/plans`

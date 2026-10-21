@@ -6,10 +6,10 @@
 | Status | current |
 | Owner | Properties / Web and Application |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (Room descendant guards; verification in checkpoint 2.6 evidence) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
-Property, Building and Floor support their hierarchy workflows. Room creation and Room-dependent
-parent deactivation guards are implemented; see the [Room creation contract](room-contract.md).
+Property, Building and Floor support their hierarchy workflows. Room create/update/lifecycle/read APIs and Room-dependent
+parent deactivation guards are implemented; see the [Room contract](room-contract.md).
 Business authority is MG-01 and the
 [approved Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md);
 authorization follows [DEC-074](../access/property-authorization.md).
@@ -73,3 +73,10 @@ Room-dependent descendant guards and parent-creation races have their own
 The [Stage 2 traceability checklist](../../implementation/traceability/stage-2-traceability-checklist.md)
 is the acceptance ledger; the [2.5 evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md)
 records historical results, not a new test run.
+
+## Room operations in a selected Property
+
+Room routes use `/api/v1/properties/{propertyId}/rooms`, parallel to Building operations.
+They stop at Property because Building and Floor are optional locations. Each handler verifies
+Room and selected ancestor relationships within the route Property. Parent lifecycle guards
+continue to reject deactivation while non-inactive Rooms remain. See the [Room contract](room-contract.md).

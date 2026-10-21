@@ -3,6 +3,9 @@ namespace BHMS_Backend.Application.Common.Auditing;
 public static class AuditAction
 {
     public const string CreateRoom = "room.create";
+    public const string UpdateRoom = "room.update";
+    public const string DeactivateRoom = "room.deactivate";
+    public const string ReactivateRoom = "room.reactivate";
 
     public const string ReplaceUserAccess = "access.user.replace";
 

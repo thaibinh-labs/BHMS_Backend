@@ -6,7 +6,7 @@
 | Status | active |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (Room creation delivery and remaining Stage 2 boundary) |
+| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
 This is the maintained roadmap, not an implementation or deployment acceptance certificate.
 The [original strategy](../../archive/history/backend-implementation-strategy.md) preserves the
@@ -18,7 +18,7 @@ template assessment and earlier proposals. Follow approved Specifications, DEC-0
 | Stage | Current documentation boundary | Next work |
 | --- | --- | --- |
 | 0–1: baseline/platform | Identity, contextual authorization, migrations, audit, safe errors/telemetry, and test boundaries exist | Maintain current contracts; do not repeat historical template cleanup |
-| 2: Property/Room | Hierarchy and Room creation implemented; Room updates/lifecycle/reads and full Stage 2 exit remain unfinished | Follow the Stage 2 plan and executable traceability |
+| 2: Property/Room | Property/Building/Floor/Room workflows and local Stage 2-owned acceptance complete | Preserve downstream exclusions; proceed to the next approved module scope |
 | 3: Tenant/Occupancy | Future backend implementation | Use accepted MG-02; do not create placeholder projections |
 | 4: Contract/Deposit | Future backend implementation | Use accepted MG-03 and its dependencies |
 | 5: Meter/Service | Future backend implementation | Use accepted MG-04 and its state machines |
@@ -26,8 +26,8 @@ template assessment and earlier proposals. Follow approved Specifications, DEC-0
 | 7: remaining MG-06 / MG-07 | Account/access/audit slices already exist; remaining scope must be assessed against specifications | Do not treat all reporting or all MG-06 requirements as delivered |
 | 8: release hardening | Separate future acceptance | Establish deployment, security, recovery, integration, and release evidence |
 
-The [Stage 2 plan](stage-2-implementation-plan.md) and
-[traceability](../traceability/stage-2-traceability-checklist.md) own the active hierarchy backlog.
+The [completed Stage 2 plan](../../archive/plans/stage-2-implementation-plan.md) and
+[traceability](../traceability/stage-2-traceability-checklist.md) record completed Stage 2-owned delivery and explicit downstream exclusions.
 Completed [result refactoring](../../archive/plans/result-handling-refactor-plan.md),
 [audit reads](../../archive/plans/audit-read-api-implementation-plan.md),
 [authorization](../../archive/plans/property-authorization-plan.md), and
@@ -49,3 +49,7 @@ Follow the [coding standard](../../development/coding-standard.md),
 [documentation standard](../../documentation-standard.md). Do not implement future phases through
 examples, generic scaffolding, or speculative endpoints. Hosting/production data conversion and
 frontend delivery require their own scope and evidence.
+
+Every Room operation uses explicit Property route context, including collection reads;
+cross-Property Room discovery is removed. See the [Room contract](../../integration/properties/room-contract.md) and
+[correction evidence](../../evidence/stage-2/room-property-context-correction-evidence.md).
