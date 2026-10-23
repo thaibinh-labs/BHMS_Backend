@@ -1,7 +1,9 @@
 using BHMS_Backend.Application.Access;
+using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users;
 using BHMS_Backend.Domain.Constants;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,7 +38,10 @@ public sealed partial class AccessService
             return Result.Failure(actorResult.Error);
         }
 
-        var shape = AccessInputRules.Assignments(assignments, "access.assignments");
+        var shape = AccessInputRules.Assignments(
+            assignments,
+            UserAccountFields.Create.AccessAssignments
+        );
         if (shape.IsFailure)
         {
             return shape;
@@ -58,8 +63,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "access",
-                    "Account onboarding requires an account without existing assignments.",
+                    UserAccountFields.Access,
+                    AccessMessages.OnboardingAssignmentsEmpty,
                     AuditReasonCode.InvalidAssignment
                 )
             );
@@ -69,8 +74,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "access.assignments",
-                    "Owner has global scope; staff require readable Property assignments.",
+                    UserAccountFields.Create.AccessAssignments,
+                    AccessMessages.OnboardingScopeRequired,
                     AuditReasonCode.InvalidAssignment
                 )
             );

@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Common.Validation;
+
 namespace BHMS_Backend.Application.Users;
 
 public sealed class SetUserAccountStatusCommandValidator
@@ -5,6 +7,7 @@ public sealed class SetUserAccountStatusCommandValidator
 {
     public SetUserAccountStatusCommandValidator()
     {
-        RuleFor(command => command.Reason).AccountText("reason", 500);
+        RuleFor(command => command.Reason)
+            .AccountText(UserAccountFields.Reason, BusinessReasonRules.MaxLength);
     }
 }

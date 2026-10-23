@@ -92,9 +92,9 @@ public sealed class ValidatedAuditEvent
             || draft.ResourceId == Guid.Empty
             || draft.PropertyId == Guid.Empty
             || definition.GlobalOnly && draft.PropertyId is not null
-            || !Within(draft.WorkflowReference, 128)
-            || !Within(draft.BusinessReason, 500)
-            || !Within(draft.ResourceReference, 256)
+            || !Within(draft.WorkflowReference, AuditLimits.WorkflowReferenceMaxLength)
+            || !Within(draft.BusinessReason, AuditLimits.BusinessReasonMaxLength)
+            || !Within(draft.ResourceReference, AuditLimits.ResourceReferenceMaxLength)
         )
         {
             return false;
@@ -103,7 +103,7 @@ public sealed class ValidatedAuditEvent
         if (!success)
         {
             return !string.IsNullOrWhiteSpace(draft.ReasonCode)
-                && Within(draft.ReasonCode, 128)
+                && Within(draft.ReasonCode, AuditLimits.ReasonCodeMaxLength)
                 && draft.BusinessReason is null
                 && draft.ResourceReference is null;
         }

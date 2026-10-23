@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+| Last reviewed | 2026-10-23 (centralized error messages C3 indexed; dated verification recorded separately) |
 
 ## Reading paths
 
@@ -39,6 +39,7 @@ Responsibilities and shared implementation rules.
 Contributor conventions and verification boundaries.
 
 - [AutoMapper contributor guidance](development/automapper-guidance.md)
+- [Contract values and validation ownership](development/contract-values-and-validation.md) — canonical values, field paths, limits and parser guards.
 - [BHMS Backend Coding Standard](development/coding-standard.md)
 - [Testing strategy](development/testing-strategy.md)
 
@@ -72,12 +73,22 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
 - [Shared mutation execution decision](implementation/decisions/shared-mutation-execution.md) — accepted lifecycle and failure policy; all current mutation modules adopted it.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
+- [Centralized error messages plan](implementation/plans/centralized-error-messages-plan.md) — typed `.resx` resources, module factories, and compatibility acceptance checklist.
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 
 ## Evidence
 
 Dated observations; past passes do not certify current deployment.
 
+- [Contract values centralization evidence](evidence/platform/contract-values-centralization-evidence.md) — baseline, occurrence inventory and final verification.
+- [Contract values baseline inventory](evidence/platform/contract-values-inventory.csv) — original source locations and ownership dispositions.
+
+- [Centralized error messages C0 baseline](evidence/error-messages/centralized-error-messages-c0-baseline.md) — message inventory, compatibility expectations, focused baseline assertions, and execution limits.
+- [Centralized error messages C1 evidence](evidence/error-messages/centralized-error-messages-c1-evidence.md) — typed resource foundation, neutral fallback/formatting checks, and infrastructure-free regression results.
+- [Centralized error messages C2 evidence](evidence/error-messages/centralized-error-messages-c2-evidence.md) — Application consumer/factory migration, validation compatibility, and fresh local regression results.
+- [Centralized error messages C3 evidence](evidence/error-messages/centralized-error-messages-c3-evidence.md) — Identity/Access and Web migration, HTTP precedence, safe-message checks, and local regression results.
+- [Centralized error messages C4 evidence](evidence/error-messages/centralized-error-messages-c4-evidence.md) — all six regression suites, real PostgreSQL acceptance, resource-reader compatibility, and repository checks.
+- [Standard RESX Designer migration](evidence/error-messages/standard-resx-designer-migration.md) — generated resource properties, invariant formatting, compatibility tests, and generation limits.
 - [Shared audit core verification evidence](evidence/audit/audit-core-evidence.md) — `evidence/audit`
 - [Audit read API implementation evidence](evidence/audit/audit-read-api-evidence.md) — `evidence/audit`
 - [Audit visibility policy evidence](evidence/audit/audit-visibility-evidence.md) — `evidence/audit`
@@ -107,6 +118,8 @@ Dated observations; past passes do not certify current deployment.
 ## Archive
 
 Historical narratives and completed plans; follow current successors.
+
+- [Contract values centralization — completed plan](archive/plans/contract-values-centralization-plan.md) — all checkpoints and backend acceptance.
 
 - [Audit foundation](archive/history/audit-foundation.md) — `archive/history`
 - [BHMS Backend — Business Analysis và Implementation Strategy](archive/history/backend-implementation-strategy.md) — `archive/history`

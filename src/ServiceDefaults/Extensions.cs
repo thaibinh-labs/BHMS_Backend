@@ -1,3 +1,4 @@
+using BHMS_Backend.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
@@ -114,7 +115,7 @@ public static class Extensions
         builder
             .Services.AddHealthChecks()
             // Add a default liveness check to ensure app is responsive
-            .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+            .AddCheck("self", () => HealthCheckResult.Healthy(), [HealthCheckTags.Live]);
 
         return builder;
     }
@@ -133,11 +134,11 @@ public static class Extensions
                 },
             };
 
-        app.MapHealthChecks("/health/live", ForTag("live")).AllowAnonymous();
-        app.MapHealthChecks("/health/ready", ForTag("ready")).AllowAnonymous();
+        app.MapHealthChecks("/health/live", ForTag(HealthCheckTags.Live)).AllowAnonymous();
+        app.MapHealthChecks("/health/ready", ForTag(HealthCheckTags.Ready)).AllowAnonymous();
 
         // Keep the original Aspire readiness path as a compatibility alias.
-        app.MapHealthChecks("/health", ForTag("ready")).AllowAnonymous();
+        app.MapHealthChecks("/health", ForTag(HealthCheckTags.Ready)).AllowAnonymous();
 
         return app;
     }

@@ -16,3 +16,6 @@
 .editorconfig text eol=lf
 .csharpierignore text eol=lf
 .gitattributes text eol=lf
+
+# Standard RESX generation indents blank lines; preserve the generated layout.
+src/**/Messages/*.Designer.cs whitespace=-blank-at-eol

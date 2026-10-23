@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicateRole" xml:space="preserve">
+    <value>A role with the same name already exists in this Property.</value>
+  </data>
+  <data name="FieldRequired" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="CapabilityRequired" xml:space="preserve">
+    <value>Each capability is required.</value>
+  </data>
+  <data name="CapabilitiesUnique" xml:space="preserve">
+    <value>Capabilities must be unique.</value>
+  </data>
+  <data name="AssignmentsUnique" xml:space="preserve">
+    <value>Property assignments must be unique.</value>
+  </data>
+  <data name="LastActiveOwner" xml:space="preserve">
+    <value>At least one active User must retain the protected Owner role.</value>
+  </data>
+  <data name="ProtectedOwnerInvariant" xml:space="preserve">
+    <value>The protected Owner must remain active and retain critical administration capabilities.</value>
+  </data>
+  <data name="OnboardingAssignmentsEmpty" xml:space="preserve">
+    <value>Account onboarding requires an account without existing assignments.</value>
+  </data>
+  <data name="OnboardingScopeRequired" xml:space="preserve">
+    <value>Owner has global scope; staff require readable Property assignments.</value>
+  </data>
+  <data name="OwnerAssignmentsForbidden" xml:space="preserve">
+    <value>Owner has global scope and cannot have operational assignments.</value>
+  </data>
+  <data name="ReadableAssignmentRequired" xml:space="preserve">
+    <value>An active staff account must retain a valid readable assignment.</value>
+  </data>
+  <data name="RemovedMembershipGrants" xml:space="preserve">
+    <value>Removed memberships cannot retain active grants.</value>
+  </data>
+  <data name="UserAccessChanged" xml:space="preserve">
+    <value>The User access changed. Reload and retry.</value>
+  </data>
+  <data name="AssignedPropertyActive" xml:space="preserve">
+    <value>A newly assigned Property must be active.</value>
+  </data>
+  <data name="AssignableRoleRequired" xml:space="preserve">
+    <value>Role must be active and assignable within this Property.</value>
+  </data>
+  <data name="EligibleGrantRequired" xml:space="preserve">
+    <value>Every grant must be a known property-eligible capability.</value>
+  </data>
+  <data name="OperationalOwnerCapabilities" xml:space="preserve">
+    <value>Operational roles cannot contain Owner-only capabilities.</value>
+  </data>
+  <data name="MembershipReadRequired" xml:space="preserve">
+    <value>Each active membership requires property.read.</value>
+  </data>
+  <data name="KnownCapabilityRequired" xml:space="preserve">
+    <value>Every capability must exist in the code-owned catalog.</value>
+  </data>
+  <data name="ResetOwnerRequired" xml:space="preserve">
+    <value>Development reset requires an active protected Owner.</value>
+  </data>
+  <data name="RoleNameRequired" xml:space="preserve">
+    <value>Role name must contain 1 to 128 characters.</value>
+  </data>
+  <data name="RoleChanged" xml:space="preserve">
+    <value>The role changed. Reload and retry.</value>
+  </data>
+  <data name="RoleMembersReadable" xml:space="preserve">
+    <value>Role change would leave an active staff account without readable access.</value>
+  </data>
+  <data name="SearchTooLong" xml:space="preserve">
+    <value>Search is limited to 100 characters.</value>
+  </data>
+  <data name="InvalidRoleName" xml:space="preserve">
+    <value>The role name is invalid.</value>
+  </data>
+  <data name="ProtectedOwnerRoleChange" xml:space="preserve">
+    <value>The protected Owner role cannot be renamed, disabled, or unprotected.</value>
+  </data>
+</root>

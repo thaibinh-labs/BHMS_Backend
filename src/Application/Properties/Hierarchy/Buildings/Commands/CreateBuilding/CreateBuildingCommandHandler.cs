@@ -41,10 +41,7 @@ public sealed class CreateBuildingCommandHandler(
                     exception,
                     DatabaseConstraintNames.BuildingNormalizedCodeUnique
                 )
-                    ? ApplicationErrors.Duplicate(
-                        "A Building with the same code already exists in this Property.",
-                        AuditReasonCode.BuildingDuplicateCode
-                    )
+                    ? BuildingErrors.DuplicateCode()
                     : null,
         };
         return mutations.ExecuteAsync(execution, cancellationToken);
@@ -68,17 +65,15 @@ public sealed class CreateBuildingCommandHandler(
             var actor = attempt.AuditContext!.Actor;
             if (property.Status != PropertyStatus.Active)
             {
-                return Result<Building>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The parent Property must be active.",
-                        AuditReasonCode.HierarchyParentInactive
-                    )
-                );
+                return Result<Building>.Failure(BuildingErrors.ParentInactive());
             }
 
             var building = Building.Create(property.Id, request.Code, request.Name);
             context.Buildings.Add(building);
-            var changes = BuildingAuditEvents.Created(building.Code.Value, "active");
+            var changes = BuildingAuditEvents.Created(
+                building.Code.Value,
+                building.Status.ToCanonicalValue()
+            );
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

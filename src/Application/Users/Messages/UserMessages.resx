@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="StaffAssignmentsReadable" xml:space="preserve">
+    <value>Every staff assignment must provide active readable access.</value>
+  </data>
+  <data name="ValidEmailRequired" xml:space="preserve">
+    <value>A valid email login identifier is required.</value>
+  </data>
+  <data name="AssignmentShapeRequired" xml:space="preserve">
+    <value>Each assignment and its extra capabilities are required.</value>
+  </data>
+  <data name="ReactivationAssignmentRequired" xml:space="preserve">
+    <value>Staff reactivation requires a valid readable Property assignment.</value>
+  </data>
+  <data name="DuplicateLogin" xml:space="preserve">
+    <value>The login identifier is already in use.</value>
+  </data>
+  <data name="LastActiveOwner" xml:space="preserve">
+    <value>At least one active Owner must remain.</value>
+  </data>
+  <data name="AccountTextRequired" xml:space="preserve">
+    <value>A value of at most {0} characters without control characters is required.</value>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>A password is required.</value>
+  </data>
+  <data name="InvalidIdentityValue" xml:space="preserve">
+    <value>The supplied value is invalid.</value>
+  </data>
+</root>

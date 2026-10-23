@@ -1,4 +1,3 @@
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
@@ -13,12 +12,7 @@ public static class AccessPolicy
         int activeOwners
     ) =>
         targetActive && targetOwner && !retainOwner && activeOwners <= 1
-            ? Result.Failure(
-                ApplicationErrors.Lifecycle(
-                    "At least one active User must retain the protected Owner role.",
-                    AuditReasonCode.LastActiveOwner
-                )
-            )
+            ? Result.Failure(AccessErrors.LastActiveOwner())
             : Result.Success();
 
     public static Result PreserveProtectedRole(
@@ -30,10 +24,5 @@ public static class AccessPolicy
             capabilities.ToHashSet(StringComparer.Ordinal)
         )
             ? Result.Success()
-            : Result.Failure(
-                ApplicationErrors.Lifecycle(
-                    "The protected Owner must remain active and retain critical administration capabilities.",
-                    AuditReasonCode.ProtectedOwner
-                )
-            );
+            : Result.Failure(AccessErrors.ProtectedOwnerInvariant());
 }

@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Auditing;
 
@@ -20,17 +21,29 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             "Status",
             AuditVisibilityRequirement.AuditReader,
             value => value,
-            value => value is null or "active" or "inactive"
+            value => value is null || PropertyStatusExtensions.TryFromCanonicalValue(value, out _)
         );
 
     public static AuditField<string?> Name { get; } =
         new("Name", s_read, value => value, _ => true);
 
     public static AuditField<string?> Address { get; } =
-        new("Address", s_read, AuditValueFormats.Presence, _ => true, ["set", "unset"]);
+        new(
+            "Address",
+            s_read,
+            AuditValueFormats.Presence,
+            _ => true,
+            [AuditValueFormats.Set, AuditValueFormats.Unset]
+        );
 
     public static AuditField<string?> Description { get; } =
-        new("Description", s_read, AuditValueFormats.Presence, _ => true, ["set", "unset"]);
+        new(
+            "Description",
+            s_read,
+            AuditValueFormats.Presence,
+            _ => true,
+            [AuditValueFormats.Set, AuditValueFormats.Unset]
+        );
 
     private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
         Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);

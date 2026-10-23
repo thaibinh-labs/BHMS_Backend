@@ -86,6 +86,40 @@ public sealed class ResultProblemDetailsTests
         body.ShouldNotContain("credential-value-that-must-stay-private");
     }
 
+    [TestCase("validation", "One or more validation errors occurred.")]
+    [TestCase("unauthenticated", "Unauthorized")]
+    [TestCase("forbidden", "Forbidden")]
+    [TestCase("not-found", "Not Found")]
+    [TestCase("duplicate", "Conflict")]
+    [TestCase("lifecycle", "Conflict")]
+    [TestCase("concurrency", "Conflict")]
+    public async Task TypedRejectionsShouldPreserveFrameworkTitlePrecedence(
+        string path,
+        string expectedTitle
+    )
+    {
+        using var response = await _client.GetAsync($"/__tests/results/{path}");
+        var actual = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+        actual["title"]!.GetValue<string>().ShouldBe(expectedTitle);
+    }
+
+    [TestCase("duplicate", "A resource with the same business key already exists.")]
+    [TestCase("lifecycle", "The requested lifecycle transition is not allowed.")]
+    [TestCase("concurrency", "The resource changed after it was loaded.")]
+    [TestCase(
+        "concurrency-without-version",
+        "The resource changed concurrently. Reload and retry."
+    )]
+    public async Task TypedConflictDetailsShouldPreserveTheSafeEnglishBaseline(
+        string path,
+        string expectedDetail
+    )
+    {
+        using var response = await _client.GetAsync($"/__tests/results/{path}");
+        var actual = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+        actual["detail"]!.GetValue<string>().ShouldBe(expectedDetail);
+    }
+
     internal static ApplicationError CreateError(string path)
     {
         const string auditReason = "internal.audit.marker";

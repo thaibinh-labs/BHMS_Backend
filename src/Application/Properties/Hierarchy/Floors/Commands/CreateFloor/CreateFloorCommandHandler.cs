@@ -39,10 +39,7 @@ public sealed class CreateFloorCommandHandler(
                     exception,
                     DatabaseConstraintNames.FloorNormalizedCodeUnique
                 )
-                    ? ApplicationErrors.Duplicate(
-                        "A Floor with the same code already exists in this Building.",
-                        AuditReasonCode.FloorDuplicateCode
-                    )
+                    ? FloorErrors.DuplicateCode()
                     : null,
         };
         return mutations.ExecuteAsync(execution, cancellationToken);
@@ -70,12 +67,7 @@ public sealed class CreateFloorCommandHandler(
                 || building.Status != PropertyStatus.Active
             )
             {
-                return Result<Floor>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The parent Property and Building must be active.",
-                        AuditReasonCode.HierarchyParentInactive
-                    )
-                );
+                return Result<Floor>.Failure(FloorErrors.ParentsInactive());
             }
 
             var floor = Floor.Create(
@@ -86,7 +78,10 @@ public sealed class CreateFloorCommandHandler(
                 request.DisplayOrder
             );
             context.Floors.Add(floor);
-            var changes = FloorAuditEvents.Created(floor.Code.Value, "active");
+            var changes = FloorAuditEvents.Created(
+                floor.Code.Value,
+                floor.Status.ToCanonicalValue()
+            );
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

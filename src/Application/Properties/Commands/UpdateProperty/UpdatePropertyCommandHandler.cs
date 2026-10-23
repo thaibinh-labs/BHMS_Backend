@@ -78,7 +78,7 @@ public sealed class UpdatePropertyCommandHandler(
             {
                 return Result<Property>.Failure(
                     ApplicationErrors.NotFound(
-                        "Property",
+                        ResourceNames.Property,
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
                     )

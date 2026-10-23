@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
@@ -7,23 +8,25 @@ public static class AccessInputRules
 {
     public static Result Capabilities(
         IReadOnlyCollection<string>? values,
-        string field = "capabilities"
+        string field = AccessFields.Capabilities
     )
     {
         if (values is null)
         {
-            return Result.Failure(ApplicationErrors.Validation(field, "This field is required."));
+            return Result.Failure(
+                ApplicationErrors.Validation(field, AccessMessages.FieldRequired)
+            );
         }
         if (values.Any(value => value is null))
         {
             return Result.Failure(
-                ApplicationErrors.Validation(field, "Each capability is required.")
+                ApplicationErrors.Validation(field, AccessMessages.CapabilityRequired)
             );
         }
         if (values.Count != values.Distinct(StringComparer.Ordinal).Count())
         {
             return Result.Failure(
-                ApplicationErrors.Validation(field, "Capabilities must be unique.")
+                ApplicationErrors.Validation(field, AccessMessages.CapabilitiesUnique)
             );
         }
 
@@ -32,17 +35,19 @@ public static class AccessInputRules
 
     public static Result Assignments(
         IReadOnlyCollection<PropertyAccessAssignment>? assignments,
-        string field = "assignments"
+        string field = AccessFields.Assignments
     )
     {
         if (assignments is null || assignments.Any(item => item is null))
         {
-            return Result.Failure(ApplicationErrors.Validation(field, "This field is required."));
+            return Result.Failure(
+                ApplicationErrors.Validation(field, AccessMessages.FieldRequired)
+            );
         }
 
         foreach (var assignment in assignments)
         {
-            var grants = Capabilities(assignment.ExtraCapabilities, "extraCapabilities");
+            var grants = Capabilities(assignment.ExtraCapabilities, AccessFields.ExtraCapabilities);
             if (grants.IsFailure)
             {
                 return grants;
@@ -51,7 +56,7 @@ public static class AccessInputRules
         if (assignments.Count != assignments.Select(item => item.PropertyId).Distinct().Count())
         {
             return Result.Failure(
-                ApplicationErrors.Validation(field, "Property assignments must be unique.")
+                ApplicationErrors.Validation(field, AccessMessages.AssignmentsUnique)
             );
         }
 

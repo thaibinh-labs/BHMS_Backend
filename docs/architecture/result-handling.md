@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / result pipeline and Web error mapping |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C4 compatibility/guidance review; checks in C4 evidence) |
+| Last reviewed | 2026-10-23 (standard RESX Designer migration; verification recorded separately) |
 
 Conventions for application outcomes, Web contracts, and transaction ownership.
 
@@ -57,14 +57,58 @@ return Result.Success();
 | DenialReasonCode | Optional internal audit reason, independent of public HTTP code |
 
 Construct errors at their actual rejecting guard using `ApplicationErrors` for shared categories.
-Retain module factories only for business messages or audit defaults:
-`UserAccountErrors`, semantic Access errors, and `AuditErrors.InvalidCursor`.
-Shared factories default denial metadata to null; they never infer an audit reason. Module factories
+Keep module factories for business-specific text or explicit audit defaults, including Property and
+hierarchy lifecycle outcomes, Users account policy, Access policy, and Audit cursor errors. Shared
+factories default denial metadata to null; they never infer an audit reason. Module factories
 delegate construction while preserving their explicit policy. `ApplicationError` retains constructor
 invariants and defensive copying. No factory performs authorization, rollback, auditing, or retries.
-Do not infer business/audit classification from English text, field names, or a catch-all
-validation category. Keep HTTP types, exception
+Do not infer business/audit classification from message text, field names, or a catch-all validation
+category. Keep HTTP types, exception
 objects, raw requests, credentials, and arbitrary metadata out of errors.
+
+### Resource-backed messages
+
+BHMS-owned response text is authored only in neutral English `.resx` files in the owning project:
+Application Common, Properties, Users, Access, and Audit; generic HTTP titles and login copy in Web.
+Use Standard RESX Designer-generated properties directly for fixed messages. Use the internal
+`MessageText.Format(string template, params object?[] args)` helper for .NET composite templates;
+it delegates to `string.Format(CultureInfo.InvariantCulture, ...)`. Preserve GUID formats and
+argument order, especially `CommonMessages.NotFound`, whose slots are `(id, resource)`.
+Leave FluentValidation named placeholders to FluentValidation. Evaluate custom validation messages
+inside existing `WithMessage` callbacks, preserving predicates, order, field names, and grouping.
+
+Each neutral `.resx` has standard `Generator`, `LastGenOutput`, and `CustomToolNamespace` project
+metadata plus a dependent generated `.Designer.cs`. Use `ResXFileCodeGenerator` for internal catalogs;
+Users and Access use `PublicResXFileCodeGenerator` because Infrastructure consumes them. Public
+catalog generation exposes all of their resource properties; do not add visibility wrappers.
+Keep existing namespaces and manifest names. No custom generator, metadata schema, runtime lookup
+helper, or DI service is needed.
+
+In Visual Studio, edit the resource through the standard resource editor; save or use **Run Custom
+Tool** to regenerate its Designer file. Commit the `.resx` and generated `.Designer.cs` together.
+Never hand-edit generated properties or summaries. CLI builds compile committed Designer source
+and embed the resources; `dotnet build` does not run the Visual Studio single-file generator.
+For command-line authoring on Windows with the .NET Framework SDK tools installed, Microsoft's
+`ResGen.exe` supports the same standard
+strongly typed builder with `/str:C#,namespace,class,output.Designer.cs` and `/publicClass` for public
+catalogs. Direct Designer generation remains a development-time requirement, not a runtime dependency.
+
+Leave generated static `Culture` properties unset so lookups use `CurrentUICulture` and standard
+resource fallback. Do not cache resolved messages or set process-wide culture defaults. Accept
+standard lookup behavior: missing keys return null, empty/whitespace values pass through, and
+missing manifests can throw standard resource exceptions. Invalid format templates retain
+`string.Format` exceptions. Do not add required-value checks or fallback text. Resource checks
+keep authored catalogs complete and nonempty without changing runtime lookup semantics.
+No resource keys or raw lookup/format arguments are added to `ApplicationError` or HTTP responses.
+Translations and request-language negotiation remain deferred. Framework-owned validation text,
+Identity password descriptions, diagnostic exceptions/logs, and machine-readable contract values
+retain their existing owners. Independent expected-text regression assertions are compatibility
+checks, not another editable message catalog.
+
+Audit reason codes are explicit internal policy on the rejecting path. They are separate from
+localized display text and public HTTP error codes: never derive, translate, or serialize an audit
+reason from a message or resource key. A language change may change display text, but must not alter
+error kind, HTTP status, public `code`, field keys, authorization, or audit outcome.
 
 Unknown provider failures, audit-contract/persistence failures, broken invariants, and cancellation
 remain exceptional. Translate only recognized Identity codes and named database constraints where

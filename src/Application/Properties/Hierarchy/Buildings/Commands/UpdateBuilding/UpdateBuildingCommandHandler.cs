@@ -65,12 +65,7 @@ public sealed class UpdateBuildingCommandHandler(
 
             if (property.Status != PropertyStatus.Active)
             {
-                return Result<Building>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The parent Property must be active.",
-                        AuditReasonCode.HierarchyParentInactive
-                    )
-                );
+                return Result<Building>.Failure(BuildingErrors.ParentInactive());
             }
 
             var beforeName = building.Name;

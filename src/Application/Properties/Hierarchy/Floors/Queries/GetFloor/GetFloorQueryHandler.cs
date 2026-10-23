@@ -24,7 +24,9 @@ public sealed class GetFloorQueryHandler(IApplicationDbContext context, IMapper 
             .SingleOrDefaultAsync(cancellationToken);
 
         return item is null
-            ? Result<FloorDto>.Failure(ApplicationErrors.NotFound("Floor", request.FloorId))
+            ? Result<FloorDto>.Failure(
+                ApplicationErrors.NotFound(ResourceNames.Floor, request.FloorId)
+            )
             : Result<FloorDto>.Success(item);
     }
 }

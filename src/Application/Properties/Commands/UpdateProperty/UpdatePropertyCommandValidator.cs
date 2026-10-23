@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Properties.Messages;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Commands.UpdateProperty;
@@ -8,21 +10,22 @@ public sealed class UpdatePropertyCommandValidator : AbstractValidator<UpdatePro
     {
         RuleFor(command => command.Name)
             .Must(value =>
-                !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= Property.NameMaxLength
+                !string.IsNullOrWhiteSpace(value)
+                && TextRules.FitsAfterTrimming(value, Property.NameMaxLength)
             )
-            .WithMessage("Name is required and must be within the field limit.")
-            .Must(value => value is not null && !value.Any(char.IsControl))
-            .WithMessage("Name cannot contain control characters.");
+            .WithMessage(_ => PropertyMessages.UpdatedNameRequired)
+            .Must(value => value is not null && TextRules.HasNoControlCharacters(value))
+            .WithMessage(_ => PropertyMessages.NameControlCharacters);
         RuleFor(command => command.Address)
-            .Must(value => value is null || value.Trim().Length <= Property.AddressMaxLength)
-            .WithMessage("Address must be within the field limit.")
-            .Must(value => value is null || !value.Any(char.IsControl))
-            .WithMessage("Address cannot contain control characters.");
+            .Must(value => TextRules.FitsAfterTrimming(value, Property.AddressMaxLength))
+            .WithMessage(_ => PropertyMessages.UpdatedAddressTooLong)
+            .Must(value => TextRules.HasNoControlCharacters(value))
+            .WithMessage(_ => PropertyMessages.AddressControlCharacters);
         RuleFor(command => command.Description)
-            .Must(value => value is null || value.Trim().Length <= Property.DescriptionMaxLength)
-            .WithMessage("Description must be within the field limit.")
-            .Must(value => value is null || !value.Any(char.IsControl))
-            .WithMessage("Description cannot contain control characters.");
+            .Must(value => TextRules.FitsAfterTrimming(value, Property.DescriptionMaxLength))
+            .WithMessage(_ => PropertyMessages.UpdatedDescriptionTooLong)
+            .Must(value => TextRules.HasNoControlCharacters(value))
+            .WithMessage(_ => PropertyMessages.DescriptionControlCharacters);
         RuleFor(command => command.Version).GreaterThan(0u);
     }
 }

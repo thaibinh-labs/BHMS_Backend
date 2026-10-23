@@ -55,6 +55,14 @@ public class CreatePropertyCommandTests
         result.Errors.Select(error => error.PropertyName).ShouldContain("name");
         result.Errors.Select(error => error.PropertyName).ShouldContain("address");
         result.Errors.Select(error => error.PropertyName).ShouldContain("description");
+        result
+            .Errors.Select(error => (error.PropertyName, error.ErrorMessage))
+            .ShouldBe([
+                ("code", "Code cannot contain control characters."),
+                ("name", "Name is required."),
+                ("address", "Address must not exceed 500 characters."),
+                ("description", "Description must not exceed 2000 characters."),
+            ]);
     }
 
     [Test]

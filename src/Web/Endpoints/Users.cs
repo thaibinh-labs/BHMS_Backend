@@ -4,6 +4,7 @@ using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Infrastructure;
+using BHMS_Backend.Web.Infrastructure.Messages;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -101,8 +102,8 @@ public class Users : IEndpointGroup
         {
             return TypedResults.Problem(
                 statusCode: StatusCodes.Status401Unauthorized,
-                title: "Authentication failed",
-                detail: "The login credentials are invalid."
+                title: HttpErrorMessages.LoginFailedTitle,
+                detail: HttpErrorMessages.InvalidLoginCredentials
             );
         }
 

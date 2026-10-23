@@ -103,7 +103,7 @@ public sealed class Property : BaseAuditableEntity
 
     private static string ValidateText(string value, int maxLength, string parameterName)
     {
-        if (value.Length > maxLength)
+        if (!TextRules.FitsAfterTrimming(value, maxLength))
         {
             throw new ArgumentException(
                 $"A value cannot exceed {maxLength} characters.",
@@ -111,7 +111,7 @@ public sealed class Property : BaseAuditableEntity
             );
         }
 
-        if (value.Any(char.IsControl))
+        if (!TextRules.HasNoControlCharacters(value))
         {
             throw new ArgumentException(
                 "A value cannot contain control characters.",

@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Domain.Constants;
 using Microsoft.AspNetCore.Identity;
 
@@ -26,9 +27,8 @@ internal sealed class ProtectedRoleValidator : IRoleValidator<ApplicationRole>
                 : IdentityResult.Failed(
                     new IdentityError
                     {
-                        Code = "ProtectedOwnerInvariant",
-                        Description =
-                            "The protected Owner role cannot be renamed, disabled, or unprotected.",
+                        Code = IdentityErrorCodes.ProtectedOwnerInvariant,
+                        Description = AccessMessages.ProtectedOwnerRoleChange,
                     }
                 )
         );

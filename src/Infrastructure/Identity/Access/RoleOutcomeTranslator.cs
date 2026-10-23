@@ -1,5 +1,5 @@
 using BHMS_Backend.Application.Access;
-using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Results;
 using Microsoft.AspNetCore.Identity;
 
@@ -14,26 +14,31 @@ public static class RoleOutcomeTranslator
             return Result.Success();
         }
 
-        if (result.Errors.Any(error => error.Code == "DuplicateRoleName"))
+        if (
+            result.Errors.Any(error =>
+                error.Code == nameof(IdentityErrorDescriber.DuplicateRoleName)
+            )
+        )
         {
             return Result.Failure(AccessErrors.DuplicateRole());
         }
 
-        if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))
+        if (
+            result.Errors.Any(error =>
+                error.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)
+            )
+        )
         {
             return Result.Failure(ApplicationErrors.Concurrency());
         }
 
-        if (result.Errors.Any(error => error.Code == "ProtectedOwnerInvariant"))
+        if (result.Errors.Any(error => error.Code == IdentityErrorCodes.ProtectedOwnerInvariant))
         {
-            return Result.Failure(
-                ApplicationErrors.Lifecycle(
-                    "The protected Owner must remain active and retain critical administration capabilities.",
-                    AuditReasonCode.ProtectedOwner
-                )
-            );
+            return Result.Failure(AccessErrors.ProtectedOwnerInvariant());
         }
 
-        return Result.Failure(ApplicationErrors.Validation("name", "The role name is invalid."));
+        return Result.Failure(
+            ApplicationErrors.Validation(AccessFields.Name, AccessMessages.InvalidRoleName)
+        );
     }
 }

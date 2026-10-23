@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Web / API error contracts |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (safe binding failures verified with Room creation; C4 compatibility retained) |
+| Last reviewed | 2026-10-23 (standard Designer resource access; HTTP contracts retained) |
 
 API errors use the established RFC 9457-style Problem Details contract. HTTP mapping belongs to
 Web; Application expresses semantic outcomes independently of ASP.NET Core.
@@ -22,6 +22,11 @@ compatibility; current production mutations never supply it. Unexpected exceptio
 provider, database, credential, and stack details are never copied into the body.
 
 Clients branch on status/code rather than English title/detail wording.
+Public codes, HTTP status, response fields, and internal audit reason codes are language-invariant.
+Resource localization readiness does not enable translated responses: this increment ships neutral
+English resources only and does not configure request-language negotiation. Future translations may
+change display `title` or `detail`; they must not change a public code, field key, authorization
+decision, or audit reason, and audit metadata must never appear in the response.
 
 ## Error taxonomy
 
@@ -40,8 +45,14 @@ Clients branch on status/code rather than English title/detail wording.
 
 All Application MediatR use cases and appropriate direct Access/Identity boundaries return
 `Result`/`Result<T>`. `ApplicationErrors` constructs shared error categories; module factories retain
-business messages and audit defaults. Shared construction does not infer audit
-reasons. There is no exception-to-Result bridge, legacy Result helper, or business-exception
+business messages and explicit audit defaults. Standard Designer-generated properties read neutral `.resx` values using
+`CurrentUICulture`; Web owns generic HTTP and login messages, while Application modules own their
+messages. Composite templates use `MessageText.Format` with invariant formatting at the consumer.
+Resource keys and raw formatting arguments are never serialized as metadata. Standard resource lookup
+semantics apply: missing keys return null, empty strings pass through, and missing manifests can
+throw. Unexpected exceptions retain the safe generic 500 boundary. See the
+[message authoring guidance](../architecture/result-handling.md#resource-backed-messages).
+Shared construction does not infer audit reasons. There is no exception-to-Result bridge, legacy Result helper, or business-exception
 compatibility handler.
 
 Web checks `IsFailure` and calls `result.Error.ToHttpResult()`; successful DTOs map to Web-owned
@@ -50,8 +61,7 @@ Authorization precedes validation in the typed pipeline. Preserve established fi
 including Audit query validator keys, lower-case `cursor`, and Access's camel-case paging keys.
 
 ```csharp
-return Result<PropertyDto>.Failure(ApplicationErrors.Concurrency(
-    "The resource changed concurrently. Reload and retry."));
+return Result<PropertyDto>.Failure(ApplicationErrors.Concurrency());
 ```
 
 All mutation conflicts omit `currentVersion` and do not perform version recovery reads after

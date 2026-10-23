@@ -18,7 +18,7 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
             "Status",
             AuditVisibilityRequirement.AuditReader,
             value => value,
-            value => value is null or "available" or "inactive" or "pending_move_in" or "occupied"
+            value => value is null || RoomStatusExtensions.TryFromCanonicalValue(value, out _)
         );
     public static AuditField<string?> TypeLabel { get; } =
         new("TypeLabel", s_read, value => value, _ => true);

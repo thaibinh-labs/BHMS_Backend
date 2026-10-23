@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,7 +16,7 @@ internal sealed class PropertyConfiguration : IEntityTypeConfiguration<Property>
             {
                 table.HasCheckConstraint(
                     "CK_Properties_Status",
-                    "\"Status\" IN ('active', 'inactive')"
+                    $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
                 );
                 table.HasCheckConstraint(
                     "CK_Properties_Code_NotBlank",

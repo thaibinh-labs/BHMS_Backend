@@ -13,7 +13,7 @@ public sealed class GetPropertyRoomsQueryValidator : AbstractValidator<GetProper
         RuleFor(query => query.FloorId).Must(value => value != Guid.Empty);
         RuleFor(query => query.Status)
             .Must(value =>
-                value is null or "" or "available" or "inactive" or "pending_move_in" or "occupied"
+                value is null or "" || RoomStatusExtensions.TryFromCanonicalValue(value, out _)
             );
         RuleFor(query => query.TypeLabel)
             .Must(value =>
@@ -22,7 +22,9 @@ public sealed class GetPropertyRoomsQueryValidator : AbstractValidator<GetProper
             );
         RuleFor(query => query.Search)
             .Must(value =>
-                value is null || value.Trim().Length <= 100 && !value.Any(char.IsControl)
+                value is null
+                || value.Trim().Length <= PropertyQueryLimits.SearchMaxLength
+                    && !value.Any(char.IsControl)
             );
     }
 }

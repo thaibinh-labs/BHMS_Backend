@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>BHMS_Backend.Application</RootNamespace>
     <AssemblyName>BHMS_Backend.Application</AssemblyName>
@@ -18,5 +18,61 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Domain\Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BHMS_Backend.Application.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Access\Messages\AccessMessages.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>AccessMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Access.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Access\Messages\AccessMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>AccessMessages.resx</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Audit\Messages\AuditMessages.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>AuditMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Audit.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Audit\Messages\AuditMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>AuditMessages.resx</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Common\Messages\CommonMessages.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>CommonMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Common.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Common\Messages\CommonMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>CommonMessages.resx</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Properties\Messages\PropertyMessages.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>PropertyMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Properties.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Properties\Messages\PropertyMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>PropertyMessages.resx</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Users\Messages\UserMessages.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>UserMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Users.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Users\Messages\UserMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>UserMessages.resx</DependentUpon>
+    </Compile>
   </ItemGroup>
 </Project>

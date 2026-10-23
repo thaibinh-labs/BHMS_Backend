@@ -3,6 +3,9 @@ namespace BHMS_Backend.Domain.Properties;
 public sealed class Room : BaseAuditableEntity
 {
     public const int TypeLabelMaxLength = 100;
+    public const int MinimumCapacity = 1;
+    public const int AreaPrecision = 10;
+    public const int AreaScale = 2;
     public const decimal MaximumArea = 99_999_999.99m;
 
     private Room() { }
@@ -37,7 +40,7 @@ public sealed class Room : BaseAuditableEntity
         }
         ValidateLocation(buildingId, floorId);
         var normalizedTypeLabel = ValidateDetails(typeLabel, area, currentRentalPrice, capacity);
-        if (status is not (RoomStatus.Available or RoomStatus.Inactive))
+        if (!IsAllowedInitialStatus(status))
         {
             throw new ArgumentException("A Room starts available or inactive.", nameof(status));
         }
@@ -78,11 +81,7 @@ public sealed class Room : BaseAuditableEntity
 
     private static void ValidateLocation(Guid? buildingId, Guid? floorId)
     {
-        if (
-            buildingId == Guid.Empty
-            || floorId == Guid.Empty
-            || (floorId.HasValue && !buildingId.HasValue)
-        )
+        if (!IsValidLocation(buildingId, floorId))
         {
             throw new ArgumentException("A consistent Building and Floor selection is required.");
         }
@@ -95,11 +94,7 @@ public sealed class Room : BaseAuditableEntity
         int capacity
     )
     {
-        if (
-            string.IsNullOrWhiteSpace(typeLabel)
-            || typeLabel.Trim().Length > TypeLabelMaxLength
-            || typeLabel.Any(char.IsControl)
-        )
+        if (!IsValidTypeLabel(typeLabel))
         {
             throw new ArgumentException("A valid Room type label is required.", nameof(typeLabel));
         }
@@ -110,7 +105,7 @@ public sealed class Room : BaseAuditableEntity
                 nameof(area)
             );
         }
-        if (capacity < 1)
+        if (capacity < MinimumCapacity)
         {
             throw new ArgumentOutOfRangeException(nameof(capacity));
         }
@@ -118,8 +113,23 @@ public sealed class Room : BaseAuditableEntity
         return typeLabel.Trim();
     }
 
+    public static bool IsAllowedInitialStatus(RoomStatus status) =>
+        status is RoomStatus.Available or RoomStatus.Inactive;
+
+    public static bool IsValidTypeLabel(string? value) =>
+        TextRules.IsRequired(value, TypeLabelMaxLength);
+
+    public static bool HasBuildingForFloor(Guid? buildingId, Guid? floorId) =>
+        !floorId.HasValue || buildingId.HasValue;
+
+    public static bool IsValidLocation(Guid? buildingId, Guid? floorId) =>
+        buildingId != Guid.Empty
+        && floorId != Guid.Empty
+        && HasBuildingForFloor(buildingId, floorId);
+
     public static bool IsValidArea(decimal? area) =>
-        area is null || (area > 0 && area <= MaximumArea && decimal.Round(area.Value, 2) == area);
+        area is null
+        || (area > 0 && area <= MaximumArea && decimal.Round(area.Value, AreaScale) == area);
 
     public LifecycleTransitionOutcome Deactivate()
     {

@@ -58,11 +58,7 @@ public sealed class Building : BaseAuditableEntity
 
     private static string NormalizeName(string name)
     {
-        if (
-            string.IsNullOrWhiteSpace(name)
-            || name.Trim().Length > NameMaxLength
-            || name.Any(char.IsControl)
-        )
+        if (!TextRules.IsRequired(name, NameMaxLength))
         {
             throw new ArgumentException(
                 "A name within the field limit without control characters is required.",

@@ -49,12 +49,12 @@ public static class ApplicationProblemDetails
         };
         if (conflictCode is not null)
         {
-            problem.Extensions["code"] = conflictCode;
+            problem.Extensions[ProblemDetailsKeys.Code] = conflictCode;
         }
 
         if (error.CurrentVersion is not null)
         {
-            problem.Extensions["currentVersion"] = error.CurrentVersion;
+            problem.Extensions[ProblemDetailsKeys.CurrentVersion] = error.CurrentVersion;
         }
 
         problem.Status = status;

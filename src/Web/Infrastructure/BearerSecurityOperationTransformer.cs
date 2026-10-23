@@ -22,7 +22,12 @@ internal sealed class BearerSecurityOperationTransformer : IOpenApiOperationTran
             operation.Security.Add(
                 new OpenApiSecurityRequirement
                 {
-                    [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = [],
+                    [
+                        new OpenApiSecuritySchemeReference(
+                            OpenApiSecurityNames.Bearer,
+                            context.Document
+                        )
+                    ] = [],
                 }
             );
         }

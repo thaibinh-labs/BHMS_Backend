@@ -40,7 +40,7 @@ public sealed class AuditReadSession(
         )
         {
             return Result<AuditReaderSession>.Failure(
-                ApplicationErrors.NotFound("Property", propertyId.Value)
+                ApplicationErrors.NotFound(ResourceNames.Property, propertyId.Value)
             );
         }
 
@@ -111,10 +111,15 @@ public sealed class AuditReadSession(
                 || cursor.Filters is null
                 || cursor.Filters.ToUtc is null
                 || cursor.Filters.Limit is null or < 1
-                || cursor.Filters.Limit > (purpose == "events" ? 100 : 50)
+                || cursor.Filters.Limit
+                    > (
+                        purpose == AuditCursorPurposes.Events
+                            ? AuditReadLimits.EventsMaxLimit
+                            : AuditReadLimits.ActorsMaxLimit
+                    )
                 || cursor.LastId == Guid.Empty
-                || purpose == "events" && cursor.LastOccurredAtUtc is null
-                || purpose == "actors" && cursor.LastDisplayName is null
+                || purpose == AuditCursorPurposes.Events && cursor.LastOccurredAtUtc is null
+                || purpose == AuditCursorPurposes.Actors && cursor.LastDisplayName is null
             )
             {
                 return Result<AuditSearch>.Failure(AuditErrors.InvalidCursor());
@@ -147,7 +152,7 @@ public sealed class AuditReadSession(
 
         var now = timeProvider.GetUtcNow();
         var fullHistory =
-            purpose == "events"
+            purpose == AuditCursorPurposes.Events
             && (normalized.ResourceId.HasValue || normalized.WorkflowReference is not null);
 
         return Result<AuditSearch>.Success(
@@ -156,7 +161,13 @@ public sealed class AuditReadSession(
                 {
                     FromUtc = normalized.FromUtc ?? (fullHistory ? null : now.AddDays(-7)),
                     ToUtc = normalized.ToUtc ?? now,
-                    Limit = normalized.Limit ?? (purpose == "events" ? 50 : 20),
+                    Limit =
+                        normalized.Limit
+                        ?? (
+                            purpose == AuditCursorPurposes.Events
+                                ? AuditReadLimits.EventsDefaultLimit
+                                : AuditReadLimits.ActorsDefaultLimit
+                        ),
                 },
                 null
             )

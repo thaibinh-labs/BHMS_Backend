@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,21 +15,21 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
             {
                 table.HasCheckConstraint(
                     "CK_AuditEvents_OutcomeReason",
-                    "(\"Outcome\" = 'Succeeded' AND \"ReasonCode\" IS NULL) OR "
-                        + "(\"Outcome\" = 'Denied' AND \"ReasonCode\" IS NOT NULL)"
+                    $"(\"Outcome\" = '{AuditOutcome.Succeeded}' AND \"ReasonCode\" IS NULL) OR "
+                        + $"(\"Outcome\" = '{AuditOutcome.Denied}' AND \"ReasonCode\" IS NOT NULL)"
                 );
                 table.HasCheckConstraint(
                     "CK_AuditEvents_UserActor",
-                    "\"ActorKind\" <> 'User' OR \"ActorId\" IS NOT NULL"
+                    $"\"ActorKind\" <> '{AuditActorKind.User}' OR \"ActorId\" IS NOT NULL"
                 );
                 table.HasCheckConstraint(
                     "CK_AuditEvents_BusinessReason_Succeeded",
-                    "\"BusinessReason\" IS NULL OR \"Outcome\" = 'Succeeded'"
+                    $"\"BusinessReason\" IS NULL OR \"Outcome\" = '{AuditOutcome.Succeeded}'"
                 );
                 table.HasCheckConstraint(
                     "CK_AuditEvents_PropertyLifecycleSnapshot",
-                    "\"Action\" NOT IN ('property.deactivate', 'property.reactivate', 'building.deactivate', 'building.reactivate', 'floor.deactivate', 'floor.reactivate', 'room.deactivate', 'room.reactivate') OR "
-                        + "\"Outcome\" <> 'Succeeded' OR "
+                    $"\"Action\" NOT IN ('{AuditAction.DeactivateProperty}', '{AuditAction.ReactivateProperty}', '{AuditAction.DeactivateBuilding}', '{AuditAction.ReactivateBuilding}', '{AuditAction.DeactivateFloor}', '{AuditAction.ReactivateFloor}', '{AuditAction.DeactivateRoom}', '{AuditAction.ReactivateRoom}') OR "
+                        + $"\"Outcome\" <> '{AuditOutcome.Succeeded}' OR "
                         + "(coalesce(length(btrim(\"BusinessReason\")), 0) > 0 "
                         + "AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)"
                 );
@@ -36,19 +37,37 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
         );
 
         builder.HasKey(auditEvent => auditEvent.Id);
-        builder.Property(auditEvent => auditEvent.ActorKind).HasMaxLength(32);
+        builder
+            .Property(auditEvent => auditEvent.ActorKind)
+            .HasMaxLength(AuditLimits.ActorKindMaxLength);
         builder.Property(auditEvent => auditEvent.ActorRolesJson).HasColumnType("jsonb");
         builder.Property(auditEvent => auditEvent.ActorCapabilitiesJson).HasColumnType("jsonb");
-        builder.Property(auditEvent => auditEvent.Action).HasMaxLength(128);
-        builder.Property(auditEvent => auditEvent.RequiredCapability).HasMaxLength(128);
-        builder.Property(auditEvent => auditEvent.ResourceType).HasMaxLength(128);
-        builder.Property(auditEvent => auditEvent.Outcome).HasMaxLength(32);
-        builder.Property(auditEvent => auditEvent.ReasonCode).HasMaxLength(128);
-        builder.Property(auditEvent => auditEvent.BusinessReason).HasMaxLength(500);
-        builder.Property(auditEvent => auditEvent.ResourceReference).HasMaxLength(256);
+        builder.Property(auditEvent => auditEvent.Action).HasMaxLength(AuditLimits.ActionMaxLength);
+        builder
+            .Property(auditEvent => auditEvent.RequiredCapability)
+            .HasMaxLength(AuditLimits.CapabilityMaxLength);
+        builder
+            .Property(auditEvent => auditEvent.ResourceType)
+            .HasMaxLength(AuditLimits.ResourceTypeMaxLength);
+        builder
+            .Property(auditEvent => auditEvent.Outcome)
+            .HasMaxLength(AuditLimits.OutcomeMaxLength);
+        builder
+            .Property(auditEvent => auditEvent.ReasonCode)
+            .HasMaxLength(AuditLimits.ReasonCodeMaxLength);
+        builder
+            .Property(auditEvent => auditEvent.BusinessReason)
+            .HasMaxLength(AuditLimits.BusinessReasonMaxLength);
+        builder
+            .Property(auditEvent => auditEvent.ResourceReference)
+            .HasMaxLength(AuditLimits.ResourceReferenceMaxLength);
         builder.Property(auditEvent => auditEvent.ChangesJson).HasColumnType("jsonb");
-        builder.Property(auditEvent => auditEvent.WorkflowReference).HasMaxLength(128);
-        builder.Property(auditEvent => auditEvent.TraceId).HasMaxLength(32);
+        builder
+            .Property(auditEvent => auditEvent.WorkflowReference)
+            .HasMaxLength(AuditLimits.WorkflowReferenceMaxLength);
+        builder
+            .Property(auditEvent => auditEvent.TraceId)
+            .HasMaxLength(AuditLimits.TraceIdMaxLength);
 
         builder
             .HasIndex(auditEvent => new { auditEvent.OccurredAtUtc, auditEvent.Id })
@@ -127,7 +146,7 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
                 },
                 "IX_AuditEvents_Denied_PropertyTime"
             )
-            .HasFilter("\"PropertyId\" IS NOT NULL AND \"Outcome\" = 'Denied'")
+            .HasFilter($"\"PropertyId\" IS NOT NULL AND \"Outcome\" = '{AuditOutcome.Denied}'")
             .IsDescending(false, true, true)
             .IsCreatedConcurrently();
         builder
@@ -135,7 +154,7 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
                 auditEvent => new { auditEvent.OccurredAtUtc, auditEvent.Id },
                 "IX_AuditEvents_Denied_Time"
             )
-            .HasFilter("\"Outcome\" = 'Denied'")
+            .HasFilter($"\"Outcome\" = '{AuditOutcome.Denied}'")
             .IsDescending(true, true)
             .IsCreatedConcurrently();
     }

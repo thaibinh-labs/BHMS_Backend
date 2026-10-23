@@ -24,15 +24,6 @@ public sealed partial class AccessService(
     MutationExecutor mutations
 ) : IAccessService
 {
-    public const string LastActiveOwnerError =
-        "At least one active User must retain the protected Owner role.";
-
-    public const string UnknownCapabilityError =
-        "Every capability must exist in the code-owned catalog.";
-
-    public const string GrantBeyondActorError =
-        "The actor cannot grant capabilities outside their effective access.";
-
     public Task<bool> HasGlobalPropertyAccessAsync(
         Guid userId,
         CancellationToken cancellationToken = default
@@ -147,7 +138,7 @@ public sealed partial class AccessService(
             )
             {
                 return Result<PropertyAccess>.Failure(
-                    AccessErrors.NotFound("Property", propertyId)
+                    AccessErrors.NotFound(ResourceNames.Property, propertyId)
                 );
             }
 
@@ -180,7 +171,9 @@ public sealed partial class AccessService(
 
         if (assignment is null)
         {
-            return Result<PropertyAccess>.Failure(AccessErrors.NotFound("Property", propertyId));
+            return Result<PropertyAccess>.Failure(
+                AccessErrors.NotFound(ResourceNames.Property, propertyId)
+            );
         }
 
         var roleId = assignment.RoleId;
@@ -191,7 +184,9 @@ public sealed partial class AccessService(
 
         if (assignedRole is null || !CanAssign(assignedRole, propertyId))
         {
-            return Result<PropertyAccess>.Failure(AccessErrors.NotFound("Property", propertyId));
+            return Result<PropertyAccess>.Failure(
+                AccessErrors.NotFound(ResourceNames.Property, propertyId)
+            );
         }
 
         var baseline = (await RoleCapabilities(roleId).ToArrayAsync(cancellationToken))

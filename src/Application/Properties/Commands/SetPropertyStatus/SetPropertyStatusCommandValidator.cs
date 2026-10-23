@@ -1,3 +1,7 @@
+using BHMS_Backend.Application.Common.Validation;
+using BHMS_Backend.Application.Properties.Messages;
+using BHMS_Backend.Domain.Common;
+
 namespace BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 
 public sealed class SetPropertyStatusCommandValidator : AbstractValidator<SetPropertyStatusCommand>
@@ -5,10 +9,13 @@ public sealed class SetPropertyStatusCommandValidator : AbstractValidator<SetPro
     public SetPropertyStatusCommandValidator()
     {
         RuleFor(command => command.Reason)
-            .Must(reason => !string.IsNullOrWhiteSpace(reason) && reason.Trim().Length <= 500)
-            .WithMessage("Reason is required and must not exceed 500 characters.")
-            .Must(reason => reason is not null && !reason.Any(char.IsControl))
-            .WithMessage("Reason cannot contain control characters.");
+            .Must(reason =>
+                !string.IsNullOrWhiteSpace(reason)
+                && TextRules.FitsAfterTrimming(reason, BusinessReasonRules.MaxLength)
+            )
+            .WithMessage(_ => PropertyMessages.LifecycleReasonRequired)
+            .Must(reason => reason is not null && TextRules.HasNoControlCharacters(reason))
+            .WithMessage(_ => PropertyMessages.ReasonControlCharacters);
         RuleFor(command => command.Version).GreaterThan(0u);
     }
 }

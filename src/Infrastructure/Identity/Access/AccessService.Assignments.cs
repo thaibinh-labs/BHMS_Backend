@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Access.Auditing;
+using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -42,7 +43,7 @@ public sealed partial class AccessService
             .SingleOrDefaultAsync(cancellationToken);
         if (version is null)
         {
-            return Result<UserAccessDto>.Failure(AccessErrors.NotFound("User", userId));
+            return Result<UserAccessDto>.Failure(AccessErrors.NotFound(ResourceNames.User, userId));
         }
         var scopes = await context
             .UserPropertyScopes.AsNoTracking()
@@ -133,8 +134,8 @@ public sealed partial class AccessService
                 {
                     return Result<UserAccessDto>.Failure(
                         ApplicationErrors.Validation(
-                            "assignments",
-                            "Owner has global scope and cannot have operational assignments.",
+                            AccessFields.Assignments,
+                            AccessMessages.OwnerAssignmentsForbidden,
                             AuditReasonCode.InvalidAssignment
                         )
                     );
@@ -233,8 +234,8 @@ public sealed partial class AccessService
                     {
                         return Result<UserAccessDto>.Failure(
                             ApplicationErrors.Validation(
-                                "assignments",
-                                "An active staff account must retain a valid readable assignment.",
+                                AccessFields.Assignments,
+                                AccessMessages.ReadableAssignmentRequired,
                                 AuditReasonCode.InvalidAssignment
                             )
                         );
@@ -283,7 +284,7 @@ public sealed partial class AccessService
                     );
                 }
 
-                var shape = AccessInputRules.Capabilities(grants, "extraCapabilities");
+                var shape = AccessInputRules.Capabilities(grants, AccessFields.ExtraCapabilities);
                 if (shape.IsFailure)
                 {
                     return Result<PropertyAccess>.Failure(shape.Error);
@@ -305,7 +306,9 @@ public sealed partial class AccessService
 
                 if (!isOwner && existing is not { IsActive: true })
                 {
-                    return Result<PropertyAccess>.Failure(AccessErrors.NotFound("User", userId));
+                    return Result<PropertyAccess>.Failure(
+                        AccessErrors.NotFound(ResourceNames.User, userId)
+                    );
                 }
 
                 var targetIsOwner = await ProtectedOwnerResolver
@@ -347,8 +350,8 @@ public sealed partial class AccessService
                     {
                         return Result<PropertyAccess>.Failure(
                             ApplicationErrors.Validation(
-                                "extraCapabilities",
-                                "Removed memberships cannot retain active grants.",
+                                AccessFields.ExtraCapabilities,
+                                AccessMessages.RemovedMembershipGrants,
                                 AuditReasonCode.InvalidAssignment
                             )
                         );
@@ -357,7 +360,7 @@ public sealed partial class AccessService
                     if (existing is null)
                     {
                         return Result<PropertyAccess>.Failure(
-                            AccessErrors.NotFound("User", userId)
+                            AccessErrors.NotFound(ResourceNames.User, userId)
                         );
                     }
 
@@ -378,8 +381,8 @@ public sealed partial class AccessService
                     {
                         return Result<PropertyAccess>.Failure(
                             ApplicationErrors.Validation(
-                                "assignments",
-                                "An active staff account must retain a valid readable assignment.",
+                                AccessFields.Assignments,
+                                AccessMessages.ReadableAssignmentRequired,
                                 AuditReasonCode.InvalidAssignment
                             )
                         );
@@ -432,13 +435,15 @@ public sealed partial class AccessService
         );
         if (target is null)
         {
-            return Result<ApplicationUser>.Failure(AccessErrors.NotFound("User", userId));
+            return Result<ApplicationUser>.Failure(
+                AccessErrors.NotFound(ResourceNames.User, userId)
+            );
         }
 
         if (version != target.AccessVersion)
         {
             return Result<ApplicationUser>.Failure(
-                AccessErrors.Concurrency("The User access changed. Reload and retry.")
+                AccessErrors.Concurrency(AccessMessages.UserAccessChanged)
             );
         }
 
@@ -465,15 +470,17 @@ public sealed partial class AccessService
             );
         if (property is null)
         {
-            return Result.Failure(AccessErrors.NotFound("Property", assignment.PropertyId));
+            return Result.Failure(
+                AccessErrors.NotFound(ResourceNames.Property, assignment.PropertyId)
+            );
         }
 
         if (existing is not { IsActive: true } && property.Status != PropertyStatus.Active)
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "propertyId",
-                    "A newly assigned Property must be active.",
+                    AccessFields.PropertyId,
+                    AccessMessages.AssignedPropertyActive,
                     AuditReasonCode.InvalidAssignment
                 )
             );
@@ -487,14 +494,14 @@ public sealed partial class AccessService
         );
         if (role is null)
         {
-            return Result.Failure(AccessErrors.NotFound("Role", assignment.RoleId));
+            return Result.Failure(AccessErrors.NotFound(ResourceNames.Role, assignment.RoleId));
         }
         if (!CanAssign(role, assignment.PropertyId))
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "roleId",
-                    "Role must be active and assignable within this Property.",
+                    AccessFields.RoleId,
+                    AccessMessages.AssignableRoleRequired,
                     AuditReasonCode.InvalidAssignment
                 )
             );
@@ -503,8 +510,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "extraCapabilities",
-                    "Every grant must be a known property-eligible capability.",
+                    AccessFields.ExtraCapabilities,
+                    AccessMessages.EligibleGrantRequired,
                     AuditReasonCode.UnknownCapability
                 )
             );
@@ -514,8 +521,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "extraCapabilities",
-                    "Every grant must be a known property-eligible capability.",
+                    AccessFields.ExtraCapabilities,
+                    AccessMessages.EligibleGrantRequired,
                     AuditReasonCode.ProtectedOwner
                 )
             );
@@ -526,8 +533,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "roleId",
-                    "Operational roles cannot contain Owner-only capabilities.",
+                    AccessFields.RoleId,
+                    AccessMessages.OperationalOwnerCapabilities,
                     AuditReasonCode.ProtectedOwner
                 )
             );
@@ -540,8 +547,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "roleId",
-                    "Each active membership requires property.read.",
+                    AccessFields.RoleId,
+                    AccessMessages.MembershipReadRequired,
                     AuditReasonCode.InvalidAssignment
                 )
             );

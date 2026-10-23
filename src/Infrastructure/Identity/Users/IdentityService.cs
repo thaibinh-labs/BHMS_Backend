@@ -34,7 +34,7 @@ public sealed class IdentityService(UserManager<ApplicationUser> userManager) : 
         };
         return IdentityOutcomeTranslator.Translate(
             await userManager.CreateAsync(user, initialPassword),
-            "credentials.initialPassword"
+            UserAccountFields.Create.InitialPassword
         );
     }
 
@@ -54,7 +54,7 @@ public sealed class IdentityService(UserManager<ApplicationUser> userManager) : 
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
         return IdentityOutcomeTranslator.Translate(
             await userManager.ResetPasswordAsync(user, token, newPassword),
-            "newPassword"
+            UserAccountFields.NewPassword
         );
     }
 
@@ -74,7 +74,7 @@ public sealed class IdentityService(UserManager<ApplicationUser> userManager) : 
         var user = target;
         return IdentityOutcomeTranslator.Translate(
             await userManager.ChangePasswordAsync(user, currentPassword, newPassword),
-            "newPassword"
+            UserAccountFields.NewPassword
         );
     }
 
@@ -92,7 +92,7 @@ public sealed class IdentityService(UserManager<ApplicationUser> userManager) : 
         var user = target;
         return IdentityOutcomeTranslator.Translate(
             await userManager.UpdateSecurityStampAsync(user),
-            "accessVersion"
+            UserAccountFields.AccessVersion
         );
     }
 

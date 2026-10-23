@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Common.Messages;
+
 namespace BHMS_Backend.Application.Common.Pagination;
 
 public sealed class PageRequestValidator<T> : AbstractValidator<T>
@@ -12,6 +14,6 @@ public sealed class PageRequestValidator<T> : AbstractValidator<T>
             .When(request =>
                 request.Page >= 1 && request.PageSize is >= 1 and <= PaginationDefaults.MaxPageSize
             )
-            .WithMessage("The requested page offset exceeds the supported range.");
+            .WithMessage(_ => CommonMessages.PageOffsetOutOfRange);
     }
 }

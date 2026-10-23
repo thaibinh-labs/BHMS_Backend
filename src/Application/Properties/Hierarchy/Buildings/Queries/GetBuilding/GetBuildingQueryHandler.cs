@@ -23,7 +23,7 @@ public sealed class GetBuildingQueryHandler(IApplicationDbContext context, IMapp
 
         return item is null
             ? Result<BuildingDto>.Failure(
-                ApplicationErrors.NotFound("Building", request.BuildingId)
+                ApplicationErrors.NotFound(ResourceNames.Building, request.BuildingId)
             )
             : Result<BuildingDto>.Success(item);
     }

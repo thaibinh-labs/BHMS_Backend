@@ -51,7 +51,11 @@ internal static class HierarchyMutationAccess
         );
         return property is null
             ? Result<Property>.Failure(
-                ApplicationErrors.NotFound("Property", propertyId, AuditReasonCode.TargetNotFound)
+                ApplicationErrors.NotFound(
+                    ResourceNames.Property,
+                    propertyId,
+                    AuditReasonCode.TargetNotFound
+                )
             )
             : Result<Property>.Success(property);
     }
@@ -86,7 +90,11 @@ internal static class HierarchyMutationAccess
         );
         return building is null
             ? Result<(Property, Building)>.Failure(
-                ApplicationErrors.NotFound("Building", buildingId, AuditReasonCode.TargetNotFound)
+                ApplicationErrors.NotFound(
+                    ResourceNames.Building,
+                    buildingId,
+                    AuditReasonCode.TargetNotFound
+                )
             )
             : Result<(Property, Building)>.Success((parent.Value, building));
     }

@@ -1,3 +1,4 @@
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
@@ -11,11 +12,7 @@ public sealed class UpdateFloorCommandValidator : AbstractValidator<UpdateFloorC
         RuleFor(command => command.FloorId).NotEmpty();
         RuleFor(command => command.Version).GreaterThan(0u);
         RuleFor(command => command.Name)
-            .Must(value =>
-                !string.IsNullOrWhiteSpace(value)
-                && value.Trim().Length <= Floor.NameMaxLength
-                && !value.Any(char.IsControl)
-            );
+            .Must(value => TextRules.IsRequired(value, Floor.NameMaxLength));
         RuleFor(command => command.DisplayOrder).Must(value => value is null || value >= 0);
     }
 }

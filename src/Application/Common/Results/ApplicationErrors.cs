@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Common.Messages;
+
 namespace BHMS_Backend.Application.Common.Results;
 
 /// <summary>Constructs expected errors without inferring business or audit policy.</summary>
@@ -15,7 +17,7 @@ public static class ApplicationErrors
     ) =>
         new(
             ApplicationErrorKind.NotFound,
-            $"Queried object {id:D} was not found, Key: {resource}",
+            MessageText.Format(CommonMessages.NotFound, id, resource),
             denialReasonCode: denialReason
         );
 
@@ -37,13 +39,13 @@ public static class ApplicationErrors
         new(ApplicationErrorKind.Lifecycle, message, denialReasonCode: denialReason);
 
     public static ApplicationError Concurrency(
-        string message = "The resource changed concurrently. Reload and retry.",
+        string? message = null,
         string? currentVersion = null,
         string? denialReason = null
     ) =>
         new(
             ApplicationErrorKind.Concurrency,
-            message,
+            message ?? CommonMessages.ConcurrencyConflict,
             currentVersion: currentVersion,
             denialReasonCode: denialReason
         );

@@ -120,6 +120,10 @@ public sealed class UserAccountValidationTests
             .Validate(request with { CurrentPassword = null!, NewPassword = "" })
             .Errors.Select(error => error.PropertyName)
             .ShouldBe(["currentPassword", "newPassword"], ignoreOrder: true);
+        validator
+            .Validate(request with { CurrentPassword = null!, NewPassword = "" })
+            .Errors.Select(error => error.ErrorMessage)
+            .ShouldBe(["A password is required.", "A password is required."]);
         new CreateUserAccountCommandValidator()
             .Validate(ValidRequest() with { Credentials = new("") })
             .Errors.ShouldContain(error => error.PropertyName == "credentials.initialPassword");

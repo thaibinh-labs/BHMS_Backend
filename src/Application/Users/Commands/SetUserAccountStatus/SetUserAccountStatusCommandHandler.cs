@@ -73,12 +73,7 @@ public sealed class SetUserAccountStatusCommandHandler(
                     && await access.CountActiveOwnersAsync(cancellationToken) <= 1
                 )
                 {
-                    return Result<UserAccountDto>.Failure(
-                        ApplicationErrors.Lifecycle(
-                            UserAccountPolicy.LastActiveOwnerError,
-                            AuditReasonCode.LastActiveOwner
-                        )
-                    );
+                    return Result<UserAccountDto>.Failure(UserAccountErrors.LastActiveOwner());
                 }
 
                 if (
@@ -88,10 +83,7 @@ public sealed class SetUserAccountStatusCommandHandler(
                 )
                 {
                     return Result<UserAccountDto>.Failure(
-                        ApplicationErrors.Lifecycle(
-                            "Staff reactivation requires a valid readable Property assignment.",
-                            AuditReasonCode.InvalidAssignment
-                        )
+                        UserAccountErrors.ReactivationRequiresAssignment()
                     );
                 }
 

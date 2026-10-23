@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Access.Auditing;
+using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
@@ -35,16 +36,19 @@ public sealed partial class AccessService
                 )
                 {
                     return Result<RoleAccessDto>.Failure(
-                        AccessErrors.NotFound("Property", propertyId)
+                        AccessErrors.NotFound(ResourceNames.Property, propertyId)
                     );
                 }
 
-                if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 128)
+                if (
+                    string.IsNullOrWhiteSpace(name)
+                    || name.Trim().Length > AccessLimits.RoleNameMaxLength
+                )
                 {
                     return Result<RoleAccessDto>.Failure(
                         ApplicationErrors.Validation(
-                            "name",
-                            "Role name must contain 1 to 128 characters."
+                            AccessFields.Name,
+                            AccessMessages.RoleNameRequired
                         )
                     );
                 }
@@ -124,7 +128,7 @@ public sealed partial class AccessService
             .SingleOrDefaultAsync(cancellationToken);
         if (propertyId is null)
         {
-            return Result<RoleAccessDto>.Failure(AccessErrors.NotFound("Role", roleId));
+            return Result<RoleAccessDto>.Failure(AccessErrors.NotFound(ResourceNames.Role, roleId));
         }
 
         return await ChangeAsync(
@@ -182,7 +186,7 @@ public sealed partial class AccessService
                 if (roles.Value.All(role => role.Id != roleId || role.PropertyId != propertyId))
                 {
                     return Result<AuditActorSnapshot>.Failure(
-                        AccessErrors.NotFound("Role", roleId)
+                        AccessErrors.NotFound(ResourceNames.Role, roleId)
                     );
                 }
 
@@ -230,7 +234,7 @@ public sealed partial class AccessService
         if (role.AccessVersion != version)
         {
             return Result<RoleAccessDto>.Failure(
-                AccessErrors.Concurrency("The role changed. Reload and retry.")
+                AccessErrors.Concurrency(AccessMessages.RoleChanged)
             );
         }
 
@@ -352,8 +356,8 @@ public sealed partial class AccessService
                 {
                     return Result<RoleAccessDto>.Failure(
                         ApplicationErrors.Validation(
-                            "capabilities",
-                            "Role change would leave an active staff account without readable access.",
+                            AccessFields.Capabilities,
+                            AccessMessages.RoleMembersReadable,
                             AuditReasonCode.InvalidAssignment
                         )
                     );
@@ -402,8 +406,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "capabilities",
-                    UnknownCapabilityError,
+                    AccessFields.Capabilities,
+                    AccessMessages.KnownCapabilityRequired,
                     AuditReasonCode.UnknownCapability
                 )
             );
@@ -413,8 +417,8 @@ public sealed partial class AccessService
         {
             return Result.Failure(
                 ApplicationErrors.Validation(
-                    "capabilities",
-                    "Operational roles cannot contain Owner-only capabilities.",
+                    AccessFields.Capabilities,
+                    AccessMessages.OperationalOwnerCapabilities,
                     AuditReasonCode.ProtectedOwner
                 )
             );
@@ -539,7 +543,9 @@ public sealed partial class AccessService
         {
             var errors = pagingValidation
                 .Errors.GroupBy(failure =>
-                    failure.PropertyName == nameof(PageRequest.PageSize) ? "pageSize" : "page"
+                    failure.PropertyName == nameof(PageRequest.PageSize)
+                        ? AccessFields.PageSize
+                        : AccessFields.Page
                 )
                 .ToDictionary(
                     group => group.Key,
@@ -549,10 +555,10 @@ public sealed partial class AccessService
                 ApplicationErrors.Validation(errors)
             );
         }
-        if (search is { Length: > 100 })
+        if (search is { Length: > AccessLimits.SearchMaxLength })
         {
             return Result<PagedResult<AccessUserSummaryDto>>.Failure(
-                ApplicationErrors.Validation("search", "Search is limited to 100 characters.")
+                ApplicationErrors.Validation(AccessFields.Search, AccessMessages.SearchTooLong)
             );
         }
 

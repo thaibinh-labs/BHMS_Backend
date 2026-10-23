@@ -38,6 +38,47 @@ public sealed class RoleOutcomeTranslatorTests
             .ShouldNotContain("sensitive provider detail");
     }
 
+    [TestCase("DuplicateRoleName", "ConcurrencyFailure", ApplicationErrorKind.Duplicate)]
+    [TestCase("ConcurrencyFailure", "ProtectedOwnerInvariant", ApplicationErrorKind.Concurrency)]
+    [TestCase("ProtectedOwnerInvariant", "UnknownFailure", ApplicationErrorKind.Lifecycle)]
+    public void MixedProviderCodesShouldRetainPrecedenceRegardlessOfInputOrder(
+        string first,
+        string second,
+        ApplicationErrorKind expectedKind
+    )
+    {
+        var errors = new[]
+        {
+            new IdentityError { Code = first, Description = "provider detail" },
+            new IdentityError { Code = second, Description = "provider detail" },
+        };
+        foreach (var ordered in new[] { errors, errors.Reverse().ToArray() })
+        {
+            var error = RoleOutcomeTranslator.Translate(IdentityResult.Failed(ordered)).Error;
+            error.Kind.ShouldBe(expectedKind);
+            error.FieldErrors.ShouldBeEmpty();
+            error.SafeMessage.ShouldBe(
+                expectedKind switch
+                {
+                    ApplicationErrorKind.Duplicate =>
+                        "A role with the same name already exists in this Property.",
+                    ApplicationErrorKind.Concurrency =>
+                        "The resource changed concurrently. Reload and retry.",
+                    _ =>
+                        "The protected Owner must remain active and retain critical administration capabilities.",
+                }
+            );
+            error.DenialReasonCode.ShouldBe(
+                expectedKind switch
+                {
+                    ApplicationErrorKind.Duplicate => AuditReasonCode.DuplicateRole,
+                    ApplicationErrorKind.Concurrency => null,
+                    _ => AuditReasonCode.ProtectedOwner,
+                }
+            );
+        }
+    }
+
     [Test]
     public void SuccessShouldRemainCompletion() =>
         RoleOutcomeTranslator.Translate(IdentityResult.Success).IsSuccess.ShouldBeTrue();

@@ -4,7 +4,8 @@ public sealed class ChangeOwnPasswordCommandValidator : AbstractValidator<Change
 {
     public ChangeOwnPasswordCommandValidator()
     {
-        RuleFor(command => command.CurrentPassword).RequiredPassword("currentPassword");
-        RuleFor(command => command.NewPassword).RequiredPassword("newPassword");
+        RuleFor(command => command.CurrentPassword)
+            .RequiredPassword(UserAccountFields.CurrentPassword);
+        RuleFor(command => command.NewPassword).RequiredPassword(UserAccountFields.NewPassword);
     }
 }

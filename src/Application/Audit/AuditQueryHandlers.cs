@@ -28,7 +28,7 @@ public sealed class GetAuditEventsQueryHandler(
         var normalization = session.Normalize(
             request.ToFilters(),
             request.Cursor,
-            "events",
+            AuditCursorPurposes.Events,
             reader.ReaderId,
             reader.Version
         );
@@ -69,7 +69,7 @@ public sealed class GetAuditEventsQueryHandler(
                 hasMore,
                 hasMore
                     ? session.NextCursor(
-                        "events",
+                        AuditCursorPurposes.Events,
                         reader.ReaderId,
                         reader.Version,
                         filters,
@@ -102,7 +102,7 @@ public sealed class GetAuditActorsQueryHandler(IAuditReadStore store, AuditReadS
         var normalization = session.Normalize(
             request.ToFilters(),
             request.Cursor,
-            "actors",
+            AuditCursorPurposes.Actors,
             reader.ReaderId,
             reader.Version
         );
@@ -142,7 +142,7 @@ public sealed class GetAuditActorsQueryHandler(IAuditReadStore store, AuditReadS
                 hasMore,
                 hasMore
                     ? session.NextCursor(
-                        "actors",
+                        AuditCursorPurposes.Actors,
                         reader.ReaderId,
                         reader.Version,
                         filters,
@@ -180,7 +180,7 @@ public sealed class GetAuditDetailQueryHandler(
         if (stored is null)
         {
             return Result<AuditDetailDto>.Failure(
-                ApplicationErrors.NotFound("AuditEvent", request.EventId)
+                ApplicationErrors.NotFound(ResourceNames.AuditEvent, request.EventId)
             );
         }
 
@@ -203,7 +203,7 @@ public sealed class GetAuditDetailQueryHandler(
             if (!propertyAccess.EffectiveCapabilities.Contains(Capabilities.AuditRead))
             {
                 return Result<AuditDetailDto>.Failure(
-                    ApplicationErrors.NotFound("AuditEvent", request.EventId)
+                    ApplicationErrors.NotFound(ResourceNames.AuditEvent, request.EventId)
                 );
             }
 

@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (logical blank-line grouping guidance; verification reported separately) |
+| Last reviewed | 2026-10-23 (contract value ownership and validation guidance; execution evidence recorded separately) |
 
 This standard is for developers and coding agents contributing to `BHMS_Backend`. It combines the repository's established contracts with practical .NET guidance. The repository's `.editorconfig`, build settings, approved decisions, and business specifications are the enforceable sources of truth; this document explains how to apply them.
 
@@ -66,6 +66,14 @@ mapping configuration validation alone does not prove provider behavior.
 - Use transactions for operations whose writes must succeed or fail together. Preserve documented isolation, audit atomicity, idempotency, and concurrency contracts; do not split an atomic use case into independently committed steps.
 - For BHMS resource authorization, a capability grant does not itself grant access to every resource. Enforce the required resource scope and default to denial. Do not infer a new global or property-scoped permission from role names or UI visibility.
 - Do not publish external side effects before the database transaction commits. Follow the documented outbox/event boundary when one exists; do not invent one for a task that does not need it.
+
+### 3.1. Contract values and shared validation
+
+Follow [contract value ownership](contract-values-and-validation.md): shared business canonical
+values belong in `Domain.Constants`; module values and technical contracts retain their semantic
+owners. Reuse enums, canonical mappings, named limits and equivalent pure predicates. Preserve
+validation field paths, messages, grouping and Domain enforcement. Register new categories in the
+parser-based architecture guards and assert wire values independently in contract tests.
 
 ## 4. ASP.NET Core and API contracts
 

@@ -78,7 +78,9 @@ app.UseAuthorization();
 app.MapOpenApi();
 app.MapScalarApiReference(options =>
 {
-    options.AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication();
+    options
+        .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
+        .EnablePersistentAuthentication();
 });
 
 app.Map("/", () => Results.Redirect("/scalar"));

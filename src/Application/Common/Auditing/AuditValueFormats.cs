@@ -5,9 +5,13 @@ namespace BHMS_Backend.Application.Common.Auditing;
 
 public static class AuditValueFormats
 {
+    public const string Set = "set";
+    public const string Unset = "unset";
+
     public static string? Boolean(bool? value) => value?.ToString();
 
-    public static bool IsBoolean(string? value) => value is null or "True" or "False";
+    public static bool IsBoolean(string? value) =>
+        value is null || value == bool.TrueString || value == bool.FalseString;
 
     public static string? Identifier(Guid? value) => value?.ToString("D");
 
@@ -20,7 +24,7 @@ public static class AuditValueFormats
         value is null
         || int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
 
-    public static string Presence(string? value) => value is null ? "unset" : "set";
+    public static string Presence(string? value) => value is null ? Unset : Set;
 
     public static string? Capabilities(IEnumerable<string>? values) =>
         values is null ? null : string.Join(',', values.Order(StringComparer.Ordinal));

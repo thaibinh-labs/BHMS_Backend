@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicatePropertyCode" xml:space="preserve">
+    <value>A Property with the same code already exists.</value>
+  </data>
+  <data name="PropertyLifecycleConflict" xml:space="preserve">
+    <value>The Property cannot make the requested lifecycle transition.</value>
+  </data>
+  <data name="DuplicateBuildingCode" xml:space="preserve">
+    <value>A Building with the same code already exists in this Property.</value>
+  </data>
+  <data name="BuildingParentInactive" xml:space="preserve">
+    <value>The parent Property must be active.</value>
+  </data>
+  <data name="BuildingActiveDescendants" xml:space="preserve">
+    <value>Active descendants prevent Building deactivation.</value>
+  </data>
+  <data name="BuildingLifecycleConflict" xml:space="preserve">
+    <value>The Building cannot make the requested transition.</value>
+  </data>
+  <data name="DuplicateFloorCode" xml:space="preserve">
+    <value>A Floor with the same code already exists in this Building.</value>
+  </data>
+  <data name="FloorParentsInactive" xml:space="preserve">
+    <value>The parent Property and Building must be active.</value>
+  </data>
+  <data name="FloorActiveRooms" xml:space="preserve">
+    <value>Active Rooms prevent Floor deactivation.</value>
+  </data>
+  <data name="FloorLifecycleConflict" xml:space="preserve">
+    <value>The Floor cannot make the requested transition.</value>
+  </data>
+  <data name="DuplicateRoomCode" xml:space="preserve">
+    <value>A Room with the same code already exists in this Property.</value>
+  </data>
+  <data name="RoomAncestorsInactive" xml:space="preserve">
+    <value>All selected Room ancestors must be active.</value>
+  </data>
+  <data name="RoomLifecycleConflict" xml:space="preserve">
+    <value>The Room cannot make the requested lifecycle transition.</value>
+  </data>
+  <data name="FloorRequiresBuilding" xml:space="preserve">
+    <value>A Floor requires a Building.</value>
+  </data>
+  <data name="CodeRequired" xml:space="preserve">
+    <value>Code is required.</value>
+  </data>
+  <data name="CodeTooLong" xml:space="preserve">
+    <value>Code must not exceed {0} characters.</value>
+  </data>
+  <data name="CodeControlCharacters" xml:space="preserve">
+    <value>Code cannot contain control characters.</value>
+  </data>
+  <data name="NameRequired" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="NameTooLong" xml:space="preserve">
+    <value>Name must not exceed {0} characters.</value>
+  </data>
+  <data name="NameControlCharacters" xml:space="preserve">
+    <value>Name cannot contain control characters.</value>
+  </data>
+  <data name="AddressTooLong" xml:space="preserve">
+    <value>Address must not exceed {0} characters.</value>
+  </data>
+  <data name="AddressControlCharacters" xml:space="preserve">
+    <value>Address cannot contain control characters.</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>Description must not exceed {0} characters.</value>
+  </data>
+  <data name="DescriptionControlCharacters" xml:space="preserve">
+    <value>Description cannot contain control characters.</value>
+  </data>
+  <data name="LifecycleReasonRequired" xml:space="preserve">
+    <value>Reason is required and must not exceed 500 characters.</value>
+  </data>
+  <data name="ReasonControlCharacters" xml:space="preserve">
+    <value>Reason cannot contain control characters.</value>
+  </data>
+  <data name="UpdatedNameRequired" xml:space="preserve">
+    <value>Name is required and must be within the field limit.</value>
+  </data>
+  <data name="UpdatedAddressTooLong" xml:space="preserve">
+    <value>Address must be within the field limit.</value>
+  </data>
+  <data name="UpdatedDescriptionTooLong" xml:space="preserve">
+    <value>Description must be within the field limit.</value>
+  </data>
+</root>

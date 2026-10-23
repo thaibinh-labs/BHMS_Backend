@@ -67,7 +67,7 @@ public sealed class SetPropertyStatusCommandHandler(
             {
                 return Result<Property>.Failure(
                     ApplicationErrors.NotFound(
-                        "Property",
+                        ResourceNames.Property,
                         request.PropertyId,
                         AuditReasonCode.TargetNotFound
                     )
@@ -110,12 +110,7 @@ public sealed class SetPropertyStatusCommandHandler(
                 : property.Deactivate();
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
-                return Result<Property>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The Property cannot make the requested lifecycle transition.",
-                        AuditReasonCode.PropertyLifecycleConflict
-                    )
-                );
+                return Result<Property>.Failure(PropertyErrors.InvalidTransition());
             }
 
             context.SetOriginalPropertyVersion(property, request.Version);

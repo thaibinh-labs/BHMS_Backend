@@ -74,12 +74,7 @@ public sealed class SetRoomStatusCommandHandler(
             var transition = request.Reactivate ? room.Reactivate() : room.Deactivate();
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
-                return Result<Room>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The Room cannot make the requested lifecycle transition.",
-                        AuditReasonCode.RoomLifecycleConflict
-                    )
-                );
+                return Result<Room>.Failure(RoomErrors.InvalidTransition());
             }
             context.SetOriginalRoomVersion(room, request.Version);
             auditService.StageSucceeded(

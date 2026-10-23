@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
+using BHMS_Backend.Application.Users.Messages;
 
 namespace BHMS_Backend.Application.Users;
 
@@ -111,9 +112,9 @@ public sealed class CreateUserAccountCommandHandler(
                             ApplicationErrors.Validation(
                                 new Dictionary<string, string[]>
                                 {
-                                    ["access.assignments"] =
+                                    [UserAccountFields.Create.AccessAssignments] =
                                     [
-                                        "Every staff assignment must provide active readable access.",
+                                        UserMessages.StaffAssignmentsReadable,
                                     ],
                                 },
                                 AuditReasonCode.InvalidAssignment

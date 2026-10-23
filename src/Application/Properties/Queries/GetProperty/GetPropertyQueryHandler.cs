@@ -35,7 +35,7 @@ public sealed class GetPropertyQueryHandler(
 
         return property is null
             ? Result<PropertyDto>.Failure(
-                ApplicationErrors.NotFound("Property", request.PropertyId)
+                ApplicationErrors.NotFound(ResourceNames.Property, request.PropertyId)
             )
             : Result<PropertyDto>.Success(property);
     }

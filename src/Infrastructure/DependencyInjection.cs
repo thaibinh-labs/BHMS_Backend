@@ -57,7 +57,7 @@ public static class DependencyInjection
             .AddCheck<PostgreSqlReadinessHealthCheck>(
                 "postgresql",
                 failureStatus: HealthStatus.Unhealthy,
-                tags: ["ready"],
+                tags: [HealthCheckTags.Ready],
                 timeout: TimeSpan.FromSeconds(3)
             );
 

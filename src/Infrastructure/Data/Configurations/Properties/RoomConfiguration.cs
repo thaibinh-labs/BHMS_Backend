@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,7 +16,7 @@ internal sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
             {
                 table.HasCheckConstraint(
                     "CK_Rooms_Status",
-                    "\"Status\" IN ('available', 'pending_move_in', 'occupied', 'inactive')"
+                    $"\"Status\" IN ('{RoomStatusValues.Available}', '{RoomStatusValues.PendingMoveIn}', '{RoomStatusValues.Occupied}', '{StatusValues.Inactive}')"
                 );
                 table.HasCheckConstraint(
                     "CK_Rooms_Code_NotBlank",
@@ -78,10 +79,10 @@ internal sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
             .HasMaxLength(BusinessCode.MaxLength)
             .IsRequired();
         builder.Property(room => room.TypeLabel).HasMaxLength(Room.TypeLabelMaxLength).IsRequired();
-        builder.Property(room => room.Area).HasPrecision(10, 2);
+        builder.Property(room => room.Area).HasPrecision(Room.AreaPrecision, Room.AreaScale);
         builder
             .Property(room => room.CurrentRentalPrice)
-            .HasConversion(price => price.Amount, value => Money.Create(value, "VND"))
+            .HasConversion(price => price.Amount, value => Money.Create(value, CurrencyCodes.Vnd))
             .HasColumnName("CurrentRentalAmount")
             .IsRequired();
         builder

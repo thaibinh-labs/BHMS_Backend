@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 
@@ -20,7 +21,7 @@ public sealed class BuildingAuditDefinitions : IAuditDefinitionProvider
             "Status",
             AuditVisibilityRequirement.AuditReader,
             value => value,
-            value => value is null or "active" or "inactive"
+            value => value is null || PropertyStatusExtensions.TryFromCanonicalValue(value, out _)
         );
 
     public static AuditField<string?> Name { get; } =

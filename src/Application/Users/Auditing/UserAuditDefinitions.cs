@@ -26,7 +26,13 @@ public sealed class UserAuditDefinitions : IAuditDefinitionProvider
         new("Role", AuditVisibilityRequirement.Owner, value => value, _ => true);
 
     public static AuditField<string?> Profile { get; } =
-        new("Profile", AuditVisibilityRequirement.Owner, value => value, _ => true, ["Created"]);
+        new(
+            "Profile",
+            AuditVisibilityRequirement.Owner,
+            value => value,
+            _ => true,
+            [UserAuditMarkers.Created]
+        );
 
     public static AuditField<string?> DisplayName { get; } =
         new(
@@ -34,7 +40,7 @@ public sealed class UserAuditDefinitions : IAuditDefinitionProvider
             AuditVisibilityRequirement.Owner,
             value => value,
             _ => true,
-            ["Changed"]
+            [UserAuditMarkers.Changed]
         );
 
     public static AuditField<IEnumerable<PropertyAccessAssignment>?> Assignments { get; } =

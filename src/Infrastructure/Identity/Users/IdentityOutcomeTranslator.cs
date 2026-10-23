@@ -1,6 +1,7 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users;
+using BHMS_Backend.Application.Users.Messages;
 using Microsoft.AspNetCore.Identity;
 
 namespace BHMS_Backend.Infrastructure.Identity;
@@ -15,31 +16,44 @@ public static class IdentityOutcomeTranslator
         }
 
         var errors = result.Errors.ToArray();
-        if (errors.Any(error => error.Code is "DuplicateUserName" or "DuplicateEmail"))
+        if (
+            errors.Any(error =>
+                error.Code
+                    is nameof(IdentityErrorDescriber.DuplicateUserName)
+                        or nameof(IdentityErrorDescriber.DuplicateEmail)
+            )
+        )
         {
             return Result.Failure(UserAccountErrors.DuplicateLogin());
         }
 
-        if (errors.Any(error => error.Code == "ConcurrencyFailure"))
+        if (errors.Any(error => error.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
         {
             return Result.Failure(ApplicationErrors.Concurrency());
         }
 
         var credentialFailure = errors.Any(error =>
-            error.Code.StartsWith("Password", StringComparison.Ordinal)
+            error.Code.StartsWith(IdentityErrorCodes.PasswordPrefix, StringComparison.Ordinal)
         );
         return Result.Failure(
             ApplicationErrors.Validation(
                 errors
-                    .GroupBy(error => error.Code == "PasswordMismatch" ? "currentPassword" : field)
+                    .GroupBy(error =>
+                        error.Code == nameof(IdentityErrorDescriber.PasswordMismatch)
+                            ? UserAccountFields.CurrentPassword
+                            : field
+                    )
                     .ToDictionary(
                         group => group.Key,
                         group =>
                             group
                                 .Select(error =>
-                                    error.Code.StartsWith("Password", StringComparison.Ordinal)
+                                    error.Code.StartsWith(
+                                        IdentityErrorCodes.PasswordPrefix,
+                                        StringComparison.Ordinal
+                                    )
                                         ? error.Description
-                                        : "The supplied value is invalid."
+                                        : UserMessages.InvalidIdentityValue
                                 )
                                 .ToArray()
                     ),

@@ -42,10 +42,7 @@ public sealed class CreatePropertyCommandHandler(
                     exception,
                     DatabaseConstraintNames.PropertyNormalizedCodeUnique
                 )
-                    ? ApplicationErrors.Duplicate(
-                        "A Property with the same code already exists.",
-                        AuditReasonCode.PropertyDuplicateCode
-                    )
+                    ? PropertyErrors.DuplicateCode()
                     : null,
         };
         return mutations.ExecuteAsync(execution, cancellationToken);

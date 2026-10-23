@@ -1,3 +1,6 @@
+using BHMS_Backend.Application.Common.Messages;
+using BHMS_Backend.Application.Properties.Messages;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Commands.CreateProperty;
@@ -8,44 +11,45 @@ public sealed class CreatePropertyCommandValidator : AbstractValidator<CreatePro
     {
         RuleFor(command => command.Code)
             .Must(value => !string.IsNullOrWhiteSpace(value))
-            .WithMessage("Code is required.")
-            .Must(value => FitsAfterTrimming(value, BusinessCode.MaxLength))
-            .WithMessage($"Code must not exceed {BusinessCode.MaxLength} characters.")
-            .Must(HasNoControlCharacters)
-            .WithMessage("Code cannot contain control characters.")
-            .OverridePropertyName("code");
+            .WithMessage(_ => PropertyMessages.CodeRequired)
+            .Must(value => TextRules.FitsAfterTrimming(value, BusinessCode.MaxLength))
+            .WithMessage(_ =>
+                MessageText.Format(PropertyMessages.CodeTooLong, BusinessCode.MaxLength)
+            )
+            .Must(TextRules.HasNoControlCharacters)
+            .WithMessage(_ => PropertyMessages.CodeControlCharacters)
+            .OverridePropertyName(PropertyFields.Code);
 
         RuleFor(command => command.Name)
             .Must(value => !string.IsNullOrWhiteSpace(value))
-            .WithMessage("Name is required.")
-            .Must(value => FitsAfterTrimming(value, Property.NameMaxLength))
-            .WithMessage($"Name must not exceed {Property.NameMaxLength} characters.")
-            .Must(HasNoControlCharacters)
-            .WithMessage("Name cannot contain control characters.")
-            .OverridePropertyName("name");
+            .WithMessage(_ => PropertyMessages.NameRequired)
+            .Must(value => TextRules.FitsAfterTrimming(value, Property.NameMaxLength))
+            .WithMessage(_ =>
+                MessageText.Format(PropertyMessages.NameTooLong, Property.NameMaxLength)
+            )
+            .Must(TextRules.HasNoControlCharacters)
+            .WithMessage(_ => PropertyMessages.NameControlCharacters)
+            .OverridePropertyName(PropertyFields.Name);
 
         RuleFor(command => command.Address)
-            .Must(value => FitsAfterTrimming(value, Property.AddressMaxLength))
-            .WithMessage($"Address must not exceed {Property.AddressMaxLength} characters.")
-            .Must(HasNoControlCharacters)
-            .WithMessage("Address cannot contain control characters.")
-            .OverridePropertyName("address");
+            .Must(value => TextRules.FitsAfterTrimming(value, Property.AddressMaxLength))
+            .WithMessage(_ =>
+                MessageText.Format(PropertyMessages.AddressTooLong, Property.AddressMaxLength)
+            )
+            .Must(TextRules.HasNoControlCharacters)
+            .WithMessage(_ => PropertyMessages.AddressControlCharacters)
+            .OverridePropertyName(PropertyFields.Address);
 
         RuleFor(command => command.Description)
-            .Must(value => FitsAfterTrimming(value, Property.DescriptionMaxLength))
-            .WithMessage($"Description must not exceed {Property.DescriptionMaxLength} characters.")
-            .Must(HasNoControlCharacters)
-            .WithMessage("Description cannot contain control characters.")
-            .OverridePropertyName("description");
-    }
-
-    private static bool FitsAfterTrimming(string? value, int maxLength)
-    {
-        return value is null || value.Trim().Length <= maxLength;
-    }
-
-    private static bool HasNoControlCharacters(string? value)
-    {
-        return value is null || !value.Any(char.IsControl);
+            .Must(value => TextRules.FitsAfterTrimming(value, Property.DescriptionMaxLength))
+            .WithMessage(_ =>
+                MessageText.Format(
+                    PropertyMessages.DescriptionTooLong,
+                    Property.DescriptionMaxLength
+                )
+            )
+            .Must(TextRules.HasNoControlCharacters)
+            .WithMessage(_ => PropertyMessages.DescriptionControlCharacters)
+            .OverridePropertyName(PropertyFields.Description);
     }
 }

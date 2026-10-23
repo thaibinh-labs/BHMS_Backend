@@ -31,7 +31,9 @@ public sealed class GetRoomQueryHandler(
             .ProjectTo<RoomReadDto>(mapper.ConfigurationProvider)
             .SingleOrDefaultAsync(cancellationToken);
         return room is null
-            ? Result<RoomReadDto>.Failure(ApplicationErrors.NotFound("Room", request.RoomId))
+            ? Result<RoomReadDto>.Failure(
+                ApplicationErrors.NotFound(ResourceNames.Room, request.RoomId)
+            )
             : Result<RoomReadDto>.Success(room);
     }
 }

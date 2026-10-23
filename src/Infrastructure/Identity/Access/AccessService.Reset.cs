@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Access.Auditing;
+using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -35,8 +36,8 @@ public sealed partial class AccessService
                 {
                     return Result.Failure(
                         ApplicationErrors.Validation(
-                            "owners",
-                            "Development reset requires an active protected Owner.",
+                            AccessFields.Owners,
+                            AccessMessages.ResetOwnerRequired,
                             AuditReasonCode.InvalidAssignment
                         )
                     );

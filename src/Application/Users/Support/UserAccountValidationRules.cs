@@ -1,3 +1,7 @@
+using BHMS_Backend.Application.Common.Messages;
+using BHMS_Backend.Application.Users.Messages;
+using BHMS_Backend.Domain.Common;
+
 namespace BHMS_Backend.Application.Users;
 
 internal static class UserAccountValidationRules
@@ -8,14 +12,8 @@ internal static class UserAccountValidationRules
         int maxLength
     )
     {
-        return rule.Must(value =>
-                !string.IsNullOrWhiteSpace(value)
-                && value.Trim().Length <= maxLength
-                && !value.Any(char.IsControl)
-            )
-            .WithMessage(
-                $"A value of at most {maxLength} characters without control characters is required."
-            )
+        return rule.Must(value => TextRules.IsRequired(value, maxLength))
+            .WithMessage(_ => MessageText.Format(UserMessages.AccountTextRequired, maxLength))
             .OverridePropertyName(field);
     }
 
@@ -26,7 +24,7 @@ internal static class UserAccountValidationRules
     {
         // Presence only. Identity owns password policy, and passwords are never trimmed.
         return rule.Must(value => !string.IsNullOrEmpty(value))
-            .WithMessage("A password is required.")
+            .WithMessage(_ => UserMessages.PasswordRequired)
             .OverridePropertyName(field);
     }
 }

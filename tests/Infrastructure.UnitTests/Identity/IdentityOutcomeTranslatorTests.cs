@@ -81,6 +81,40 @@ public sealed class IdentityOutcomeTranslatorTests
         result.Error.FieldErrors["profile"].ShouldBe(["Password is too short."]);
     }
 
+    [TestCase("DuplicateEmail", "ConcurrencyFailure", ApplicationErrorKind.Duplicate)]
+    [TestCase("DuplicateUserName", "PasswordTooShort", ApplicationErrorKind.Duplicate)]
+    [TestCase("ConcurrencyFailure", "PasswordMismatch", ApplicationErrorKind.Concurrency)]
+    public void MixedProviderCodesShouldRetainPrecedenceRegardlessOfInputOrder(
+        string first,
+        string second,
+        ApplicationErrorKind expectedKind
+    )
+    {
+        var errors = new[]
+        {
+            new IdentityError { Code = first, Description = "provider detail" },
+            new IdentityError { Code = second, Description = "provider detail" },
+        };
+        foreach (var ordered in new[] { errors, errors.Reverse().ToArray() })
+        {
+            var error = IdentityOutcomeTranslator
+                .Translate(IdentityResult.Failed(ordered), "newPassword")
+                .Error;
+            error.Kind.ShouldBe(expectedKind);
+            error.FieldErrors.ShouldBeEmpty();
+            error.SafeMessage.ShouldBe(
+                expectedKind == ApplicationErrorKind.Duplicate
+                    ? "The login identifier is already in use."
+                    : "The resource changed concurrently. Reload and retry."
+            );
+            error.DenialReasonCode.ShouldBe(
+                expectedKind == ApplicationErrorKind.Duplicate
+                    ? AuditReasonCode.UserDuplicateLogin
+                    : null
+            );
+        }
+    }
+
     [Test]
     public void SuccessfulIdentityResultShouldProduceCompletion() =>
         IdentityOutcomeTranslator

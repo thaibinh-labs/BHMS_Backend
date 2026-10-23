@@ -1,0 +1,12 @@
+namespace BHMS_Backend.Application.Common.Results;
+
+public static class ResourceNames
+{
+    public const string Property = "Property";
+    public const string Building = "Building";
+    public const string Floor = "Floor";
+    public const string Room = "Room";
+    public const string User = "User";
+    public const string Role = "Role";
+    public const string AuditEvent = "AuditEvent";
+}

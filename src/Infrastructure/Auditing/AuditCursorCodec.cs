@@ -17,7 +17,7 @@ public sealed class AuditCursorCodec(IDataProtectionProvider provider) : IAuditC
 
     public Result<AuditCursor> Unprotect(string token)
     {
-        if (string.IsNullOrWhiteSpace(token) || token.Length > 8192)
+        if (string.IsNullOrWhiteSpace(token) || token.Length > AuditReadLimits.CursorMaxLength)
         {
             return Result<AuditCursor>.Failure(AuditErrors.InvalidCursor());
         }

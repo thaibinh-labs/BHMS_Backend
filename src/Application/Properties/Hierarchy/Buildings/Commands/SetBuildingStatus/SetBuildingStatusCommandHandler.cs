@@ -65,12 +65,7 @@ public sealed class SetBuildingStatusCommandHandler(
 
             if (request.Reactivate && (property.Status != PropertyStatus.Active))
             {
-                return Result<Building>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The parent Property must be active.",
-                        AuditReasonCode.HierarchyParentInactive
-                    )
-                );
+                return Result<Building>.Failure(BuildingErrors.ParentInactive());
             }
 
             if (
@@ -93,24 +88,14 @@ public sealed class SetBuildingStatusCommandHandler(
                 )
             )
             {
-                return Result<Building>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "Active descendants prevent Building deactivation.",
-                        AuditReasonCode.HierarchyActiveDescendants
-                    )
-                );
+                return Result<Building>.Failure(BuildingErrors.ActiveDescendants());
             }
 
             var beforeStatus = building.Status.ToCanonicalValue();
             var transition = request.Reactivate ? building.Reactivate() : building.Deactivate();
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
-                return Result<Building>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The Building cannot make the requested transition.",
-                        AuditReasonCode.BuildingLifecycleConflict
-                    )
-                );
+                return Result<Building>.Failure(BuildingErrors.InvalidTransition());
             }
             context.SetOriginalBuildingVersion(building, request.Version);
             var changes = BuildingAuditEvents.StatusChanged(

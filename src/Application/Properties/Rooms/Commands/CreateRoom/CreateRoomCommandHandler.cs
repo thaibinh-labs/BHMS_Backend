@@ -40,10 +40,7 @@ public sealed class CreateRoomCommandHandler(
                     exception,
                     DatabaseConstraintNames.RoomNormalizedCodeUnique
                 )
-                    ? ApplicationErrors.Duplicate(
-                        "A Room with the same code already exists in this Property.",
-                        AuditReasonCode.RoomDuplicateCode
-                    )
+                    ? RoomErrors.DuplicateCode()
                     : null,
         };
         return mutations.ExecuteAsync(execution, cancellationToken);
@@ -76,7 +73,7 @@ public sealed class CreateRoomCommandHandler(
                 {
                     return Result<Room>.Failure(
                         ApplicationErrors.NotFound(
-                            "Building",
+                            ResourceNames.Building,
                             buildingId,
                             AuditReasonCode.TargetNotFound
                         )
@@ -95,7 +92,11 @@ public sealed class CreateRoomCommandHandler(
                 if (floor is null)
                 {
                     return Result<Room>.Failure(
-                        ApplicationErrors.NotFound("Floor", floorId, AuditReasonCode.TargetNotFound)
+                        ApplicationErrors.NotFound(
+                            ResourceNames.Floor,
+                            floorId,
+                            AuditReasonCode.TargetNotFound
+                        )
                     );
                 }
             }
@@ -105,12 +106,7 @@ public sealed class CreateRoomCommandHandler(
                 || (floor is not null && floor.Status != PropertyStatus.Active)
             )
             {
-                return Result<Room>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "All selected Room ancestors must be active.",
-                        AuditReasonCode.HierarchyParentInactive
-                    )
-                );
+                return Result<Room>.Failure(RoomErrors.AncestorsInactive());
             }
 
             var room = Room.Create(

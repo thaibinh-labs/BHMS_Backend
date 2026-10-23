@@ -1,3 +1,5 @@
+using BHMS_Backend.Domain.Constants;
+
 namespace BHMS_Backend.Domain.Properties;
 
 public enum PropertyStatus
@@ -12,8 +14,8 @@ public static class PropertyStatusExtensions
     {
         return status switch
         {
-            PropertyStatus.Active => "active",
-            PropertyStatus.Inactive => "inactive",
+            PropertyStatus.Active => StatusValues.Active,
+            PropertyStatus.Inactive => StatusValues.Inactive,
             _ => throw new ArgumentOutOfRangeException(
                 nameof(status),
                 status,
@@ -26,9 +28,25 @@ public static class PropertyStatusExtensions
     {
         return value switch
         {
-            "active" => PropertyStatus.Active,
-            "inactive" => PropertyStatus.Inactive,
+            StatusValues.Active => PropertyStatus.Active,
+            StatusValues.Inactive => PropertyStatus.Inactive,
             _ => throw new ArgumentException("Unknown Property status.", nameof(value)),
         };
+    }
+
+    public static bool TryFromCanonicalValue(string? value, out PropertyStatus status)
+    {
+        switch (value)
+        {
+            case StatusValues.Active:
+                status = PropertyStatus.Active;
+                return true;
+            case StatusValues.Inactive:
+                status = PropertyStatus.Inactive;
+                return true;
+            default:
+                status = default;
+                return false;
+        }
     }
 }

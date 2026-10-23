@@ -1,29 +1,44 @@
+using BHMS_Backend.Application.Common.Validation;
+using BHMS_Backend.Application.Users.Messages;
+
 namespace BHMS_Backend.Application.Users;
 
 public sealed class CreateUserAccountCommandValidator : AbstractValidator<CreateUserAccountCommand>
 {
     public CreateUserAccountCommandValidator()
     {
-        RuleFor(command => command.Profile).NotNull().OverridePropertyName("profile");
-        RuleFor(command => command.Credentials).NotNull().OverridePropertyName("credentials");
-        RuleFor(command => command.Access).NotNull().OverridePropertyName("access");
-        RuleFor(command => command.Reason).AccountText("reason", 500);
+        RuleFor(command => command.Profile)
+            .NotNull()
+            .OverridePropertyName(UserAccountFields.Profile);
+        RuleFor(command => command.Credentials)
+            .NotNull()
+            .OverridePropertyName(UserAccountFields.Credentials);
+        RuleFor(command => command.Access).NotNull().OverridePropertyName(UserAccountFields.Access);
+        RuleFor(command => command.Reason)
+            .AccountText(UserAccountFields.Reason, BusinessReasonRules.MaxLength);
 
         When(
             command => command.Profile is not null,
             () =>
             {
-                RuleFor(command => command.Profile.DisplayName).AccountText("displayName", 200);
+                RuleFor(command => command.Profile.DisplayName)
+                    .AccountText(
+                        UserAccountFields.DisplayName,
+                        UserAccountLimits.DisplayNameMaxLength
+                    );
                 RuleFor(command => command.Profile.LoginIdentifier)
-                    .AccountText("profile.loginIdentifier", 256);
+                    .AccountText(
+                        UserAccountFields.Create.LoginIdentifier,
+                        UserAccountLimits.LoginIdentifierMaxLength
+                    );
                 RuleFor(command =>
                         command.Profile.LoginIdentifier == null
                             ? null
                             : command.Profile.LoginIdentifier.Trim()
                     )
                     .EmailAddress()
-                    .WithMessage("A valid email login identifier is required.")
-                    .OverridePropertyName("profile.loginIdentifier");
+                    .WithMessage(_ => UserMessages.ValidEmailRequired)
+                    .OverridePropertyName(UserAccountFields.Create.LoginIdentifier);
             }
         );
         When(
@@ -31,7 +46,7 @@ public sealed class CreateUserAccountCommandValidator : AbstractValidator<Create
             () =>
             {
                 RuleFor(command => command.Credentials.InitialPassword)
-                    .RequiredPassword("credentials.initialPassword");
+                    .RequiredPassword(UserAccountFields.Create.InitialPassword);
             }
         );
         When(
@@ -40,7 +55,7 @@ public sealed class CreateUserAccountCommandValidator : AbstractValidator<Create
             {
                 RuleFor(command => command.Access.Assignments)
                     .NotNull()
-                    .OverridePropertyName("access.assignments");
+                    .OverridePropertyName(UserAccountFields.Create.AccessAssignments);
                 When(
                     command => command.Access.Assignments is not null,
                     () =>
@@ -55,8 +70,8 @@ public sealed class CreateUserAccountCommandValidator : AbstractValidator<Create
                                     )
                                 )
                             )
-                            .WithMessage("Each assignment and its extra capabilities are required.")
-                            .OverridePropertyName("access.assignments");
+                            .WithMessage(_ => UserMessages.AssignmentShapeRequired)
+                            .OverridePropertyName(UserAccountFields.Create.AccessAssignments);
                     }
                 );
             }

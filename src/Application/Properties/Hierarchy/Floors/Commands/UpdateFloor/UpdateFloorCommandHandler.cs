@@ -65,7 +65,7 @@ public sealed class UpdateFloorCommandHandler(
             {
                 return Result<Floor>.Failure(
                     ApplicationErrors.NotFound(
-                        "Floor",
+                        ResourceNames.Floor,
                         request.FloorId,
                         AuditReasonCode.TargetNotFound
                     )
@@ -81,12 +81,7 @@ public sealed class UpdateFloorCommandHandler(
                 || building.Status != PropertyStatus.Active
             )
             {
-                return Result<Floor>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The parent Property and Building must be active.",
-                        AuditReasonCode.HierarchyParentInactive
-                    )
-                );
+                return Result<Floor>.Failure(FloorErrors.ParentsInactive());
             }
 
             var before = new FloorDetailsAuditSnapshot(floor.Name, floor.DisplayOrder);

@@ -65,7 +65,7 @@ public sealed class SetFloorStatusCommandHandler(
             {
                 return Result<Floor>.Failure(
                     ApplicationErrors.NotFound(
-                        "Floor",
+                        ResourceNames.Floor,
                         request.FloorId,
                         AuditReasonCode.TargetNotFound
                     )
@@ -84,12 +84,7 @@ public sealed class SetFloorStatusCommandHandler(
                 )
             )
             {
-                return Result<Floor>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The parent Property and Building must be active.",
-                        AuditReasonCode.HierarchyParentInactive
-                    )
-                );
+                return Result<Floor>.Failure(FloorErrors.ParentsInactive());
             }
 
             if (
@@ -104,24 +99,14 @@ public sealed class SetFloorStatusCommandHandler(
                 )
             )
             {
-                return Result<Floor>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "Active Rooms prevent Floor deactivation.",
-                        AuditReasonCode.HierarchyActiveDescendants
-                    )
-                );
+                return Result<Floor>.Failure(FloorErrors.ActiveRooms());
             }
 
             var beforeStatus = floor.Status.ToCanonicalValue();
             var transition = request.Reactivate ? floor.Reactivate() : floor.Deactivate();
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
-                return Result<Floor>.Failure(
-                    ApplicationErrors.Lifecycle(
-                        "The Floor cannot make the requested transition.",
-                        AuditReasonCode.FloorLifecycleConflict
-                    )
-                );
+                return Result<Floor>.Failure(FloorErrors.InvalidTransition());
             }
             context.SetOriginalFloorVersion(floor, request.Version);
             var changes = FloorAuditEvents.StatusChanged(

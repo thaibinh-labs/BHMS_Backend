@@ -31,12 +31,12 @@ public static class UserAuditEvents
         [
             UserAuditDefinitions.IsActive.Change(null, true),
             UserAuditDefinitions.IsGlobalOwner.Change(null, isOwner),
-            UserAuditDefinitions.Profile.Change(null, "Created"),
+            UserAuditDefinitions.Profile.Change(null, UserAuditMarkers.Created),
             UserAuditDefinitions.Assignments.Change(null, assignments),
         ];
 
     public static AuditFieldChange[] ProfileChanged() =>
-        [UserAuditDefinitions.DisplayName.Change(null, "Changed")];
+        [UserAuditDefinitions.DisplayName.Change(null, UserAuditMarkers.Changed)];
 
     public static AuditFieldChange[] StatusChanged(bool before, bool after) =>
         [UserAuditDefinitions.IsActive.Change(before, after)];

@@ -9,7 +9,9 @@ internal sealed class ApplicationRoleConfiguration : IEntityTypeConfiguration<Ap
 {
     public void Configure(EntityTypeBuilder<ApplicationRole> builder)
     {
-        builder.Property(role => role.DisplayName).HasMaxLength(128);
+        builder
+            .Property(role => role.DisplayName)
+            .HasMaxLength(IdentityStorageLimits.RoleDisplayNameMaxLength);
         builder
             .Property(role => role.AccessVersion)
             .HasDefaultValueSql("gen_random_uuid()")

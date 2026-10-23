@@ -23,7 +23,7 @@ public sealed class GetFloorsQueryHandler(IApplicationDbContext context, IMapper
         )
         {
             return Result<PagedResult<FloorDto>>.Failure(
-                ApplicationErrors.NotFound("Building", request.BuildingId)
+                ApplicationErrors.NotFound(ResourceNames.Building, request.BuildingId)
             );
         }
         var query = context

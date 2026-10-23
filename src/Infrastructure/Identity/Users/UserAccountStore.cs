@@ -70,6 +70,9 @@ public sealed class UserAccountStore(
         user.LastModifiedAtUtc = account.LastModifiedAtUtc;
         user.LastModifiedByUserId = account.LastModifiedByUserId;
 
-        return IdentityOutcomeTranslator.Translate(await userManager.UpdateAsync(user), "profile");
+        return IdentityOutcomeTranslator.Translate(
+            await userManager.UpdateAsync(user),
+            UserAccountFields.Profile
+        );
     }
 }

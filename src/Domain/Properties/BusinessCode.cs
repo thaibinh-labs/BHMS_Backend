@@ -24,7 +24,7 @@ public sealed class BusinessCode : ValueObject
         }
 
         var trimmed = value.Trim();
-        if (trimmed.Length > MaxLength)
+        if (!TextRules.FitsAfterTrimming(trimmed, MaxLength))
         {
             throw new ArgumentException(
                 $"A business code cannot exceed {MaxLength} characters.",
@@ -32,7 +32,7 @@ public sealed class BusinessCode : ValueObject
             );
         }
 
-        if (trimmed.Any(char.IsControl))
+        if (!TextRules.HasNoControlCharacters(trimmed))
         {
             throw new ArgumentException(
                 "A business code cannot contain control characters.",
@@ -42,6 +42,8 @@ public sealed class BusinessCode : ValueObject
 
         return new BusinessCode(trimmed);
     }
+
+    public static bool IsValid(string? value) => TextRules.IsRequired(value, MaxLength);
 
     public override string ToString() => Value;
 

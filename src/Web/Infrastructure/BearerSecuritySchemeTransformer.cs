@@ -29,10 +29,10 @@ internal sealed class BearerSecuritySchemeTransformer(
         {
             var requirements = new Dictionary<string, IOpenApiSecurityScheme>
             {
-                ["Bearer"] = new OpenApiSecurityScheme
+                [OpenApiSecurityNames.Bearer] = new OpenApiSecurityScheme
                 {
                     Type = SecuritySchemeType.Http,
-                    Scheme = "bearer",
+                    Scheme = OpenApiSecurityNames.BearerHttpScheme,
                     In = ParameterLocation.Header,
                     Description =
                         "Enter the accessToken returned by login, without the Bearer prefix.",
@@ -41,7 +41,9 @@ internal sealed class BearerSecuritySchemeTransformer(
             document.Components ??= new OpenApiComponents();
             document.Components.SecuritySchemes ??=
                 new Dictionary<string, IOpenApiSecurityScheme>();
-            document.Components.SecuritySchemes["Bearer"] = requirements["Bearer"];
+            document.Components.SecuritySchemes[OpenApiSecurityNames.Bearer] = requirements[
+                OpenApiSecurityNames.Bearer
+            ];
         }
     }
 }

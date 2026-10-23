@@ -39,7 +39,11 @@ internal static class RoomMutationAccess
         );
         return room is null
             ? Result<Room>.Failure(
-                ApplicationErrors.NotFound("Room", roomId, AuditReasonCode.TargetNotFound)
+                ApplicationErrors.NotFound(
+                    ResourceNames.Room,
+                    roomId,
+                    AuditReasonCode.TargetNotFound
+                )
             )
             : Result<Room>.Success(room);
     }
@@ -68,7 +72,7 @@ internal static class RoomMutationAccess
             {
                 return Result.Failure(
                     ApplicationErrors.NotFound(
-                        "Building",
+                        ResourceNames.Building,
                         selectedBuilding,
                         AuditReasonCode.TargetNotFound
                     )
@@ -88,7 +92,7 @@ internal static class RoomMutationAccess
             {
                 return Result.Failure(
                     ApplicationErrors.NotFound(
-                        "Floor",
+                        ResourceNames.Floor,
                         selectedFloor,
                         AuditReasonCode.TargetNotFound
                     )
@@ -99,12 +103,7 @@ internal static class RoomMutationAccess
             property.Status != PropertyStatus.Active
             || (building is not null && building.Status != PropertyStatus.Active)
             || (floor is not null && floor.Status != PropertyStatus.Active)
-            ? Result.Failure(
-                ApplicationErrors.Lifecycle(
-                    "All selected Room ancestors must be active.",
-                    AuditReasonCode.HierarchyParentInactive
-                )
-            )
+            ? Result.Failure(RoomErrors.AncestorsInactive())
             : Result.Success();
     }
 }
