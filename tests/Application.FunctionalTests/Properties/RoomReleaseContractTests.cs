@@ -49,15 +49,21 @@ public sealed class RoomReleaseContractTests : TestBase
             list
         );
         var audit = page.Items.Single();
-        audit.PropertyId.ShouldBe(a.Id);
-        audit.ResourceId.ShouldBe(first.Id);
+        audit.Property?.Id.ShouldBe(a.Id);
+        audit.Resource.Id.ShouldBe(first.Id);
         audit.Action.ShouldBe(AuditAction.UpdateRoom);
+        audit.Property!.Current!.Code.ShouldBe(a.Code.Value);
+        audit.Property.Current.Name.ShouldBe(a.Name);
+        audit.Resource.Current!.Code.ShouldBe(first.Code);
+        audit.Resource.Current.Name.ShouldBeNull();
+        audit.Resource.Reference.ShouldBeNull();
         using var detail = await HierarchyTestSupport.SendAsync(
             reader,
             HttpMethod.Get,
             $"/api/v1/audit-events/{audit.Id}"
         );
         var changes = await HierarchyTestSupport.ReadAsync<AuditDetailResponse>(detail);
+        changes.Event.ShouldBeEquivalentTo(audit);
         var price = changes.Changes.Single(change => change.Name == "CurrentRentalAmount");
         price.IsRedacted.ShouldBeTrue();
         price.Before.ShouldBeNull();

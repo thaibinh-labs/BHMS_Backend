@@ -53,7 +53,11 @@ public partial class DatabaseConnectivityTests
         );
         first.Take(3).Select(x => x.Id).Intersect(second.Take(3).Select(x => x.Id)).ShouldBeEmpty();
 
-        foreach (var sql in capture.Commands)
+        foreach (
+            var sql in capture.Commands.Where(sql =>
+                sql.Contains("FROM \"AuditEvents\"", StringComparison.Ordinal)
+            )
+        )
         {
             sql.ShouldNotContain("ChangesJson");
             sql.ShouldNotContain("ActorRolesJson");
@@ -64,7 +68,9 @@ public partial class DatabaseConnectivityTests
             sql.ShouldContain("LIMIT");
         }
 
-        capture.Commands.Last().ShouldContain(" < ");
+        capture
+            .Commands.Last(sql => sql.Contains("FROM \"AuditEvents\"", StringComparison.Ordinal))
+            .ShouldContain(" < ");
         (
             await store.ReadDetailAsync(
                 new(false, new HashSet<Guid>()),
@@ -155,6 +161,10 @@ public partial class DatabaseConnectivityTests
     {
         public List<string> Commands { get; } = [];
 
+        public List<Guid[]> ActorIdBatches { get; } = [];
+
+        public Action<CancellationToken>? OnActorRead { get; set; }
+
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
@@ -163,6 +173,19 @@ public partial class DatabaseConnectivityTests
         )
         {
             Commands.Add(command.CommandText);
+
+            if (command.CommandText.Contains("FROM \"AspNetUsers\"", StringComparison.Ordinal))
+            {
+                ActorIdBatches.Add(
+                    command
+                        .Parameters.Cast<DbParameter>()
+                        .SelectMany(parameter =>
+                            parameter.Value is Guid[] ids ? ids : Array.Empty<Guid>()
+                        )
+                        .ToArray()
+                );
+                OnActorRead?.Invoke(cancellationToken);
+            }
 
             return ValueTask.FromResult(result);
         }

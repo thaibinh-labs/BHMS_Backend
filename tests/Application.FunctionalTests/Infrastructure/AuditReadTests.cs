@@ -208,6 +208,12 @@ public sealed class AuditReadTests : TestBase
             await SendAsync(reader, new GetAuditDetailQuery(await AppendAsync(visible, p)))
         ).ShouldSucceed();
         detail.Event.ActorId.ShouldBe(visible);
+        detail.Event.ActorDisplayName.ShouldBe("Visible actor");
+        var namedEvents = (
+            await SendAsync(reader, new GetAuditEventsQuery(ActorId: visible))
+        ).ShouldSucceed();
+        namedEvents.Items.ShouldNotBeEmpty();
+        namedEvents.Items.All(item => item.ActorDisplayName == "Visible actor").ShouldBeTrue();
         detail.Changes.Single(x => x.Name == "Secret").After.ShouldBeNull();
         detail.Changes.Single(x => x.Name == "Secret").IsRedacted.ShouldBeTrue();
         (await SendAsync(reader, new GetAuditActorsQuery(Limit: 51))).Error.Kind.ShouldBe(
@@ -484,6 +490,15 @@ public sealed class AuditReadTests : TestBase
     {
         var owner = await UserAsync("audit-http-owner", Roles.Owner);
         var p = await PropertyAsync("HTTP-AUDIT");
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            await scope
+                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .Users.Where(user => user.Id == owner)
+                .ExecuteUpdateAsync(update =>
+                    update.SetProperty(user => user.DisplayName, "HTTP audit actor")
+                );
+        }
         await AppendAsync(owner, p);
         using var login = await FunctionalTestSetup.Client.PostAsJsonAsync(
             "/api/v1/users/login",
@@ -501,6 +516,11 @@ public sealed class AuditReadTests : TestBase
         body.RootElement.TryGetProperty("totalCount", out _).ShouldBeFalse();
         body.RootElement.GetProperty("items").GetArrayLength().ShouldBe(1);
         var eventId = body.RootElement.GetProperty("items")[0].GetProperty("id").GetGuid();
+        body.RootElement.GetProperty("items")[0]
+            .GetProperty("actor")
+            .GetProperty("currentDisplayName")
+            .GetString()
+            .ShouldBe("HTTP audit actor");
         using var detailRequest = new HttpRequestMessage(
             HttpMethod.Get,
             $"/api/v1/audit-events/{eventId:D}"
@@ -509,7 +529,17 @@ public sealed class AuditReadTests : TestBase
         using var detailResponse = await FunctionalTestSetup.Client.SendAsync(detailRequest);
         detailResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         using var detailBody = JsonDocument.Parse(await detailResponse.Content.ReadAsStringAsync());
-        detailBody.RootElement.GetProperty("isActorAccessRedacted").GetBoolean().ShouldBeFalse();
+        detailBody
+            .RootElement.GetProperty("actorAccessSnapshot")
+            .GetProperty("isRedacted")
+            .GetBoolean()
+            .ShouldBeFalse();
+        detailBody
+            .RootElement.GetProperty("event")
+            .GetProperty("actor")
+            .GetProperty("currentDisplayName")
+            .GetString()
+            .ShouldBe("HTTP audit actor");
         (await TestApp.CountAsync<BHMS_Backend.Infrastructure.Auditing.AuditEvent>()).ShouldBe(
             before
         );
@@ -537,9 +567,9 @@ public sealed class AuditReadTests : TestBase
 
         api.RootElement.GetProperty("components")
             .GetProperty("schemas")
-            .GetProperty("AuditDetailResponse")
+            .GetProperty("AuditActorAccessSnapshotResponse")
             .GetProperty("properties")
-            .GetProperty("isActorAccessRedacted")
+            .GetProperty("isRedacted")
             .GetProperty("type")
             .GetString()
             .ShouldBe("boolean");

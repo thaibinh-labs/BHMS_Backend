@@ -1,0 +1,51 @@
+using BHMS_Backend.Application.Audit.Messages;
+
+namespace BHMS_Backend.Application.Common.Auditing;
+
+internal static class AuditDisplayLabels
+{
+    internal static string Action(string code) =>
+        code switch
+        {
+            AuditAction.CreateRoom => AuditDisplayMessages.CreateRoom,
+            AuditAction.UpdateRoom => AuditDisplayMessages.UpdateRoom,
+            AuditAction.DeactivateRoom => AuditDisplayMessages.DeactivateRoom,
+            AuditAction.ReactivateRoom => AuditDisplayMessages.ReactivateRoom,
+            AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
+            AuditAction.ReplacePropertyAccess => AuditDisplayMessages.ReplacePropertyAccess,
+            AuditAction.ResetDevelopmentAccess => AuditDisplayMessages.ResetDevelopmentAccess,
+            AuditAction.CreateUser => AuditDisplayMessages.CreateUser,
+            AuditAction.UpdateUserProfile => AuditDisplayMessages.UpdateUserProfile,
+            AuditAction.ResetUserPassword => AuditDisplayMessages.ResetUserPassword,
+            AuditAction.ChangeUserPassword => AuditDisplayMessages.ChangeUserPassword,
+            AuditAction.BootstrapOwner => AuditDisplayMessages.BootstrapOwner,
+            AuditAction.SetUserStatus => AuditDisplayMessages.SetUserStatus,
+            AuditAction.CreateRole => AuditDisplayMessages.CreateRole,
+            AuditAction.SetRoleCapabilities => AuditDisplayMessages.SetRoleCapabilities,
+            AuditAction.CreateProperty => AuditDisplayMessages.CreateProperty,
+            AuditAction.UpdateProperty => AuditDisplayMessages.UpdateProperty,
+            AuditAction.DeactivateProperty => AuditDisplayMessages.DeactivateProperty,
+            AuditAction.ReactivateProperty => AuditDisplayMessages.ReactivateProperty,
+            AuditAction.CreateBuilding => AuditDisplayMessages.CreateBuilding,
+            AuditAction.UpdateBuilding => AuditDisplayMessages.UpdateBuilding,
+            AuditAction.DeactivateBuilding => AuditDisplayMessages.DeactivateBuilding,
+            AuditAction.ReactivateBuilding => AuditDisplayMessages.ReactivateBuilding,
+            AuditAction.CreateFloor => AuditDisplayMessages.CreateFloor,
+            AuditAction.UpdateFloor => AuditDisplayMessages.UpdateFloor,
+            AuditAction.DeactivateFloor => AuditDisplayMessages.DeactivateFloor,
+            AuditAction.ReactivateFloor => AuditDisplayMessages.ReactivateFloor,
+            _ => code,
+        };
+
+    internal static string ResourceType(string code) =>
+        code switch
+        {
+            AuditResourceType.Role => AuditDisplayMessages.ResourceRole,
+            AuditResourceType.User => AuditDisplayMessages.ResourceUser,
+            AuditResourceType.Property => AuditDisplayMessages.ResourceProperty,
+            AuditResourceType.Building => AuditDisplayMessages.ResourceBuilding,
+            AuditResourceType.Floor => AuditDisplayMessages.ResourceFloor,
+            AuditResourceType.Room => AuditDisplayMessages.ResourceRoom,
+            _ => code,
+        };
+}

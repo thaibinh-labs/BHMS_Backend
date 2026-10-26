@@ -48,7 +48,7 @@ Every field not listed is redacted, including for Owner. Requirements below appl
 | access.role.create | Role | Capabilities | Owner or access.roles.manage or access.users.manage | Both hidden |
 | access.role.capabilities.set | Role | Capabilities, IsActive | Same role-read rule | Both hidden |
 
-Known events expose historical actor role labels/known capability keys only to Owner or current access.roles.manage/access.users.manage at the event's Property. Unknown events hide these values even for Owner. Role IDs, actor ID/kind, changed field names and event metadata remain available. Unknown capability keys are filtered even when snapshot access is allowed. `isActorAccessRedacted` reports actual withheld values; an empty snapshot alone is not redaction. This is independent of current actor-directory lookup, which continues to require audit access without administration capabilities.
+Known events expose historical actor role labels/known capability keys only to Owner or current access.roles.manage/access.users.manage at the event's Property. Unknown events hide these values even for Owner. Role IDs, actor ID/kind, changed field names and event metadata remain available. Unknown capability keys are filtered even when snapshot access is allowed. `actorAccessSnapshot.isRedacted` reports actual withheld values; an empty snapshot alone is not redaction. This is independent of current actor-directory lookup, which continues to require audit access without administration capabilities.
 
 An action/resource mismatch behaves like an unknown definition. Unknown events remain searchable;
 values, reasons and references stay hidden pending explicit classification. Unexpected minimized
@@ -60,7 +60,7 @@ stored events, cursor protection, SQL queries, and migration ownership.
 - Keep the shared evaluator and projector separate from module rules.
 - Validate catalog definitions before requests and derive filter metadata from them.
 - Apply the explicit producer matrix and access-read requirements.
-- Publish isActorAccessRedacted in the detail contract and runtime OpenAPI.
+- Publish actorAccessSnapshot.isRedacted in the detail contract and runtime OpenAPI.
 - Add inventory, denial, marker, permission, snapshot and synthetic-module tests.
 - Record new build and regression results in a dated evidence document.
 
@@ -70,3 +70,15 @@ For a new module, implement `IAuditDefinitionProvider` beside its Application us
 ## Verification evidence
 
 See the [dated verification record](../evidence/audit/audit-visibility-evidence.md). Historical passes do not establish current acceptance.
+
+
+## Current identity enrichment
+
+The [Audit API contract](../integration/audit/audit-read-api-contract.md#nested-event-summary-and-detail)
+owns the nested response shape and exact identity read rules. Application enriches only safe,
+returned summaries after event authorization/masking, before the final reader revision check.
+Current User/Role labels use directory authorization separately from actor evidence. Batched
+SQL checks target membership/ownership and contextual keys prevent cross-Property reuse.
+Known successful targets can resolve; denied/unknown/unsupported targets cannot. Current Property
+labels are gated independently. Enrichment does not change stored snapshots, masking, or producer
+contracts. The pure projector retains no I/O. Current identity absence never filters out an event.

@@ -155,6 +155,11 @@ public sealed class AuditOutcomeTests
         new(
             _store.Object,
             _session,
-            new AuditReadProjector(new AuditContractCatalog([], AuditVisibilityRequirement.Denied))
+            new AuditReadProjector(new AuditContractCatalog([], AuditVisibilityRequirement.Denied)),
+            new AuditIdentityEnricher(
+                _store.Object,
+                _access.Object,
+                new AuditContractCatalog([], AuditVisibilityRequirement.Denied)
+            )
         );
 }

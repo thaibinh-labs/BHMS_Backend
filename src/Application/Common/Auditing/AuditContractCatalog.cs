@@ -59,7 +59,7 @@ public sealed class AuditContractCatalog
                     .Values.Select(value => value.Action)
                     .Distinct(StringComparer.Ordinal)
                     .Order(StringComparer.Ordinal)
-                    .Select(value => new AuditOption(value, value))
+                    .Select(value => new AuditOption(value, AuditDisplayLabels.Action(value)))
                     .ToArray()
             ),
             Array.AsReadOnly(
@@ -67,7 +67,7 @@ public sealed class AuditContractCatalog
                     .Values.Select(value => value.ResourceType)
                     .Distinct(StringComparer.Ordinal)
                     .Order(StringComparer.Ordinal)
-                    .Select(value => new AuditOption(value, value))
+                    .Select(value => new AuditOption(value, AuditDisplayLabels.ResourceType(value)))
                     .ToArray()
             ),
             Array.AsReadOnly(

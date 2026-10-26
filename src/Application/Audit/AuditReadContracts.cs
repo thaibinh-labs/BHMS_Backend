@@ -32,7 +32,10 @@ public sealed record AuditSummaryDto(
     string? ResourceReference,
     string Outcome,
     string? ReasonCode,
-    string? WorkflowReference
+    string? WorkflowReference,
+    string? ActorDisplayName = null,
+    AuditCurrentIdentityDto? CurrentProperty = null,
+    AuditCurrentIdentityDto? CurrentResource = null
 );
 
 public sealed record AuditChangeDto(string Name, string? Before, string? After, bool IsRedacted);
@@ -86,8 +89,27 @@ public interface IAuditCursorCodec
     Result<AuditCursor> Unprotect(string token);
 }
 
+public sealed record AuditCurrentIdentityDto(string? Code, string? Name);
+
+public sealed record AuditIdentityKey(string ResourceType, Guid ResourceId, Guid? PropertyId);
+
+public sealed record AuditIdentityBatch(
+    IReadOnlySet<Guid> PropertyIds,
+    IReadOnlySet<AuditIdentityKey> Targets
+);
+
+public sealed record AuditIdentityResult(
+    IReadOnlyDictionary<Guid, AuditCurrentIdentityDto> Properties,
+    IReadOnlyDictionary<AuditIdentityKey, AuditCurrentIdentityDto> Resources
+);
+
 public interface IAuditReadStore
 {
+    Task<AuditIdentityResult> ReadCurrentIdentitiesAsync(
+        AuditIdentityBatch batch,
+        CancellationToken cancellationToken
+    );
+
     Task<IReadOnlyList<AuditSummaryDto>> ReadEventsAsync(
         PropertyScope scope,
         AuditFilters filters,

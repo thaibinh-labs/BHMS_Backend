@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-23 (centralized error messages C3 indexed; dated verification recorded separately) |
+| Last reviewed | 2026-10-25 (nested Audit v1 implementation and verification evidence indexed) |
 
 ## Reading paths
 
@@ -73,12 +73,15 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
 - [Shared mutation execution decision](implementation/decisions/shared-mutation-execution.md) — accepted lifecycle and failure policy; all current mutation modules adopted it.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
+- [Audit business readability plan](implementation/plans/audit-business-readability-plan.md) — proposed authorized current identities, backend checkpoints, and coordinated frontend acceptance.
 - [Centralized error messages plan](implementation/plans/centralized-error-messages-plan.md) — typed `.resx` resources, module factories, and compatibility acceptance checklist.
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 
 ## Evidence
 
 Dated observations; past passes do not certify current deployment.
+
+- [Audit nested v1 evidence](evidence/audit/audit-nested-v1-evidence.md) — coordinated contract replacement, identity enrichment, local verification and release limits.
 
 - [Contract values centralization evidence](evidence/platform/contract-values-centralization-evidence.md) — baseline, occurrence inventory and final verification.
 - [Contract values baseline inventory](evidence/platform/contract-values-inventory.csv) — original source locations and ownership dispositions.
@@ -91,6 +94,7 @@ Dated observations; past passes do not certify current deployment.
 - [Standard RESX Designer migration](evidence/error-messages/standard-resx-designer-migration.md) — generated resource properties, invariant formatting, compatibility tests, and generation limits.
 - [Shared audit core verification evidence](evidence/audit/audit-core-evidence.md) — `evidence/audit`
 - [Audit read API implementation evidence](evidence/audit/audit-read-api-evidence.md) — `evidence/audit`
+- [Minimal Audit read usability evidence](evidence/audit/audit-read-usability-evidence.md) — current actor names, English fallback labels, compatibility, and executed verification.
 - [Audit visibility policy evidence](evidence/audit/audit-visibility-evidence.md) — `evidence/audit`
 - [Documentation restructuring evidence](evidence/documentation-restructure-evidence.md)
 - [Pagination implementation evidence](evidence/platform/pagination-evidence.md) — `evidence/platform`
@@ -133,6 +137,7 @@ Historical narratives and completed plans; follow current successors.
 - [Stage 2 delivery plan — complete](archive/plans/stage-2-implementation-plan.md) — completed backend delivery and downstream exclusions.
 - [Shared mutation execution — completed checklist](archive/plans/shared-mutation-execution-plan.md) — C1–C5 delivery and backend acceptance; `archive/plans`
 - [Audit read APIs — implementation checklist](archive/plans/audit-read-api-implementation-plan.md) — `archive/plans`
+- [Minimal Audit read usability — completed plan](archive/plans/audit-read-usability-plan.md) — C0-C4 complete: current actor names and existing English metadata labels; frontend implementation deferred.
 - [AutoMapper adoption — implementation checklist](archive/plans/automapper-implementation-plan.md) — `archive/plans`
 - [Property authorization — DEC-074 implementation and verification plan](archive/plans/property-authorization-plan.md) — `archive/plans`
 - [Backend result and data contract refactor — implementation checklist](archive/plans/result-handling-refactor-plan.md) — `archive/plans`

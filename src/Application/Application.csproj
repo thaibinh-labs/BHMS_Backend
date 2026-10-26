@@ -34,6 +34,16 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>AccessMessages.resx</DependentUpon>
     </Compile>
+    <EmbeddedResource Update="Audit\Messages\AuditDisplayMessages.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>AuditDisplayMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Audit.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Audit\Messages\AuditDisplayMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>AuditDisplayMessages.resx</DependentUpon>
+    </Compile>
     <EmbeddedResource Update="Audit\Messages\AuditMessages.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>AuditMessages.Designer.cs</LastGenOutput>

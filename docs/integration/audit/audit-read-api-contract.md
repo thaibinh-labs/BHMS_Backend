@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Audit / Web and query adapters |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-25 (coordinated nested v1 replacement; verification recorded separately) |
 
 Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
 
@@ -59,11 +59,74 @@ Current `GetPropertyScopeAsync(..., audit.read)` scope is applied in SQL before 
 
 No audit access returns `403 forbidden`. Missing/inaccessible events and explicitly inaccessible Properties return `404 resource_not_found`. A scoped actor/workflow/resource filter cannot expand access. Directory actor choices require an authorized event within the lookup range, include inactive accounts, and expose only ID/current display name/active status.
 
-Summary fields are `id`, `occurredAtUtc`, `actorKind`, `actorId`, `action`, `resourceType`, `resourceId`, `propertyId`, safe `resourceReference`, `outcome`, `reasonCode`, and `workflowReference`. They exclude JSON payloads and business-reason text.
+## Nested event summary and detail
 
-`AuditDetail` wraps that summary as `event`, with `requiredCapability`, historical `actor`, classified `changes`, `businessReason`, `isBusinessReasonRedacted`, `traceId`, and `isActorAccessRedacted`. Changes contain `name`, `before`, `after`, and `isRedacted`; redacted values are null. The response never exposes raw JSON columns.
+The v1 list/detail identity response was replaced in a coordinated breaking change on 2026-10-25.
+List `items[]` and detail `event` use the same `AuditSummaryResponse`:
 
-`isActorAccessRedacted` is an additive detail flag introduced on 2026-10-13. It is true when stored role labels or capability keys are withheld or filtered, including unknown keys. Hidden labels are empty strings, capability keys are omitted, and stored role IDs remain available. An originally empty snapshot alone does not set the flag. This flag does not cover the independent change/reason redaction indicators.
+```json
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "occurredAtUtc": "2026-10-25T08:00:00Z",
+  "actor": { "kind": "User", "id": "22222222-2222-4222-8222-222222222222", "currentDisplayName": "Synthetic actor" },
+  "action": "room.deactivate",
+  "resource": { "type": "Room", "id": "33333333-3333-4333-8333-333333333333", "reference": "P101", "current": { "code": "P101", "name": null } },
+  "property": { "id": "44444444-4444-4444-8444-444444444444", "current": { "code": "AB", "name": "Synthetic property" } },
+  "outcome": "Succeeded",
+  "reasonCode": null,
+  "workflowReference": null
+}
+```
+
+Actor/resource objects always exist; their IDs retain nullable historical semantics. Property is
+null only for global events. A scoped event retains its Property ID even when `property.current`
+is null. Current identity objects contain nullable `code` and `name`; entirely unavailable values
+produce null. All members are emitted, including nullable values. Flat `actorKind`, `actorId`,
+`actorDisplayName`, `resourceType`, `resourceId`, `resourceReference` and `propertyId` response
+members are removed. Request filters retain those existing flat names.
+
+`actor.currentDisplayName` is the current account DisplayName, including inactive actors. It is
+available from scoped Audit evidence without administration or current actor membership. System,
+unsupported/missing actors and blank names yield null; no login/email fallback is used. Unknown
+historical User events retain this actor-name behavior. The existing distinct-ID actor query
+excludes list lookahead and selects only ID/DisplayName, at most once per page/scoped detail.
+
+`resource.reference` is the existing masked recorded reference. `resource.current` and
+`property.current` are separately authorized current values; renames can change them on later reads.
+They do not replace evidence, imply deletion when absent, or provide an event-time snapshot.
+Current Property and hierarchy labels require `property.read`, persisted ownership matching the
+event Property, and matching target/event IDs for Property targets. Rooms return code only.
+Resource enrichment additionally requires an exact known action/resource definition, Succeeded,
+a supported type and valid ID/context; denied, unknown, mismatched and unsupported targets return
+null without target lookup. Current Property labels can resolve independently on visible events.
+
+Global target User discovery requires protected Owner and `access.users.manage`. Property User
+targets require `access.users.manage` and active target membership at that Property, checked in
+identity SQL; inactive accounts remain eligible. User labels use DisplayName only. Global Role
+targets require protected Owner and `access.roles.manage`, and include only shared defaults.
+Property Role targets require `access.roles.manage` or `access.users.manage`, include shared defaults
+and roles owned by the Property, exclude protected roles even in Owner Property context, and include
+inactive roles. Role labels use DisplayName ?? Name; blank values normalize to null.
+
+Identity queries are batched by six supported types (at most six additional SQL commands), with
+Property reused for both scope and target. Target map keys include type/ID/event Property; no
+cross-context reuse is allowed. Capability scopes are evaluated once per needed capability,
+independently of repeated rows. Event counts, order, cursors and lookahead remain unchanged.
+The final reader access-version recheck follows enrichment. This is not a transaction snapshot:
+target membership removal committed before identity SQL hides the name; later concurrent changes
+retain ordinary read-time consistency. Infrastructure faults/cancellation retain existing handling.
+
+Detail retains `event`, `requiredCapability`, `changes`, `businessReason`,
+`isBusinessReasonRedacted` and `traceId`. Historical actor access is now `actorAccessSnapshot`
+with `kind`, nullable `id`, `roles`, `capabilities` and `isRedacted`. The old root `actor` and
+`isActorAccessRedacted` are removed. The snapshot is recorded evidence, distinct from current naming.
+
+`actorAccessSnapshot.isRedacted` is true when stored role labels or capability keys are withheld
+or filtered, including unknown keys. Hidden labels remain empty strings, capability keys are omitted,
+and stored role IDs remain available. An originally empty snapshot alone does not set the flag.
+Changes retain `name`, `before`, `after`, `isRedacted`; redacted values are null. Reason/change flags
+remain independent. Raw JSON columns are never exposed. `requiredCapability` remains the stored
+value, never inferred from the action or current catalog.
 
 Current producer policy:
 
@@ -103,8 +166,39 @@ URL-encode the returned cursor when sending `?cursor=...`; treat its contents as
 - Workflow chain: `workflowReference`; display only the returned scoped subset. Empty references do not imply complete workflow coverage.
 - Remember prior page cursors for Previous navigation; reset on filter changes. Cancel superseded calls and load event detail only when opened.
 - Use audit actor lookup rather than an administration-only User directory. Debounce typed actor searches; keep actor IDs as selection keys.
+- Use `actor.currentDisplayName` for current event names. `/actors` remains the filter-selection
+  directory; event names do not depend on opening or selecting the picker. Do not reuse stale
+  cached labels when current identities are null.
 - Do not persist or share user-specific audit responses across access changes. Cursor validation is not a replacement for request authentication.
-- Use `isActorAccessRedacted` to label withheld historical access; do not present omitted capabilities as proof that the actor had no permissions. Local access values now require the current access-read capabilities described above, in addition to `audit.read`.
+- Use `actorAccessSnapshot.isRedacted` to label withheld historical access; do not present omitted capabilities as proof that the actor had no permissions. Local access values now require the current access-read capabilities described above, in addition to `audit.read`.
+
+### Display labels and translation boundary
+
+Filter metadata retains exactly `actions`, `resourceTypes`, `outcomes`, and `actorKinds`, each
+containing `{ code, label }`. Action/resource labels are readable English fallback text (for
+example, `{ "code": "room.update", "label": "Update room" }`); codes, membership, and code-based
+ordering are unchanged. Outcome/actor-kind label wording is preserved. Labels are static and do
+not contain event counts, directories, or current reader grants. No language negotiation is added.
+
+Clients translate stable codes into Vietnamese or another UI language and can use English labels
+as fallback. Never filter or authorize by label text. Custom names/business reasons retain their
+original content. Unknown historical codes remain searchable and use code fallback where current
+metadata has no entry. Frontend adoption is separate from backend verification.
+
+Illustrative summary fragment (other existing members are omitted here for brevity):
+
+```json
+{
+  "actorKind": "User",
+  "actorId": "11111111-1111-1111-1111-111111111111",
+  "actorDisplayName": "Nguyen An",
+  "action": "room.update"
+}
+```
+
+List items and detail's `event` use the same summary shape. Before/after strings, change names,
+resource references, and all redaction flags keep their existing semantics; no typed values,
+additional metadata collections, reference-resolution objects, or persistence changes are included.
 
 ## Production index deployment
 
@@ -131,3 +225,12 @@ Interrupted-build recovery:
 The automated recovery test covers an uncommitted first index build, removal, retry, upgrade/reapply, schema rollback/reapply, retained records, and the append-only trigger. It does not emulate every operational failure during a long production build.
 
 Persist ASP.NET Data Protection keys across restarts/instances using the deployment's existing protected key store/volume. All instances serving these cursors need the same application discriminator and protected key ring. Local profile keys are development behavior, not a production storage guarantee. Never store keys or connection secrets in source control.
+
+
+## Coordinated v1 cutover
+
+Deploy backend and frontend together; old loaded bundles cannot consume this response. Reload
+clients and clear incompatible Audit caches. The frontend versions event/detail query keys.
+Rollback both applications together. No data migration is needed. Local code/test completion does
+not establish deployment or authenticated browser acceptance. See the
+[nested v1 implementation plan](../../implementation/plans/audit-business-readability-plan.md).

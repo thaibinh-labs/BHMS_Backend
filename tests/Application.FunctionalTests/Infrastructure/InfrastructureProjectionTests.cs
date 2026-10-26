@@ -192,7 +192,17 @@ public sealed class InfrastructureProjectionTests : TestBase
 
         summaries.Count.ShouldBe(2); // limit + 1 is retained for the caller's HasMore calculation.
         summaries.Select(value => value.Id).ShouldBe(eventIds, ignoreOrder: true);
-        var summarySql = capture.Commands.Single();
+        capture.Commands.Count.ShouldBe(2);
+        var summarySql = capture.Commands.Single(sql =>
+            sql.Contains("FROM \"AuditEvents\"", StringComparison.Ordinal)
+        );
+        var nameSql = capture.Commands.Single(sql =>
+            sql.Contains("FROM \"AspNetUsers\"", StringComparison.Ordinal)
+        );
+        nameSql.ShouldContain("DisplayName");
+        nameSql.ShouldNotContain("PasswordHash");
+        nameSql.ShouldNotContain("UserName");
+        nameSql.ShouldNotContain("Email");
         summarySql.ShouldContain("WHERE");
         summarySql.ShouldContain("ORDER BY");
         summarySql.ShouldContain("LIMIT");

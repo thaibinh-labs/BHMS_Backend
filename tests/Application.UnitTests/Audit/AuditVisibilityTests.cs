@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit;
@@ -113,6 +114,65 @@ public sealed class AuditVisibilityTests
         catalog
             .Options.Outcomes.Select(option => option.Code)
             .ShouldBe(new[] { "Succeeded", "Denied" });
+    }
+
+    [TestCase("en")]
+    [TestCase("vi-VN")]
+    public void MetadataShouldUseEnglishLabelsWithoutChangingCodesOrOrdering(string culture)
+    {
+        var originalCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var options = Catalog().Options;
+            foreach (var option in options.Actions)
+            {
+                option.Label.ShouldNotBeNullOrWhiteSpace();
+                option.Label.ShouldNotBe(option.Code);
+            }
+
+            foreach (
+                var field in typeof(AuditResourceType).GetFields(
+                    BindingFlags.Public | BindingFlags.Static
+                )
+            )
+            {
+                var code = (string)field.GetRawConstantValue()!;
+                options
+                    .ResourceTypes.Single(option => option.Code == code)
+                    .Label.ShouldNotBeNullOrWhiteSpace();
+            }
+
+            options
+                .Actions.Select(option => option.Code)
+                .ShouldBe(
+                    options.Actions.Select(option => option.Code).Order(StringComparer.Ordinal)
+                );
+            options
+                .ResourceTypes.Select(option => option.Code)
+                .ShouldBe(
+                    options
+                        .ResourceTypes.Select(option => option.Code)
+                        .Order(StringComparer.Ordinal)
+                );
+            options
+                .Actions.Single(option => option.Code == "room.update")
+                .Label.ShouldBe("Update room");
+            options
+                .Actions.Single(option => option.Code == "access.property.replace")
+                .Label.ShouldBe("Replace property access");
+            options
+                .ResourceTypes.Single(option => option.Code == "User")
+                .Label.ShouldBe("User account");
+            options.Outcomes.Select(option => option.Label).ShouldBe(["Succeeded", "Denied"]);
+            options.ActorKinds.Select(option => option.Label).ShouldBe(["User", "System"]);
+            AuditDisplayLabels.Action("historical.unknown").ShouldBe("historical.unknown");
+            AuditDisplayLabels.ResourceType("HistoricalResource").ShouldBe("HistoricalResource");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = originalCulture;
+        }
     }
 
     [TestCase(AuditAction.CreateProperty, "Property", false)]

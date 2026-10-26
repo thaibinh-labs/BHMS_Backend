@@ -10,7 +10,8 @@ namespace BHMS_Backend.Application.Audit;
 public sealed class GetAuditEventsQueryHandler(
     IAuditReadStore store,
     AuditReadSession session,
-    AuditReadProjector projector
+    AuditReadProjector projector,
+    AuditIdentityEnricher identities
 ) : IRequestHandler<GetAuditEventsQuery, Result<AuditPage<AuditSummaryDto>>>
 {
     public async Task<Result<AuditPage<AuditSummaryDto>>> Handle(
@@ -52,6 +53,7 @@ public sealed class GetAuditEventsQueryHandler(
         var rows = await store.ReadEventsAsync(reader.Scope, filters, cursor, cancellationToken);
         var items = rows.Take(filters.Limit!.Value).Select(projector.Summary).ToArray();
         var hasMore = rows.Count > items.Length;
+        items = await identities.EnrichAsync(items, reader, cancellationToken);
 
         var unchanged = await session.EnsureUnchangedAsync(
             reader.ReaderId,
@@ -161,7 +163,8 @@ public sealed class GetAuditDetailQueryHandler(
     IAuditReadStore store,
     AuditReadSession session,
     IAccessService access,
-    AuditReadProjector projector
+    AuditReadProjector projector,
+    AuditIdentityEnricher identities
 ) : IRequestHandler<GetAuditDetailQuery, Result<AuditDetailDto>>
 {
     public async Task<Result<AuditDetailDto>> Handle(
@@ -223,6 +226,11 @@ public sealed class GetAuditDetailQueryHandler(
             return detail;
         }
 
+        var enriched = await identities.EnrichAsync(
+            [detail.Value.Event],
+            reader,
+            cancellationToken
+        );
         var unchanged = await session.EnsureUnchangedAsync(
             reader.ReaderId,
             reader.Version,
@@ -233,7 +241,7 @@ public sealed class GetAuditDetailQueryHandler(
             return Result<AuditDetailDto>.Failure(unchanged.Error);
         }
 
-        return detail;
+        return Result<AuditDetailDto>.Success(detail.Value with { Event = enriched[0] });
     }
 }
 

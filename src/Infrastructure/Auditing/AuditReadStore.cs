@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Auditing;
 
-public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper) : IAuditReadStore
+public sealed partial class AuditReadStore(ApplicationDbContext context, IMapper mapper)
+    : IAuditReadStore
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -111,12 +112,31 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
             );
         }
 
-        return await query
+        var rows = await query
             .OrderByDescending(x => x.OccurredAtUtc)
             .ThenByDescending(x => x.Id)
             .Take(filters.Limit!.Value + 1)
             .ProjectTo<AuditSummaryDto>(mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
+
+        // The extra row is only a continuation sentinel, not part of the displayed page.
+        var actorNames = await ReadActorNamesAsync(
+            rows.Take(filters.Limit.Value),
+            cancellationToken
+        );
+        for (var index = 0; index < Math.Min(rows.Count, filters.Limit.Value); index++)
+        {
+            var row = rows[index];
+            rows[index] = row with
+            {
+                ActorDisplayName =
+                    row.ActorKind == AuditActorKind.User && row.ActorId is { } actorId
+                        ? actorNames.GetValueOrDefault(actorId)
+                        : null,
+            };
+        }
+
+        return rows;
     }
 
     public async Task<AuditStoredDetail?> ReadDetailAsync(
@@ -133,8 +153,18 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
             return null;
         }
 
+        var summary = mapper.Map<AuditSummaryDto>(value);
+        var actorNames = await ReadActorNamesAsync([summary], cancellationToken);
+        summary = summary with
+        {
+            ActorDisplayName =
+                summary.ActorKind == AuditActorKind.User && summary.ActorId is { } actorId
+                    ? actorNames.GetValueOrDefault(actorId)
+                    : null,
+        };
+
         return new(
-            mapper.Map<AuditSummaryDto>(value),
+            summary,
             value.RequiredCapability,
             new(
                 value.ActorKind,
@@ -148,6 +178,33 @@ public sealed class AuditReadStore(ApplicationDbContext context, IMapper mapper)
             value.BusinessReason,
             value.TraceId
         );
+    }
+
+    private async Task<Dictionary<Guid, string?>> ReadActorNamesAsync(
+        IEnumerable<AuditSummaryDto> rows,
+        CancellationToken cancellationToken
+    )
+    {
+        var actorIds = rows.Where(row =>
+                row.ActorKind == AuditActorKind.User && row.ActorId.HasValue
+            )
+            .Select(row => row.ActorId!.Value)
+            .Distinct()
+            .ToArray();
+        if (actorIds.Length == 0)
+        {
+            return [];
+        }
+
+        return await context
+            .Users.AsNoTracking()
+            .Where(user => actorIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.DisplayName })
+            .ToDictionaryAsync(
+                user => user.Id,
+                user => string.IsNullOrWhiteSpace(user.DisplayName) ? null : user.DisplayName,
+                cancellationToken
+            );
     }
 
     public async Task<IReadOnlyList<AuditActorDto>> ReadActorsAsync(

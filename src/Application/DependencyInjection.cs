@@ -24,6 +24,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<MutationExecutor>();
         builder.Services.AddScoped<UserAccountMutationRunner>();
         builder.Services.AddScoped<AuditReadSession>();
+        builder.Services.AddScoped<AuditIdentityEnricher>();
         // Construct now so invalid or duplicate definitions fail before serving requests.
         builder.Services.AddSingleton(
             new AuditContractCatalog(

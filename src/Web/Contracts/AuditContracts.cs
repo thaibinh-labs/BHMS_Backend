@@ -1,15 +1,25 @@
 namespace BHMS_Backend.Web.Contracts;
 
+public sealed record AuditCurrentIdentityResponse(string? Code, string? Name);
+
+public sealed record AuditEventActorResponse(string Kind, Guid? Id, string? CurrentDisplayName);
+
+public sealed record AuditResourceResponse(
+    string Type,
+    Guid? Id,
+    string? Reference,
+    AuditCurrentIdentityResponse? Current
+);
+
+public sealed record AuditPropertyResponse(Guid Id, AuditCurrentIdentityResponse? Current);
+
 public sealed record AuditSummaryResponse(
     Guid Id,
     DateTimeOffset OccurredAtUtc,
-    string ActorKind,
-    Guid? ActorId,
+    AuditEventActorResponse Actor,
     string Action,
-    string ResourceType,
-    Guid? ResourceId,
-    Guid? PropertyId,
-    string? ResourceReference,
+    AuditResourceResponse Resource,
+    AuditPropertyResponse? Property,
     string Outcome,
     string? ReasonCode,
     string? WorkflowReference
@@ -24,22 +34,22 @@ public sealed record AuditChangeResponse(
 
 public sealed record AuditActorRoleResponse(Guid Id, string Name);
 
-public sealed record AuditActorAccessResponse(
+public sealed record AuditActorAccessSnapshotResponse(
     string Kind,
     Guid? Id,
     IReadOnlyCollection<AuditActorRoleResponse> Roles,
-    IReadOnlyCollection<string> Capabilities
+    IReadOnlyCollection<string> Capabilities,
+    bool IsRedacted
 );
 
 public sealed record AuditDetailResponse(
     AuditSummaryResponse Event,
     string? RequiredCapability,
-    AuditActorAccessResponse Actor,
+    AuditActorAccessSnapshotResponse ActorAccessSnapshot,
     IReadOnlyList<AuditChangeResponse> Changes,
     string? BusinessReason,
     bool IsBusinessReasonRedacted,
-    string? TraceId,
-    bool IsActorAccessRedacted
+    string? TraceId
 );
 
 public sealed record AuditActorResponse(Guid Id, string DisplayName, bool IsActive);
