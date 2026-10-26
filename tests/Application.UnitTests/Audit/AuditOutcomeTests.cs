@@ -17,7 +17,8 @@ public sealed class AuditOutcomeTests
     private Mock<IAccessService> _access = null!;
     private Mock<IAuditReadStore> _store = null!;
     private Mock<IAuditCursorCodec> _codec = null!;
-    private AuditReadSession _session = null!;
+    private AuditReadAccess _readAccess = null!;
+    private AuditSearchNormalizer _search = null!;
 
     [SetUp]
     public void SetUp()
@@ -39,7 +40,8 @@ public sealed class AuditOutcomeTests
             .ReturnsAsync(new PropertyScope(true, new HashSet<Guid>()));
         var user = new Mock<IUser>();
         user.SetupGet(value => value.Id).Returns(_reader);
-        _session = new(_access.Object, user.Object, TimeProvider.System, _codec.Object);
+        _readAccess = new(_access.Object, user.Object);
+        _search = new(TimeProvider.System, _codec.Object);
     }
 
     [Test]
@@ -99,8 +101,9 @@ public sealed class AuditOutcomeTests
         _codec.VerifyNoOtherCalls();
     }
 
-    [Test]
-    public async Task CursorPropertyMustBeAuthorizedBeforeReadingEvenWhenRequestOmitsIt()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task CursorPropertyMustBeAuthorizedBeforeReadingEvenWhenRequestOmitsIt(bool actors)
     {
         var property = Guid.NewGuid();
         _access
@@ -116,17 +119,25 @@ public sealed class AuditOutcomeTests
                 Result<AuditCursor>.Success(
                     new(
                         1,
-                        "events",
+                        actors ? "actors" : "events",
                         _reader,
                         _version,
                         new(PropertyId: property, ToUtc: DateTimeOffset.UtcNow, Limit: 50),
                         Guid.NewGuid(),
-                        DateTimeOffset.UtcNow
+                        DateTimeOffset.UtcNow,
+                        actors ? "Actor" : null
                     )
                 )
             );
-        var result = await Handler().Handle(new(Cursor: "continuation"), CancellationToken.None);
-        result.Error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
+        var error = actors
+            ? (
+                await new GetAuditActorsQueryHandler(_store.Object, _readAccess, _search).Handle(
+                    new(Cursor: "continuation"),
+                    CancellationToken.None
+                )
+            ).Error
+            : (await Handler().Handle(new(Cursor: "continuation"), CancellationToken.None)).Error;
+        error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
         _store.VerifyNoOtherCalls();
     }
 
@@ -154,7 +165,8 @@ public sealed class AuditOutcomeTests
     private GetAuditEventsQueryHandler Handler() =>
         new(
             _store.Object,
-            _session,
+            _readAccess,
+            _search,
             new AuditReadProjector(new AuditContractCatalog([], AuditVisibilityRequirement.Denied)),
             new AuditIdentityEnricher(
                 _store.Object,

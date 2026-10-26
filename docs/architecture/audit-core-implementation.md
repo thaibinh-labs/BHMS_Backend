@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / shared audit and module producers |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (shared mutation audit ownership/source review; checks in C4 evidence) |
+| Last reviewed | 2026-10-26 (read use-case organization and responsibility extraction; execution evidence recorded separately) |
 
 Implementation date: 2026-10-14. This follows the selected plan to centralize audit contracts and validation while retaining module-owned business orchestration. Business authority remains [MG-06](../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md), DEC-074, and the existing approved backend checkpoints. Read authorization and masking follow [the visibility policy](audit-visibility-policy.md); public endpoints follow [the read contract](../integration/audit/audit-read-api-contract.md).
 
@@ -51,6 +51,71 @@ and success-audit staging. The Users runner and Access coordinator capture autho
 resource metadata inside each attempt; denial preparation after cleanup performs no enrichment read.
 Self-service password policy remains in its handler. Shared execution does not infer a denial from
 an arbitrary exception or enroll a request in another authorization behavior.
+
+## Audit read module
+
+Audit reads live under `Application/Audit`; business producers continue using the shared
+`Application/Common/Auditing` core. These are different responsibilities, not separate services.
+The read module uses the same MediatR, validation and Result conventions as Rooms and Users.
+Query types keep their existing `BHMS_Backend.Application.Audit` namespace while their files are
+colocated by use case:
+
+```text
+Application/Audit/
+  Queries/
+    GetAuditEvents/         query, handler, validator
+    GetAuditActors/         query, handler, validator
+    GetAuditDetail/         query, handler, validator
+    GetAuditFilterOptions/  query, handler
+  Pagination/              cursor document, purpose constants, codec port
+  Visibility/              pure historical masking
+  Mapping/                 static metadata mapping
+  Messages/                existing typed resource messages
+  AuditReadAccess.cs       reader authorization and revision checks
+  AuditSearchNormalizer.cs filter defaults and protected continuations
+  AuditFilters.cs          shared filter values
+  AuditFiltersValidator.cs shared input rules
+  AuditDtos.cs             Application read results
+  AuditReadDocuments.cs    unmasked stored evidence for projection
+  AuditIdentityContracts.cs contextual identity batch keys and results
+  AuditIdentityEnricher.cs permitted current labels
+  IAuditReadStore.cs       scoped read and identity lookup port
+```
+
+`AuditReadAccess` depends only on `IUser` and `IAccessService`. It authenticates the reader,
+resolves capability-aware audit scope, authorizes requested Properties and rechecks access revision.
+`AuditSearchNormalizer` depends only on `TimeProvider` and `IAuditCursorCodec`. It owns text/date
+normalization, effective search defaults, protected filter matching and next-cursor construction.
+Neither owns historical field masking or persistence. Handlers retain explicit sequencing rather
+than introducing a generic query executor or another MediatR behavior.
+
+Event and actor queries authorize before decoding a cursor, normalize the search, then authorize
+any Property carried only by the cursor before calling the scoped store. Event queries remove
+lookahead before masking/enrichment. Detail queries resolve current permissions at the event's
+Property before historical masking. The final reader revision check follows all current identity
+lookups; a changed revision withholds the materialized response. Filter metadata also retains its
+authorization and revision checks. No audit-read failure generates a business-denial event.
+
+Keep `AuditStoredDetail` behind the Application projection boundary; Web maps only safe DTOs.
+Infrastructure retains the scoped SQL, stored JSON decoding, current actor-name lookup and batched
+resource identities. The identity partial file is part of the same adapter, not an independent
+service. EF operations on the shared context remain sequential.
+
+Adding a registered event normally changes its owning module's definitions/factory and explicit
+catalog registration, not the read projector. Adding current labels for a new resource is a separate
+decision: extend Application eligibility/capability gates and Infrastructure's narrow batch query,
+then test ownership, membership and contextual result keys. Current actor names retain their
+existing audit-reader semantics; target resource labels have additional current-read gates.
+Never replace recorded values with current labels or infer historical permissions from them.
+
+The internal refactor preserves Web contracts, cursor JSON/version/protection purpose, stored
+events, transaction behavior and database mappings. It requires no migration or frontend contract
+change. Rollback uses the prior backend artifact with the existing shared Data Protection key ring;
+do not reverse append-only records. Existing nested-v1 deployment acceptance remains separate.
+Retention has no invented period or purge path; index, partitioning or external-delivery changes
+need a measured requirement and their own decision. See the
+[read refactoring evidence](../evidence/audit/audit-read-refactoring-evidence.md) for executed checks
+and environment limits.
 
 ## Write contracts
 

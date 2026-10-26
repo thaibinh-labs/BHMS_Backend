@@ -77,7 +77,7 @@ public sealed class AuditEvents : IEndpointGroup
         "Returns scoped, field-filtered historical evidence. "
             + "Missing and inaccessible events both return 404. "
             + "Global events are Owner-only. Historical actor access does not authorize the reader. "
-            + "Local access values require current access-read permissions. isActorAccessRedacted distinguishes withheld role/capability values from empty snapshots."
+            + "Local access values require current access-read permissions. actorAccessSnapshot.isRedacted distinguishes withheld role/capability values from empty snapshots."
     )]
     public static async Task<IResult> Detail(
         Guid eventId,

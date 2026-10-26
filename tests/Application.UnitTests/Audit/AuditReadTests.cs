@@ -1,8 +1,6 @@
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
@@ -22,12 +20,12 @@ public sealed class AuditReadTests
     [Test]
     public void CentralDefaultsShouldBeBoundedAndExactHistoryShouldRemainAvailable()
     {
-        var session = Session();
-        var central = session.Normalize(new(), null, "events", _reader, _version).Value.Filters;
+        var search = Search();
+        var central = search.Normalize(new(), null, "events", _reader, _version).Value.Filters;
         central.FromUtc.ShouldBe(s_now.AddDays(-7));
         central.ToUtc.ShouldBe(s_now);
         central.Limit.ShouldBe(50);
-        session
+        search
             .Normalize(
                 new(ResourceType: "User", ResourceId: Guid.NewGuid()),
                 null,
@@ -36,12 +34,10 @@ public sealed class AuditReadTests
                 _version
             )
             .Value.Filters.FromUtc.ShouldBeNull();
-        session
+        search
             .Normalize(new(WorkflowReference: "chain"), null, "events", _reader, _version)
             .Value.Filters.FromUtc.ShouldBeNull();
-        session
-            .Normalize(new(), null, "actors", _reader, _version)
-            .Value.Filters.Limit.ShouldBe(20);
+        search.Normalize(new(), null, "actors", _reader, _version).Value.Filters.Limit.ShouldBe(20);
     }
 
     [Test]
@@ -99,14 +95,14 @@ public sealed class AuditReadTests
         );
         var codec = new Mock<IAuditCursorCodec>();
         codec.Setup(x => x.Unprotect("token")).Returns(Result<AuditCursor>.Success(cursor));
-        var session = Session(codec.Object);
+        var search = Search(codec.Object);
         var input = mismatch switch
         {
             "filter" => new AuditFilters(Action: "property.create"),
             "limit" => new AuditFilters(Limit: 20),
             _ => new AuditFilters(),
         };
-        session
+        search
             .Normalize(
                 input,
                 "token",
@@ -132,7 +128,7 @@ public sealed class AuditReadTests
         );
         var codec = new Mock<IAuditCursorCodec>();
         codec.Setup(x => x.Unprotect("token")).Returns(Result<AuditCursor>.Success(cursor));
-        var result = Session(codec.Object)
+        var result = Search(codec.Object)
             .Normalize(new(), "token", "events", _reader, _version)
             .Value;
         result.Filters.ShouldBe(filters);
@@ -163,19 +159,14 @@ public sealed class AuditReadTests
         };
         var codec = new Mock<IAuditCursorCodec>();
         codec.Setup(value => value.Unprotect("token")).Returns(Result<AuditCursor>.Success(cursor));
-        var result = Session(codec.Object).Normalize(new(), "token", "events", _reader, _version);
+        var result = Search(codec.Object).Normalize(new(), "token", "events", _reader, _version);
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
         result.Error.FieldErrors.Keys.ShouldBe(["cursor"]);
         result.Error.DenialReasonCode.ShouldBeNull();
     }
 
-    private static AuditReadSession Session(IAuditCursorCodec? codec = null) =>
-        new(
-            Mock.Of<IAccessService>(),
-            Mock.Of<IUser>(),
-            new FixedClock(),
-            codec ?? Mock.Of<IAuditCursorCodec>()
-        );
+    private static AuditSearchNormalizer Search(IAuditCursorCodec? codec = null) =>
+        new(new FixedClock(), codec ?? Mock.Of<IAuditCursorCodec>());
 
     private sealed class FixedClock : TimeProvider
     {

@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Audit / Web and query adapters |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-25 (coordinated nested v1 replacement; verification recorded separately) |
+| Last reviewed | 2026-10-26 (nested example corrected during internal read refactor; verification recorded separately) |
 
 Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
 
@@ -189,9 +189,11 @@ Illustrative summary fragment (other existing members are omitted here for brevi
 
 ```json
 {
-  "actorKind": "User",
-  "actorId": "11111111-1111-1111-1111-111111111111",
-  "actorDisplayName": "Nguyen An",
+  "actor": {
+    "kind": "User",
+    "id": "11111111-1111-1111-1111-111111111111",
+    "currentDisplayName": "Nguyen An"
+  },
   "action": "room.update"
 }
 ```

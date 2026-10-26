@@ -299,15 +299,12 @@ public sealed class AuditIdentityEnricherTests
         user.SetupGet(value => value.Id).Returns(_reader);
         var codec = new Mock<IAuditCursorCodec>();
         codec.Setup(value => value.Protect(It.IsAny<AuditCursor>())).Returns("opaque");
-        var session = new AuditReadSession(
-            access.Object,
-            user.Object,
-            TimeProvider.System,
-            codec.Object
-        );
+        var readAccess = new AuditReadAccess(access.Object, user.Object);
+        var search = new AuditSearchNormalizer(TimeProvider.System, codec.Object);
         var result = await new GetAuditEventsQueryHandler(
             store.Object,
-            session,
+            readAccess,
+            search,
             new BHMS_Backend.Application.Audit.Visibility.AuditReadProjector(s_catalog),
             new AuditIdentityEnricher(store.Object, access.Object, s_catalog)
         ).Handle(new(Limit: 1), CancellationToken.None);

@@ -29,36 +29,3 @@ public sealed class AuditFiltersValidator : AbstractValidator<AuditFilters>
             .WithMessage(_ => AuditMessages.DateOrderInvalid);
     }
 }
-
-public sealed class GetAuditEventsQueryValidator : AbstractValidator<GetAuditEventsQuery>
-{
-    public GetAuditEventsQueryValidator()
-    {
-        RuleFor(x => x.ToFilters())
-            .SetValidator(new AuditFiltersValidator())
-            .OverridePropertyName(string.Empty);
-        RuleFor(x => x.Limit)
-            .InclusiveBetween(1, AuditReadLimits.EventsMaxLimit)
-            .When(x => x.Limit.HasValue);
-        RuleFor(x => x.Cursor).MaximumLength(AuditReadLimits.CursorMaxLength);
-    }
-}
-
-public sealed class GetAuditActorsQueryValidator : AbstractValidator<GetAuditActorsQuery>
-{
-    public GetAuditActorsQueryValidator()
-    {
-        RuleFor(x => x.ToFilters())
-            .SetValidator(new AuditFiltersValidator())
-            .OverridePropertyName(string.Empty);
-        RuleFor(x => x.Limit)
-            .InclusiveBetween(1, AuditReadLimits.ActorsMaxLimit)
-            .When(x => x.Limit.HasValue);
-        RuleFor(x => x.Cursor).MaximumLength(AuditReadLimits.CursorMaxLength);
-    }
-}
-
-public sealed class GetAuditDetailQueryValidator : AbstractValidator<GetAuditDetailQuery>
-{
-    public GetAuditDetailQueryValidator() => RuleFor(x => x.EventId).NotEmpty();
-}

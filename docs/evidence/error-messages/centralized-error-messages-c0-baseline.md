@@ -234,6 +234,8 @@ text. Shared-message consumers without new literals are recorded separately belo
 ## Source alias index
 
 All paths below are repository-root-relative. Line references in the inventory refer to the C0 snapshot.
+The 2026-10-26 Audit refactor split F05/F06 and replaced F07; those links now point to the
+current query directory or access component, while the labels and inventory retain C0 provenance.
 
 | Alias | Source |
 | --- | --- |
@@ -241,9 +243,9 @@ All paths below are repository-root-relative. Line references in the inventory r
 | F02 | [src/Application/Access/AccessInputRules.cs](../../../src/Application/Access/AccessInputRules.cs) |
 | F03 | [src/Application/Access/AccessPolicy.cs](../../../src/Application/Access/AccessPolicy.cs) |
 | F04 | [src/Application/Audit/AuditErrors.cs](../../../src/Application/Audit/AuditErrors.cs) |
-| F05 | [src/Application/Audit/AuditQueryHandlers.cs](../../../src/Application/Audit/AuditQueryHandlers.cs) |
-| F06 | [src/Application/Audit/AuditQueryValidation.cs](../../../src/Application/Audit/AuditQueryValidation.cs) |
-| F07 | [src/Application/Audit/AuditReadSession.cs](../../../src/Application/Audit/AuditReadSession.cs) |
+| F05 | [src/Application/Audit/AuditQueryHandlers.cs](../../../src/Application/Audit/Queries) |
+| F06 | [src/Application/Audit/AuditQueryValidation.cs](../../../src/Application/Audit/Queries) |
+| F07 | [src/Application/Audit/AuditReadSession.cs](../../../src/Application/Audit/AuditReadAccess.cs) |
 | F08 | [src/Application/Common/Pagination/PageRequestValidator.cs](../../../src/Application/Common/Pagination/PageRequestValidator.cs) |
 | F09 | [src/Application/Common/Persistence/MutationAttempt.cs](../../../src/Application/Common/Persistence/MutationAttempt.cs) |
 | F10 | [src/Application/Common/Results/ApplicationErrors.cs](../../../src/Application/Common/Results/ApplicationErrors.cs) |

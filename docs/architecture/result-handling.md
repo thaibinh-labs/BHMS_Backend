@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / result pipeline and Web error mapping |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-23 (standard RESX Designer migration; verification recorded separately) |
+| Last reviewed | 2026-10-26 (Audit access/search responsibility split; verification recorded separately) |
 
 Conventions for application outcomes, Web contracts, and transaction ownership.
 
@@ -230,8 +230,9 @@ checks and preserves visibility resolution before write-capability authorization
 ## 6. Audit reads and pagination
 
 All four Audit queries return Results with module DTOs. `IAuditReadStore` still returns scoped rows
-and nullable stored detail; it is not a second use-case boundary. `AuditReadSession` returns explicit
-authorization/normalization/revision outcomes. Invalid protection/JSON/context returns the same
+and nullable stored detail; it is not a second use-case boundary. `AuditReadAccess` returns explicit
+authorization/revision outcomes; `AuditSearchNormalizer` owns normalization and cursor outcomes.
+Invalid protection/JSON/context returns the same
 `cursor` validation error, without exposing token internals.
 
 The read flow is authorization -> normalize/protect filters -> authorize any cursor-only Property ->

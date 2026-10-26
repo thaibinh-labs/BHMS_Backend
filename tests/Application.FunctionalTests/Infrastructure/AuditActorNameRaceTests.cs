@@ -73,14 +73,14 @@ public sealed class AuditActorNameRaceTests : TestBase
                 .Options
         );
         var store = new AuditReadStore(storeContext, services.GetRequiredService<IMapper>());
-        var session = services.GetRequiredService<AuditReadSession>();
+        var readAccess = services.GetRequiredService<AuditReadAccess>();
         var projector = services.GetRequiredService<AuditReadProjector>();
 
         if (detail)
         {
             var result = await new GetAuditDetailQueryHandler(
                 store,
-                session,
+                readAccess,
                 services.GetRequiredService<IAccessService>(),
                 projector,
                 new AuditIdentityEnricher(
@@ -95,7 +95,8 @@ public sealed class AuditActorNameRaceTests : TestBase
         {
             var result = await new GetAuditEventsQueryHandler(
                 store,
-                session,
+                readAccess,
+                services.GetRequiredService<AuditSearchNormalizer>(),
                 projector,
                 new AuditIdentityEnricher(
                     store,
