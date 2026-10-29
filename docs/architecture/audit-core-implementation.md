@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / shared audit and module producers |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-26 (read use-case organization and responsibility extraction; execution evidence recorded separately) |
+| Last reviewed | 2026-10-28 (neutral Access references after masking; verification recorded separately) |
 
 Implementation date: 2026-10-14. This follows the selected plan to centralize audit contracts and validation while retaining module-owned business orchestration. Business authority remains [MG-06](../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md), DEC-074, and the existing approved backend checkpoints. Read authorization and masking follow [the visibility policy](audit-visibility-policy.md); public endpoints follow [the read contract](../integration/audit/audit-read-api-contract.md).
 
@@ -92,7 +92,10 @@ than introducing a generic query executor or another MediatR behavior.
 Event and actor queries authorize before decoding a cursor, normalize the search, then authorize
 any Property carried only by the cursor before calling the scoped store. Event queries remove
 lookahead before masking/enrichment. Detail queries resolve current permissions at the event's
-Property before historical masking. The final reader revision check follows all current identity
+Property before historical masking. The Access-owned `AccessAuditReferenceEnricher` then extracts
+only visible supported identities and attaches authorized current reference labels without changing
+Before/After values. See the [neutral reference contract](../integration/audit/audit-read-api-contract.md#neutral-detail-references-and-access-values).
+The final reader revision check follows all current identity
 lookups; a changed revision withholds the materialized response. Filter metadata also retains its
 authorization and revision checks. No audit-read failure generates a business-denial event.
 

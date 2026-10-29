@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Audit / current-reader projection |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-10-28 (neutral Access references retain masking and current-directory gates) |
 
 Audit visibility uses module-owned definitions, current access-read requirements, and an explicit
 actor-access redaction flag. This supersedes the broad resource-type rules from the initial read slice.
@@ -66,6 +66,16 @@ stored events, cursor protection, SQL queries, and migration ownership.
 
 For a new module, implement `IAuditDefinitionProvider` beside its Application use cases and add it to the explicit provider list in Application dependency registration. Declare stable action/resource pairs, exact field names, current capability requirements, minimized marker sets when applicable, and reason/reference policy. Include producer coverage and reader/scope tests. Retain old definitions or explicitly reviewed historical aliases when producers evolve. Do not infer policies from a field name, required mutation capability, action prefix or current CLR entity attributes. Resource-dependent rules beyond the current context must be designed with the owning module; undeclared values remain denied until then.
 
+
+## Neutral Access reference visibility
+
+`AccessAuditReferenceEnricher` runs only after the shared projector, before the final reader revision
+check. Its exact action/resource/field/context allowlist contributes no references or name lookups
+from hidden or malformed fields. Reference identity discovery retains the existing directory gates
+and contextual Role ownership/protection checks. Visible recorded IDs may have null current labels;
+this neither reveals an undisclosed name nor implies deletion. Historical values, producer contracts
+and the pure shared projector remain unchanged. The frontend owns display language. See the
+[reference contract](../integration/audit/audit-read-api-contract.md#neutral-detail-references-and-access-values).
 
 ## Verification evidence
 

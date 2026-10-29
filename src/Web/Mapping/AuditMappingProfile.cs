@@ -55,6 +55,7 @@ public sealed class AuditMappingProfile : Profile
                     )
             );
         CreateMap<AuditChangeDto, AuditChangeResponse>();
+        CreateMap<AuditReferenceDto, AuditReferenceResponse>();
         CreateMap<AuditActorRole, AuditActorRoleResponse>();
 
         // Detail input has already passed reader-specific masking in Application.

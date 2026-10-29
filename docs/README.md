@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-26 (Audit read refactoring guidance and evidence indexed) |
+| Last reviewed | 2026-10-28 (neutral Audit references and cross-repository evidence indexed) |
 
 ## Reading paths
 
@@ -83,6 +83,7 @@ Dated observations; past passes do not certify current deployment.
 
 - [Audit nested v1 evidence](evidence/audit/audit-nested-v1-evidence.md) — coordinated contract replacement, identity enrichment, local verification and release limits.
 - [Audit read refactoring evidence](evidence/audit/audit-read-refactoring-evidence.md) — use-case organization, access/search separation, cursor compatibility and local verification limits.
+- [Neutral Audit reference evidence](evidence/audit/audit-neutral-reference-evidence.md) — unchanged raw values, authorized contextual references, frontend language ownership and executed checks.
 
 - [Contract values centralization evidence](evidence/platform/contract-values-centralization-evidence.md) — baseline, occurrence inventory and final verification.
 - [Contract values baseline inventory](evidence/platform/contract-values-inventory.csv) — original source locations and ownership dispositions.

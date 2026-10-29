@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Audit / Web and query adapters |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-26 (nested example corrected during internal read refactor; verification recorded separately) |
+| Last reviewed | 2026-10-28 (neutral Access references and unchanged recorded Before/After values) |
 
 Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
 
@@ -145,6 +145,87 @@ Current producer policy:
 Current account-profile audit stores only a changed marker, not raw profile values. Masking cannot reconstruct data excluded by the write path. Historical actor/resource/workflow IDs remain usable when names/references are absent; no event is rewritten to enrich it. Global cross-Property assignment events remain Owner-only even when a staff Property appears inside their changes.
 
 Rules are allowlisted per exact action/resource pair. An undeclared field or business reason is redacted even for Owner. Minimized fields accept only their declared markers: Property Address/Description `set`/`unset`, account Profile `Created`, and DisplayName `Changed`. Unexpected before or after values redact the entire change. See [module policy definitions and extension checklist](../../architecture/audit-visibility-policy.md) for the complete matrix and verification.
+
+## Neutral detail references and Access values
+
+Detail adds `references`, always an array (empty when no supported visible references exist).
+`changes[].name`, `before`, `after` and `isRedacted` remain unchanged; Before/After values are the
+original masked recorded strings, never localized prose or reconstructed effective permissions.
+There is no `changes[].access` or structured Before/After payload. No storage or writer change is
+required. Backend system messages remain English; business names are returned as stored.
+
+Each reference has this language-neutral shape:
+
+```json
+{
+  "type": "Role",
+  "id": "22222222-2222-4222-8222-222222222222",
+  "propertyId": "11111111-1111-4111-8111-111111111111",
+  "current": { "code": null, "name": "Cashier" }
+}
+```
+
+References are deduplicated by `(type, id, propertyId)` and sorted by type (ordinal), Property and
+ID. Property references use their own ID as `propertyId`; Role references use the recorded assignment
+or event Property; development-reset User references use null. A Role ID alone is not a safe lookup
+key. `current` contains the existing nullable code/name projection, or null when unavailable or
+undisclosed, without explaining which case occurred. IDs are already present in visible evidence.
+Names are current values, not historical snapshots; clients must not translate entity names.
+
+| Exact successful action / resource / context | Fields contributing references |
+| --- | --- |
+| `identity.user.create` or `access.user.replace` / User / global | `Assignments` |
+| `access.property.replace` / User / Property | `RoleId` |
+| `access.development.reset` / User / global | `DeactivatedStaffIds` |
+
+The module-owned `AccessAuditReferenceEnricher` consumes only masked detail. It validates both sides
+of each supported field before contributing any reference from that field. Hidden, malformed,
+unknown, denied, mismatched and unsupported fields contribute none; another independent visible
+field may still reference the same ID. Unknown capability keys with valid token syntax do not
+invalidate otherwise valid assignment identity evidence.
+
+Recorded Access encodings are a deliberate client contract:
+
+| Field | Encoding |
+| --- | --- |
+| `Assignments` | `propertyId:roleId:extraCapabilities`, with assignments separated by `;` |
+| `RoleId` | One nonempty GUID in `D` format; null preserves absence/clearing |
+| `Grants`, `Capabilities`, assignment extra capabilities | Comma-separated capability keys; empty string means recorded empty collection |
+| `DeactivatedStaffIds` | Comma-separated nonempty GUIDs in `D` format; empty string means recorded empty collection |
+
+Null always preserves absence. GUID text has exactly 36 characters and may use either hex case;
+lookups use ID equality. Zero GUIDs, empty list tokens, extra assignment separators, and duplicate
+Property assignments are malformed. Capability tokens contain only ASCII letters/digits, `.`, `_`
+or `-`; unknown keys remain evidence without guessed labels. Repeated capability/user entries are
+retained in values, while lookup keys are deduplicated. These read rules do not loosen new-write
+validation, which still requires the existing known capabilities and approved encodings.
+
+Directory authorization remains separate from field visibility: Property names require
+`property.read`; Role names require contextual `access.users.manage` or `access.roles.manage`,
+matching ownership/shared-role eligibility and protected-Role exclusions; global reset User names
+require global Owner administration and use DisplayName only. Inactive eligible entities can
+resolve. Unrequested identities cannot supply labels. References for permitted recorded IDs remain
+present with null `current` if label discovery is denied. Hidden values expose no references.
+
+Extraction/lookup follows masking and precedes the final reader revision check. Queries are batched
+by needed entity type, independently of assignment count, and use the existing sequential adapter.
+These additional reference queries are separate from summary identity enrichment. Faults and
+cancellation propagate normally. Current directory values retain ordinary read-time consistency;
+the revision recheck withholds the full response on reader access change, not on directory rename.
+
+The frontend owns Vietnamese wording, empty states, capability labels, current-name notices and
+plain-text rendering through the common Before/After table. It uses only returned contextual
+references, never an administration request or other cached entity names. Missing names use recorded
+IDs without claiming deletion. Explicit grant removal does not prove loss of effective permission;
+current Role mappings must never reconstruct historical access.
+
+Older clients may ignore the additive field. New clients default a missing reference array to empty
+and can render supported raw values with ID-only fallback. Malformed or older prose-formatted fields
+retain opaque fallback on both sides, without sentence parsing. Detail cache keys are revised;
+requests, list/actor/filter contracts and cursors are unchanged. There is no request-language
+negotiation, migration, backfill or rewritten event. Backend/frontend rollback does not alter stored
+evidence and can temporarily produce ID-only/raw display until both artifacts are aligned.
+See the [local verification record](../../evidence/audit/audit-neutral-reference-evidence.md).
 
 ## Client integration
 

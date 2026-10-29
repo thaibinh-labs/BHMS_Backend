@@ -26,6 +26,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<AuditReadAccess>();
         builder.Services.AddScoped<AuditSearchNormalizer>();
         builder.Services.AddScoped<AuditIdentityEnricher>();
+        builder.Services.AddScoped<AccessAuditReferenceEnricher>();
         // Construct now so invalid or duplicate definitions fail before serving requests.
         builder.Services.AddSingleton(
             new AuditContractCatalog(

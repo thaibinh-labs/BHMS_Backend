@@ -1,5 +1,6 @@
 using System.Data.Common;
 using AutoMapper;
+using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
@@ -18,13 +19,15 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
 public sealed class AuditActorNameRaceTests : TestBase
 {
-    [TestCase(false, false)]
-    [TestCase(true, false)]
-    [TestCase(false, true)]
-    [TestCase(true, true)]
+    [TestCase(false, false, false)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(true, true, false)]
+    [TestCase(true, true, true)]
     public async Task AccessChangeDuringEnrichmentShouldWithholdTheResponse(
         bool detail,
-        bool identity
+        bool identity,
+        bool references
     )
     {
         var owner = await UserAsync("actor-name-race-owner", Roles.Owner);
@@ -47,13 +50,26 @@ public sealed class AuditActorNameRaceTests : TestBase
             db,
             new(
                 new(identity ? "System" : "User", identity ? null : owner, [], []),
-                identity ? AuditAction.UpdateProperty : "historical.unknown",
+                references ? AuditAction.ReplaceUserAccess
+                    : identity ? AuditAction.UpdateProperty
+                    : "historical.unknown",
                 null,
-                "Property",
-                identity ? property.Id : Guid.NewGuid(),
-                identity ? property.Id : null,
+                references ? "User" : "Property",
+                references ? owner
+                    : identity ? property.Id
+                    : Guid.NewGuid(),
+                !references && identity ? property.Id : null,
                 null,
-                []
+                references
+                    ?
+                    [
+                        new(
+                            "Assignments",
+                            null,
+                            $"{property.Id:D}:{Guid.NewGuid():D}:property.read"
+                        ),
+                    ]
+                    : []
             )
         );
         var interceptor = new ActorNameRevisionInterceptor(
@@ -87,6 +103,10 @@ public sealed class AuditActorNameRaceTests : TestBase
                     store,
                     services.GetRequiredService<IAccessService>(),
                     services.GetRequiredService<AuditContractCatalog>()
+                ),
+                new AccessAuditReferenceEnricher(
+                    store,
+                    services.GetRequiredService<IAccessService>()
                 )
             ).Handle(new(eventId), CancellationToken.None);
             result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);

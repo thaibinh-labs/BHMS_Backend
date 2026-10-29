@@ -34,6 +34,13 @@ public sealed record AuditChangeResponse(
 
 public sealed record AuditActorRoleResponse(Guid Id, string Name);
 
+public sealed record AuditReferenceResponse(
+    string Type,
+    Guid Id,
+    Guid? PropertyId,
+    AuditCurrentIdentityResponse? Current
+);
+
 public sealed record AuditActorAccessSnapshotResponse(
     string Kind,
     Guid? Id,
@@ -50,7 +57,10 @@ public sealed record AuditDetailResponse(
     string? BusinessReason,
     bool IsBusinessReasonRedacted,
     string? TraceId
-);
+)
+{
+    public IReadOnlyList<AuditReferenceResponse> References { get; init; } = [];
+}
 
 public sealed record AuditActorResponse(Guid Id, string DisplayName, bool IsActive);
 

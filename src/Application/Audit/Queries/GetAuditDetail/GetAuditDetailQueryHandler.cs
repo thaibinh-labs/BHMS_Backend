@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -11,7 +12,8 @@ public sealed class GetAuditDetailQueryHandler(
     AuditReadAccess readAccess,
     IAccessService access,
     AuditReadProjector projector,
-    AuditIdentityEnricher identities
+    AuditIdentityEnricher identities,
+    AccessAuditReferenceEnricher references
 ) : IRequestHandler<GetAuditDetailQuery, Result<AuditDetailDto>>
 {
     public async Task<Result<AuditDetailDto>> Handle(
@@ -78,6 +80,11 @@ public sealed class GetAuditDetailQueryHandler(
             reader,
             cancellationToken
         );
+        var currentReferences = await references.EnrichAsync(
+            detail.Value,
+            reader,
+            cancellationToken
+        );
         var unchanged = await readAccess.EnsureUnchangedAsync(
             reader.ReaderId,
             reader.Version,
@@ -88,6 +95,12 @@ public sealed class GetAuditDetailQueryHandler(
             return Result<AuditDetailDto>.Failure(unchanged.Error);
         }
 
-        return Result<AuditDetailDto>.Success(detail.Value with { Event = enriched[0] });
+        return Result<AuditDetailDto>.Success(
+            detail.Value with
+            {
+                Event = enriched[0],
+                References = currentReferences,
+            }
+        );
     }
 }

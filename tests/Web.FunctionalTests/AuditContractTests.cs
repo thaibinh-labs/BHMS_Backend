@@ -229,6 +229,20 @@ public sealed class AuditContractTests
             .Select(value => value.GetString())
             .ShouldBe(["string", "null"], ignoreOrder: true);
         var detail = schemas.GetProperty("AuditDetailResponse").GetProperty("properties");
+        detail.TryGetProperty("references", out var referenceList).ShouldBeTrue();
+        referenceList.GetProperty("type").GetString().ShouldBe("array");
+        schemas
+            .GetProperty("AuditReferenceResponse")
+            .GetProperty("properties")
+            .EnumerateObject()
+            .Select(value => value.Name)
+            .ShouldBe(["type", "id", "propertyId", "current"], ignoreOrder: true);
+        schemas
+            .GetProperty("AuditChangeResponse")
+            .GetProperty("properties")
+            .EnumerateObject()
+            .Select(value => value.Name)
+            .ShouldBe(["name", "before", "after", "isRedacted"], ignoreOrder: true);
         detail.TryGetProperty("actorAccessSnapshot", out _).ShouldBeTrue();
         detail.TryGetProperty("actor", out _).ShouldBeFalse();
         detail.TryGetProperty("isActorAccessRedacted", out _).ShouldBeFalse();

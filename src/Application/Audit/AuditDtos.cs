@@ -22,6 +22,13 @@ public sealed record AuditSummaryDto(
 
 public sealed record AuditChangeDto(string Name, string? Before, string? After, bool IsRedacted);
 
+public sealed record AuditReferenceDto(
+    string Type,
+    Guid Id,
+    Guid? PropertyId,
+    AuditCurrentIdentityDto? Current
+);
+
 public sealed record AuditDetailDto(
     AuditSummaryDto Event,
     string? RequiredCapability,
@@ -31,7 +38,10 @@ public sealed record AuditDetailDto(
     bool IsBusinessReasonRedacted,
     string? TraceId,
     bool IsActorAccessRedacted
-);
+)
+{
+    public IReadOnlyList<AuditReferenceDto> References { get; init; } = [];
+}
 
 public sealed record AuditActorDto(Guid Id, string DisplayName, bool IsActive);
 
