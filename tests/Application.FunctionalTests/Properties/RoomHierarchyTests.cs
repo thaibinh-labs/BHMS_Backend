@@ -19,16 +19,12 @@ namespace BHMS_Backend.Application.FunctionalTests.Properties;
 public sealed class RoomHierarchyTests : TestBase
 {
     [TestCase(0, RoomStatus.Available)]
-    [TestCase(1, RoomStatus.Available)]
     [TestCase(2, RoomStatus.Available)]
     [TestCase(0, RoomStatus.PendingMoveIn)]
-    [TestCase(1, RoomStatus.PendingMoveIn)]
     [TestCase(2, RoomStatus.PendingMoveIn)]
     [TestCase(0, RoomStatus.Occupied)]
-    [TestCase(1, RoomStatus.Occupied)]
     [TestCase(2, RoomStatus.Occupied)]
     [TestCase(0, RoomStatus.Inactive)]
-    [TestCase(1, RoomStatus.Inactive)]
     [TestCase(2, RoomStatus.Inactive)]
     public async Task NoninactiveRoomShouldBlockEveryAncestorWhileInactiveRoomAllowsBottomUpClosure(
         int depth,
@@ -145,7 +141,6 @@ public sealed class RoomHierarchyTests : TestBase
     }
 
     [TestCase(0)]
-    [TestCase(1)]
     [TestCase(2)]
     public async Task AncestorDeactivationAndAvailableRoomCreationShouldHaveOneValidWinner(
         int depth

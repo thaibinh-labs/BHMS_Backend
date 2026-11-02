@@ -6,7 +6,7 @@
 | Status | complete |
 | Owner | Properties / acceptance |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+| Last reviewed | 2026-10-30 (paired Room location and independent filtering; current evidence linked separately) |
 
 ## Property context correction — 2026-10-21
 
@@ -178,14 +178,19 @@ Hierarchy creation/deactivation races use coordinated real PostgreSQL transactio
 
 ## 8. Checkpoint 2.6 — CreateRoom vertical slice
 
+The 2026-10-30 [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location)
+supersedes building-only locations. The executable descriptions below reflect the current rule;
+the original checkpoint evidence remains historical. Current verification and the migration/filter
+test mappings are recorded in [paired-location evidence](../../evidence/stage-2/paired-room-location-evidence.md).
+
 | Done | Test ID | Project | Executable behavior | Trace |
 |---|---|---|---|---|
 | [x] | `S2-26-01` | DU | Money rejects negative/non-VND input; area is optional positive decimal; capacity is at least one. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003`; `S2-D05`–`S2-D06` |
 | [x] | `S2-26-02` | DU | Room validates code/type limits and may start only `available` or `inactive`. | `REQ-ROOM-001`–`REQ-ROOM-004`; `BR-ROOM-012`; `WF-ROOM-001` |
 | [x] | `S2-26-03` | AF | Room can be created directly under an active Property. | `REQ-PROP-002`; `REQ-ROOM-001`; `WF-ROOM-001`; `AC-MG01-001` |
-| [x] | `S2-26-04` | AF | Room can be created under an active Building without a Floor. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
+| [x] | `S2-26-04` | DU/AU/AF | Building-only creation is rejected with FloorId validation; Building and Floor are selected together. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002`; DEC-021 amendment |
 | [x] | `S2-26-05` | AF | Room can be created under an active matching Property/Building/Floor branch. | `REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-002` |
-| [x] | `S2-26-06` | AF/II | Floor-without-Building and cross-Property/cross-Building branches are rejected by Application and PostgreSQL. | `REQ-PROP-003`; `BR-PROP-003`; `REQ-PERM-007`; `BR-PERM-004`; `AC-MG01-002` |
+| [x] | `S2-26-06` | AF/II | Either half-pair and cross-Property/cross-Building branches are rejected by Application and PostgreSQL. | `REQ-PROP-003`; `BR-PROP-003`; `REQ-PERM-007`; `BR-PERM-004`; `AC-MG01-002` |
 | [x] | `S2-26-07` | AF | Any inactive selected ancestor prevents creation of an available Room. | `BR-PROP-005`; `WF-ROOM-001` |
 | [x] | `S2-26-08` | AF | Property-wide duplicate Room code conflicts even when the Rooms are in different Buildings. | `BR-ROOM-001`; `WF-ROOM-001`; `AC-MG01-003`; `DEC-022` |
 | [x] | `S2-26-09` | AF | Invalid capacity, rent, area, type, or code returns field errors and creates no partial data. | `REQ-ROOM-002`; `BR-ROOM-002`–`BR-ROOM-004`; `AC-MG01-003` |
@@ -221,10 +226,10 @@ Execution and test mappings: [dated evidence](../../evidence/stage-2/checkpoint-
 |---|---|---|---|---|
 | [x] | `S2-28-01` | AF | Owner can read any explicitly selected Property; assigned Manager/Cashier/custom-equivalent actors can read only authorized selected Properties. | `REQ-ROOM-008`; `REQ-PERM-004`–`REQ-PERM-005`; `AC-MG06-001` |
 | [x] | `S2-28-02` | AF | Scope applies before Room filter, normalized search, total count, stable sort, and pagination. | `REQ-ROOM-008`; `BR-PERM-003`; `WF-ROOM-004`; `AC-MG06-001` |
-| [x] | `S2-28-03` | AF | Required route Property context combines with independent Building, Floor, type-label, status, and code filters. | `REQ-ROOM-008`; `WF-ROOM-004` |
+| [x] | `S2-28-03` | AU/AF/WU | Required Property context combines with Building/Floor/type/status/code filters; independentOnly defaults false and true rejects location IDs. | `REQ-ROOM-008`; `WF-ROOM-004`; DEC-021 amendment |
 | [x] | `S2-28-04` | AF | Stable normalized Property/Room code plus ID ordering prevents duplicates/omissions across pages. | `REQ-ROOM-008`; `WF-ROOM-004`; `S2-D16` |
 | [x] | `S2-28-05` | AF | `availableOnly` returns exactly canonical `available` Rooms; inactive/pending/occupied are excluded. | `REQ-ROOM-004`–`REQ-ROOM-005`; `BR-ROOM-008`–`BR-ROOM-010`; `AC-MG01-005`–`AC-MG01-006` |
-| [x] | `S2-28-06` | AF | Direct-Property, Building-only, and Floor Rooms project the correct optional location. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-001`–`AC-MG01-002` |
+| [x] | `S2-28-06` | AF | Independent and Floor Rooms project correct nullable locations; independentOnly filters before total counts and multi-page results. | `REQ-PROP-002`–`REQ-PROP-003`; `REQ-ROOM-001`; `AC-MG01-001`–`AC-MG01-002` |
 | [x] | `S2-28-07` | AF | Missing and out-of-scope Room detail share `404`; list/count reveal no out-of-scope existence. | `REQ-PERM-005`; `BR-PERM-003`, `BR-PERM-010`; `AC-MG06-001` |
 | [x] | `S2-28-08` | AF | Invalid filters/page bounds return field errors; maximum page size is enforced. | `WF-ROOM-004`; `S2-D16` |
 | [x] | `S2-28-09` | AF | SQL projection is no-tracking and represents occupant count/Occupants/Contracts/Meters as unavailable, not fabricated values. | `REQ-ROOM-007`, `REQ-ROOM-009`; `BR-ROOM-005`; `S2-D15` |

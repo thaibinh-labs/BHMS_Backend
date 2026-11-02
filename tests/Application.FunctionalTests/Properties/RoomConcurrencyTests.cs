@@ -12,6 +12,7 @@ using BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
+using BHMS_Backend.Web.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -131,9 +132,7 @@ public sealed class RoomConcurrencyTests : TestBase
     }
 
     [TestCase(0, false)]
-    [TestCase(1, false)]
     [TestCase(2, false)]
-    [TestCase(1, true)]
     [TestCase(2, true)]
     public async Task ParentClosureVersusReactivationOrRelocationShouldPreserveActiveAncestry(
         int depth,
@@ -153,10 +152,16 @@ public sealed class RoomConcurrencyTests : TestBase
         var source = relocate
             ? await HierarchyTestSupport.AddBuildingAsync(property, "SOURCE")
             : null;
+        Floor? sourceFloor = null;
+        if (source is not null)
+        {
+            sourceFloor = Floor.Create(property.Id, source.Id, "F", "Source floor");
+            await TestApp.AddAsync(sourceFloor);
+        }
         var room = await RoomMutationTests.AddRoomAsync(
             property.Id,
             relocate ? source!.Id : target?.Id,
-            relocate ? null : floor?.Id,
+            relocate ? sourceFloor!.Id : floor?.Id,
             status: relocate ? RoomStatus.Available : RoomStatus.Inactive
         );
         var gate = new HierarchyConcurrencyTests.SaveGate();
@@ -171,7 +176,7 @@ public sealed class RoomConcurrencyTests : TestBase
         {
             0 => (await db.Properties.SingleAsync()).Status,
             1 => (await db.Buildings.SingleAsync(b => b.Id == target!.Id)).Status,
-            _ => (await db.Floors.SingleAsync()).Status,
+            _ => (await db.Floors.SingleAsync(f => f.Id == floor!.Id)).Status,
         };
         var inTarget = persisted.BuildingId == target?.Id && persisted.FloorId == floor?.Id;
         (
@@ -300,6 +305,58 @@ public sealed class RoomConcurrencyTests : TestBase
             );
             return outcome.IsFailure ? outcome.Error.Kind : null;
         }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ActiveFloorShouldBlockBuildingClosureBeforeRoomReactivationOrRelocation(
+        bool relocate
+    )
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var property = await HierarchyTestSupport.AddPropertyAsync("ROOM-BUILDING-CLOSURE");
+        var building = await HierarchyTestSupport.AddBuildingAsync(property, "B");
+        var floor = Floor.Create(property.Id, building.Id, "F", "Floor");
+        await TestApp.AddAsync(floor);
+        var room = await RoomMutationTests.AddRoomAsync(
+            property.Id,
+            relocate ? null : building.Id,
+            relocate ? null : floor.Id,
+            status: relocate ? RoomStatus.Available : RoomStatus.Inactive
+        );
+        var token = await HierarchyTestSupport.TokenAsync(owner);
+        using var closure = await HierarchyTestSupport.SendAsync(
+            token,
+            HttpMethod.Post,
+            $"/api/v1/properties/{property.Id}/buildings/{building.Id}/deactivate",
+            new { Reason = "Close", building.Version }
+        );
+        await BuildingHierarchyTests.AssertProblemAsync(
+            closure,
+            HttpStatusCode.Conflict,
+            "lifecycle_conflict"
+        );
+        using var changed = relocate
+            ? await HierarchyTestSupport.SendAsync(
+                token,
+                HttpMethod.Put,
+                $"/api/v1/properties/{property.Id}/rooms/{room.Id}",
+                new UpdateRoomRequest("Studio", 100, 2, room.Version, null, building.Id, floor.Id)
+            )
+            : await HierarchyTestSupport.SendAsync(
+                token,
+                HttpMethod.Post,
+                $"/api/v1/properties/{property.Id}/rooms/{room.Id}/reactivate",
+                new RoomLifecycleRequest("Resume", room.Version)
+            );
+        var result = await HierarchyTestSupport.ReadAsync<RoomResponse>(changed);
+        result.BuildingId.ShouldBe(building.Id);
+        result.FloorId.ShouldBe(floor.Id);
+        result.Status.ShouldBe("available");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await db.Buildings.SingleAsync()).Status.ShouldBe(PropertyStatus.Active);
+        (await db.Floors.SingleAsync()).Status.ShouldBe(PropertyStatus.Active);
     }
 
     private static MutationExecutor Executor(

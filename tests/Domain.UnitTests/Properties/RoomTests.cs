@@ -140,6 +140,96 @@ public sealed class RoomTests
         }
     }
 
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void LocationPairShouldBeEnforcedOnCreationAndUpdate(bool hasBuilding, bool hasFloor)
+    {
+        Guid? buildingId = hasBuilding ? Guid.NewGuid() : null;
+        Guid? floorId = hasFloor ? Guid.NewGuid() : null;
+        Room MakeRoom() =>
+            Room.Create(
+                Guid.NewGuid(),
+                buildingId,
+                floorId,
+                "R",
+                "Studio",
+                null,
+                Money.Create(0),
+                1,
+                RoomStatus.Available
+            );
+        var room = Create();
+        if (hasBuilding == hasFloor)
+        {
+            MakeRoom().BuildingId.ShouldBe(buildingId);
+            room.UpdateDetails("Updated", 20, Money.Create(200), 3, buildingId, floorId);
+            room.BuildingId.ShouldBe(buildingId);
+            room.FloorId.ShouldBe(floorId);
+            return;
+        }
+        Should.Throw<ArgumentException>(() => MakeRoom());
+        var before = (
+            room.Id,
+            room.PropertyId,
+            room.Code,
+            room.TypeLabel,
+            room.Area,
+            room.CurrentRentalPrice,
+            room.Capacity,
+            room.BuildingId,
+            room.FloorId,
+            room.Status,
+            room.Version
+        );
+        Should.Throw<ArgumentException>(() =>
+            room.UpdateDetails("Changed", 20, Money.Create(200), 3, buildingId, floorId)
+        );
+        (
+            room.Id,
+            room.PropertyId,
+            room.Code,
+            room.TypeLabel,
+            room.Area,
+            room.CurrentRentalPrice,
+            room.Capacity,
+            room.BuildingId,
+            room.FloorId,
+            room.Status,
+            room.Version
+        ).ShouldBe(before);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void PairedLocationShouldStillRejectEitherEmptyId(bool emptyBuilding)
+    {
+        var buildingId = emptyBuilding ? Guid.Empty : Guid.NewGuid();
+        var floorId = emptyBuilding ? Guid.NewGuid() : Guid.Empty;
+        Room.IsValidLocation(buildingId, floorId).ShouldBeFalse();
+        Should.Throw<ArgumentException>(() =>
+            Room.Create(
+                Guid.NewGuid(),
+                buildingId,
+                floorId,
+                "R",
+                "Studio",
+                null,
+                Money.Create(0),
+                1,
+                RoomStatus.Available
+            )
+        );
+        var room = Create();
+        Should.Throw<ArgumentException>(() =>
+            room.UpdateDetails("Changed", null, Money.Create(0), 1, buildingId, floorId)
+        );
+        room.TypeLabel.ShouldBe("Studio");
+        room.BuildingId.ShouldBeNull();
+        room.FloorId.ShouldBeNull();
+    }
+
     [Test]
     public void InvalidUpdateShouldLeaveEveryFieldAndIdentityUnchanged()
     {
@@ -147,7 +237,14 @@ public sealed class RoomTests
         var id = room.Id;
         var property = room.PropertyId;
         Should.Throw<ArgumentException>(() =>
-            room.UpdateDetails("Changed", 0.001m, Money.Create(200), 3, Guid.NewGuid(), null)
+            room.UpdateDetails(
+                "Changed",
+                0.001m,
+                Money.Create(200),
+                3,
+                Guid.NewGuid(),
+                Guid.NewGuid()
+            )
         );
         room.TypeLabel.ShouldBe("Studio");
         room.Area.ShouldBeNull();

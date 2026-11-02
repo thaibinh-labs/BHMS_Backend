@@ -119,13 +119,11 @@ public sealed class Room : BaseAuditableEntity
     public static bool IsValidTypeLabel(string? value) =>
         TextRules.IsRequired(value, TypeLabelMaxLength);
 
-    public static bool HasBuildingForFloor(Guid? buildingId, Guid? floorId) =>
-        !floorId.HasValue || buildingId.HasValue;
+    public static bool HasPairedLocation(Guid? buildingId, Guid? floorId) =>
+        buildingId.HasValue == floorId.HasValue;
 
     public static bool IsValidLocation(Guid? buildingId, Guid? floorId) =>
-        buildingId != Guid.Empty
-        && floorId != Guid.Empty
-        && HasBuildingForFloor(buildingId, floorId);
+        buildingId != Guid.Empty && floorId != Guid.Empty && HasPairedLocation(buildingId, floorId);
 
     public static bool IsValidArea(decimal? area) =>
         area is null

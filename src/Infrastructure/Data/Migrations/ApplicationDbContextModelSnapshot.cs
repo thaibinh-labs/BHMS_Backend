@@ -302,7 +302,7 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                             t.HasCheckConstraint("CK_Rooms_CurrentRentalAmount", "\"CurrentRentalAmount\" >= 0");
 
-                            t.HasCheckConstraint("CK_Rooms_FloorRequiresBuilding", "\"FloorId\" IS NULL OR \"BuildingId\" IS NOT NULL");
+                            t.HasCheckConstraint("CK_Rooms_LocationPair", "(\"BuildingId\" IS NULL) = (\"FloorId\" IS NULL)");
 
                             t.HasCheckConstraint("CK_Rooms_Status", "\"Status\" IN ('available', 'pending_move_in', 'occupied', 'inactive')");
 

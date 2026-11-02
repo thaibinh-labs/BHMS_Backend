@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Coding standard](coding-standard.md); current source; approved BHMS specifications |
-| Last reviewed | 2026-10-23 (implementation reviewed; execution evidence recorded separately) |
+| Last reviewed | 2026-10-30 (paired Room location predicate; execution evidence recorded separately) |
 
 ## Choose the semantic owner
 
@@ -47,7 +47,7 @@ existing `displayName`, nested paths, Pascal-case inferred names, lower-case cur
 and empty-root overrides. Do not globally change FluentValidation naming or derive paths from
 `nameof`. Dynamic framework-produced field names remain supported.
 
-Reuse `TextRules`, `BusinessCode.IsValid`, `Room.IsValidTypeLabel`, `Room.HasBuildingForFloor`,
+Reuse `TextRules`, `BusinessCode.IsValid`, `Room.IsValidTypeLabel`, `Room.HasPairedLocation`,
 and `Room.IsValidArea` where the original checks agree. Domain remains authoritative. Preserve
 normalization order, Domain exception parameters, validator count/order/conditions, messages and
 grouping. Keep decomposed validators decomposed when multiple failures are observable. Passwords

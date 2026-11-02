@@ -51,8 +51,11 @@
   <data name="RoomLifecycleConflict" xml:space="preserve">
     <value>The Room cannot make the requested lifecycle transition.</value>
   </data>
-  <data name="FloorRequiresBuilding" xml:space="preserve">
-    <value>A Floor requires a Building.</value>
+  <data name="RoomLocationPairRequired" xml:space="preserve">
+    <value>Select both a Building and Floor, or neither.</value>
+  </data>
+  <data name="IndependentRoomFilterConflict" xml:space="preserve">
+    <value>Independent Rooms cannot be filtered by Building or Floor.</value>
   </data>
   <data name="CodeRequired" xml:space="preserve">
     <value>Code is required.</value>

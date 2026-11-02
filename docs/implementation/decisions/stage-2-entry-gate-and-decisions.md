@@ -6,7 +6,7 @@
 | Status | accepted |
 | Owner | Properties / backend technical decisions |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+| Last reviewed | 2026-10-30 (paired Room location amendment; verification recorded separately) |
 
 These are the accepted S2-D01–S2-D16 checkpoint decisions, not a second business decision log.
 Room creation, update, lifecycle and read paths apply the Room field, Money, state and hierarchy decisions. DEC-074 supersedes the
@@ -124,3 +124,16 @@ inference. Creation no longer accepts Property identity in its body. The subsequ
 refinement removes flat GET discovery too: every Room request must select a Property. Building/Floor remain optional Room
 locations. Global Owner, delegated access and Audit boundaries are unchanged. See the
 [correction evidence](../../evidence/stage-2/room-property-context-correction-evidence.md).
+
+## Paired Room location amendment (2026-10-30)
+
+The user-approved [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location)
+supersedes building-only Room locations. Create/update accepts either neither location ID or both
+non-empty IDs. Domain and request validation enforce the pair; PostgreSQL enforces matching
+nullability through a forward migration. Existing scoped foreign keys and mutation/lifecycle
+contracts remain authoritative. No legacy accommodation or automatic data conversion is added.
+
+The optional `independentOnly` read filter defaults false; true requires both IDs absent and cannot
+combine with an ID filter. Predicates run before counts/pagination. See the current
+[Room API contract](../../integration/properties/room-contract.md) and
+[verification evidence](../../evidence/stage-2/paired-room-location-evidence.md).

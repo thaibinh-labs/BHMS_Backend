@@ -133,7 +133,7 @@ public sealed class RoomReadTests : TestBase
         var floor = Floor.Create(property.Id, building.Id, "F", "Floor");
         await TestApp.AddAsync(floor);
         var direct = await RoomMutationTests.AddRoomAsync(property.Id, code: "D101");
-        await RoomMutationTests.AddRoomAsync(property.Id, building.Id, code: "B101");
+        await RoomMutationTests.AddRoomAsync(property.Id, building.Id, floor.Id, code: "B101");
         var nested = await RoomMutationTests.AddRoomAsync(
             property.Id,
             building.Id,
@@ -177,7 +177,11 @@ public sealed class RoomReadTests : TestBase
         {
             ("", 6),
             ($"buildingId={building.Id}", 5),
-            ($"floorId={floor.Id}", 4),
+            ($"floorId={floor.Id}", 5),
+            ("independentOnly=false", 6),
+            ("independentOnly=true", 1),
+            ("independentOnly=true&availableOnly=true&search=d10", 1),
+            ("independentOnly=true&status=inactive", 0),
             ("typeLabel=%20Studio%20", 5),
             ("typeLabel=studio", 1),
             ("status=occupied", 1),
@@ -258,12 +262,111 @@ public sealed class RoomReadTests : TestBase
         (await context.AuditEvents.AnyAsync(a => a.Action.StartsWith("room."))).ShouldBeFalse();
     }
 
+    [Test]
+    public async Task IndependentFilterShouldCountBeforePagingAndRespectPropertyScope()
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var property = await HierarchyTestSupport.AddPropertyAsync("ROOM-INDEPENDENT");
+        var outside = await HierarchyTestSupport.AddPropertyAsync("ROOM-INDEPENDENT-OUTSIDE");
+        var building = await HierarchyTestSupport.AddBuildingAsync(property, "B");
+        var floor = Floor.Create(property.Id, building.Id, "F", "Floor");
+        await TestApp.AddAsync(floor);
+        for (var index = 1; index <= 5; index++)
+        {
+            await RoomMutationTests.AddRoomAsync(
+                property.Id,
+                code: $"D{index}",
+                status: index == 5 ? RoomStatus.Inactive : RoomStatus.Available
+            );
+        }
+        await RoomMutationTests.AddRoomAsync(property.Id, building.Id, floor.Id, "A-FIRST");
+        await RoomMutationTests.AddRoomAsync(property.Id, building.Id, floor.Id, "Z-LAST");
+        await RoomMutationTests.AddRoomAsync(outside.Id, code: "D0");
+        var manager = await TestApp.RunAsUserAsync(
+            "independent-reader@local",
+            "Testing1234!",
+            [Roles.Manager]
+        );
+        await HierarchyTestSupport.AssignAsync(owner, manager, property, Roles.Manager);
+        var token = await HierarchyTestSupport.TokenAsync(manager);
+        var codes = new List<string>();
+        for (var number = 1; number <= 4; number++)
+        {
+            using var response = await HierarchyTestSupport.SendAsync(
+                token,
+                HttpMethod.Get,
+                $"/api/v1/properties/{property.Id}/rooms?independentOnly=true&page={number}&pageSize=2"
+            );
+            var page = await HierarchyTestSupport.ReadAsync<PageResponse<RoomReadResponse>>(
+                response
+            );
+            page.TotalCount.ShouldBe(5);
+            page.Page.ShouldBe(number);
+            page.PageSize.ShouldBe(2);
+            page.Items.All(room => room.BuildingId is null && room.FloorId is null).ShouldBeTrue();
+            codes.AddRange(page.Items.Select(room => room.Code));
+            if (number == 4)
+            {
+                page.Items.ShouldBeEmpty();
+            }
+        }
+        codes.ShouldBe(["D1", "D2", "D3", "D4", "D5"]);
+        using var available = await HierarchyTestSupport.SendAsync(
+            token,
+            HttpMethod.Get,
+            $"/api/v1/properties/{property.Id}/rooms?independentOnly=true&availableOnly=true&typeLabel=Studio&search=d&pageSize=2"
+        );
+        (
+            await HierarchyTestSupport.ReadAsync<PageResponse<RoomReadResponse>>(available)
+        ).TotalCount.ShouldBe(4);
+        using var hidden = await HierarchyTestSupport.SendAsync(
+            token,
+            HttpMethod.Get,
+            $"/api/v1/properties/{outside.Id}/rooms?independentOnly=true"
+        );
+        await BuildingHierarchyTests.AssertProblemAsync(
+            hidden,
+            HttpStatusCode.NotFound,
+            "resource_not_found"
+        );
+    }
+
+    [TestCase("buildingId")]
+    [TestCase("floorId")]
+    public async Task IndependentFilterWithLocationIdShouldReturnItsFieldWithoutAudit(string field)
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var property = await HierarchyTestSupport.AddPropertyAsync("ROOM-CONTRADICTORY-FILTER");
+        using var response = await HierarchyTestSupport.SendAsync(
+            await HierarchyTestSupport.TokenAsync(owner),
+            HttpMethod.Get,
+            $"/api/v1/properties/{property.Id}/rooms?independentOnly=true&{field}={Guid.NewGuid()}"
+        );
+        await BuildingHierarchyTests.AssertProblemAsync(
+            response,
+            HttpStatusCode.BadRequest,
+            "validation_failed"
+        );
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("errors")
+            .EnumerateObject()
+            .Select(error => error.Name)
+            .ShouldBe(["IndependentOnly"]);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        (
+            await scope
+                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .AuditEvents.AnyAsync(a => a.Action.StartsWith("room."))
+        ).ShouldBeFalse();
+    }
+
     [TestCase("page=0")]
     [TestCase("pageSize=101")]
     [TestCase("page=2147483647&pageSize=100")]
     [TestCase("status=reserved")]
     [TestCase("buildingId=not-a-guid")]
     [TestCase("availableOnly=wrong")]
+    [TestCase("independentOnly=wrong")]
     public async Task InvalidFiltersShouldReturnSafeValidationProblems(string query)
     {
         var owner = await TestApp.RunAsOwnerAsync();

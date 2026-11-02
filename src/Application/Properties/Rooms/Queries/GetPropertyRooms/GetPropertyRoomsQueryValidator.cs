@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Properties.Messages;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Queries.GetPropertyRooms;
@@ -11,6 +12,9 @@ public sealed class GetPropertyRoomsQueryValidator : AbstractValidator<GetProper
         RuleFor(query => query.PropertyId).NotEmpty();
         RuleFor(query => query.BuildingId).Must(value => value != Guid.Empty);
         RuleFor(query => query.FloorId).Must(value => value != Guid.Empty);
+        RuleFor(query => query.IndependentOnly)
+            .Must((query, value) => !value || (query.BuildingId is null && query.FloorId is null))
+            .WithMessage(_ => PropertyMessages.IndependentRoomFilterConflict);
         RuleFor(query => query.Status)
             .Must(value =>
                 value is null or "" || RoomStatusExtensions.TryFromCanonicalValue(value, out _)

@@ -51,6 +51,13 @@ public sealed class RoomContractTests
         var route = paths["/api/v1/properties/{propertyId}/rooms"]!.AsObject();
         route.Select(operation => operation.Key).ShouldBe(["post", "get"], ignoreOrder: true);
         var post = route["post"]!;
+        var independentOnly = route["get"]!["parameters"]!
+            .AsArray()
+            .Single(parameter => parameter!["name"]!.GetValue<string>() == "independentOnly")!;
+        independentOnly["in"]!.GetValue<string>().ShouldBe("query");
+        independentOnly["required"]?.GetValue<bool>().ShouldNotBe(true);
+        independentOnly["schema"]!["type"]!.GetValue<string>().ShouldBe("boolean");
+        independentOnly["schema"]!["default"]!.GetValue<bool>().ShouldBeFalse();
         post["requestBody"]!["content"]!["application/json"]!["schema"]!["$ref"]!
             .GetValue<string>()
             .ShouldBe("#/components/schemas/CreateRoomRequest");

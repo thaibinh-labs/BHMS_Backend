@@ -46,10 +46,10 @@ public partial class DatabaseConnectivityTests
             1,
             RoomStatus.Inactive
         );
-        var buildingOnly = Room.Create(
+        var invalidBranch = Room.Create(
             first.Id,
             outside.Id,
-            null,
+            floor.Id,
             "INVALID",
             "Studio",
             null,
@@ -64,7 +64,11 @@ public partial class DatabaseConnectivityTests
 
         await RejectAsync(
             $"UPDATE \"Rooms\" SET \"BuildingId\" = NULL WHERE \"Id\" = {room.Id}",
-            "CK_Rooms_FloorRequiresBuilding"
+            "CK_Rooms_LocationPair"
+        );
+        await RejectAsync(
+            $"UPDATE \"Rooms\" SET \"FloorId\" = NULL WHERE \"Id\" = {room.Id}",
+            "CK_Rooms_LocationPair"
         );
         await RejectAsync(
             $"UPDATE \"Rooms\" SET \"PropertyId\" = {second.Id} WHERE \"Id\" = {room.Id}",
@@ -139,7 +143,7 @@ public partial class DatabaseConnectivityTests
         indexes.ShouldContain("IX_Rooms_PropertyId_Status_NormalizedCode_Id");
         indexes.ShouldContain("IX_Rooms_PropertyId_BuildingId_FloorId");
         indexes.ShouldContain("IX_Rooms_PropertyId_TypeLabel");
-        context.Rooms.Add(buildingOnly);
+        context.Rooms.Add(invalidBranch);
         var branch = await Should.ThrowAsync<DbUpdateException>(() => context.SaveChangesAsync());
         ((PostgresException)branch.InnerException!).ConstraintName.ShouldBe(
             "FK_Rooms_Buildings_PropertyId_BuildingId"
@@ -163,16 +167,19 @@ public partial class DatabaseConnectivityTests
         var property = Property.Create(Guid.NewGuid().ToString("N"), "Property");
         db.Properties.Add(property);
         Building? building = null;
+        Floor? floor = null;
         if (depth == 1)
         {
             building = Building.Create(property.Id, "B", "Building");
             db.Buildings.Add(building);
+            floor = Floor.Create(property.Id, building.Id, "F", "Floor");
+            db.Floors.Add(floor);
         }
         db.Rooms.Add(
             Room.Create(
                 property.Id,
                 building?.Id,
-                null,
+                floor?.Id,
                 "R",
                 "Studio",
                 null,
@@ -191,11 +198,19 @@ public partial class DatabaseConnectivityTests
                     $"DELETE FROM \"Buildings\" WHERE \"Id\" = {building!.Id}"
                 )
         );
-        error.ConstraintName.ShouldBe(
-            depth == 0
-                ? "FK_Rooms_Properties_PropertyId"
-                : "FK_Rooms_Buildings_PropertyId_BuildingId"
-        );
+        if (depth == 0)
+        {
+            error.ConstraintName.ShouldBe("FK_Rooms_Properties_PropertyId");
+        }
+        else
+        {
+            // Both the Floor and Room restrict deleting the selected Building.
+            new[]
+            {
+                "FK_Rooms_Buildings_PropertyId_BuildingId",
+                "FK_Floors_Buildings_PropertyId_BuildingId",
+            }.ShouldContain(error.ConstraintName);
+        }
     }
 
     [TestCase(false)]
@@ -229,7 +244,8 @@ public partial class DatabaseConnectivityTests
                     var migrations = db.Database.GetMigrations().ToArray();
                     var roomIndex = Array.FindIndex(
                         migrations,
-                        name => name.EndsWith("_RoomHierarchy", StringComparison.Ordinal)
+                        name =>
+                            name.EndsWith("_RequirePairedRoomLocation", StringComparison.Ordinal)
                     );
                     await db.GetService<IMigrator>().MigrateAsync(migrations[roomIndex - 1]);
                 }
@@ -247,8 +263,6 @@ public partial class DatabaseConnectivityTests
                 propertyId = property.Id;
                 buildingId = building.Id;
                 floorId = floor.Id;
-                await db.Database.MigrateAsync();
-                await db.Database.MigrateAsync();
                 var room = Room.Create(
                     property.Id,
                     building.Id,
@@ -263,6 +277,8 @@ public partial class DatabaseConnectivityTests
                 db.Rooms.Add(room);
                 await db.SaveChangesAsync();
                 roomId = room.Id;
+                await db.Database.MigrateAsync();
+                await db.Database.MigrateAsync();
             }
             await using var restarted = CreateRoomContext(connectionString);
             (await restarted.Properties.SingleAsync()).Id.ShouldBe(propertyId);
@@ -271,6 +287,95 @@ public partial class DatabaseConnectivityTests
             (await restarted.Rooms.SingleAsync()).Id.ShouldBe(roomId);
             (await restarted.Rooms.SingleAsync()).Version.ShouldBeGreaterThan(0u);
             (await restarted.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand(
+                $"DROP DATABASE \"{databaseName}\" WITH (FORCE)",
+                admin
+            );
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
+
+    [Test]
+    public async Task PairedRoomMigrationShouldRejectHalfPairWithoutConversionAndSupportRollback()
+    {
+        var databaseName = "room_pair_migration_" + Guid.NewGuid().ToString("N");
+        await using var admin = new NpgsqlConnection(_connectionString);
+        await admin.OpenAsync();
+        await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", admin))
+        {
+            await create.ExecuteNonQueryAsync();
+        }
+        var connectionString = new NpgsqlConnectionStringBuilder(_connectionString)
+        {
+            Database = databaseName,
+            Pooling = false,
+        }.ConnectionString;
+        try
+        {
+            await using var db = CreateRoomContext(connectionString);
+            var migrations = db.Database.GetMigrations().ToArray();
+            var pairIndex = Array.FindIndex(
+                migrations,
+                name => name.EndsWith("_RequirePairedRoomLocation", StringComparison.Ordinal)
+            );
+            pairIndex.ShouldBeGreaterThan(0);
+            var previous = migrations[pairIndex - 1];
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync(previous);
+            var property = Property.Create("PAIR-UPGRADE", "Property");
+            var building = Building.Create(property.Id, "B", "Building");
+            var floor = Floor.Create(property.Id, building.Id, "F", "Floor");
+            var room = Room.Create(
+                property.Id,
+                building.Id,
+                floor.Id,
+                "R",
+                "Studio",
+                null,
+                Money.Create(0),
+                1,
+                RoomStatus.Inactive
+            );
+            db.Properties.Add(property);
+            db.Buildings.Add(building);
+            db.Floors.Add(floor);
+            db.Rooms.Add(room);
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE \"Rooms\" SET \"FloorId\" = NULL WHERE \"Id\" = {room.Id}"
+            );
+            var before = await db.Rooms.AsNoTracking().SingleAsync();
+            var failure = await Should.ThrowAsync<PostgresException>(() =>
+                db.Database.MigrateAsync()
+            );
+            failure.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+            failure.ConstraintName.ShouldBe("CK_Rooms_LocationPair");
+            var after = await db.Rooms.AsNoTracking().SingleAsync();
+            after.Id.ShouldBe(room.Id);
+            after.Code.Value.ShouldBe("R");
+            after.BuildingId.ShouldBe(building.Id);
+            after.FloorId.ShouldBeNull();
+            after.Version.ShouldBe(before.Version);
+            (await db.Database.GetAppliedMigrationsAsync()).ShouldNotContain(migrations[pairIndex]);
+
+            // Only this isolated test repairs its fixture; the migration never normalizes locations.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE \"Rooms\" SET \"FloorId\" = {floor.Id} WHERE \"Id\" = {room.Id}"
+            );
+            await db.Database.MigrateAsync();
+            await migrator.MigrateAsync(previous);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE \"Rooms\" SET \"FloorId\" = NULL WHERE \"Id\" = {room.Id}"
+            );
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE \"Rooms\" SET \"FloorId\" = {floor.Id} WHERE \"Id\" = {room.Id}"
+            );
+            await db.Database.MigrateAsync();
+            (await db.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
+            (await db.Rooms.AsNoTracking().SingleAsync()).FloorId.ShouldBe(floor.Id);
         }
         finally
         {

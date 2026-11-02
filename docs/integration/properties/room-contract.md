@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Properties / Web and Application |
 | Authority | [MG-01 specification](../../../../BHMS_Specifications/01-domain/property-room-specification.md); [Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md) |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+| Last reviewed | 2026-10-30 (paired location and independent-room filter; dated verification recorded separately) |
 
 ## Route and payload
 
@@ -17,7 +17,7 @@
 | Request field | Contract |
 | --- | --- |
 | propertyId (route) | Required UUID selecting the Property; authorized on the server; absent from the creation body |
-| buildingId / floorId | Optional UUIDs; Floor requires Building; every selected ancestor must match the branch |
+| buildingId / floorId | Both null/omitted, or both non-empty UUIDs; every selected ancestor must match the branch |
 | code | Required trimmed display code, 1–32 characters, no controls; uppercase normalized uniqueness within Property |
 | typeLabel | Required trimmed label, 1–100 characters, no controls |
 | area | Optional positive decimal, at most two decimal places, maximum 99,999,999.99 |
@@ -26,7 +26,10 @@
 | status | Required canonical `available` or `inactive`; no other initial state |
 
 All selected ancestors must be active for either initial status, following `WF-ROOM-001`.
-Building and Floor are optional, so Property-only and Building-only rooms are supported.
+Rooms are independent under a Property (both location IDs null), or select both Building and Floor.
+Building-only and Floor-only values are rejected on create and update under the approved
+[DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location).
+The pair rule reports `FloorId`; empty UUID errors retain their corresponding ID field.
 Request IDs select resources; they never prove authorization or branch ownership.
 
 Success returns `201 Created`, `Location: /api/v1/properties/{propertyId}/rooms/{id}`, and the fields `id`, `propertyId`,
@@ -82,13 +85,19 @@ Reads do not append denial audits. The read response contains every RoomResponse
 and nullable `currentOccupantCount`. Count remains null because Occupancy does not exist yet;
 Occupants/Contracts/Meters collections are absent and unavailable, not authoritative empty lists.
 
-List filters: buildingId, floorId, typeLabel, status, search, availableOnly, page and
+List filters: buildingId, floorId, typeLabel, status, search, availableOnly, independentOnly, page and
 pageSize. Apply capability-aware scope before all filters/counts/pages. Location IDs filter
 independently; valid but unknown, hidden or inconsistent combinations yield no matches. Empty
 UUIDs/invalid values return field errors; malformed binding shapes use the safe generic 400 contract.
 Type filtering is exact, trimmed and case-sensitive. Search is a trimmed uppercase contains match
 against normalized Room code. Status accepts all four canonical values. Filters combine with AND;
 availableOnly=true selects exactly available Rooms, and contradictory status filters yield no rows.
+
+`independentOnly` is an optional boolean, default false. True selects exactly Rooms with both
+`BuildingId IS NULL` and `FloorId IS NULL` in SQL before counts and pagination. Omission/false
+adds no location restriction. True combined with either location ID returns
+`400 validation_failed` with field `IndependentOnly`; malformed booleans use the existing safe
+binding-error contract. Other filters continue to combine with AND. There is no legacy mode.
 
 Pagination follows the [shared convention](../pagination.md): defaults 1/20, maximum size 100,
 validated offsets, filtered totalCount and stable normalized Property code/Room code/Room ID ordering.
@@ -134,3 +143,20 @@ See [creation evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md),
 [read evidence](../../evidence/stage-2/checkpoint-2.8-room-evidence.md),
 [release evidence](../../evidence/stage-2/checkpoint-2.9-release-evidence.md) and the
 [traceability ledger](../../implementation/traceability/stage-2-traceability-checklist.md).
+
+## Paired-location deployment
+
+`RequirePairedRoomLocation` replaces the old one-directional location check with
+`CK_Rooms_LocationPair`: `("BuildingId" IS NULL) = ("FloorId" IS NULL)`. Composite foreign keys,
+indexes, restrictive deletes and `xmin` remain unchanged. The forward migration has no data
+cleanup; incompatible rows cause failure. Down restores the former check without rebuilding data.
+
+Development acceptance uses disposable PostgreSQL data migrated through the existing history.
+Restarting AppHost's persistent container does not reset data; any reset is a separate targeted
+maintenance operation. Keep Development migration/seed ownership and production deployment-owned
+schema application unchanged, following the [migration runbook](../../operations/database-migrations.md).
+
+Older writers sending building-only values must change before using this backend. Frontend
+independent-room browsing must use a backend exposing `independentOnly` in runtime OpenAPI;
+older backends may ignore an unknown query parameter. Frontend changes and deployed acceptance
+are outside this backend increment. See [verification evidence](../../evidence/stage-2/paired-room-location-evidence.md).

@@ -90,10 +90,10 @@ public sealed class CanonicalValueTests
     }
 
     [Test]
-    public void LocationPredicateShouldPreserveOptionalHierarchyAndEmptyIdRejection()
+    public void LocationPredicateShouldRequirePairedHierarchyAndRejectEmptyIds()
     {
         Room.IsValidLocation(null, null).ShouldBeTrue();
-        Room.IsValidLocation(Guid.NewGuid(), null).ShouldBeTrue();
+        Room.IsValidLocation(Guid.NewGuid(), null).ShouldBeFalse();
         Room.IsValidLocation(Guid.NewGuid(), Guid.NewGuid()).ShouldBeTrue();
         Room.IsValidLocation(null, Guid.NewGuid()).ShouldBeFalse();
         Room.IsValidLocation(Guid.Empty, null).ShouldBeFalse();

@@ -24,7 +24,12 @@ public sealed class RoomMutationTests : TestBase
         var property = await HierarchyTestSupport.AddPropertyAsync("ROOM-UPDATE");
         var building = await HierarchyTestSupport.AddBuildingAsync(property, "B");
         var floor = Floor.Create(property.Id, building.Id, "F", "Floor");
+        var siblingFloor = Floor.Create(property.Id, building.Id, "F2", "Sibling floor");
+        var otherBuilding = await HierarchyTestSupport.AddBuildingAsync(property, "B2");
+        var otherFloor = Floor.Create(property.Id, otherBuilding.Id, "F", "Other floor");
         await TestApp.AddAsync(floor);
+        await TestApp.AddAsync(siblingFloor);
+        await TestApp.AddAsync(otherFloor);
         var manager = await TestApp.RunAsUserAsync(
             "room-editor@local",
             "Testing1234!",
@@ -36,8 +41,9 @@ public sealed class RoomMutationTests : TestBase
         foreach (
             var location in new[]
             {
-                (Building: (Guid?)building.Id, Floor: (Guid?)null),
                 (Building: (Guid?)building.Id, Floor: (Guid?)floor.Id),
+                (Building: (Guid?)building.Id, Floor: (Guid?)siblingFloor.Id),
+                (Building: (Guid?)otherBuilding.Id, Floor: (Guid?)otherFloor.Id),
                 (Building: (Guid?)null, Floor: (Guid?)null),
             }
         )
@@ -109,14 +115,14 @@ public sealed class RoomMutationTests : TestBase
                 && a.Outcome == AuditOutcome.Succeeded
             )
             .ToListAsync();
-        success.Count.ShouldBe(4);
+        success.Count.ShouldBe(5);
         success.All(a => a.PropertyId == property.Id).ShouldBeTrue();
         success.Count(a => a.ChangesJson == "[]").ShouldBe(1);
         (
             await db.AuditEvents.CountAsync(a =>
                 a.ResourceId == room.Id && a.ReasonCode == AuditReasonCode.RoomConcurrencyConflict
             )
-        ).ShouldBe(3);
+        ).ShouldBe(4);
         (await db.Rooms.SingleAsync()).Version.ShouldBe(room.Version);
     }
 
@@ -161,6 +167,53 @@ public sealed class RoomMutationTests : TestBase
         (await db.AuditEvents.AnyAsync(a => a.ResourceId == room.Id)).ShouldBeFalse();
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task HalfPairUpdateShouldReturnFloorErrorWithoutChangingRoomOrAudit(
+        bool buildingOnly
+    )
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var property = await HierarchyTestSupport.AddPropertyAsync("ROOM-HALF-PAIR-UPDATE");
+        var room = await AddRoomAsync(property.Id);
+        var request = new UpdateRoomRequest(
+            "Changed",
+            200,
+            3,
+            room.Version,
+            20,
+            buildingOnly ? Guid.NewGuid() : null,
+            buildingOnly ? null : Guid.NewGuid()
+        );
+        using var response = await HierarchyTestSupport.SendAsync(
+            await HierarchyTestSupport.TokenAsync(owner),
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/rooms/{room.Id}",
+            request
+        );
+        await BuildingHierarchyTests.AssertProblemAsync(
+            response,
+            HttpStatusCode.BadRequest,
+            "validation_failed"
+        );
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("errors")
+            .EnumerateObject()
+            .Select(error => error.Name)
+            .ShouldBe(["FloorId"]);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var persisted = await db.Rooms.SingleAsync();
+        persisted.TypeLabel.ShouldBe(room.TypeLabel);
+        persisted.CurrentRentalPrice.Amount.ShouldBe(room.CurrentRentalAmount);
+        persisted.Capacity.ShouldBe(room.Capacity);
+        persisted.Area.ShouldBe(room.Area);
+        persisted.BuildingId.ShouldBeNull();
+        persisted.FloorId.ShouldBeNull();
+        persisted.Version.ShouldBe(room.Version);
+        (await db.AuditEvents.AnyAsync(a => a.ResourceId == room.Id)).ShouldBeFalse();
+    }
+
     [TestCase("property")]
     [TestCase("building")]
     [TestCase("floor")]
@@ -198,7 +251,7 @@ public sealed class RoomMutationTests : TestBase
                 db.Properties.Add(other);
                 db.Buildings.Add(outside);
                 buildingId = outside.Id;
-                floorId = null;
+                floorId = floor.Id;
             }
             else
             {

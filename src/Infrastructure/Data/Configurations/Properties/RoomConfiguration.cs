@@ -33,8 +33,8 @@ internal sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
                 );
                 table.HasCheckConstraint("CK_Rooms_Area", "\"Area\" IS NULL OR \"Area\" > 0");
                 table.HasCheckConstraint(
-                    "CK_Rooms_FloorRequiresBuilding",
-                    "\"FloorId\" IS NULL OR \"BuildingId\" IS NOT NULL"
+                    "CK_Rooms_LocationPair",
+                    "(\"BuildingId\" IS NULL) = (\"FloorId\" IS NULL)"
                 );
             }
         );

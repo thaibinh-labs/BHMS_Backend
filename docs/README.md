@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-28 (neutral Audit references and cross-repository evidence indexed) |
+| Last reviewed | 2026-10-30 (paired Room location evidence indexed) |
 
 ## Reading paths
 
@@ -117,6 +117,7 @@ Dated observations; past passes do not certify current deployment.
 - [Checkpoint 2.7 Room mutation evidence](evidence/stage-2/checkpoint-2.7-room-evidence.md) — update, lifecycle, audit and concurrency.
 - [Checkpoint 2.8 Room read evidence](evidence/stage-2/checkpoint-2.8-room-evidence.md) — scoped SQL search/detail and availability.
 - [Room Property context correction](evidence/stage-2/room-property-context-correction-evidence.md) — explicit route scope and regression verification.
+- [Paired Room location evidence](evidence/stage-2/paired-room-location-evidence.md) — paired writes/database constraint, independent filtering, migration recovery and verification limits.
 - [Checkpoint 2.9 Stage 2 release evidence](evidence/stage-2/checkpoint-2.9-release-evidence.md) — consolidated acceptance and downstream exclusions.
 - [Stage 2 entry gate evidence](evidence/stage-2/stage-2-entry-gate-evidence.md) — `evidence/stage-2`
 - [User account management evidence](evidence/users/user-account-management-evidence.md) — `evidence/users`

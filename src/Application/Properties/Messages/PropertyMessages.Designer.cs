@@ -19,7 +19,7 @@ namespace BHMS_Backend.Application.Properties.Messages {
     // class via a tool like ResGen or Visual Studio.
     // To add or remove a member, edit your .ResX file then rerun ResGen
     // with the /str option, or rebuild your VS project.
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "18.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "4.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class PropertyMessages {
@@ -214,11 +214,11 @@ namespace BHMS_Backend.Application.Properties.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to A Floor requires a Building..
+        ///   Looks up a localized string similar to Independent Rooms cannot be filtered by Building or Floor..
         /// </summary>
-        internal static string FloorRequiresBuilding {
+        internal static string IndependentRoomFilterConflict {
             get {
-                return ResourceManager.GetString("FloorRequiresBuilding", resourceCulture);
+                return ResourceManager.GetString("IndependentRoomFilterConflict", resourceCulture);
             }
         }
         
@@ -291,6 +291,15 @@ namespace BHMS_Backend.Application.Properties.Messages {
         internal static string RoomLifecycleConflict {
             get {
                 return ResourceManager.GetString("RoomLifecycleConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select both a Building and Floor, or neither..
+        /// </summary>
+        internal static string RoomLocationPairRequired {
+            get {
+                return ResourceManager.GetString("RoomLocationPairRequired", resourceCulture);
             }
         }
         

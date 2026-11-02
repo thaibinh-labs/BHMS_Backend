@@ -11,5 +11,6 @@ public sealed record GetPropertyRoomsQuery(
     string? TypeLabel = null,
     string? Status = null,
     string? Search = null,
-    bool AvailableOnly = false
+    bool AvailableOnly = false,
+    bool IndependentOnly = false
 ) : PagedQuery<RoomReadDto>, IPropertyRequest;

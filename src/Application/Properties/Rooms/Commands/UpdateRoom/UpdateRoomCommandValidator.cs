@@ -17,7 +17,7 @@ public sealed class UpdateRoomCommandValidator : AbstractValidator<UpdateRoomCom
         RuleFor(command => command.BuildingId).Must(value => value != Guid.Empty);
         RuleFor(command => command.FloorId)
             .Must(value => value != Guid.Empty)
-            .Must((command, value) => Room.HasBuildingForFloor(command.BuildingId, value))
-            .WithMessage(_ => PropertyMessages.FloorRequiresBuilding);
+            .Must((command, value) => Room.HasPairedLocation(command.BuildingId, value))
+            .WithMessage(_ => PropertyMessages.RoomLocationPairRequired);
     }
 }

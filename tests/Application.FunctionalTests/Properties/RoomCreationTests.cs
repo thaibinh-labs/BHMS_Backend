@@ -17,10 +17,8 @@ namespace BHMS_Backend.Application.FunctionalTests.Properties;
 public sealed class RoomCreationTests : TestBase
 {
     [TestCase(0, "available")]
-    [TestCase(1, "available")]
     [TestCase(2, "available")]
     [TestCase(0, "inactive")]
-    [TestCase(1, "inactive")]
     [TestCase(2, "inactive")]
     public async Task ScopedManagerShouldCreateRoomWithAuthoritativeBranchAndOneAudit(
         int depth,
@@ -126,6 +124,41 @@ public sealed class RoomCreationTests : TestBase
     }
 
     [Test]
+    public async Task RepeatedDevelopmentSeedShouldPreserveIndependentAndFloorRooms()
+    {
+        await TestApp.RunAsOwnerAsync();
+        var property = await HierarchyTestSupport.AddPropertyAsync("ROOM-SEED");
+        var building = await HierarchyTestSupport.AddBuildingAsync(property, "B");
+        var floor = Floor.Create(property.Id, building.Id, "F", "Floor");
+        await TestApp.AddAsync(floor);
+        var independent = await RoomMutationTests.AddRoomAsync(property.Id, code: "DIRECT");
+        var nested = await RoomMutationTests.AddRoomAsync(
+            property.Id,
+            building.Id,
+            floor.Id,
+            "FLOOR"
+        );
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var initialiser =
+                scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>();
+            await initialiser.TrySeedAsync();
+            await initialiser.TrySeedAsync();
+        }
+        using var restarted = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = restarted.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await db.Rooms.CountAsync()).ShouldBe(2);
+        var direct = await db.Rooms.SingleAsync(room => room.Id == independent.Id);
+        direct.BuildingId.ShouldBeNull();
+        direct.FloorId.ShouldBeNull();
+        direct.Version.ShouldBe(independent.Version);
+        var assigned = await db.Rooms.SingleAsync(room => room.Id == nested.Id);
+        assigned.BuildingId.ShouldBe(building.Id);
+        assigned.FloorId.ShouldBe(floor.Id);
+        assigned.Version.ShouldBe(nested.Version);
+    }
+
+    [Test]
     public async Task DuplicateCodesShouldConflictAcrossBuildingsButNotAcrossProperties()
     {
         var owner = await TestApp.RunAsOwnerAsync();
@@ -133,10 +166,17 @@ public sealed class RoomCreationTests : TestBase
         var other = await HierarchyTestSupport.AddPropertyAsync("ROOM-DUP2");
         var firstBuilding = await HierarchyTestSupport.AddBuildingAsync(first, "B1");
         var secondBuilding = await HierarchyTestSupport.AddBuildingAsync(first, "B2");
+        var firstFloor = Floor.Create(first.Id, firstBuilding.Id, "F", "Floor");
+        var secondFloor = Floor.Create(first.Id, secondBuilding.Id, "F", "Floor");
+        await TestApp.AddAsync(firstFloor);
+        await TestApp.AddAsync(secondFloor);
         var token = await HierarchyTestSupport.TokenAsync(owner);
-        using var created = await CreateAsync(token, Body(first.Id, firstBuilding.Id));
+        using var created = await CreateAsync(
+            token,
+            Body(first.Id, firstBuilding.Id, firstFloor.Id)
+        );
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var body = Body(first.Id, secondBuilding.Id);
+        var body = Body(first.Id, secondBuilding.Id, secondFloor.Id);
         body["code"] = "P-101";
         using var duplicate = await CreateAsync(token, body);
         await BuildingHierarchyTests.AssertProblemAsync(
@@ -159,6 +199,7 @@ public sealed class RoomCreationTests : TestBase
     }
 
     [TestCase("floor_without_building")]
+    [TestCase("building_without_floor")]
     [TestCase("cross_property_building")]
     [TestCase("cross_building_floor")]
     [TestCase("cross_property_floor")]
@@ -173,16 +214,21 @@ public sealed class RoomCreationTests : TestBase
         var building = await HierarchyTestSupport.AddBuildingAsync(property, "B1");
         var sibling = await HierarchyTestSupport.AddBuildingAsync(property, "B2");
         var outside = await HierarchyTestSupport.AddBuildingAsync(other, "B");
+        var selectedFloor = Floor.Create(property.Id, building.Id, "F", "Floor");
         var floor = Floor.Create(property.Id, sibling.Id, "F", "Floor");
         var outsideFloor = Floor.Create(other.Id, outside.Id, "F", "Floor");
         await TestApp.AddAsync(floor);
+        await TestApp.AddAsync(selectedFloor);
         await TestApp.AddAsync(outsideFloor);
-        var body = Body(property.Id, building.Id);
+        var body = Body(property.Id, building.Id, selectedFloor.Id);
         switch (scenario)
         {
             case "floor_without_building":
                 body["buildingId"] = null;
                 body["floorId"] = floor.Id;
+                break;
+            case "building_without_floor":
+                body["floorId"] = null;
                 break;
             case "cross_property_building":
                 body["buildingId"] = outside.Id;
@@ -204,12 +250,17 @@ public sealed class RoomCreationTests : TestBase
                 break;
         }
         using var response = await CreateAsync(await HierarchyTestSupport.TokenAsync(owner), body);
-        var fieldError = scenario == "floor_without_building";
+        var fieldError = scenario is "floor_without_building" or "building_without_floor";
         await BuildingHierarchyTests.AssertProblemAsync(
             response,
             fieldError ? HttpStatusCode.BadRequest : HttpStatusCode.NotFound,
             fieldError ? "validation_failed" : "resource_not_found"
         );
+        if (fieldError)
+        {
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            json.RootElement.GetProperty("errors").TryGetProperty("FloorId", out _).ShouldBeTrue();
+        }
         await AssertNoRoomsOrSuccessAsync();
     }
 

@@ -95,7 +95,7 @@ public sealed class ApplicationMessageConsumerTests
                 {
                     result
                         .Errors.Select(error => (error.PropertyName, error.ErrorMessage))
-                        .ShouldBe([("FloorId", "A Floor requires a Building.")]);
+                        .ShouldBe([("FloorId", "Select both a Building and Floor, or neither.")]);
                 }
             }
         );

@@ -26,6 +26,10 @@ public sealed class GetPropertyRoomsQueryHandler(
         var scope = await scopeResolver.ResolveAsync(userId, cancellationToken);
         var query = RoomReadQuery.Scoped(context, scope);
         query = query.Where(row => row.Room.PropertyId == request.PropertyId);
+        if (request.IndependentOnly)
+        {
+            query = query.Where(row => row.Room.BuildingId == null && row.Room.FloorId == null);
+        }
         if (request.BuildingId is { } buildingId)
         {
             query = query.Where(row => row.Room.BuildingId == buildingId);
