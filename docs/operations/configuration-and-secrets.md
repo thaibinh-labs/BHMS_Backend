@@ -28,9 +28,7 @@ instance, set `ConnectionStrings:BHMS-BackendDb` privately through Web user-secr
 dotnet user-secrets set "ConnectionStrings:BHMS-BackendDb" "<local-connection-string>" --project src/Web
 ```
 
-Web.http resolves HttpClient:Password and HttpClient:BearerToken from private secrets. Tracked
-http-client.env.json contains mappings; its .user override is ignored. Deployment supplies
-`ConnectionStrings__BHMS-BackendDb` through secrets/environment or configures
+Deployment supplies `ConnectionStrings__BHMS-BackendDb` through secrets/environment or configures
 `AZURE_KEY_VAULT_ENDPOINT` for managed-identity secret access. Do not add fallback credentials.
 
 ## Failure and lifecycle boundaries

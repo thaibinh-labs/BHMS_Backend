@@ -66,7 +66,6 @@ Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the r
 - User-facing messages go in `.resx` files with en and vi variants.
 - Update `docs/integration/` when a contract changes, and don't edit a shared migration.
 - Warnings are errors, so fix them rather than suppress them.
-- `src/Web/Web.http` is stale; use the routes in `src/Web/Endpoints`.
 
 ## Status
 
