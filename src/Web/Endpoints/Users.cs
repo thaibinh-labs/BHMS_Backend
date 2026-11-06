@@ -83,24 +83,6 @@ public class Users : IEndpointGroup
             lockoutOnFailure: true
         );
 
-        if (result.RequiresTwoFactor)
-        {
-            if (!string.IsNullOrEmpty(login.TwoFactorCode))
-            {
-                result = await signInManager.TwoFactorAuthenticatorSignInAsync(
-                    login.TwoFactorCode,
-                    isPersistent: false,
-                    rememberClient: false
-                );
-            }
-            else if (!string.IsNullOrEmpty(login.TwoFactorRecoveryCode))
-            {
-                result = await signInManager.TwoFactorRecoveryCodeSignInAsync(
-                    login.TwoFactorRecoveryCode
-                );
-            }
-        }
-
         if (!result.Succeeded)
         {
             return TypedResults.Problem(

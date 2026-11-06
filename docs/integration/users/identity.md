@@ -24,8 +24,8 @@ Business authorization follows [DEC-074 access](../access/property-authorization
 | POST /api/v1/users/change-password | Authenticated; Identity rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
 
 There is no public registration endpoint. Login credentials use the framework LoginRequest wire
-shape, including email/password and optional two-factor fields. Login rejection returns a generic
-401 without revealing unknown, inactive, locked, or incorrect-credential account state.
+shape. Its optional two-factor fields are ignored, because MFA is `[Future P4]`. Login rejection
+returns a generic 401 without revealing unknown, inactive, locked, or incorrect-credential account state.
 The fixed-window Identity limiter permits 10 requests per minute per remote IP, with no queue.
 Login, refresh, and self-password changes share that policy. Rate rejection is 429.
 
