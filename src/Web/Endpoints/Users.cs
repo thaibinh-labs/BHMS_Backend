@@ -30,7 +30,10 @@ public class Users : IEndpointGroup
             .AllowAnonymous()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name);
 
-        groupBuilder.MapPost(Logout, "logout").RequireAuthorization();
+        groupBuilder
+            .MapPost(Logout, "logout")
+            .Produces(StatusCodes.Status200OK)
+            .RequireAuthorization();
 
         groupBuilder.MapGet(Me, "me").RequireAuthorization();
 
@@ -186,10 +189,21 @@ public class Users : IEndpointGroup
 
     [EndpointSummary("Log out")]
     [EndpointDescription(
-        "Confirms logout for a bearer client; the client must discard its tokens."
+        "Ends all of the authenticated user's sessions on every device. Existing access and refresh tokens become invalid; the client must also discard its tokens."
     )]
-    public static Ok Logout([FromBody] object empty)
+    public static async Task<IResult> Logout(
+        [FromBody] object empty,
+        IUser currentUser,
+        IIdentityService identityService,
+        CancellationToken cancellationToken
+    )
     {
-        return TypedResults.Ok();
+        if (currentUser.Id is not { } userId)
+        {
+            return TypedResults.Challenge();
+        }
+
+        var result = await identityService.InvalidateSessionsAsync(userId, cancellationToken);
+        return result.IsFailure ? result.Error.ToHttpResult() : TypedResults.Ok();
     }
 }

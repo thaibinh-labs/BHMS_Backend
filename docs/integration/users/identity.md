@@ -19,7 +19,7 @@ Business authorization follows [DEC-074 access](../access/property-authorization
 | --- | --- | --- |
 | POST /api/v1/users/login | Anonymous; Identity rate limit | ASP.NET Identity LoginRequest; returns protected bearer access/refresh tokens for an active account |
 | POST /api/v1/users/refresh | Anonymous; Identity rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
-| POST /api/v1/users/logout | Authenticated | Accepts an empty JSON object and returns 200; client discards its tokens |
+| POST /api/v1/users/logout | Authenticated | Accepts an empty JSON object, ends the user's sessions on every device, and returns 200; client discards its tokens |
 | GET /api/v1/users/me | Authenticated | Server-derived current identity and global access snapshot |
 | POST /api/v1/users/change-password | Authenticated; Identity rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
 
@@ -38,7 +38,8 @@ contract. Request/response definitions remain Web-owned; the runtime schema is `
 
 ActiveAccountMiddleware revalidates account status and security stamp on authenticated requests.
 Deactivation and relevant credential/access changes invalidate stale access and refresh tokens.
-Logout itself is a client token-discard acknowledgement, not server revocation of every token.
+Logout rotates the security stamp, so all of that user's access and refresh tokens stop working on
+every device. Per-device logout is not supported.
 Expected failures use the [API error taxonomy](../api-error-contract.md); self-password revision,
 credential, and audit behavior is covered by [account management](user-account-management.md).
 

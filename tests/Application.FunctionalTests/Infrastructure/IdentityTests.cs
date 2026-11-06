@@ -211,6 +211,45 @@ public class IdentityTests : TestBase
     }
 
     [Test]
+    public async Task LogoutShouldEndSessionsOnTheServer()
+    {
+        await SeedDefaultProfilesAsync();
+        await CreateUserAsync("logout-owner@local", Roles.Owner, isActive: true);
+
+        // A separate host has its own rate limiter, so other tests can't exhaust it.
+        await using var server = new WebApiFactory(FunctionalTestSetup.ConnectionString);
+        using var client = CreateClient(server);
+        using var loginResponse = await LoginAsync("logout-owner@local", ValidPassword, client);
+        var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
+        tokens.ShouldNotBeNull();
+
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users/logout")
+        {
+            Content = JsonContent.Create(new { }),
+        };
+        logoutRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            tokens.AccessToken
+        );
+        using var logoutResponse = await client.SendAsync(logoutRequest);
+
+        using var refreshResponse = await client.PostAsJsonAsync(
+            "/api/v1/users/refresh",
+            new { tokens.RefreshToken }
+        );
+        using var currentUserRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
+        currentUserRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            tokens.AccessToken
+        );
+        using var currentUserResponse = await client.SendAsync(currentUserRequest);
+
+        logoutResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        refreshResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        currentUserResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
     public async Task TokenFromOneServerCopyShouldWorkOnAnother()
     {
         await SeedDefaultProfilesAsync();
