@@ -21,6 +21,27 @@ public class WebSecurityAndHealthTests
         await _factory.DisposeAsync();
     }
 
+    [TestCase("/openapi/v1.json")]
+    [TestCase("/scalar")]
+    [TestCase("/")]
+    public async Task ApiReferenceShouldBeHiddenInProductionByDefault(string path)
+    {
+        await using var factory = _factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("OpenApi:Enabled", "false")
+        );
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+                BaseAddress = new Uri("https://localhost"),
+            }
+        );
+
+        using var response = await client.GetAsync(path);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     [Test]
     public async Task PublicRegistrationShouldNotBeMapped()
     {

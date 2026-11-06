@@ -36,13 +36,19 @@ ExceptionHandler / StatusCodePages
   -> HSTS outside Development
   -> HTTPS redirection -> Routing -> CORS -> RateLimiter
   -> Authentication -> ActiveAccountMiddleware -> Authorization
-  -> OpenAPI / health / API endpoints
+  -> Development-only OpenAPI / health / API endpoints
 ```
 
 HTTP redirects to HTTPS. HSTS applies outside Development, with the framework's localhost
 exclusion. Reverse-proxy TLS termination requires a separately reviewed trusted forwarding setup;
 this guide does not establish deployed certificates/proxy trust. Identity rate limiting and
 token/account checks are documented in the [session contract](../integration/users/identity.md).
+
+## API reference
+
+`/openapi/v1.json`, `/scalar` and the `/` redirect are mapped only in Development or when
+`OpenApi:Enabled` is true. They return 404 in Production by default. A published AppHost defaults to
+Production unless `ASPNETCORE_ENVIRONMENT` is set.
 
 ## Health probes
 

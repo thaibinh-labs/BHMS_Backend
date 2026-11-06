@@ -26,7 +26,8 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
             .UseSetting("Cors:AllowedOrigins:1", ViteDevelopmentOrigin)
             .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty)
-            .UseSetting("https_port", "443");
+            .UseSetting("https_port", "443")
+            .UseSetting("OpenApi:Enabled", "true");
 
         builder.ConfigureLogging(logging =>
         {

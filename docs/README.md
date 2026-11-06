@@ -12,7 +12,7 @@
 
 - **Onboarding:** application overview → coding/testing standards → relevant module contract.
 - **Implementing a module:** approved Specifications/decisions → current contract and shared guides → active plan/traceability → dated evidence.
-- **Consuming APIs:** integration contracts → endpoint/Web contracts and runtime /openapi/v1.json → recorded HTTP/OpenAPI evidence.
+- **Consuming APIs:** integration contracts → endpoint/Web contracts and runtime /openapi/v1.json (Development, or `OpenApi:Enabled`) → recorded HTTP/OpenAPI evidence.
 - **Operating:** configuration → migration lifecycle → Web security/health → explicit maintenance runbooks.
 
 BHMS_Specifications owns business intent. Current source and contract tests establish implemented

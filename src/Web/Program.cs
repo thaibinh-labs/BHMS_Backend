@@ -121,15 +121,18 @@ app.UseAuthentication();
 app.UseMiddleware<ActiveAccountMiddleware>();
 app.UseAuthorization();
 
-app.MapOpenApi();
-app.MapScalarApiReference(options =>
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
-    options
-        .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
-        .EnablePersistentAuthentication();
-});
+    app.MapOpenApi();
+    app.MapScalarApiReference(options =>
+    {
+        options
+            .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
+            .EnablePersistentAuthentication();
+    });
 
-app.Map("/", () => Results.Redirect("/scalar"));
+    app.Map("/", () => Results.Redirect("/scalar"));
+}
 
 app.MapDefaultEndpoints();
 app.MapEndpoints(typeof(Program).Assembly);

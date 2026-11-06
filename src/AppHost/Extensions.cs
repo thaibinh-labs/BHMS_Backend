@@ -6,7 +6,9 @@ internal static class AspireExtensions
         builder.WithEnvironment(context =>
         {
             var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-            context.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] = environment ?? "Development";
+            var isPublished = context.ExecutionContext.IsPublishMode;
+            context.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] =
+                environment ?? (isPublished ? "Production" : "Development");
         });
 
         return builder;
