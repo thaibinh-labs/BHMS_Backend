@@ -69,4 +69,4 @@ Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the r
 
 ## Status
 
-Stages 0–2 are done (foundation through Room). Next are Stage 3 Tenant/Occupancy, then Contract/Deposit, Meter/Service, Invoice/Payment/Debt, remaining reports and release hardening. See `docs/implementation/plans/backend-implementation-strategy.md`. This repository has no CI, so run checks locally.
+Stages 0–2 are done (foundation through Room). Next are Stage 3 Tenant/Occupancy, then Contract/Deposit, Meter/Service, Invoice/Payment/Debt, remaining reports and release hardening. See `docs/implementation/plans/backend-implementation-strategy.md`. `.github/workflows/backend-ci.yml` defines CI, but it runs only once the repository has a GitHub remote, so run checks locally too.
