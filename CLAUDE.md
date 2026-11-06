@@ -63,7 +63,7 @@ Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the r
 - Handlers return `Result` for expected failures. Domain entities throw only for invariant violations. Map outcomes to the stable `code` values in `docs/integration/api-error-contract.md`; validation errors are 400.
 - Writes go through `MutationExecutor`, so business data and success audit commit together; denial audits are written separately by `AuditDbContext`.
 - Optimistic concurrency uses a client-supplied `Version`. States travel as canonical lowercase strings, such as `pending_move_in`.
-- User-facing messages go in `.resx` files with en and vi variants. `tools/MessageGenerator` appears unused; don't build on it.
+- User-facing messages go in `.resx` files with en and vi variants.
 - Update `docs/integration/` when a contract changes, and don't edit a shared migration.
 - Warnings are errors, so fix them rather than suppress them.
 - `src/Web/Web.http` is stale; use the routes in `src/Web/Endpoints`.
