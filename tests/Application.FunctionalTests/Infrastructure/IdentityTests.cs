@@ -211,6 +211,36 @@ public class IdentityTests : TestBase
     }
 
     [Test]
+    public async Task TokenFromOneServerCopyShouldWorkOnAnother()
+    {
+        await SeedDefaultProfilesAsync();
+        await CreateUserAsync("shared-keys-owner@local", Roles.Owner, isActive: true);
+
+        // Separate hosts have their own rate limiter, so other tests can't exhaust it.
+        await using var firstCopy = new WebApiFactory(FunctionalTestSetup.ConnectionString);
+        using var firstClient = CreateClient(firstCopy);
+        using var loginResponse = await LoginAsync(
+            "shared-keys-owner@local",
+            ValidPassword,
+            firstClient
+        );
+        var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
+        tokens.ShouldNotBeNull();
+
+        await using var secondCopy = new WebApiFactory(FunctionalTestSetup.ConnectionString);
+        using var secondClient = CreateClient(secondCopy);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        using var response = await secondClient.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        // A local developer key folder could also pass the request above.
+        (await context.DataProtectionKeys.AnyAsync()).ShouldBeTrue();
+    }
+
+    [Test]
     public async Task LastActiveOwnerShouldNotBeDeactivated()
     {
         await SeedDefaultProfilesAsync();
@@ -308,9 +338,21 @@ public class IdentityTests : TestBase
         return user.Id;
     }
 
-    private static Task<HttpResponseMessage> LoginAsync(string email, string password)
+    private static HttpClient CreateClient(WebApiFactory factory) =>
+        factory.CreateClient(
+            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+            }
+        );
+
+    private static Task<HttpResponseMessage> LoginAsync(
+        string email,
+        string password,
+        HttpClient? client = null
+    )
     {
-        return FunctionalTestSetup.Client.PostAsJsonAsync(
+        return (client ?? FunctionalTestSetup.Client).PostAsJsonAsync(
             "/api/v1/users/login",
             new { Email = email, Password = password }
         );

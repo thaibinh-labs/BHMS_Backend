@@ -27,7 +27,12 @@ internal sealed class DatabaseResetter : IAsyncDisposable
             {
                 DbAdapter = DbAdapter.Postgres,
                 SchemasToInclude = ["public"],
-                TablesToIgnore = [new Table("public", "__EFMigrationsHistory")],
+                TablesToIgnore =
+                [
+                    new Table("public", "__EFMigrationsHistory"),
+                    // Running hosts cache these keys, so they must outlive each test.
+                    new Table("public", "DataProtectionKeys"),
+                ],
             }
         );
         await connection.CloseAsync();

@@ -5,6 +5,7 @@ using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Data.Interceptors;
 using BHMS_Backend.Infrastructure.Identity;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -107,7 +108,10 @@ public static class DependencyInjection
         builder.Services.AddScoped<IAccessService, AccessService>();
         builder.Services.AddScoped<IPropertyScopeResolver, PropertyScopeResolver>();
         builder.Services.AddScoped<IAuditEventWriter, AuditEventWriter>();
-        builder.Services.AddDataProtection();
+        builder
+            .Services.AddDataProtection()
+            .SetApplicationName("BHMS")
+            .PersistKeysToDbContext<ApplicationDbContext>();
         builder.Services.AddSingleton<IAuditCursorCodec, AuditCursorCodec>();
         builder.Services.AddScoped<IAuditReadStore, AuditReadStore>();
     }

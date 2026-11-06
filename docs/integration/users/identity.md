@@ -42,9 +42,11 @@ Logout itself is a client token-discard acknowledgement, not server revocation o
 Expected failures use the [API error taxonomy](../api-error-contract.md); self-password revision,
 credential, and audit behavior is covered by [account management](user-account-management.md).
 
-Identity uses ASP.NET Core protected bearer tokens, not a custom JWT authority. Production key
-persistence/token-authority setup remains deployment work; this documentation does not prove a
-production hosting configuration. Historical checkpoint evidence is retained in
+Identity uses ASP.NET Core protected bearer tokens, not a custom JWT authority. Data Protection keys
+are stored in the `DataProtectionKeys` PostgreSQL table, so tokens and Audit cursors survive redeploys
+and work across server copies. Stored keys are not encrypted at rest, so restrict access to that table.
+This documentation does not prove a production hosting configuration. Historical checkpoint evidence
+is retained in
 [Identity P1 history](../../archive/history/identity-p1.md).
 
 ## One-time Owner bootstrap

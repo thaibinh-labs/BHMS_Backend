@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Identity;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -22,10 +23,13 @@ public class ApplicationDbContext
         IdentityRoleClaim<Guid>,
         IdentityUserToken<Guid>
     >,
-        IApplicationDbContext
+        IApplicationDbContext,
+        IDataProtectionKeyContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options) { }
+
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public DbSet<UserPropertyGrant> UserPropertyGrants => Set<UserPropertyGrant>();
 
