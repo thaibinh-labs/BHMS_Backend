@@ -43,6 +43,46 @@ public class WebSecurityAndHealthTests
     }
 
     [Test]
+    public async Task IdentityRateLimitShouldCountForwardedClientsSeparately()
+    {
+        // The framework reads this variable while the host is created.
+        Environment.SetEnvironmentVariable("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true");
+        try
+        {
+            await using var factory = new ProblemDetailsWebApiFactory();
+            using var client = factory.CreateClient(
+                new WebApplicationFactoryClientOptions
+                {
+                    BaseAddress = new Uri("https://localhost"),
+                }
+            );
+
+            async Task<HttpStatusCode> SendAsync(string clientIp)
+            {
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Get,
+                    "/__tests/localization/limited"
+                );
+                request.Headers.Add("X-Forwarded-For", clientIp);
+                using var response = await client.SendAsync(request);
+                return response.StatusCode;
+            }
+
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                (await SendAsync("203.0.113.1")).ShouldBe(HttpStatusCode.OK);
+            }
+
+            (await SendAsync("203.0.113.1")).ShouldBe(HttpStatusCode.TooManyRequests);
+            (await SendAsync("203.0.113.2")).ShouldBe(HttpStatusCode.OK);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ASPNETCORE_FORWARDEDHEADERS_ENABLED", null);
+        }
+    }
+
+    [Test]
     public async Task PublicRegistrationShouldNotBeMapped()
     {
         using var client = CreateHttpsClient();

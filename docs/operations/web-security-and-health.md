@@ -40,9 +40,12 @@ ExceptionHandler / StatusCodePages
 ```
 
 HTTP redirects to HTTPS. HSTS applies outside Development, with the framework's localhost
-exclusion. Reverse-proxy TLS termination requires a separately reviewed trusted forwarding setup;
-this guide does not establish deployed certificates/proxy trust. Identity rate limiting and
-token/account checks are documented in the [session contract](../integration/users/identity.md).
+exclusion. A published AppHost sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` for the Azure Container
+Apps ingress. The framework then applies `X-Forwarded-For` and `X-Forwarded-Proto` before all other
+middleware, from any sender, so the container must be reachable only through that ingress. Other hosts
+need their own reviewed forwarding setup. This guide does not establish deployed certificates or proxy
+trust. Identity rate limiting and token/account checks are documented in the
+[session contract](../integration/users/identity.md).
 
 ## API reference
 

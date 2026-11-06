@@ -9,6 +9,12 @@ internal static class AspireExtensions
             var isPublished = context.ExecutionContext.IsPublishMode;
             context.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] =
                 environment ?? (isPublished ? "Production" : "Development");
+
+            if (isPublished)
+            {
+                // The Azure ingress is the only way in, so its forwarded client IP can be trusted.
+                context.EnvironmentVariables["ASPNETCORE_FORWARDEDHEADERS_ENABLED"] = "true";
+            }
         });
 
         return builder;
