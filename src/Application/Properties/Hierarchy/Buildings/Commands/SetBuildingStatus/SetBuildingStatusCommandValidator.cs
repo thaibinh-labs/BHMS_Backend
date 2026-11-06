@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Validation;
 using BHMS_Backend.Domain.Properties;
 
@@ -7,9 +8,17 @@ public sealed class SetBuildingStatusCommandValidator : AbstractValidator<SetBui
 {
     public SetBuildingStatusCommandValidator()
     {
-        RuleFor(command => command.PropertyId).NotEmpty();
-        RuleFor(command => command.BuildingId).NotEmpty();
-        RuleFor(command => command.Version).GreaterThan(0u);
-        RuleFor(command => command.Reason).Must(value => BusinessReasonRules.IsValid(value));
+        RuleFor(command => command.PropertyId)
+            .NotEmpty()
+            .WithMessage(_ => CommonMessages.IdentifierInvalid);
+        RuleFor(command => command.BuildingId)
+            .NotEmpty()
+            .WithMessage(_ => CommonMessages.IdentifierInvalid);
+        RuleFor(command => command.Version)
+            .GreaterThan(0u)
+            .WithMessage(_ => MessageText.Format(CommonMessages.MinimumValue, 1));
+        RuleFor(command => command.Reason)
+            .Must(value => BusinessReasonRules.IsValid(value))
+            .WithMessage(_ => CommonMessages.ValueInvalid);
     }
 }

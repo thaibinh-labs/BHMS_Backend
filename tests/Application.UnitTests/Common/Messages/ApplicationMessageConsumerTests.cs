@@ -15,8 +15,84 @@ namespace BHMS_Backend.Application.UnitTests.Common.Messages;
 
 public sealed class ApplicationMessageConsumerTests
 {
+    [Test]
+    public void SameValidatorsShouldRetainFailureSignaturesAcrossLanguages()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var room = new CreateRoomCommandValidator();
+        var audit = new GetAuditEventsQueryValidator();
+        var property = new UpdatePropertyCommandValidator();
+        try
+        {
+            (string, string)[]? signature = null;
+            foreach (var language in new[] { "en", "vi", "en" })
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+                var failures = room.Validate(
+                        new CreateRoomCommand(
+                            Guid.Empty,
+                            Guid.Empty,
+                            null,
+                            "",
+                            "",
+                            -1,
+                            -1,
+                            0,
+                            "invalid"
+                        )
+                    )
+                    .Errors.Concat(
+                        audit
+                            .Validate(
+                                new GetAuditEventsQuery(Limit: 0, Cursor: new string('c', 8193))
+                            )
+                            .Errors
+                    )
+                    .Concat(
+                        property
+                            .Validate(
+                                new UpdatePropertyCommand(Guid.NewGuid(), null!, null, null, 0)
+                            )
+                            .Errors
+                    );
+                var current = failures
+                    .Select(failure => (failure.PropertyName, failure.ErrorCode))
+                    .ToArray();
+                if (signature is null)
+                {
+                    signature = current;
+                }
+                else
+                {
+                    current.ShouldBe(signature);
+                }
+                failures.ShouldAllBe(failure => !string.IsNullOrWhiteSpace(failure.ErrorMessage));
+            }
+
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("vi");
+            room.Validate(
+                    new CreateRoomCommand(
+                        Guid.NewGuid(),
+                        null,
+                        Guid.NewGuid(),
+                        "R",
+                        "Studio",
+                        null,
+                        0,
+                        1,
+                        "available"
+                    )
+                )
+                .Errors.Select(failure => (failure.PropertyName, failure.ErrorMessage))
+                .ShouldBe([("FloorId", "Chọn đầy đủ tòa nhà và tầng, hoặc để trống cả hai.")]);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void PropertyValidatorsShouldPreserveEveryCustomFailureAndPascalCaseKey(string culture)
     {
         var update = new UpdatePropertyCommandValidator();
@@ -56,7 +132,6 @@ public sealed class ApplicationMessageConsumerTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void RoomValidatorsShouldPreserveTheFloorSelectionFieldAndMessage(string culture)
     {
         var create = new CreateRoomCommandValidator();
@@ -102,7 +177,6 @@ public sealed class ApplicationMessageConsumerTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void UserValidatorsShouldPreserveLimitsNestedKeysAndIndependentErrors(string culture)
     {
         var create = new CreateUserAccountCommandValidator();
@@ -153,7 +227,6 @@ public sealed class ApplicationMessageConsumerTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void AuditAndPagingValidatorsShouldPreserveTheirExistingFieldKeys(string culture)
     {
         var audit = new GetAuditEventsQueryValidator();
@@ -180,7 +253,6 @@ public sealed class ApplicationMessageConsumerTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void AccessShapeRulesShouldRetainCallerKeysMessagesAndNullAuditDefaults(string culture)
     {
         WithCulture(

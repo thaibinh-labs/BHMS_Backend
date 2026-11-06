@@ -22,12 +22,10 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
             _ => StatusCodes.Status500InternalServerError,
         };
         httpContext.Response.StatusCode = status;
-        await problemDetailsService.WriteAsync(
-            new ProblemDetailsContext
-            {
-                HttpContext = httpContext,
-                ProblemDetails = new ProblemDetails { Status = status },
-            }
+        await ApiProblemDetailsDefaults.WriteAsync(
+            httpContext,
+            new ProblemDetails { Status = status },
+            problemDetailsService
         );
         return true;
     }

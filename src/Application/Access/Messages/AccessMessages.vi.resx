@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicateRole" xml:space="preserve">
+    <value>Tên vai trò đã tồn tại trong khu trọ này.</value>
+  </data>
+  <data name="FieldRequired" xml:space="preserve">
+    <value>Thông tin này là bắt buộc.</value>
+  </data>
+  <data name="CapabilityRequired" xml:space="preserve">
+    <value>Mỗi quyền là bắt buộc.</value>
+  </data>
+  <data name="CapabilitiesUnique" xml:space="preserve">
+    <value>Các quyền không được trùng lặp.</value>
+  </data>
+  <data name="AssignmentsUnique" xml:space="preserve">
+    <value>Các phân quyền khu trọ không được trùng lặp.</value>
+  </data>
+  <data name="LastActiveOwner" xml:space="preserve">
+    <value>Phải còn ít nhất một người dùng đang hoạt động giữ vai trò chủ hệ thống được bảo vệ.</value>
+  </data>
+  <data name="ProtectedOwnerInvariant" xml:space="preserve">
+    <value>Chủ hệ thống được bảo vệ phải đang hoạt động và giữ các quyền quản trị thiết yếu.</value>
+  </data>
+  <data name="OnboardingAssignmentsEmpty" xml:space="preserve">
+    <value>Tài khoản được khởi tạo quyền truy cập không được có phân quyền trước đó.</value>
+  </data>
+  <data name="OnboardingScopeRequired" xml:space="preserve">
+    <value>Chủ hệ thống có phạm vi toàn hệ thống; nhân viên phải có phân quyền cho phép xem khu trọ.</value>
+  </data>
+  <data name="OwnerAssignmentsForbidden" xml:space="preserve">
+    <value>Chủ hệ thống có phạm vi toàn hệ thống và không được có phân quyền vận hành.</value>
+  </data>
+  <data name="ReadableAssignmentRequired" xml:space="preserve">
+    <value>Tài khoản nhân viên đang hoạt động phải giữ ít nhất một phân quyền cho phép xem khu trọ hợp lệ.</value>
+  </data>
+  <data name="RemovedMembershipGrants" xml:space="preserve">
+    <value>Thành viên đã bị xóa không được giữ các quyền bổ sung đang hoạt động.</value>
+  </data>
+  <data name="UserAccessChanged" xml:space="preserve">
+    <value>Quyền truy cập của người dùng đã thay đổi. Hãy tải lại rồi thử lại.</value>
+  </data>
+  <data name="AssignedPropertyActive" xml:space="preserve">
+    <value>Khu trọ được phân quyền mới phải đang hoạt động.</value>
+  </data>
+  <data name="AssignableRoleRequired" xml:space="preserve">
+    <value>Vai trò phải đang hoạt động và được phép phân quyền trong khu trọ này.</value>
+  </data>
+  <data name="EligibleGrantRequired" xml:space="preserve">
+    <value>Mỗi quyền bổ sung phải là quyền đã được nhận diện và được phép sử dụng trong phạm vi khu trọ.</value>
+  </data>
+  <data name="OperationalOwnerCapabilities" xml:space="preserve">
+    <value>Vai trò vận hành không được chứa các quyền chỉ dành cho chủ hệ thống.</value>
+  </data>
+  <data name="MembershipReadRequired" xml:space="preserve">
+    <value>Mỗi tư cách thành viên đang hoạt động phải có quyền property.read.</value>
+  </data>
+  <data name="KnownCapabilityRequired" xml:space="preserve">
+    <value>Mỗi quyền phải tồn tại trong danh mục quyền do mã nguồn quản lý.</value>
+  </data>
+  <data name="ResetOwnerRequired" xml:space="preserve">
+    <value>Việc đặt lại quyền truy cập phát triển cần một chủ hệ thống được bảo vệ đang hoạt động.</value>
+  </data>
+  <data name="RoleNameRequired" xml:space="preserve">
+    <value>Tên vai trò phải có từ 1 đến 128 ký tự.</value>
+  </data>
+  <data name="RoleChanged" xml:space="preserve">
+    <value>Vai trò đã thay đổi. Hãy tải lại rồi thử lại.</value>
+  </data>
+  <data name="RoleMembersReadable" xml:space="preserve">
+    <value>Thay đổi vai trò sẽ khiến nhân viên đang hoạt động mất quyền xem khu trọ.</value>
+  </data>
+  <data name="SearchTooLong" xml:space="preserve">
+    <value>Nội dung tìm kiếm không được vượt quá 100 ký tự.</value>
+  </data>
+  <data name="InvalidRoleName" xml:space="preserve">
+    <value>Tên vai trò không hợp lệ.</value>
+  </data>
+  <data name="ProtectedOwnerRoleChange" xml:space="preserve">
+    <value>Không được đổi tên, vô hiệu hóa hoặc bỏ bảo vệ vai trò chủ hệ thống được bảo vệ.</value>
+  </data>
+</root>

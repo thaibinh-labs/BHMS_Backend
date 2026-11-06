@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Validation;
 using BHMS_Backend.Application.Users.Messages;
 
@@ -9,11 +10,16 @@ public sealed class CreateUserAccountCommandValidator : AbstractValidator<Create
     {
         RuleFor(command => command.Profile)
             .NotNull()
+            .WithMessage(_ => CommonMessages.ValueRequired)
             .OverridePropertyName(UserAccountFields.Profile);
         RuleFor(command => command.Credentials)
             .NotNull()
+            .WithMessage(_ => CommonMessages.ValueRequired)
             .OverridePropertyName(UserAccountFields.Credentials);
-        RuleFor(command => command.Access).NotNull().OverridePropertyName(UserAccountFields.Access);
+        RuleFor(command => command.Access)
+            .NotNull()
+            .WithMessage(_ => CommonMessages.ValueRequired)
+            .OverridePropertyName(UserAccountFields.Access);
         RuleFor(command => command.Reason)
             .AccountText(UserAccountFields.Reason, BusinessReasonRules.MaxLength);
 
@@ -55,6 +61,7 @@ public sealed class CreateUserAccountCommandValidator : AbstractValidator<Create
             {
                 RuleFor(command => command.Access.Assignments)
                     .NotNull()
+                    .WithMessage(_ => CommonMessages.ValueRequired)
                     .OverridePropertyName(UserAccountFields.Create.AccessAssignments);
                 When(
                     command => command.Access.Assignments is not null,

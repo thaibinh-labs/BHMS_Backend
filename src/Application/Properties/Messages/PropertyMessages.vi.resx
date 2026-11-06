@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicatePropertyCode" xml:space="preserve">
+    <value>Mã khu trọ đã tồn tại.</value>
+  </data>
+  <data name="PropertyLifecycleConflict" xml:space="preserve">
+    <value>Không thể chuyển khu trọ sang trạng thái được yêu cầu.</value>
+  </data>
+  <data name="DuplicateBuildingCode" xml:space="preserve">
+    <value>Mã tòa nhà đã tồn tại trong khu trọ này.</value>
+  </data>
+  <data name="BuildingParentInactive" xml:space="preserve">
+    <value>Khu trọ chứa tòa nhà phải đang hoạt động.</value>
+  </data>
+  <data name="BuildingActiveDescendants" xml:space="preserve">
+    <value>Không thể ngưng hoạt động tòa nhà khi còn tài nguyên con đang hoạt động.</value>
+  </data>
+  <data name="BuildingLifecycleConflict" xml:space="preserve">
+    <value>Không thể chuyển tòa nhà sang trạng thái được yêu cầu.</value>
+  </data>
+  <data name="DuplicateFloorCode" xml:space="preserve">
+    <value>Mã tầng đã tồn tại trong tòa nhà này.</value>
+  </data>
+  <data name="FloorParentsInactive" xml:space="preserve">
+    <value>Khu trọ và tòa nhà chứa tầng phải đang hoạt động.</value>
+  </data>
+  <data name="FloorActiveRooms" xml:space="preserve">
+    <value>Không thể ngưng hoạt động tầng khi còn phòng đang hoạt động.</value>
+  </data>
+  <data name="FloorLifecycleConflict" xml:space="preserve">
+    <value>Không thể chuyển tầng sang trạng thái được yêu cầu.</value>
+  </data>
+  <data name="DuplicateRoomCode" xml:space="preserve">
+    <value>Mã phòng đã tồn tại trong khu trọ này.</value>
+  </data>
+  <data name="RoomAncestorsInactive" xml:space="preserve">
+    <value>Tất cả tài nguyên cấp trên được chọn cho phòng phải đang hoạt động.</value>
+  </data>
+  <data name="RoomLifecycleConflict" xml:space="preserve">
+    <value>Không thể chuyển phòng sang trạng thái được yêu cầu.</value>
+  </data>
+  <data name="RoomLocationPairRequired" xml:space="preserve">
+    <value>Chọn đầy đủ tòa nhà và tầng, hoặc để trống cả hai.</value>
+  </data>
+  <data name="IndependentRoomFilterConflict" xml:space="preserve">
+    <value>Không thể lọc phòng độc lập cùng với tòa nhà hoặc tầng.</value>
+  </data>
+  <data name="CodeRequired" xml:space="preserve">
+    <value>Mã là bắt buộc.</value>
+  </data>
+  <data name="CodeTooLong" xml:space="preserve">
+    <value>Mã không được vượt quá {0} ký tự.</value>
+  </data>
+  <data name="CodeControlCharacters" xml:space="preserve">
+    <value>Mã không được chứa ký tự điều khiển.</value>
+  </data>
+  <data name="NameRequired" xml:space="preserve">
+    <value>Tên là bắt buộc.</value>
+  </data>
+  <data name="NameTooLong" xml:space="preserve">
+    <value>Tên không được vượt quá {0} ký tự.</value>
+  </data>
+  <data name="NameControlCharacters" xml:space="preserve">
+    <value>Tên không được chứa ký tự điều khiển.</value>
+  </data>
+  <data name="AddressTooLong" xml:space="preserve">
+    <value>Địa chỉ không được vượt quá {0} ký tự.</value>
+  </data>
+  <data name="AddressControlCharacters" xml:space="preserve">
+    <value>Địa chỉ không được chứa ký tự điều khiển.</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>Mô tả không được vượt quá {0} ký tự.</value>
+  </data>
+  <data name="DescriptionControlCharacters" xml:space="preserve">
+    <value>Mô tả không được chứa ký tự điều khiển.</value>
+  </data>
+  <data name="LifecycleReasonRequired" xml:space="preserve">
+    <value>Lý do là bắt buộc và không được vượt quá 500 ký tự.</value>
+  </data>
+  <data name="ReasonControlCharacters" xml:space="preserve">
+    <value>Lý do không được chứa ký tự điều khiển.</value>
+  </data>
+  <data name="UpdatedNameRequired" xml:space="preserve">
+    <value>Tên là bắt buộc và phải nằm trong giới hạn cho phép.</value>
+  </data>
+  <data name="UpdatedAddressTooLong" xml:space="preserve">
+    <value>Địa chỉ phải nằm trong giới hạn cho phép.</value>
+  </data>
+  <data name="UpdatedDescriptionTooLong" xml:space="preserve">
+    <value>Mô tả phải nằm trong giới hạn cho phép.</value>
+  </data>
+</root>

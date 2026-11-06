@@ -87,6 +87,7 @@ public static class DependencyInjection
 
         builder
             .Services.AddIdentityCore<ApplicationUser>()
+            .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
             .AddRoles<ApplicationRole>()
             .AddRoleValidator<ProtectedRoleValidator>()
             .AddEntityFrameworkStores<ApplicationDbContext>()

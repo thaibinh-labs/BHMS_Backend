@@ -36,4 +36,16 @@
   <data name="InvalidLoginCredentials" xml:space="preserve">
     <value>The login credentials are invalid.</value>
   </data>
+  <data name="MethodNotAllowedTitle" xml:space="preserve">
+    <value>The HTTP method is not allowed for this resource.</value>
+  </data>
+  <data name="UnsupportedMediaTypeTitle" xml:space="preserve">
+    <value>The request media type is not supported.</value>
+  </data>
+  <data name="TooManyRequestsTitle" xml:space="preserve">
+    <value>Too many requests.</value>
+  </data>
+  <data name="HttpErrorTitle" xml:space="preserve">
+    <value>The request failed with HTTP status {0}.</value>
+  </data>
 </root>

@@ -8,7 +8,41 @@ namespace BHMS_Backend.Web.FunctionalTests;
 
 public sealed class HttpErrorMessageResourcesTests
 {
+    [Test]
+    public void VietnameseWebResourcesShouldExistWithoutParentFallback()
+    {
+        var manager = new ResourceManager(
+            typeof(HttpErrorMessages).FullName!,
+            typeof(HttpErrorMessages).Assembly
+        );
+        using var neutral = manager.GetResourceSet(CultureInfo.InvariantCulture, true, false)!;
+        using var translated = manager.GetResourceSet(
+            CultureInfo.GetCultureInfo("vi"),
+            true,
+            false
+        );
+        translated.ShouldNotBeNull();
+        translated
+            .Cast<DictionaryEntry>()
+            .Select(entry => (string)entry.Key)
+            .ShouldBe(
+                neutral.Cast<DictionaryEntry>().Select(entry => (string)entry.Key),
+                ignoreOrder: true
+            );
+        foreach (DictionaryEntry entry in neutral)
+        {
+            var text = translated.GetString((string)entry.Key);
+            text.ShouldNotBeNullOrWhiteSpace();
+            System
+                .Text.CompositeFormat.Parse(text)
+                .MinimumArgumentCount.ShouldBe(
+                    System.Text.CompositeFormat.Parse((string)entry.Value!).MinimumArgumentCount
+                );
+        }
+    }
+
     [TestCase("en")]
+    [TestCase("vi")]
     [TestCase("vi-VN")]
     public void WebMessageResourcesShouldResolveThroughEveryTypedAccessor(string culture)
     {
@@ -66,7 +100,7 @@ public sealed class HttpErrorMessageResourcesTests
                 {
                     property
                         .GetValue(null)
-                        .ShouldBe(resources.GetString(property.Name, CultureInfo.InvariantCulture));
+                        .ShouldBe(resources.GetString(property.Name, CultureInfo.CurrentUICulture));
                 }
             }
         }
@@ -77,7 +111,6 @@ public sealed class HttpErrorMessageResourcesTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void LoginMessagesShouldPreserveTheIndependentEnglishBaseline(string culture)
     {
         var originalCulture = CultureInfo.CurrentUICulture;

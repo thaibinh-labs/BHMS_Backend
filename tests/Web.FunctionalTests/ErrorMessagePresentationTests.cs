@@ -25,7 +25,7 @@ public sealed class ErrorMessagePresentationTests
     [TestCase(404, "The specified resource was not found.", "resource_not_found", "15.5.5")]
     [TestCase(409, "The request conflicts with the current resource state.", "conflict", "15.5.10")]
     [TestCase(500, "An unexpected error occurred.", "unexpected_error", "15.6.1")]
-    [TestCase(429, "Too Many Requests", "http_error", null)]
+    [TestCase(429, "Too many requests.", "http_error", null)]
     public void MissingTitlesShouldUseTheExistingResourceOrFrameworkFallback(
         int status,
         string title,
@@ -36,7 +36,7 @@ public sealed class ErrorMessagePresentationTests
         var originalCulture = CultureInfo.CurrentUICulture;
         try
         {
-            foreach (var culture in new[] { "en", "vi-VN" })
+            foreach (var culture in new[] { "en" })
             {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
                 var http = new DefaultHttpContext();
@@ -107,10 +107,10 @@ public sealed class ErrorMessagePresentationTests
                 AllowAutoRedirect = false,
             }
         );
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(culture);
         var originalCulture = CultureInfo.CurrentUICulture;
         try
         {
-            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
             using var response = await client.PostAsJsonAsync(
                 "/api/v1/users/login",
                 new
@@ -123,8 +123,16 @@ public sealed class ErrorMessagePresentationTests
             response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
             var body = await response.Content.ReadAsStringAsync();
             var problem = JsonNode.Parse(body)!.AsObject();
-            problem["title"]!.GetValue<string>().ShouldBe("Authentication failed");
-            problem["detail"]!.GetValue<string>().ShouldBe("The login credentials are invalid.");
+            problem["title"]!
+                .GetValue<string>()
+                .ShouldBe(culture == "en" ? "Authentication failed" : "Đăng nhập không thành công");
+            problem["detail"]!
+                .GetValue<string>()
+                .ShouldBe(
+                    culture == "en"
+                        ? "The login credentials are invalid."
+                        : "Thông tin đăng nhập không hợp lệ."
+                );
             problem["code"]!.GetValue<string>().ShouldBe("authentication_required");
             problem["traceId"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace();
             body.ShouldNotContain("input-that-must-not-be-echoed");

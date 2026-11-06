@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Resources;
 using BHMS_Backend.Application.Common.Messages;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Properties.Messages;
 using BHMS_Backend.Application.Users.Messages;
 using NUnit.Framework;
@@ -12,7 +13,108 @@ namespace BHMS_Backend.Application.UnitTests.Common.Messages;
 
 public sealed class MessageResourcesTests
 {
+    [Test]
+    public void VietnameseSatellitesShouldBeCompleteAndPreserveCompositeArguments()
+    {
+        var assembly = typeof(CommonMessages).Assembly;
+        var owners = assembly
+            .GetTypes()
+            .Where(type =>
+                type.Namespace?.EndsWith(".Messages", StringComparison.Ordinal) == true
+                && type.Name.EndsWith("Messages", StringComparison.Ordinal)
+            );
+        foreach (var owner in owners)
+        {
+            var manager = new ResourceManager(owner.FullName!, assembly);
+            using var neutral = manager.GetResourceSet(CultureInfo.InvariantCulture, true, false)!;
+            var entries = neutral.Cast<DictionaryEntry>().ToArray();
+            if (owner.Name == "AuditDisplayMessages")
+            {
+                foreach (var entry in entries)
+                {
+                    manager
+                        .GetString((string)entry.Key, CultureInfo.GetCultureInfo("vi"))
+                        .ShouldBe(entry.Value);
+                }
+                continue;
+            }
+
+            using var translated = manager.GetResourceSet(
+                CultureInfo.GetCultureInfo("vi"),
+                true,
+                false
+            );
+            translated.ShouldNotBeNull(owner.FullName);
+            var translatedEntries = translated.Cast<DictionaryEntry>().ToArray();
+            translatedEntries
+                .Select(entry => (string)entry.Key)
+                .ShouldBe(entries.Select(entry => (string)entry.Key), ignoreOrder: true);
+            foreach (var entry in entries)
+            {
+                var vietnamese = translated.GetString((string)entry.Key);
+                vietnamese.ShouldNotBeNullOrWhiteSpace();
+                CompositeArguments(vietnamese)
+                    .ShouldBe(CompositeArguments((string)entry.Value!), ignoreOrder: true);
+            }
+        }
+    }
+
+    private static string[] CompositeArguments(string template)
+    {
+        var format = System.Text.CompositeFormat.Parse(template);
+        var arguments = new List<string>();
+        var probes = Enumerable
+            .Range(0, format.MinimumArgumentCount)
+            .Select(index => (object)new FormatProbe(index, arguments))
+            .ToArray();
+        _ = string.Format(CultureInfo.InvariantCulture, template, probes);
+        return arguments.ToArray();
+    }
+
+    private sealed class FormatProbe(int index, List<string> arguments) : IFormattable
+    {
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            arguments.Add($"{index}:{format}");
+            return "probe";
+        }
+    }
+
+    [TestCase("vi")]
+    [TestCase("vi-VN")]
+    public void RepresentativeTranslationsShouldResolveWithoutChangingInvariantArguments(
+        string language
+    )
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+            CommonMessages.ConcurrencyConflict.ShouldBe(
+                "Dữ liệu đã thay đổi đồng thời. Hãy tải lại rồi thử lại."
+            );
+            MessageText
+                .Format(PropertyMessages.NameTooLong, 200)
+                .ShouldBe("Tên không được vượt quá 200 ký tự.");
+            MessageText
+                .Format(
+                    CommonMessages.NotFound,
+                    Guid.Parse("01234567-89ab-cdef-0123-456789abcdef"),
+                    "Room"
+                )
+                .ShouldBe(
+                    "Không tìm thấy đối tượng 01234567-89ab-cdef-0123-456789abcdef, mã tài nguyên: Room"
+                );
+            ApplicationErrors.Concurrency().Kind.ShouldBe(ApplicationErrorKind.Concurrency);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [TestCase("en")]
+    [TestCase("vi")]
     [TestCase("vi-VN")]
     public void MessageResourcesShouldResolveThroughEveryTypedAccessor(string culture)
     {
@@ -72,7 +174,7 @@ public sealed class MessageResourcesTests
                 {
                     property
                         .GetValue(null)
-                        .ShouldBe(resources.GetString(property.Name, CultureInfo.InvariantCulture));
+                        .ShouldBe(resources.GetString(property.Name, CultureInfo.CurrentUICulture));
                 }
             }
         }
@@ -83,7 +185,6 @@ public sealed class MessageResourcesTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void RepresentativeFixedMessageShouldPreserveTheEnglishBaseline(string culture)
     {
         var originalCulture = CultureInfo.CurrentUICulture;
@@ -101,7 +202,6 @@ public sealed class MessageResourcesTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void FormattedMessagesShouldPreserveArgumentsGuidFormatAndEnglishLimits(string culture)
     {
         var originalCulture = CultureInfo.CurrentCulture;

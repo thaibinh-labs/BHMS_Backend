@@ -21,4 +21,22 @@
   <data name="PageOffsetOutOfRange" xml:space="preserve">
     <value>The requested page offset exceeds the supported range.</value>
   </data>
+  <data name="ValueRequired" xml:space="preserve">
+    <value>A value is required.</value>
+  </data>
+  <data name="IdentifierInvalid" xml:space="preserve">
+    <value>A valid, non-empty identifier is required.</value>
+  </data>
+  <data name="ValueInvalid" xml:space="preserve">
+    <value>The supplied value is invalid.</value>
+  </data>
+  <data name="MinimumValue" xml:space="preserve">
+    <value>The value must be at least {0}.</value>
+  </data>
+  <data name="InclusiveRange" xml:space="preserve">
+    <value>The value must be between {0} and {1}.</value>
+  </data>
+  <data name="TextTooLong" xml:space="preserve">
+    <value>The value must not exceed {0} characters.</value>
+  </data>
 </root>

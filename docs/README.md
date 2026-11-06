@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-30 (paired Room location evidence indexed) |
+| Last reviewed | 2026-11-03 (backend localization guidance and evidence indexed) |
 
 ## Reading paths
 
@@ -33,6 +33,7 @@ Responsibilities and shared implementation rules.
 - [Shared audit core implementation](architecture/audit-core-implementation.md)
 - [Modular audit visibility policy](architecture/audit-visibility-policy.md)
 - [Application result handling - contributor guidance](architecture/result-handling.md)
+- [Backend localization](architecture/backend-localization.md) — bounded header negotiation, resource ownership, invariant data, and localized errors.
 
 ## Development
 
@@ -80,6 +81,8 @@ Remaining delivery, accepted technical decisions, and traceability.
 ## Evidence
 
 Dated observations; past passes do not certify current deployment.
+
+- [Backend localization verification](evidence/localization/backend-localization-verification.md) — resource, HTTP, Identity, PostgreSQL, and publish checks with acceptance limits.
 
 - [Audit nested v1 evidence](evidence/audit/audit-nested-v1-evidence.md) — coordinated contract replacement, identity enrichment, local verification and release limits.
 - [Audit read refactoring evidence](evidence/audit/audit-read-refactoring-evidence.md) — use-case organization, access/search separation, cursor compatibility and local verification limits.

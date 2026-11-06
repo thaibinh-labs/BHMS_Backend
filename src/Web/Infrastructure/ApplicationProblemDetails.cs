@@ -58,6 +58,7 @@ public static class ApplicationProblemDetails
         }
 
         problem.Status = status;
+        ApiProblemDetailsDefaults.PrepareGenericTitle(problem);
         // Execution uses the same Problem Details service and customization as the exception path.
         return TypedResults.Problem(problem);
     }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NotFound" xml:space="preserve">
+    <value>Không tìm thấy đối tượng {0:D}, mã tài nguyên: {1}</value>
+  </data>
+  <data name="ConcurrencyConflict" xml:space="preserve">
+    <value>Dữ liệu đã thay đổi đồng thời. Hãy tải lại rồi thử lại.</value>
+  </data>
+  <data name="PageOffsetOutOfRange" xml:space="preserve">
+    <value>Vị trí bắt đầu trang vượt quá phạm vi được hỗ trợ.</value>
+  </data>
+  <data name="ValueRequired" xml:space="preserve">
+    <value>Thông tin này là bắt buộc.</value>
+  </data>
+  <data name="IdentifierInvalid" xml:space="preserve">
+    <value>Cần cung cấp mã định danh hợp lệ và không rỗng.</value>
+  </data>
+  <data name="ValueInvalid" xml:space="preserve">
+    <value>Giá trị đã cung cấp không hợp lệ.</value>
+  </data>
+  <data name="MinimumValue" xml:space="preserve">
+    <value>Giá trị phải lớn hơn hoặc bằng {0}.</value>
+  </data>
+  <data name="InclusiveRange" xml:space="preserve">
+    <value>Giá trị phải nằm trong khoảng từ {0} đến {1}.</value>
+  </data>
+  <data name="TextTooLong" xml:space="preserve">
+    <value>Giá trị không được vượt quá {0} ký tự.</value>
+  </data>
+</root>

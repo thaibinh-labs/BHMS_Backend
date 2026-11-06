@@ -1,9 +1,17 @@
+using System.Globalization;
 using Ardalis.GuardClauses;
+using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Properties.Commands.CreateProperty;
+using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Infrastructure;
+using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 
@@ -21,6 +29,89 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
 
             app.UseEndpoints(endpoints =>
             {
+                endpoints.MapGet(
+                    "/__tests/localization/culture",
+                    async (HttpContext context, LocalizationProbeState probe) =>
+                    {
+                        var before = CultureInfo.CurrentUICulture.Name;
+                        if (context.Request.Query.ContainsKey("overlap"))
+                        {
+                            await probe.ArriveAsync(context.RequestAborted);
+                        }
+                        await Task.Yield();
+                        return Results.Ok(
+                            new
+                            {
+                                before,
+                                after = CultureInfo.CurrentUICulture.Name,
+                                dataCulture = CultureInfo.CurrentCulture.Name,
+                                number = 1234.5m.ToString(),
+                                message = ApplicationErrors.Concurrency().SafeMessage,
+                            }
+                        );
+                    }
+                );
+                endpoints.MapPost(
+                    "/__tests/localization/validate",
+                    (CreatePropertyCommand command, IValidator<CreatePropertyCommand> validator) =>
+                    {
+                        var validation = validator.Validate(command);
+                        return ApplicationErrors
+                            .Validation(
+                                validation
+                                    .Errors.GroupBy(failure => failure.PropertyName)
+                                    .ToDictionary(
+                                        group => group.Key,
+                                        group =>
+                                            group.Select(failure => failure.ErrorMessage).ToArray()
+                                    )
+                            )
+                            .ToHttpResult();
+                    }
+                );
+                endpoints.MapPost(
+                    "/__tests/localization/binding",
+                    (CreateRoomRequest request) => Results.Ok(request)
+                );
+                endpoints.MapMethods(
+                    "/__tests/localization/status/{status:int}",
+                    ["GET", "HEAD"],
+                    (HttpContext context, int status) =>
+                    {
+                        context.Response.Headers.Vary = "Origin";
+                        context.Response.Headers.CacheControl = "private";
+                        context.Response.Headers["X-Synthetic"] = "preserved";
+                        return Results.StatusCode(status);
+                    }
+                );
+                endpoints
+                    .MapGet("/__tests/localization/limited", () => Results.Ok())
+                    .RequireRateLimiting(IdentityRateLimitPolicy.Name);
+                endpoints
+                    .MapGet("/__tests/localization/protected", () => Results.Ok())
+                    .RequireAuthorization();
+                endpoints.MapGet(
+                    "/__tests/localization/forbid",
+                    async (HttpContext context, IAuthorizationMiddlewareResultHandler handler) =>
+                    {
+                        await handler.HandleAsync(
+                            _ => Task.CompletedTask,
+                            context,
+                            new AuthorizationPolicyBuilder(IdentityConstants.BearerScheme)
+                                .RequireAuthenticatedUser()
+                                .Build(),
+                            PolicyAuthorizationResult.Forbid()
+                        );
+                    }
+                );
+                endpoints.MapGet(
+                    "/__tests/localization/existing",
+                    async (HttpContext context) =>
+                    {
+                        context.Response.StatusCode = 400;
+                        await context.Response.WriteAsync("existing response");
+                    }
+                );
                 foreach (
                     var path in new[]
                     {

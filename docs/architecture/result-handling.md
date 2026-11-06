@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Application / result pipeline and Web error mapping |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-26 (Audit access/search responsibility split; verification recorded separately) |
+| Last reviewed | 2026-11-03 (localized resources and HTTP presentation; verification recorded separately) |
 
 Conventions for application outcomes, Web contracts, and transaction ownership.
 
@@ -68,7 +68,8 @@ objects, raw requests, credentials, and arbitrary metadata out of errors.
 
 ### Resource-backed messages
 
-BHMS-owned response text is authored only in neutral English `.resx` files in the owning project:
+BHMS-owned response text is authored in neutral English `.resx` files and complete Vietnamese
+`.vi.resx` satellites in the owning project:
 Application Common, Properties, Users, Access, and Audit; generic HTTP titles and login copy in Web.
 Use Standard RESX Designer-generated properties directly for fixed messages. Use the internal
 `MessageText.Format(string template, params object?[] args)` helper for .NET composite templates;
@@ -100,10 +101,13 @@ missing manifests can throw standard resource exceptions. Invalid format templat
 `string.Format` exceptions. Do not add required-value checks or fallback text. Resource checks
 keep authored catalogs complete and nonempty without changing runtime lookup semantics.
 No resource keys or raw lookup/format arguments are added to `ApplicationError` or HTTP responses.
-Translations and request-language negotiation remain deferred. Framework-owned validation text,
-Identity password descriptions, diagnostic exceptions/logs, and machine-readable contract values
-retain their existing owners. Independent expected-text regression assertions are compatibility
-checks, not another editable message catalog.
+Web negotiates `en`/`vi` through `Accept-Language` while retaining invariant data culture.
+Public validation rules have explicit resource callbacks; the registered Identity describer owns
+known password descriptions. Unknown provider descriptions remain safe generic text. Diagnostic
+exceptions/logs and machine-readable contract values remain language-independent. Audit display
+metadata intentionally stays neutral. See [backend localization](backend-localization.md).
+Independent expected-text regression assertions are compatibility checks, not another editable
+message catalog.
 
 Audit reason codes are explicit internal policy on the rejecting path. They are separate from
 localized display text and public HTTP error codes: never derive, translate, or serialize an audit

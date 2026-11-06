@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="StaffAssignmentsReadable" xml:space="preserve">
+    <value>Mỗi phân quyền của nhân viên phải cung cấp quyền truy cập đang hoạt động và cho phép xem khu trọ.</value>
+  </data>
+  <data name="ValidEmailRequired" xml:space="preserve">
+    <value>Cần cung cấp email đăng nhập hợp lệ.</value>
+  </data>
+  <data name="AssignmentShapeRequired" xml:space="preserve">
+    <value>Mỗi phân quyền và danh sách quyền bổ sung của phân quyền đó là bắt buộc.</value>
+  </data>
+  <data name="ReactivationAssignmentRequired" xml:space="preserve">
+    <value>Cần có phân quyền cho phép xem khu trọ hợp lệ để kích hoạt lại nhân viên.</value>
+  </data>
+  <data name="DuplicateLogin" xml:space="preserve">
+    <value>Thông tin đăng nhập đã được sử dụng.</value>
+  </data>
+  <data name="LastActiveOwner" xml:space="preserve">
+    <value>Phải còn ít nhất một chủ hệ thống đang hoạt động.</value>
+  </data>
+  <data name="AccountTextRequired" xml:space="preserve">
+    <value>Cần cung cấp giá trị không quá {0} ký tự và không chứa ký tự điều khiển.</value>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>Mật khẩu là bắt buộc.</value>
+  </data>
+  <data name="InvalidIdentityValue" xml:space="preserve">
+    <value>Giá trị đã cung cấp không hợp lệ.</value>
+  </data>
+  <data name="PasswordMismatch" xml:space="preserve">
+    <value>Mật khẩu hiện tại không chính xác.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất {0} ký tự.</value>
+  </data>
+  <data name="PasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất một ký tự không phải chữ hoặc số.</value>
+  </data>
+  <data name="PasswordRequiresDigit" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất một chữ số ('0'-'9').</value>
+  </data>
+  <data name="PasswordRequiresLower" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất một chữ cái thường ('a'-'z').</value>
+  </data>
+  <data name="PasswordRequiresUpper" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất một chữ cái hoa ('A'-'Z').</value>
+  </data>
+  <data name="PasswordRequiresUniqueChars" xml:space="preserve">
+    <value>Mật khẩu phải sử dụng ít nhất {0} ký tự khác nhau.</value>
+  </data>
+</root>

@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Properties;
 
@@ -7,9 +8,14 @@ public sealed class CreateBuildingCommandValidator : AbstractValidator<CreateBui
 {
     public CreateBuildingCommandValidator()
     {
-        RuleFor(command => command.PropertyId).NotEmpty();
-        RuleFor(command => command.Code).Must(value => BusinessCode.IsValid(value));
+        RuleFor(command => command.PropertyId)
+            .NotEmpty()
+            .WithMessage(_ => CommonMessages.IdentifierInvalid);
+        RuleFor(command => command.Code)
+            .Must(value => BusinessCode.IsValid(value))
+            .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(command => command.Name)
-            .Must(value => TextRules.IsRequired(value, Building.NameMaxLength));
+            .Must(value => TextRules.IsRequired(value, Building.NameMaxLength))
+            .WithMessage(_ => CommonMessages.ValueInvalid);
     }
 }

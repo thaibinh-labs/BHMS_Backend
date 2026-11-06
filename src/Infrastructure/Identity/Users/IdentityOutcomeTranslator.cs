@@ -48,10 +48,7 @@ public static class IdentityOutcomeTranslator
                         group =>
                             group
                                 .Select(error =>
-                                    error.Code.StartsWith(
-                                        IdentityErrorCodes.PasswordPrefix,
-                                        StringComparison.Ordinal
-                                    )
+                                    IdentityErrorCodes.HasSafePasswordDescription(error.Code)
                                         ? error.Description
                                         : UserMessages.InvalidIdentityValue
                                 )

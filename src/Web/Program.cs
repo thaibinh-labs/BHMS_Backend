@@ -1,6 +1,9 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,8 +23,51 @@ var app = builder.Build();
 app.Services.GetRequiredService<AutoMapper.IConfigurationProvider>().AssertConfigurationIsValid();
 
 // Configure the HTTP request pipeline.
+app.UseRequestLocalization();
+app.Use(
+    async (context, next) =>
+    {
+        context.Response.OnStarting(() =>
+        {
+            // Exception handling can clear the headers set by request localization.
+            var headers = context.Response.Headers;
+            headers.ContentLanguage = context
+                .Features.Get<IRequestCultureFeature>()!
+                .RequestCulture.UICulture.Name;
+            if (context.Response.StatusCode is >= 400 and <= 599)
+            {
+                var vary = headers.GetCommaSeparatedValues(HeaderNames.Vary);
+                if (
+                    !vary.Contains("*", StringComparer.Ordinal)
+                    && !vary.Contains(HeaderNames.AcceptLanguage, StringComparer.OrdinalIgnoreCase)
+                )
+                {
+                    headers.AppendCommaSeparatedValues(
+                        HeaderNames.Vary,
+                        HeaderNames.AcceptLanguage
+                    );
+                }
+
+                var cache = headers.GetCommaSeparatedValues(HeaderNames.CacheControl);
+                if (!cache.Contains("no-store", StringComparer.OrdinalIgnoreCase))
+                {
+                    headers.AppendCommaSeparatedValues(HeaderNames.CacheControl, "no-store");
+                }
+            }
+
+            return Task.CompletedTask;
+        });
+        await next(context);
+    }
+);
 app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseStatusCodePages(context =>
+    ApiProblemDetailsDefaults.WriteAsync(
+        context.HttpContext,
+        new ProblemDetails { Status = context.HttpContext.Response.StatusCode },
+        context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>()
+    )
+);
 
 if (app.Environment.IsDevelopment())
 {

@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Properties.Messages;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Properties;
@@ -26,6 +27,8 @@ public sealed class UpdatePropertyCommandValidator : AbstractValidator<UpdatePro
             .WithMessage(_ => PropertyMessages.UpdatedDescriptionTooLong)
             .Must(value => TextRules.HasNoControlCharacters(value))
             .WithMessage(_ => PropertyMessages.DescriptionControlCharacters);
-        RuleFor(command => command.Version).GreaterThan(0u);
+        RuleFor(command => command.Version)
+            .GreaterThan(0u)
+            .WithMessage(_ => MessageText.Format(CommonMessages.MinimumValue, 1));
     }
 }

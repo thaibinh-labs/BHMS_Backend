@@ -11,7 +11,6 @@ namespace BHMS_Backend.Infrastructure.UnitTests.Identity;
 public sealed class IdentityMessagePresentationTests
 {
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void MixedPasswordAndUnknownErrorsShouldRetainGroupingDuplicatesAndSafeMessages(
         string culture
     )
@@ -60,7 +59,6 @@ public sealed class IdentityMessagePresentationTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void UnknownRoleErrorsShouldRetainTheSafeNameFieldWithoutAuditMetadata(string culture)
     {
         WithCulture(

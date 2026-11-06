@@ -287,7 +287,7 @@ public class ApplicationDbContextInitialiser
 
         var errors = string.Join(
             ", ",
-            result.Errors.Select(error => $"{error.Code}: {error.Description}")
+            result.Errors.Select(error => error.Code).Order(StringComparer.Ordinal)
         );
 
         throw new InvalidOperationException(

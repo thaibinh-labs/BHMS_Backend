@@ -87,16 +87,13 @@ public sealed class ResultProblemDetailsTests
     }
 
     [TestCase("validation", "One or more validation errors occurred.")]
-    [TestCase("unauthenticated", "Unauthorized")]
-    [TestCase("forbidden", "Forbidden")]
-    [TestCase("not-found", "Not Found")]
-    [TestCase("duplicate", "Conflict")]
-    [TestCase("lifecycle", "Conflict")]
-    [TestCase("concurrency", "Conflict")]
-    public async Task TypedRejectionsShouldPreserveFrameworkTitlePrecedence(
-        string path,
-        string expectedTitle
-    )
+    [TestCase("unauthenticated", "Authentication is required.")]
+    [TestCase("forbidden", "Access to this resource is forbidden.")]
+    [TestCase("not-found", "The specified resource was not found.")]
+    [TestCase("duplicate", "The request conflicts with the current resource state.")]
+    [TestCase("lifecycle", "The request conflicts with the current resource state.")]
+    [TestCase("concurrency", "The request conflicts with the current resource state.")]
+    public async Task TypedRejectionsShouldUseOwnedGenericTitles(string path, string expectedTitle)
     {
         using var response = await _client.GetAsync($"/__tests/results/{path}");
         var actual = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();

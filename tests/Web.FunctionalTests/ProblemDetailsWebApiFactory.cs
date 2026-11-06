@@ -39,6 +39,7 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
             services.AddTransient<IStartupFilter, ProblemDetailsContractStartupFilter>();
             services.AddSingleton(LogSink);
             services.AddSingleton(ProbeState);
+            services.AddSingleton<LocalizationProbeState>();
             services.AddTransient<
                 IRequestHandler<SensitiveObservabilityRequest, string>,
                 SensitiveObservabilityRequestHandler

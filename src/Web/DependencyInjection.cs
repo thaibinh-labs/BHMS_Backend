@@ -1,9 +1,12 @@
+using System.Globalization;
 using Azure.Identity;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
+using BHMS_Backend.Web.Infrastructure.Localization;
 using BHMS_Backend.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -33,6 +36,24 @@ public static class DependencyInjection
 
     public static void AddWebServices(this IHostApplicationBuilder builder)
     {
+        builder.Services.Configure<RequestLocalizationOptions>(options =>
+        {
+            options.DefaultRequestCulture = new RequestCulture(
+                CultureInfo.InvariantCulture,
+                CultureInfo.GetCultureInfo("en")
+            );
+            options.SupportedCultures = [CultureInfo.InvariantCulture];
+            options.SupportedUICultures =
+            [
+                CultureInfo.GetCultureInfo("en"),
+                CultureInfo.GetCultureInfo("vi"),
+            ];
+            options.FallBackToParentCultures = false;
+            options.FallBackToParentUICultures = true;
+            options.ApplyCurrentCultureToResponseHeaders = true;
+            options.RequestCultureProviders = [new AcceptLanguageUiCultureProvider()];
+        });
+
         builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
         builder.Services.AddScoped<IUser, CurrentUser>();

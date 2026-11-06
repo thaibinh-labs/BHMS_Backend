@@ -70,12 +70,10 @@ internal sealed class ProblemDetailsAuthorizationMiddlewareResultHandler(
         context.Response.StatusCode = statusCode;
         context.Response.ContentLength = null;
 
-        await problemDetailsService.WriteAsync(
-            new ProblemDetailsContext
-            {
-                HttpContext = context,
-                ProblemDetails = new ProblemDetails { Status = statusCode },
-            }
+        await ApiProblemDetailsDefaults.WriteAsync(
+            context,
+            new ProblemDetails { Status = statusCode },
+            problemDetailsService
         );
     }
 }

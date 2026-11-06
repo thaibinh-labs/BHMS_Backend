@@ -14,6 +14,33 @@ namespace BHMS_Backend.Application.UnitTests.Common.Messages;
 
 public sealed class ModuleErrorMessageTests
 {
+    [Test]
+    public void EveryModuleFactoryShouldTranslateOnlyPresentation()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            foreach (var item in ModuleErrors())
+            {
+                var create = (Func<ApplicationError>)item.Arguments[0]!;
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+                var english = create();
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("vi");
+                var vietnamese = create();
+                vietnamese.Kind.ShouldBe(english.Kind);
+                vietnamese.DenialReasonCode.ShouldBe(english.DenialReasonCode);
+                vietnamese.CurrentVersion.ShouldBe(english.CurrentVersion);
+                vietnamese.FieldErrors.Keys.ShouldBe(english.FieldErrors.Keys);
+                vietnamese.SafeMessage.ShouldNotBeNullOrWhiteSpace();
+                vietnamese.SafeMessage.ShouldNotBe(english.SafeMessage);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [TestCaseSource(nameof(ModuleErrors))]
     public void SemanticFactoriesShouldPreserveBaselineMessageKindAndAuditReason(
         Func<ApplicationError> create,
@@ -31,7 +58,6 @@ public sealed class ModuleErrorMessageTests
     }
 
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void SharedFactoriesShouldResolveRuntimeDefaultsAndPreserveNamedMetadata(string culture)
     {
         var originalCulture = CultureInfo.CurrentUICulture;

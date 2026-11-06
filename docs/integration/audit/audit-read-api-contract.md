@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Audit / Web and query adapters |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-28 (neutral Access references and unchanged recorded Before/After values) |
+| Last reviewed | 2026-11-03 (localized rejection boundary; neutral references and recorded values unchanged) |
 
 Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
 
@@ -152,7 +152,8 @@ Detail adds `references`, always an array (empty when no supported visible refer
 `changes[].name`, `before`, `after` and `isRedacted` remain unchanged; Before/After values are the
 original masked recorded strings, never localized prose or reconstructed effective permissions.
 There is no `changes[].access` or structured Before/After payload. No storage or writer change is
-required. Backend system messages remain English; business names are returned as stored.
+required. Reference metadata retains neutral English fallback labels; business names are returned
+as stored. API rejection messages follow the shared [localized error contract](../api-error-contract.md).
 
 Each reference has this language-neutral shape:
 
@@ -222,8 +223,8 @@ current Role mappings must never reconstruct historical access.
 Older clients may ignore the additive field. New clients default a missing reference array to empty
 and can render supported raw values with ID-only fallback. Malformed or older prose-formatted fields
 retain opaque fallback on both sides, without sentence parsing. Detail cache keys are revised;
-requests, list/actor/filter contracts and cursors are unchanged. There is no request-language
-negotiation, migration, backfill or rewritten event. Backend/frontend rollback does not alter stored
+requests, list/actor/filter contracts and cursors are unchanged. Reference metadata does not vary
+by request language; no migration, backfill or rewritten event is required. Backend/frontend rollback does not alter stored
 evidence and can temporarily produce ID-only/raw display until both artifacts are aligned.
 See the [local verification record](../../evidence/audit/audit-neutral-reference-evidence.md).
 
@@ -259,7 +260,8 @@ Filter metadata retains exactly `actions`, `resourceTypes`, `outcomes`, and `act
 containing `{ code, label }`. Action/resource labels are readable English fallback text (for
 example, `{ "code": "room.update", "label": "Update room" }`); codes, membership, and code-based
 ordering are unchanged. Outcome/actor-kind label wording is preserved. Labels are static and do
-not contain event counts, directories, or current reader grants. No language negotiation is added.
+not contain event counts, directories, or current reader grants. These fallback labels do not vary
+with request-language negotiation for API errors.
 
 Clients translate stable codes into Vietnamese or another UI language and can use English labels
 as fallback. Never filter or authorize by label text. Custom names/business reasons retain their

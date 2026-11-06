@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-11-03 (localization coverage; execution results in localization evidence) |
 
 Use the smallest test boundary that proves the behavior. Unit tests require no external
 infrastructure; PostgreSQL suites exercise real adapters and database behavior through Aspire.
@@ -59,6 +59,15 @@ support rollback injection without replacing production transactions or Identity
 preserving `public.__EFMigrationsHistory`. Do not use `EnsureDeleted`/`EnsureCreated` for resets.
 
 ## Verification rules
+
+For [backend localization](../architecture/backend-localization.md), require exact Vietnamese
+satellite/key coverage and composite-format integrity. Preserve independent English baselines and
+add independent Vietnamese assertions. HTTP tests must send real `Accept-Language` headers;
+setting a test thread culture alone does not prove negotiation. Overlap mixed-language requests
+across an await barrier, verify exception header restoration and safe content-negotiation fallback,
+and keep culture changes local with `finally` restoration. PostgreSQL localization tests exercise
+account credentials, numeric wire/persisted values, audit semantics, ordering, and cross-language
+cursors. Publish inspection must confirm both Application and Web Vietnamese satellites.
 
 - Build without warnings or errors and run the affected suites.
 - Verify transaction rollback, audit atomicity, authorization scope, and concurrency at the real database boundary.

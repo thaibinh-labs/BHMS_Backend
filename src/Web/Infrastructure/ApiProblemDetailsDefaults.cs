@@ -1,12 +1,46 @@
+using System.Globalization;
 using BHMS_Backend.Application.Common.Observability;
 using BHMS_Backend.Web.Infrastructure.Messages;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace BHMS_Backend.Web.Infrastructure;
 
 internal static class ApiProblemDetailsDefaults
 {
+    internal static void PrepareGenericTitle(ProblemDetails problemDetails)
+    {
+        problemDetails.Title = ForStatus(problemDetails.Status!.Value).Title;
+    }
+
+    internal static async Task WriteAsync(
+        HttpContext context,
+        ProblemDetails problemDetails,
+        IProblemDetailsService problemDetailsService
+    )
+    {
+        if (context.Response.HasStarted)
+        {
+            return;
+        }
+
+        PrepareGenericTitle(problemDetails);
+        context.Response.StatusCode = problemDetails.Status!.Value;
+        if (HttpMethods.IsHead(context.Request.Method))
+        {
+            return;
+        }
+
+        if (
+            !await problemDetailsService.TryWriteAsync(
+                new ProblemDetailsContext { HttpContext = context, ProblemDetails = problemDetails }
+            )
+        )
+        {
+            context.Response.ContentType = "text/plain; charset=utf-8";
+            await context.Response.WriteAsync(problemDetails.Title!, context.RequestAborted);
+        }
+    }
+
     internal static void Customize(ProblemDetailsContext context)
     {
         var problemDetails = context.ProblemDetails;
@@ -56,8 +90,27 @@ internal static class ApiProblemDetailsDefaults
                 "https://tools.ietf.org/html/rfc9110#section-15.6.1",
                 ApiErrorCodes.UnexpectedError
             ),
+            StatusCodes.Status405MethodNotAllowed => (
+                HttpErrorMessages.MethodNotAllowedTitle,
+                "about:blank",
+                ApiErrorCodes.HttpError
+            ),
+            StatusCodes.Status415UnsupportedMediaType => (
+                HttpErrorMessages.UnsupportedMediaTypeTitle,
+                "about:blank",
+                ApiErrorCodes.HttpError
+            ),
+            StatusCodes.Status429TooManyRequests => (
+                HttpErrorMessages.TooManyRequestsTitle,
+                "about:blank",
+                ApiErrorCodes.HttpError
+            ),
             _ => (
-                ReasonPhrases.GetReasonPhrase(statusCode),
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    HttpErrorMessages.HttpErrorTitle,
+                    statusCode
+                ),
                 "about:blank",
                 ApiErrorCodes.HttpError
             ),

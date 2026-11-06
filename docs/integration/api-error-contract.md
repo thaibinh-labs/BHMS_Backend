@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Web / API error contracts |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-23 (standard Designer resource access; HTTP contracts retained) |
+| Last reviewed | 2026-11-03 (request localization and owned HTTP titles) |
 
 API errors use the established RFC 9457-style Problem Details contract. HTTP mapping belongs to
 Web; Application expresses semantic outcomes independently of ASP.NET Core.
@@ -23,10 +23,18 @@ provider, database, credential, and stack details are never copied into the body
 
 Clients branch on status/code rather than English title/detail wording.
 Public codes, HTTP status, response fields, and internal audit reason codes are language-invariant.
-Resource localization readiness does not enable translated responses: this increment ships neutral
-English resources only and does not configure request-language negotiation. Future translations may
-change display `title` or `detail`; they must not change a public code, field key, authorization
-decision, or audit reason, and audit metadata must never appear in the response.
+Display messages follow `Accept-Language`: supported UI languages are `en` and `vi`, with English
+fallback and parent matching for regional variants. Invalid/unsupported preferences do not reject
+the request. Request data culture stays invariant. `Content-Language` identifies the selected UI
+language, including on handled exception responses. Error responses merge `Vary: Accept-Language`
+and `Cache-Control: no-store`. Codes, field keys, authorization, and audit outcomes do not change.
+See [backend localization](../architecture/backend-localization.md) for bounds and negotiation rules.
+
+Generic titles now use BHMS resource wording consistently instead of framework-title precedence.
+Explicit login copy remains explicit. Service-written errors use a safe localized plaintext title
+when the JSON writer declines content negotiation; typed Problem results retain their framework
+JSON fallback. No raw provider/exception text is added. Existing type URI and code behavior remains
+unchanged, including the `http_error` code for 429 and other fallback HTTP statuses.
 
 ## Error taxonomy
 
@@ -45,7 +53,7 @@ decision, or audit reason, and audit metadata must never appear in the response.
 
 All Application MediatR use cases and appropriate direct Access/Identity boundaries return
 `Result`/`Result<T>`. `ApplicationErrors` constructs shared error categories; module factories retain
-business messages and explicit audit defaults. Standard Designer-generated properties read neutral `.resx` values using
+business messages and explicit audit defaults. Standard Designer-generated properties read `.resx` resources and satellites using
 `CurrentUICulture`; Web owns generic HTTP and login messages, while Application modules own their
 messages. Composite templates use `MessageText.Format` with invariant formatting at the consumer.
 Resource keys and raw formatting arguments are never serialized as metadata. Standard resource lookup

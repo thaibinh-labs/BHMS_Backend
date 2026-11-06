@@ -9,7 +9,6 @@ namespace BHMS_Backend.Infrastructure.UnitTests.Identity;
 public sealed class ApplicationMessageResourceTests
 {
     [TestCase("en")]
-    [TestCase("vi-VN")]
     public void AdapterFacingMessagesShouldResolveFromTheApplicationAssembly(string culture)
     {
         var originalCulture = CultureInfo.CurrentUICulture;
