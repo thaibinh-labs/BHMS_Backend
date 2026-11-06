@@ -124,17 +124,14 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessS
         (summary.Action, summary.ResourceType, field, summary.PropertyId.HasValue) switch
         {
             (
-                AuditAction.CreateUser or AuditAction.ReplaceUserAccess,
+                AuditAction.CreateUser
+                    or AuditAction.ReplaceUserAccess,
                 AuditResourceType.User,
                 "Assignments",
                 false
             ) => ReferenceKind.Assignments,
-            (
-                AuditAction.ReplacePropertyAccess,
-                AuditResourceType.User,
-                "RoleId",
-                true
-            ) => ReferenceKind.Role,
+            (AuditAction.ReplacePropertyAccess, AuditResourceType.User, "RoleId", true) =>
+                ReferenceKind.Role,
             (
                 AuditAction.ResetDevelopmentAccess,
                 AuditResourceType.User,
