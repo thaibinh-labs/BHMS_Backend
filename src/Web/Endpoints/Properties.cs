@@ -1,5 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
@@ -20,7 +21,8 @@ public sealed class Properties : IEndpointGroup
         groupBuilder
             .MapPost(Create)
             .Produces<PropertyResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .WithIdempotency(Capabilities.PropertyCreate, propertyScoped: false);
         groupBuilder
             .MapGet(List)
             .Produces<PageResponse<PropertySummaryResponse>>(StatusCodes.Status200OK)

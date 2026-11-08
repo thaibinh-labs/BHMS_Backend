@@ -1,6 +1,7 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Users;
+using BHMS_Backend.Infrastructure.Idempotency;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BHMS_Backend.Web.FunctionalTests;
@@ -22,5 +23,9 @@ public sealed class MutationCompositionTests
         firstScope
             .ServiceProvider.GetRequiredService<UserAccountMutationRunner>()
             .ShouldNotBeNull();
+        // The filter arms this instance, so the executor's hook must be the same one.
+        firstScope
+            .ServiceProvider.GetRequiredService<IMutationCommitHook>()
+            .ShouldBeSameAs(firstScope.ServiceProvider.GetRequiredService<IdempotencyStore>());
     }
 }

@@ -1,5 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
@@ -21,7 +22,8 @@ public sealed class Floors : IEndpointGroup
         groupBuilder
             .MapPost(CreateFloor)
             .Produces<FloorResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .WithIdempotency(Capabilities.PropertyManage, propertyScoped: true);
         groupBuilder
             .MapGet(ListFloors)
             .Produces<PageResponse<FloorResponse>>(StatusCodes.Status200OK)

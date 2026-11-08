@@ -1,5 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 using BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
@@ -28,7 +29,8 @@ public sealed class Rooms : IEndpointGroup
         groupBuilder
             .MapPost(CreateRoom)
             .Produces<RoomResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .WithIdempotency(Capabilities.PropertyManage, propertyScoped: true);
         groupBuilder
             .MapPut(UpdateRoom, "/{roomId:guid}")
             .Produces<RoomResponse>(StatusCodes.Status200OK)

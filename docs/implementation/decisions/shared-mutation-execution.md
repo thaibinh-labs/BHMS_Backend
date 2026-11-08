@@ -34,6 +34,7 @@ exception, never a reported business rejection or a reason to replay a committed
 | Named business-key constraint meaning | Explicit module translation callback; unknown returns null |
 | Authorized actor/resource/workflow metadata and denial reason | Module attempt context and denial preparation |
 | Independent denied audit after cleanup | Shared executor through existing audit service |
+| Work that must commit with the business write, such as completing an Idempotency-Key | Optional scoped `IMutationCommitHook`, run after save and before commit |
 
 Fixed profiles permit one Properties attempt or three Users/Access attempts. Retry only
 known serialization/deadlock failures during work/save/commit. Raw EF or returned Identity

@@ -49,6 +49,26 @@ unchanged, including the `http_error` code for 429 and other fallback HTTP statu
 | 409 | concurrency_conflict | Stale/concurrent mutation; no currentVersion in mutation responses |
 | 500 | unexpected_error | Unexpected failure with a generic safe body |
 
+## Create idempotency
+
+[DEC-080](../../../BHMS_Specifications/00-foundation/decision-log.md) adds an optional
+`Idempotency-Key` header to these creates: `POST /api/v1/users`, `POST /api/v1/properties`,
+`POST .../buildings`, `POST .../floors`, `POST .../rooms` and
+`POST /api/v1/properties/{propertyId}/roles`. Without the header, behavior is unchanged.
+
+- Send a new random key (1–128 visible ASCII characters, such as a UUID) per user intent, and
+  resend the same key and body when the outcome is unknown.
+- Same key and body after success: the original status, `Location` and body are returned for
+  30 days, after current authority is rechecked. Nothing is created again.
+- Same key with a different body or route: 409 `concurrency_conflict`.
+- Same key while the first request is still finishing: 409 `concurrency_conflict`; retry later.
+- Same key after the 30-day receipt has expired: 409 `lifecycle_conflict`. Reload the resource
+  list to reconcile; the create never runs again.
+- A failed or rejected attempt stores no result, so the same key and body may be retried.
+- An invalid key returns 400 `validation_failed` on the `Idempotency-Key` field.
+
+Keys are scoped to the signed-in user. The server keeps only digests of the key and request.
+
 ## Application and Web usage
 
 All Application MediatR use cases and appropriate direct Access/Identity boundaries return

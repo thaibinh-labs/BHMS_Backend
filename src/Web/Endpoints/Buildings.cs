@@ -1,5 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.UpdateBuilding;
@@ -20,7 +21,8 @@ public sealed class Buildings : IEndpointGroup
         groupBuilder
             .MapPost(CreateBuilding)
             .Produces<BuildingResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .WithIdempotency(Capabilities.PropertyManage, propertyScoped: true);
         groupBuilder
             .MapGet(ListBuildings)
             .Produces<PageResponse<BuildingResponse>>(StatusCodes.Status200OK)

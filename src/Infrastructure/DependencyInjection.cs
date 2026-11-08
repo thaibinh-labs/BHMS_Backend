@@ -1,9 +1,11 @@
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Data.Interceptors;
+using BHMS_Backend.Infrastructure.Idempotency;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -71,6 +73,20 @@ public static class DependencyInjection
         >();
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
+
+        builder
+            .Services.AddOptions<IdempotencyOptions>()
+            .Bind(builder.Configuration.GetSection(IdempotencyOptions.SectionName))
+            .Validate(
+                IdempotencyOptions.AreValid,
+                $"'{IdempotencyOptions.SectionName}' needs a DigestKeyId and a base64 DigestKey "
+                    + "of at least 32 bytes supplied by a secret provider."
+            )
+            .ValidateOnStart();
+        builder.Services.AddScoped<IdempotencyStore>();
+        builder.Services.AddScoped<IMutationCommitHook>(provider =>
+            provider.GetRequiredService<IdempotencyStore>()
+        );
 
         builder
             .Services.AddOptions<BootstrapOwnerOptions>()

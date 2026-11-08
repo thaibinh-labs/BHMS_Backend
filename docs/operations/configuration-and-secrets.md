@@ -39,7 +39,16 @@ fallback. See [migration lifecycle](database-migrations.md) for schema changes a
 [Identity bootstrap](../integration/users/identity.md#one-time-owner-bootstrap) for explicit setup.
 Normal Development startup migrates; Production schema changes are a reviewed deployment step.
 
-## 5. AutoMapper license and configuration
+## 5. Idempotency digest key
+
+DEC-080 create idempotency stores an HMAC digest of each request, never the request itself.
+`Idempotency:DigestKeyId` (at most 32 characters) and `Idempotency:DigestKey` (base64, at least
+32 bytes) are required; startup fails without them. `appsettings.Development.json` carries a
+development-only key. Deployment supplies `Idempotency__DigestKeyId` and `Idempotency__DigestKey`
+from the secret store. Keep the same key and id across deployments: after a change, earlier keys
+return a safe 409 instead of being treated as new. Rotation needs a reviewed migration (DEC-079).
+
+## 6. AutoMapper license and configuration
 
 AutoMapper registration is owned by Web's `AddMappingServices`. It scans only the Application,
 Infrastructure, and Web assemblies and uses public destination constructors. Startup validates

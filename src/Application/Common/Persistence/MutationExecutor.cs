@@ -8,7 +8,8 @@ namespace BHMS_Backend.Application.Common.Persistence;
 public sealed class MutationExecutor(
     IApplicationDbContext context,
     IDatabaseExceptionClassifier databaseExceptions,
-    IAuditService auditService
+    IAuditService auditService,
+    IMutationCommitHook? commitHook = null
 )
 {
     private int _executing;
@@ -45,6 +46,10 @@ public sealed class MutationExecutor(
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         await context.SaveChangesAsync(cancellationToken);
+                        if (commitHook is not null)
+                        {
+                            await commitHook.BeforeCommitAsync(cancellationToken);
+                        }
                         cancellationToken.ThrowIfCancellationRequested();
                         await transaction.CommitAsync(cancellationToken);
                         committed = true;

@@ -48,4 +48,13 @@
   <data name="HttpErrorTitle" xml:space="preserve">
     <value>Không thể hoàn tất yêu cầu với mã trạng thái HTTP {0}.</value>
   </data>
+  <data name="IdempotencyKeyInvalid" xml:space="preserve">
+    <value>Idempotency-Key phải gồm 1 đến 128 ký tự ASCII hiển thị được.</value>
+  </data>
+  <data name="IdempotencyKeyReused" xml:space="preserve">
+    <value>Idempotency-Key này đã được dùng cho một yêu cầu khác.</value>
+  </data>
+  <data name="IdempotencyReceiptExpired" xml:space="preserve">
+    <value>Kết quả của Idempotency-Key này không còn lưu. Hãy tải lại dữ liệu để kiểm tra bản ghi đã được tạo chưa.</value>
+  </data>
 </root>

@@ -48,4 +48,13 @@
   <data name="HttpErrorTitle" xml:space="preserve">
     <value>The request failed with HTTP status {0}.</value>
   </data>
+  <data name="IdempotencyKeyInvalid" xml:space="preserve">
+    <value>Idempotency-Key must be 1 to 128 visible ASCII characters.</value>
+  </data>
+  <data name="IdempotencyKeyReused" xml:space="preserve">
+    <value>This Idempotency-Key was already used for a different request.</value>
+  </data>
+  <data name="IdempotencyReceiptExpired" xml:space="preserve">
+    <value>The result for this Idempotency-Key is no longer available. Reload the data to check whether the record was created.</value>
+  </data>
 </root>

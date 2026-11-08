@@ -77,6 +77,150 @@ public class CreatePropertyTests : TestBase
     }
 
     [Test]
+    public async Task SameIdempotencyKeyAndBodyShouldCreateOnceAndReplayTheOriginalResponse()
+    {
+        var accessToken = await CreateUserAndAccessTokenAsync("idem-replay@local", Roles.Owner);
+        var request = new { Code = "IDEM-1", Name = "Replay House" };
+
+        using var first = await SendCreateAsync(accessToken, request, "key-replay-1");
+        using var second = await SendCreateAsync(accessToken, request, "key-replay-1");
+
+        first.StatusCode.ShouldBe(HttpStatusCode.Created);
+        second.StatusCode.ShouldBe(HttpStatusCode.Created);
+        second.Headers.Location.ShouldBe(first.Headers.Location);
+        var original = await first.Content.ReadFromJsonAsync<PropertyResponse>();
+        var replayed = await second.Content.ReadFromJsonAsync<PropertyResponse>();
+        replayed.ShouldBe(original);
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.Properties.CountAsync()).ShouldBe(1);
+        (await context.AuditEvents.CountAsync()).ShouldBe(1);
+        var record = await context.IdempotencyRecords.SingleAsync();
+        record.ResponseBody.ShouldNotBeNull();
+        record.ResponseBody.ShouldNotContain("key-replay-1");
+        record.ReceiptExpiresAt.ShouldBe(record.CompletedAt!.Value.AddDays(30));
+    }
+
+    [Test]
+    public async Task ConcurrentRequestsWithOneIdempotencyKeyShouldCreateOnce()
+    {
+        var accessToken = await CreateUserAndAccessTokenAsync("idem-race@local", Roles.Owner);
+        var request = new { Code = "IDEM-RACE", Name = "Race House" };
+
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, 4).Select(_ => SendCreateAsync(accessToken, request, "key-race-1"))
+        );
+
+        responses.ShouldContain(response => response.StatusCode == HttpStatusCode.Created);
+        responses.ShouldAllBe(response =>
+            response.StatusCode == HttpStatusCode.Created
+            || response.StatusCode == HttpStatusCode.Conflict
+        );
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.Properties.CountAsync()).ShouldBe(1);
+        (
+            await context.AuditEvents.CountAsync(audit => audit.Outcome == AuditOutcome.Succeeded)
+        ).ShouldBe(1);
+        foreach (var response in responses)
+        {
+            response.Dispose();
+        }
+    }
+
+    [Test]
+    public async Task ReusedKeyWithDifferentBodyShouldConflictWithoutCreating()
+    {
+        var accessToken = await CreateUserAndAccessTokenAsync("idem-reuse@local", Roles.Owner);
+
+        using var first = await SendCreateAsync(
+            accessToken,
+            new { Code = "IDEM-A", Name = "First" },
+            "key-reuse-1"
+        );
+        using var second = await SendCreateAsync(
+            accessToken,
+            new { Code = "IDEM-B", Name = "Second" },
+            "key-reuse-1"
+        );
+
+        first.StatusCode.ShouldBe(HttpStatusCode.Created);
+        second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await second.Content.ReadAsStringAsync()).ShouldContain("concurrency_conflict");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.Properties.CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task FailedCreateShouldLeaveTheIdentityOpenForTheSameIntent()
+    {
+        var accessToken = await CreateUserAndAccessTokenAsync("idem-retry@local", Roles.Owner);
+        var request = new { Code = "IDEM-DUP", Name = "Taken" };
+        using (var taken = await SendCreateAsync(accessToken, request))
+        {
+            taken.StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+
+        using var failed = await SendCreateAsync(accessToken, request, "key-retry-1");
+        using var retried = await SendCreateAsync(accessToken, request, "key-retry-1");
+
+        failed.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await failed.Content.ReadAsStringAsync()).ShouldContain("duplicate");
+        (await retried.Content.ReadAsStringAsync()).ShouldContain("duplicate");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.IdempotencyRecords.SingleAsync()).CompletedAt.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ExpiredReceiptShouldReturnLifecycleConflictAndNeverCreateAgain()
+    {
+        var accessToken = await CreateUserAndAccessTokenAsync("idem-expired@local", Roles.Owner);
+        var request = new { Code = "IDEM-EXP", Name = "Expired" };
+        using (var first = await SendCreateAsync(accessToken, request, "key-expired-1"))
+        {
+            first.StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            await scope
+                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .Database.ExecuteSqlRawAsync(
+                    "UPDATE \"IdempotencyRecords\" SET \"ReceiptExpiresAt\" = now() - interval '1 second'"
+                );
+        }
+
+        using var replay = await SendCreateAsync(accessToken, request, "key-expired-1");
+
+        replay.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await replay.Content.ReadAsStringAsync()).ShouldContain("lifecycle_conflict");
+        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.Properties.CountAsync()).ShouldBe(1);
+    }
+
+    [TestCase("has space")]
+    [TestCase("x129")]
+    public async Task InvalidIdempotencyKeyShouldBeRejected(string key)
+    {
+        key = key == "x129" ? new string('x', 129) : key;
+        var accessToken = await CreateUserAndAccessTokenAsync("idem-invalid@local", Roles.Owner);
+
+        using var response = await SendCreateAsync(
+            accessToken,
+            new { Code = "IDEM-BAD", Name = "Bad" },
+            key
+        );
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.Properties.CountAsync()).ShouldBe(0);
+    }
+
+    [Test]
     public async Task InvalidFieldsShouldReturnValidationErrorsAndCreateNothing()
     {
         var accessToken = await CreateUserAndAccessTokenAsync(
@@ -415,13 +559,21 @@ public class CreatePropertyTests : TestBase
         return options.BearerTokenProtector.Protect(ticket);
     }
 
-    private static Task<HttpResponseMessage> SendCreateAsync(string accessToken, object request)
+    private static Task<HttpResponseMessage> SendCreateAsync(
+        string accessToken,
+        object request,
+        string? idempotencyKey = null
+    )
     {
         var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/properties")
         {
             Content = JsonContent.Create(request),
         };
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        if (idempotencyKey is not null)
+        {
+            message.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
+        }
         return FunctionalTestSetup.Client.SendAsync(message);
     }
 

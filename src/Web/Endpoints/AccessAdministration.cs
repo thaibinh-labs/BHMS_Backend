@@ -75,6 +75,10 @@ public sealed class AccessAdministration : IEndpointGroup
             group
                 .MapPost("/properties/{propertyId:guid}/roles", CreatePropertyRole)
                 .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
+                .WithIdempotency(
+                    Application.Common.Security.Capabilities.AccessRolesManage,
+                    propertyScoped: true
+                )
         );
         Configure(
             group

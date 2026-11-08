@@ -167,5 +167,23 @@ namespace BHMS_Backend.Web.Infrastructure.Messages {
                 return ResourceManager.GetString("ValidationTitle", resourceCulture);
             }
         }
+        
+        internal static string IdempotencyKeyInvalid {
+            get {
+                return ResourceManager.GetString("IdempotencyKeyInvalid", resourceCulture);
+            }
+        }
+        
+        internal static string IdempotencyKeyReused {
+            get {
+                return ResourceManager.GetString("IdempotencyKeyReused", resourceCulture);
+            }
+        }
+        
+        internal static string IdempotencyReceiptExpired {
+            get {
+                return ResourceManager.GetString("IdempotencyReceiptExpired", resourceCulture);
+            }
+        }
     }
 }

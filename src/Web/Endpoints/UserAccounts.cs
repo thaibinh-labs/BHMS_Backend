@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Infrastructure;
@@ -13,7 +14,10 @@ public sealed class UserAccounts : IEndpointGroup
     public static void Map(RouteGroupBuilder group)
     {
         Configure(
-            group.MapPost("", Create).Produces<UserAccountResponse>(StatusCodes.Status201Created)
+            group
+                .MapPost("", Create)
+                .Produces<UserAccountResponse>(StatusCodes.Status201Created)
+                .WithIdempotency(Capabilities.AccessUsersManage, propertyScoped: false)
         );
         Configure(
             group
