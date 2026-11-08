@@ -31,6 +31,11 @@ the Identity limit of 10 requests per minute. Refresh has its own limit of 60 pe
 token renewal doesn't use up login attempts. Rate rejection is 429 with a `Retry-After` header in
 whole seconds; clients should wait at least that long before retrying.
 
+Token lifetimes are the ASP.NET Core bearer defaults: the access token lasts 1 hour and the refresh
+token 14 days. Login and refresh responses carry `expiresIn` in seconds for the access token. Each
+refresh issues a new pair. Logout, a password change or reset, and deactivation invalidate both
+tokens early through the security stamp. Clients should still treat a 401 as the source of truth.
+
 The current-user response contains `id`, `displayName`, `isActive`, `hasGlobalPropertyAccess`,
 `globalCapabilities`, and opaque `accessVersion`. Global capabilities never substitute for a
 Property's contextual access response. Legacy Roles/Capabilities union fields are not the current
