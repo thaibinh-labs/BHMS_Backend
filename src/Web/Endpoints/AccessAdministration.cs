@@ -2,9 +2,12 @@ using AutoMapper;
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Infrastructure;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -56,12 +59,12 @@ public sealed class AccessAdministration : IEndpointGroup
         Configure(
             group
                 .MapGet("/properties/{propertyId:guid}/users/{userId:guid}/access", MemberAccess)
-                .Produces<PropertyAccessResponse>(StatusCodes.Status200OK)
+                .Produces<MemberAccessResponse>(StatusCodes.Status200OK)
         );
         Configure(
             group
                 .MapPut("/properties/{propertyId:guid}/users/{userId:guid}/access", SetMemberAccess)
-                .Produces<PropertyAccessResponse>(StatusCodes.Status200OK)
+                .Produces<MemberAccessResponse>(StatusCodes.Status200OK)
         );
         Configure(
             group
@@ -227,6 +230,7 @@ public sealed class AccessAdministration : IEndpointGroup
         IUser user,
         IAccessService access,
         IMapper mapper,
+        UserManager<ApplicationUser> users,
         CancellationToken cancellationToken
     )
     {
@@ -236,9 +240,7 @@ public sealed class AccessAdministration : IEndpointGroup
             userId,
             cancellationToken
         );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<PropertyAccessResponse>(result.Value));
+        return await MemberResponseAsync(result, userId, users, mapper);
     }
 
     [EndpointSummary("Replace member access")]
@@ -252,6 +254,7 @@ public sealed class AccessAdministration : IEndpointGroup
         IUser user,
         IAccessService access,
         IMapper mapper,
+        UserManager<ApplicationUser> users,
         CancellationToken cancellationToken
     )
     {
@@ -264,9 +267,7 @@ public sealed class AccessAdministration : IEndpointGroup
             request.ExtraCapabilities,
             cancellationToken
         );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<PropertyAccessResponse>(result.Value));
+        return await MemberResponseAsync(result, userId, users, mapper);
     }
 
     [EndpointSummary("List shared roles")]
@@ -397,5 +398,37 @@ public sealed class AccessAdministration : IEndpointGroup
         return authorization.IsFailure
             ? authorization.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<CapabilityResponse[]>(CapabilityCatalog.All));
+    }
+
+    private static async Task<IResult> MemberResponseAsync(
+        Result<PropertyAccess> result,
+        Guid userId,
+        UserManager<ApplicationUser> users,
+        IMapper mapper
+    )
+    {
+        if (result.IsFailure)
+        {
+            return result.Error.ToHttpResult();
+        }
+
+        var access = mapper.Map<PropertyAccessResponse>(result.Value);
+        var member = await users.FindByIdAsync(userId.ToString());
+        var displayName =
+            member?.DisplayName ?? member?.UserName ?? member?.Email ?? userId.ToString();
+
+        return TypedResults.Ok(
+            new MemberAccessResponse(
+                access.PropertyId,
+                access.RoleId,
+                access.RoleName,
+                access.RoleCapabilities,
+                access.ExtraCapabilities,
+                access.EffectiveCapabilities,
+                access.AccessVersion,
+                access.HasGlobalAccess,
+                displayName
+            )
+        );
     }
 }

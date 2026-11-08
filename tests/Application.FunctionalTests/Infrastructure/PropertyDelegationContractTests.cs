@@ -80,7 +80,14 @@ public sealed class PropertyDelegationContractTests : TestBase
         );
         var member = await membership.Content.ReadFromJsonAsync<PropertyAccess>();
         member.ShouldNotBeNull();
-        (await membership.Content.ReadAsStringAsync()).ShouldNotContain(q.ToString());
+        var memberJson = await membership.Content.ReadAsStringAsync();
+        memberJson.ShouldNotContain(q.ToString());
+        using (var memberDocument = JsonDocument.Parse(memberJson))
+        {
+            var displayName = memberDocument.RootElement.GetProperty("displayName").GetString();
+            displayName.ShouldNotBeNullOrWhiteSpace();
+            displayName.ShouldNotBe(staff.ToString());
+        }
         using var update = await SendAsync(
             token,
             HttpMethod.Put,

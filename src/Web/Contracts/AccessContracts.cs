@@ -58,6 +58,18 @@ public sealed record PropertyAccessResponse(
     bool HasGlobalAccess
 );
 
+public sealed record MemberAccessResponse(
+    Guid PropertyId,
+    Guid? RoleId,
+    string? RoleName,
+    IReadOnlyCollection<string> RoleCapabilities,
+    IReadOnlyCollection<string> ExtraCapabilities,
+    IReadOnlyCollection<string> EffectiveCapabilities,
+    Guid AccessVersion,
+    bool HasGlobalAccess,
+    string DisplayName
+);
+
 public sealed record CapabilityResponse(
     string Key,
     string Module,

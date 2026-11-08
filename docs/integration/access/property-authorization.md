@@ -49,7 +49,7 @@ All administration endpoints require authentication. Global account discovery an
 | GET /api/v1/users | Owner global account discovery; search/page/pageSize, max 100 |
 | GET/PUT /api/v1/users/{userId}/access | Owner full target document/write: accessVersion, isGlobalOwner, assignments [{propertyId, roleId, extraCapabilities}] |
 | GET /api/v1/properties/{propertyId}/users | Property member discovery only; search/page/pageSize |
-| GET/PUT /api/v1/properties/{propertyId}/users/{userId}/access | Property membership only; write accessVersion, roleId, extraCapabilities. Null roleId removes membership; no other assignments in response |
+| GET/PUT /api/v1/properties/{propertyId}/users/{userId}/access | Property membership only; write accessVersion, roleId, extraCapabilities. Null roleId removes membership; no other assignments in response. Responses add the member's `displayName` (falls back to user name, email, then id) |
 | GET /api/v1/roles | Owner shared default discovery |
 | PUT /api/v1/roles/{roleId} | Owner shared default edit: version, isActive, capabilities |
 | GET /api/v1/properties/{propertyId}/roles | Authorized property admin discovers shared operational defaults and local roles |
