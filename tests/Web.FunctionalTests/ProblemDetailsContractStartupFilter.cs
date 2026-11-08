@@ -88,6 +88,9 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                     .MapGet("/__tests/localization/limited", () => Results.Ok())
                     .RequireRateLimiting(IdentityRateLimitPolicy.Name);
                 endpoints
+                    .MapGet("/__tests/localization/refresh-limited", () => Results.Ok())
+                    .RequireRateLimiting(IdentityRateLimitPolicy.RefreshName);
+                endpoints
                     .MapGet("/__tests/localization/protected", () => Results.Ok())
                     .RequireAuthorization();
                 endpoints.MapGet(

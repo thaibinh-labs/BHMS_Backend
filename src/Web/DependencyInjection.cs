@@ -91,6 +91,11 @@ public static class DependencyInjection
                 IdentityRateLimitPolicy.Name,
                 IdentityRateLimitPolicy.CreatePartition
             );
+            options.AddPolicy(
+                IdentityRateLimitPolicy.RefreshName,
+                IdentityRateLimitPolicy.CreateRefreshPartition
+            );
+            options.OnRejected = IdentityRateLimitPolicy.WriteRetryAfterAsync;
         });
 
         builder

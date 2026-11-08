@@ -83,6 +83,39 @@ public class WebSecurityAndHealthTests
     }
 
     [Test]
+    public async Task RefreshShouldHaveItsOwnLimitAndRejectionsShouldSendRetryAfter()
+    {
+        await using var factory = new ProblemDetailsWebApiFactory();
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
+        );
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            using var allowed = await client.GetAsync("/__tests/localization/limited");
+            allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using var rejected = await client.GetAsync("/__tests/localization/limited");
+        rejected.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        rejected.Headers.RetryAfter?.Delta.ShouldNotBeNull();
+        rejected.Headers.RetryAfter!.Delta!.Value.ShouldBeInRange(
+            TimeSpan.FromSeconds(1),
+            TimeSpan.FromMinutes(1)
+        );
+
+        for (var attempt = 0; attempt < 60; attempt++)
+        {
+            using var refresh = await client.GetAsync("/__tests/localization/refresh-limited");
+            refresh.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using var refreshRejected = await client.GetAsync("/__tests/localization/refresh-limited");
+        refreshRejected.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        refreshRejected.Headers.RetryAfter.ShouldNotBeNull();
+    }
+
+    [Test]
     public async Task PublicRegistrationShouldNotBeMapped()
     {
         using var client = CreateHttpsClient();

@@ -28,7 +28,7 @@ public class Users : IEndpointGroup
         groupBuilder
             .MapPost(Refresh, "refresh")
             .AllowAnonymous()
-            .RequireRateLimiting(IdentityRateLimitPolicy.Name);
+            .RequireRateLimiting(IdentityRateLimitPolicy.RefreshName);
 
         groupBuilder
             .MapPost(Logout, "logout")

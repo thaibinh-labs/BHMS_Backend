@@ -18,7 +18,7 @@ Business authorization follows [DEC-074 access](../access/property-authorization
 | Method and route | Access | Behavior |
 | --- | --- | --- |
 | POST /api/v1/users/login | Anonymous; Identity rate limit | ASP.NET Identity LoginRequest; returns protected bearer access/refresh tokens for an active account |
-| POST /api/v1/users/refresh | Anonymous; Identity rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
+| POST /api/v1/users/refresh | Anonymous; refresh rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
 | POST /api/v1/users/logout | Authenticated | Accepts an empty JSON object, ends the user's sessions on every device, and returns 200; client discards its tokens |
 | GET /api/v1/users/me | Authenticated | Server-derived current identity and global access snapshot |
 | POST /api/v1/users/change-password | Authenticated; Identity rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
@@ -26,8 +26,10 @@ Business authorization follows [DEC-074 access](../access/property-authorization
 There is no public registration endpoint. Login credentials use the framework LoginRequest wire
 shape. Its optional two-factor fields are ignored, because MFA is `[Future P4]`. Login rejection
 returns a generic 401 without revealing unknown, inactive, locked, or incorrect-credential account state.
-The fixed-window Identity limiter permits 10 requests per minute per remote IP, with no queue.
-Login, refresh, and self-password changes share that policy. Rate rejection is 429.
+Fixed-window limiters count per remote IP, with no queue. Login and self-password changes share
+the Identity limit of 10 requests per minute. Refresh has its own limit of 60 per minute, so silent
+token renewal doesn't use up login attempts. Rate rejection is 429 with a `Retry-After` header in
+whole seconds; clients should wait at least that long before retrying.
 
 The current-user response contains `id`, `displayName`, `isActive`, `hasGlobalPropertyAccess`,
 `globalCapabilities`, and opaque `accessVersion`. Global capabilities never substitute for a
