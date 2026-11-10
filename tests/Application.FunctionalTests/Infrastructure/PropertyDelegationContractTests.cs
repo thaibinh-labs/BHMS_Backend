@@ -73,6 +73,13 @@ public sealed class PropertyDelegationContractTests : TestBase
         var access = await current.Content.ReadFromJsonAsync<PropertyAccess>();
         access.ShouldNotBeNull();
         access.EffectiveCapabilities.ShouldContain(Capabilities.AccessUsersManage);
+        // An unknown member is a missing resource, never a lost session.
+        using var unknown = await SendAsync(
+            token,
+            HttpMethod.Get,
+            $"/api/v1/properties/{p}/users/{Guid.NewGuid()}/access"
+        );
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         using var membership = await SendAsync(
             token,
             HttpMethod.Get,

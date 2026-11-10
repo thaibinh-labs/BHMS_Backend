@@ -122,9 +122,18 @@ public sealed partial class AccessService(
             .Users.AsNoTracking()
             .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);
 
-        if (user is null || requireActive && !user.IsActive)
+        // The caller's own account missing or inactive is a lost session (401). A missing target
+        // account is just a missing resource (404); a 401 here would sign the administrator out.
+        if (requireActive && user is not { IsActive: true })
         {
             return Result<PropertyAccess>.Failure(ApplicationErrors.Unauthenticated());
+        }
+
+        if (user is null)
+        {
+            return Result<PropertyAccess>.Failure(
+                ApplicationErrors.NotFound(ResourceNames.User, userId)
+            );
         }
 
         if (await HasGlobalPropertyAccessAsync(userId, cancellationToken))
