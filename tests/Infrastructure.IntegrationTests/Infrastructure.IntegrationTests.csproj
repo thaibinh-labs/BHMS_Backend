@@ -17,8 +17,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Aspire.Hosting.Testing" />
-    <!-- Overrides the vulnerable MessagePack that Aspire hosting brings in; drop when Aspire ships >= 2.5.303. -->
-    <PackageReference Include="MessagePack" />
     <PackageReference Include="Shouldly" />
   </ItemGroup>
 
