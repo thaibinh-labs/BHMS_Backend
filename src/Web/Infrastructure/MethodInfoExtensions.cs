@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 
 namespace BHMS_Backend.Web.Infrastructure;
 
@@ -19,7 +19,7 @@ public static class MethodInfoExtensions
     /// Endpoint handlers must be named methods so that a meaningful <c>operationId</c> can be derived
     /// from <see cref="MethodInfo.Name"/> for use in OpenAPI and typed client generation.
     /// </summary>
-    public static void AnonymousMethod(this IGuardClause guardClause, Delegate input)
+    public static void EnsureNamedHandler(Delegate input)
     {
         if (input.Method.IsAnonymous())
         {

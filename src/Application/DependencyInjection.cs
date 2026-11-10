@@ -13,22 +13,25 @@ using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Application.Users.Auditing;
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjection
 {
-    public static void AddApplicationServices(this IHostApplicationBuilder builder)
+    public static IServiceCollection AddApplicationServices(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
     {
-        builder.Services.AddScoped<MutationExecutor>();
-        builder.Services.AddScoped<UserAccountMutationRunner>();
-        builder.Services.AddScoped<AuditReadAccess>();
-        builder.Services.AddScoped<AuditSearchNormalizer>();
-        builder.Services.AddScoped<AuditIdentityEnricher>();
-        builder.Services.AddScoped<AccessAuditReferenceEnricher>();
+        services.AddScoped<MutationExecutor>();
+        services.AddScoped<UserAccountMutationRunner>();
+        services.AddScoped<AuditReadAccess>();
+        services.AddScoped<AuditSearchNormalizer>();
+        services.AddScoped<AuditIdentityEnricher>();
+        services.AddScoped<AccessAuditReferenceEnricher>();
         // Construct now so invalid or duplicate definitions fail before serving requests.
-        builder.Services.AddSingleton(
+        services.AddSingleton(
             new AuditContractCatalog(
                 [
                     new PropertyAuditDefinitions(),
@@ -41,27 +44,28 @@ public static class DependencyInjection
                 AccessAuditDefinitions.RoleRead
             )
         );
-        builder.Services.AddSingleton<AuditReadProjector>();
-        builder.Services.AddScoped<ApplicationAuditService>();
-        builder.Services.AddScoped<IAuditService>(services =>
+        services.AddSingleton<AuditReadProjector>();
+        services.AddScoped<ApplicationAuditService>();
+        services.AddScoped<IAuditService>(services =>
             services.GetRequiredService<ApplicationAuditService>()
         );
-        builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-        builder
-            .Services.AddOptions<UseCaseObservabilityOptions>()
-            .Bind(builder.Configuration.GetSection(UseCaseObservabilityOptions.SectionName))
+        services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+        services
+            .AddOptions<UseCaseObservabilityOptions>()
+            .Bind(configuration.GetSection(UseCaseObservabilityOptions.SectionName))
             .Validate(
                 options => options.SlowRequestThresholdMilliseconds is > 0 and <= 600_000,
                 "Observability:UseCases:SlowRequestThresholdMilliseconds must be between 1 and 600000."
             )
             .ValidateOnStart();
 
-        builder.Services.AddMediatR(cfg =>
+        services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
             cfg.AddOpenBehavior(typeof(LoggingBehaviour<,>));
             cfg.AddOpenBehavior(typeof(AuthorizationBehaviour<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehaviour<,>));
         });
+        return services;
     }
 }

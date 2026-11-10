@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 
 namespace BHMS_Backend.Web.Infrastructure;
 
@@ -23,7 +23,7 @@ public static class EndpointRouteBuilderExtensions
         [StringSyntax("Route")] string pattern = ""
     )
     {
-        Guard.Against.AnonymousMethod(handler);
+        MethodInfoExtensions.EnsureNamedHandler(handler);
 
         return builder.MapGet(pattern, handler).WithName(handler.Method.Name);
     }
@@ -35,7 +35,7 @@ public static class EndpointRouteBuilderExtensions
         [StringSyntax("Route")] string pattern = ""
     )
     {
-        Guard.Against.AnonymousMethod(handler);
+        MethodInfoExtensions.EnsureNamedHandler(handler);
 
         return builder.MapPost(pattern, handler).WithName(handler.Method.Name);
     }
@@ -47,7 +47,7 @@ public static class EndpointRouteBuilderExtensions
         [StringSyntax("Route")] string pattern
     )
     {
-        Guard.Against.AnonymousMethod(handler);
+        MethodInfoExtensions.EnsureNamedHandler(handler);
 
         return builder.MapPut(pattern, handler).WithName(handler.Method.Name);
     }
@@ -59,7 +59,7 @@ public static class EndpointRouteBuilderExtensions
         [StringSyntax("Route")] string pattern
     )
     {
-        Guard.Against.AnonymousMethod(handler);
+        MethodInfoExtensions.EnsureNamedHandler(handler);
 
         return builder.MapPatch(pattern, handler).WithName(handler.Method.Name);
     }
@@ -71,7 +71,7 @@ public static class EndpointRouteBuilderExtensions
         [StringSyntax("Route")] string pattern
     )
     {
-        Guard.Against.AnonymousMethod(handler);
+        MethodInfoExtensions.EnsureNamedHandler(handler);
 
         return builder.MapDelete(pattern, handler).WithName(handler.Method.Name);
     }

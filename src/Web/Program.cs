@@ -13,7 +13,7 @@ builder.AddServiceDefaults();
 
 builder.AddKeyVaultIfConfigured();
 builder.AddMappingServices();
-builder.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 builder.AddInfrastructureServices();
 builder.AddWebServices();
 
