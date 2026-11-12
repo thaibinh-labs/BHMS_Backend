@@ -42,7 +42,19 @@ internal sealed class DatabaseResetter : IAsyncDisposable
     public async Task ResetAsync()
     {
         await _connection.OpenAsync();
+        // Audit history is append-only even against TRUNCATE; test cleanup skips triggers for its
+        // own session only (superuser, test container).
+        await using (var replica = _connection.CreateCommand())
+        {
+            replica.CommandText = "SET session_replication_role = replica";
+            await replica.ExecuteNonQueryAsync();
+        }
         await _respawner.ResetAsync(_connection);
+        await using (var origin = _connection.CreateCommand())
+        {
+            origin.CommandText = "SET session_replication_role = origin";
+            await origin.ExecuteNonQueryAsync();
+        }
         await _connection.CloseAsync();
     }
 

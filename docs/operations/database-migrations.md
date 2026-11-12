@@ -65,6 +65,15 @@ range rather than blindly wrapping all SQL. DEC-074 access changes preserve hist
 [Development reset](property-authorization-maintenance.md) is a separate explicit maintenance
 operation and is not a production data conversion strategy.
 
+## Audit history is forward-only
+
+`AuditEvents` is append-only at the database: a row trigger rejects `UPDATE` and `DELETE`, and
+a statement trigger (`AuditTruncateGuard`) rejects `TRUNCATE`. The `Down` of the shared
+`AuditFoundation` migration drops the table, and the migration can't be edited, so **never
+migrate a shared or production database below `AuditFoundation`**. Fix a bad audit migration
+with a new forward migration. Test cleanup skips the triggers only for its own session
+(`session_replication_role = replica`, superuser in the test container).
+
 ## Required verification
 
 - EF reports no pending model changes.

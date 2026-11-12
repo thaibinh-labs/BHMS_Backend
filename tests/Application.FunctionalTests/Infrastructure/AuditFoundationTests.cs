@@ -170,9 +170,23 @@ public class AuditFoundationTests : TestBase
         using (var sqlScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var context = sqlScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await Should.ThrowAsync<PostgresException>(() =>
-                context.Database.ExecuteSqlRawAsync("DELETE FROM \"AuditEvents\"")
-            );
+            // DELETE, UPDATE and TRUNCATE all bypass EF; the database itself refuses each one.
+            foreach (
+                var statement in new[]
+                {
+                    "DELETE FROM \"AuditEvents\"",
+                    "UPDATE \"AuditEvents\" SET \"Outcome\" = 'Denied'",
+                    "TRUNCATE \"AuditEvents\"",
+                }
+            )
+            {
+                (
+                    await Should.ThrowAsync<PostgresException>(() =>
+                        context.Database.ExecuteSqlRawAsync(statement)
+                    )
+                ).MessageText.ShouldContain("append-only");
+            }
+            (await context.AuditEvents.CountAsync()).ShouldBe(1);
         }
     }
 
