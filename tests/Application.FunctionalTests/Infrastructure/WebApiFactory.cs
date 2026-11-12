@@ -1,6 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;

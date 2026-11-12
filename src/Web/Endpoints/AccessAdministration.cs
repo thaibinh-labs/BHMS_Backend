@@ -1,12 +1,10 @@
 using AutoMapper;
-using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 

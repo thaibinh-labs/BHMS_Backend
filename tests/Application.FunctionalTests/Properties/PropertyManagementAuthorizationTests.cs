@@ -8,7 +8,6 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
-using BHMS_Backend.Application.Properties.Queries.GetProperties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;

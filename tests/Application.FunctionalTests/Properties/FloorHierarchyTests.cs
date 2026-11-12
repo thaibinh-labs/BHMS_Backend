@@ -3,7 +3,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;

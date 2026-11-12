@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;

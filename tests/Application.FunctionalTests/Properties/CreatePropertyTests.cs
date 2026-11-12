@@ -10,7 +10,6 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
-using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;

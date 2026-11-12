@@ -9,7 +9,6 @@ using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Application.Users.Auditing;
 using BHMS_Backend.Domain.Constants;

@@ -1,8 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Audit;
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 
 namespace BHMS_Backend.Web.Endpoints;
 

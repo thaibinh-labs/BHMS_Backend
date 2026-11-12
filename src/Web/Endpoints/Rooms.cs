@@ -7,7 +7,6 @@ using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Application.Properties.Rooms.Queries.GetPropertyRooms;
 using BHMS_Backend.Application.Properties.Rooms.Queries.GetRoom;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;

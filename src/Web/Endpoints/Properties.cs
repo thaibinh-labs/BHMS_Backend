@@ -7,7 +7,6 @@ using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
 using BHMS_Backend.Application.Properties.Queries.GetProperties;
 using BHMS_Backend.Application.Properties.Queries.GetProperty;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;

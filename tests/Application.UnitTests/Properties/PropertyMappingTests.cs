@@ -1,14 +1,11 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using BHMS_Backend.Application.Properties;
-using BHMS_Backend.Application.Properties.Commands.CreateProperty;
-using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Mapping;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Mapping;
 using BHMS_Backend.Application.Properties.Mapping;
-using BHMS_Backend.Application.Properties.Queries.GetProperties;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;

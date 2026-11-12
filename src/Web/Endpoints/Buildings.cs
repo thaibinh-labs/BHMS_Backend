@@ -7,7 +7,6 @@ using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.UpdateBui
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Queries.GetBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Queries.GetBuildings;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;

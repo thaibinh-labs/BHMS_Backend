@@ -7,7 +7,6 @@ using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloors;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;

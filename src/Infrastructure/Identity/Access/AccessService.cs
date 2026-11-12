@@ -1,5 +1,4 @@
 using BHMS_Backend.Application.Access;
-using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;

@@ -3,7 +3,6 @@ using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 

@@ -17,7 +17,7 @@ public static class MethodInfoExtensions
     /// <summary>
     /// Throws <see cref="ArgumentException"/> if <paramref name="input"/> is an anonymous handler.
     /// Endpoint handlers must be named methods so that a meaningful <c>operationId</c> can be derived
-    /// from <see cref="MethodInfo.Name"/> for use in OpenAPI and typed client generation.
+    /// from <see cref="System.Reflection.MemberInfo.Name"/> for use in OpenAPI and typed client generation.
     /// </summary>
     public static void EnsureNamedHandler(Delegate input)
     {

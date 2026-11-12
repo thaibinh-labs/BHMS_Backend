@@ -3,7 +3,6 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using BHMS_Backend.Web.Infrastructure.Messages;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
