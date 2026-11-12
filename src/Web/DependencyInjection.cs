@@ -7,7 +7,7 @@ using BHMS_Backend.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Localization;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -53,8 +53,6 @@ public static class DependencyInjection
             options.RequestCultureProviders = [new AcceptLanguageUiCultureProvider()];
         });
 
-        builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-
         builder.Services.AddScoped<IUser, CurrentUser>();
 
         builder.Services.AddHttpContextAccessor();
@@ -69,9 +67,9 @@ public static class DependencyInjection
             ProblemDetailsAuthorizationMiddlewareResultHandler
         >();
 
-        // Customise default API behaviour
-        builder.Services.Configure<ApiBehaviorOptions>(options =>
-            options.SuppressModelStateInvalidFilter = true
+        // No BHMS request body comes close to 1 MB; Kestrel answers 413 before reading more.
+        builder.Services.Configure<KestrelServerOptions>(options =>
+            options.Limits.MaxRequestBodySize = 1024 * 1024
         );
 
         builder.Services.AddEndpointsApiExplorer();

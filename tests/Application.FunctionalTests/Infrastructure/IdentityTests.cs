@@ -123,12 +123,14 @@ public class IdentityTests : TestBase
         using var client = CreateClient(server);
         using var loginResponse = await LoginAsync("refresh-owner@local", ValidPassword, client);
         var tokens = (await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+        loginResponse.Headers.CacheControl!.NoStore.ShouldBeTrue();
 
         using var refreshResponse = await client.PostAsJsonAsync(
             "/api/v1/users/refresh",
             new { tokens.RefreshToken }
         );
         refreshResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        refreshResponse.Headers.CacheControl!.NoStore.ShouldBeTrue();
         var refreshed = (await refreshResponse.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
         refreshed.AccessToken.ShouldNotBe(tokens.AccessToken);
         refreshed.RefreshToken.ShouldNotBeNullOrWhiteSpace();

@@ -48,6 +48,12 @@ need their own reviewed forwarding setup. This guide does not establish deployed
 trust. Identity rate limiting and token/account checks are documented in the
 [session contract](../integration/users/identity.md).
 
+## Request and response limits
+
+Kestrel accepts request bodies up to 1 MB and answers 413 beyond that. Login, refresh and audit
+responses carry `Cache-Control: private, no-store` because they contain tokens or audit history;
+every 4xx and 5xx response is also `no-store`.
+
 ## API reference
 
 `/openapi/v1.json`, `/scalar` and the `/` redirect are mapped only in Development or when

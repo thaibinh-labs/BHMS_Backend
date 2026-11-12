@@ -21,11 +21,13 @@ public class Users : IEndpointGroup
         groupBuilder
             .MapPost(Login, "login")
             .AllowAnonymous()
+            .AddEndpointFilter<NoStoreFilter>()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name);
 
         groupBuilder
             .MapPost(Refresh, "refresh")
             .AllowAnonymous()
+            .AddEndpointFilter<NoStoreFilter>()
             .RequireRateLimiting(IdentityRateLimitPolicy.RefreshName);
 
         groupBuilder.MapPost(Logout, "logout").Produces(StatusCodes.Status200OK);

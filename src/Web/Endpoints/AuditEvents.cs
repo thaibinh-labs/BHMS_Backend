@@ -31,14 +31,7 @@ public sealed class AuditEvents : IEndpointGroup
                 .Produces<AuditFilterOptionsResponse>(StatusCodes.Status200OK)
         );
 
-        group.AddEndpointFilter(
-            async (context, next) =>
-            {
-                context.HttpContext.Response.Headers.CacheControl = "private, no-store";
-
-                return await next(context);
-            }
-        );
+        group.AddEndpointFilter<NoStoreFilter>();
     }
 
     private static void Configure(RouteHandlerBuilder endpoint) =>
