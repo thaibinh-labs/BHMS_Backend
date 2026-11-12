@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Backend engineering |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-23 (contract value ownership and validation guidance; execution evidence recorded separately) |
+| Last reviewed | 2026-11-12 (added the change quality checklist) |
 
 This standard is for developers and coding agents contributing to `BHMS_Backend`. It combines the repository's established contracts with practical .NET guidance. The repository's `.editorconfig`, build settings, approved decisions, and business specifications are the enforceable sources of truth; this document explains how to apply them.
 
@@ -129,6 +129,26 @@ Use the existing test projects and select the narrowest test boundary that prove
 4. For schema changes, follow `docs/operations/database-migrations.md`; for API/security/error changes, follow their owning docs under `docs/`.
 5. Review the final diff for scope, security, migration artifacts, generated files, and accidental formatting churn.
 6. Report files changed, checks run and results, and any unverified behavior or unresolved source conflict.
+
+### 8.1. Quality checklist for a change
+
+A reviewer ticks these before a change is merged. A change that breaks one needs a written reason in the commit or PR.
+
+| Area | Standard |
+| --- | --- |
+| Scope | The change fixes a named rule or a confirmed defect. Unrelated cleanup goes in its own change. |
+| Abstraction | A new interface, base class, generic helper, cache or pipeline concept has at least two current callers and a one-line reason. |
+| Size | One concern per commit. As a guide, under about 10 source files and 200 changed lines, excluding generated files and tests. |
+| Moves and renames | Namespaces, folders and types are renamed only in files already being changed for another reason. Do not migrate old code only for consistency. |
+| Contracts | Non-nullable request members are `[JsonRequired]`. Error codes come from the API error contract. A breaking change needs an approved decision record. |
+| Authorization | Every request declares `[Authorize]` or the explicit authenticated-only marker. Property scope is applied in SQL before filters, counts and paging. |
+| Writes | Business writes go through `MutationExecutor`, with the success audit in the same commit. |
+| Errors | Handlers return `Result` for expected failures. Exceptions are not used for control flow. |
+| Tests | A bug fix includes the test that would have caught it. Tests do not use delays to prove ordering. |
+| Naming | New code follows the Rooms slice. Existing files keep their names unless they are already being changed. |
+| Comments | Comments explain why, not what. Code comments do not cite specification IDs. |
+| Environments | Nothing is built for an environment that does not exist yet; hosting hardening waits for a hosting decision. |
+| Tooling | No new toolchain without a decision; stay on .NET, PowerShell and the existing scripts. |
 
 ## 9. Microsoft .NET references
 
