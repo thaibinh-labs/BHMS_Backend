@@ -657,6 +657,17 @@ public sealed class UserAccountTests : TestBase
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var target = await CreateAsync(owner, OwnerRequest("revision@example.com"));
+        // An access write that changes nothing keeps the revision, so this one makes a change.
+        var property = await CapabilityAuthorizationTests.PropertyAsync("REVISION-RACE");
+        Guid managerId;
+        using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            managerId = await setup
+                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .Roles.Where(role => role.Name == Roles.Manager)
+                .Select(role => role.Id)
+                .SingleAsync();
+        }
         async Task<bool> MutateAsync(bool accessWrite)
         {
             using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -665,7 +676,13 @@ public sealed class UserAccountTests : TestBase
             {
                 var outcome = await services
                     .GetRequiredService<IAccessService>()
-                    .SetUserAccessAsync(owner, target.Id, target.AccessVersion, true, []);
+                    .SetUserAccessAsync(
+                        owner,
+                        target.Id,
+                        target.AccessVersion,
+                        false,
+                        [new(property, managerId, [])]
+                    );
                 if (outcome.IsFailure)
                 {
                     outcome.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);

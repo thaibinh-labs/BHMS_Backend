@@ -151,6 +151,49 @@ public sealed class PropertyScopePolicyTests : TestBase
     }
 
     [Test]
+    public async Task AccessWritesThatChangeNothingShouldKeepTheSession()
+    {
+        var owner = await UserAsync("noop-owner", Roles.Owner);
+        var staff = await UserAsync("noop-staff");
+        var p = await PropertyAsync("NOOP-P");
+        var q = await PropertyAsync("NOOP-Q");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var manager = await RoleAsync(scope, Roles.Manager);
+        PropertyAccessAssignment[] assignments = [new(p, manager.Id, [])];
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                false,
+                assignments
+            )
+        ).ShouldSucceed();
+        var granted = await service.GetAccessVersionAsync(staff);
+
+        (
+            await service.SetUserAccessAsync(owner, staff, granted, false, assignments)
+        ).ShouldSucceed();
+        (await service.GetAccessVersionAsync(staff)).ShouldBe(granted);
+        (
+            await service.SetMemberAccessAsync(owner, p, staff, granted, manager.Id, [])
+        ).ShouldSucceed();
+        (await service.GetAccessVersionAsync(staff)).ShouldBe(granted);
+
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                granted,
+                false,
+                [.. assignments, new(q, manager.Id, [])]
+            )
+        ).ShouldSucceed();
+        (await service.GetAccessVersionAsync(staff)).ShouldNotBe(granted);
+    }
+
+    [Test]
     public async Task StorageShouldEnforceOneMembershipAndRestrictiveRolePropertyRelationships()
     {
         var owner = await UserAsync("storage-owner", Roles.Owner);
