@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      # Aspire, Npgsql and OpenTelemetry depend on each other's versions.
+      aspire-platform:
+        patterns: ["Aspire.*", "Npgsql.*", "OpenTelemetry*", "Microsoft.Extensions.Http.Resilience", "Microsoft.Extensions.ServiceDiscovery"]
+        update-types: [minor, patch]
+      aspnetcore:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.EntityFrameworkCore*", "Microsoft.Extensions.*", "System.*"]
+        update-types: [minor, patch]
+      test-tools:
+        patterns: ["Microsoft.NET.Test.Sdk", "nunit*", "NUnit*", "Moq", "Shouldly", "coverlet.*", "Respawn"]
+        update-types: [minor, patch]
+      libraries:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Major versions change licences or APIs and get their own reviewed PR.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
