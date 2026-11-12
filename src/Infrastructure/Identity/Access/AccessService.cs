@@ -374,6 +374,12 @@ public sealed partial class AccessService(
     {
         if (context.Database.CurrentTransaction is null)
         {
+            // A write lock outside a transaction would protect nothing; read locks are optional.
+            if (write)
+            {
+                throw new InvalidOperationException("A write lock needs an open transaction.");
+            }
+
             return;
         }
 
@@ -400,6 +406,12 @@ public sealed partial class AccessService(
     {
         if (context.Database.CurrentTransaction is null)
         {
+            // A write lock outside a transaction would protect nothing; read locks are optional.
+            if (write)
+            {
+                throw new InvalidOperationException("A write lock needs an open transaction.");
+            }
+
             return;
         }
 

@@ -215,6 +215,23 @@ public sealed class MutationExecutorTests
         probe.Audit.VerifyNoOtherCalls();
     }
 
+    [Test]
+    public async Task RollbackFaultAfterAFailedAttemptShouldKeepTheOriginalFailure()
+    {
+        var probe = new Probe();
+        var original = new InvalidOperationException("Serialization failure.");
+        probe.Transient(original);
+        probe.FailOnce("rollback", new InvalidOperationException("Connection already broken."));
+
+        // The rollback fault is dropped; the original failure is still classified as a conflict.
+        AssertConflict(
+            await probe.Executor.ExecuteAsync(
+                probe.Execution(work: (_, _) => throw original),
+                probe.Token
+            )
+        );
+    }
+
     [TestCase("work")]
     [TestCase("save")]
     [TestCase("commit")]
