@@ -20,7 +20,8 @@ origins. Wildcards, trailing slash, path, query, fragment, and user information 
 Development supplies localhost Vite origins; Production must configure its origins explicitly.
 
 The current allowlist is GET, POST, PUT, DELETE and Authorization, Content-Type,
-X-Correlation-ID. Cross-origin credentials are not enabled. PATCH is not allowed by this policy.
+X-Correlation-ID, Idempotency-Key. The policy exposes Retry-After, Location and
+Content-Language so the SPA can read them. Cross-origin credentials are not enabled. PATCH is not allowed by this policy.
 Policy support does not create an endpoint or authorize a caller. Adding an actual method/header
 requires a deliberate policy update and preflight coverage.
 
