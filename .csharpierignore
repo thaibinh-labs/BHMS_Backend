@@ -14,3 +14,6 @@ src/Infrastructure/Data/Migrations/
 **/*.g.cs
 **/*.generated.cs
 **/*.Designer.cs
+
+# One package per line keeps version diffs and Dependabot updates readable.
+Directory.Packages.props

@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+﻿<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
   <PropertyGroup>
     <!-- Runs through `dotnet run` and Aspire.Hosting.Testing with the Dashboard/DCP packages, not the Aspire CLI bundle. -->
     <AspireUseCliBundle>false</AspireUseCliBundle>
