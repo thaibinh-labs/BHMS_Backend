@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend engineering / Application mutation execution |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); [accepted decision](../../implementation/decisions/shared-mutation-execution.md); [implementation checklist](../../archive/plans/shared-mutation-execution-plan.md) |
 | Last reviewed | 2026-10-20 (historical C1 execution; PostgreSQL not run) |
 

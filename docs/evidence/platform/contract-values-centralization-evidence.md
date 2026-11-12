@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Implementation plan](../../archive/plans/contract-values-centralization-plan.md); [owning guide](../../development/contract-values-and-validation.md); current source |
 | Last reviewed | 2026-10-23 (final local verification passed) |
 

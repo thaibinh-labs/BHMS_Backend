@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Application / module messages and Web error presentation |
+| Owner | Binh Vo |
 | Authority | [Message authoring guidance](../../architecture/result-handling.md#resource-backed-messages); [centralization plan](../../implementation/plans/centralized-error-messages-plan.md); user-approved Designer migration |
 | Last reviewed | 2026-10-23 (local Release build, three regression suites, resource and repository checks) |
 

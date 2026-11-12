@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend engineering / Application messages and Web error contracts |
+| Owner | Binh Vo |
 | Authority | [Implementation plan](../../implementation/plans/centralized-error-messages-plan.md); [result handling](../../architecture/result-handling.md); [API error contract](../../integration/api-error-contract.md); current source and tests |
 | Last reviewed | 2026-10-22 (C0 source inventory and infrastructure-free baseline tests executed; later checkpoints not implemented) |
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); [coding standard](../../development/coding-standard.md) section 8.1; current source and executed checks |
 | Last reviewed | 2026-11-12 (local run on `quality/backend-standards`; not pushed, CI not run) |
 

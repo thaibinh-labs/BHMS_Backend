@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | contract |
 | Status | current |
-| Owner | Properties / Web and Application |
+| Owner | Binh Vo |
 | Authority | [MG-01 specification](../../../../BHMS_Specifications/01-domain/property-room-specification.md); [Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md) |
 | Last reviewed | 2026-10-30 (paired location and independent-room filter; dated verification recorded separately) |
 

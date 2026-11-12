@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | guide |
 | Status | current |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Coding standard](coding-standard.md); current source; approved BHMS specifications |
 | Last reviewed | 2026-10-30 (paired Room location predicate; execution evidence recorded separately) |
 

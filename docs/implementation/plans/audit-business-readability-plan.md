@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | plan |
 | Status | active |
-| Owner | Audit / Application, Infrastructure and Web |
+| Owner | Binh Vo |
 | Authority | User-approved coordinated breaking v1 replacement; current Audit authorization and evidence contracts |
 | Last reviewed | 2026-10-25 (implementation in progress; execution evidence recorded separately) |
 

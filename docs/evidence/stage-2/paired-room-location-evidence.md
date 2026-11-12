@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Properties / backend engineering |
+| Owner | Binh Vo |
 | Authority | [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location); [Room contract](../../integration/properties/room-contract.md) |
 | Last reviewed | 2026-10-30 (implementation and verification in this development checkout) |
 

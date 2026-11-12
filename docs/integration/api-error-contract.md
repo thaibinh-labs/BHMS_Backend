@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | contract |
 | Status | current |
-| Owner | Web / API error contracts |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-11-03 (request localization and owned HTTP titles) |
 

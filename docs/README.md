@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | index |
 | Status | current |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-11-03 (backend localization guidance and evidence indexed) |
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | redirect |
 | Status | compatibility |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | Canonical target document; existing frontend compatibility |
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 

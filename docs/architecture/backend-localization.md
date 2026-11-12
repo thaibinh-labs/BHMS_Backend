@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | guide |
 | Status | current |
-| Owner | Web / Application messages / Identity adapters |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); [API error contract](../integration/api-error-contract.md) |
 | Last reviewed | 2026-11-03 (implementation; execution results in the linked evidence) |
 

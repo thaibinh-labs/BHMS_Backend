@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | runbook |
 | Status | current |
-| Owner | Web / hosting operations |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 

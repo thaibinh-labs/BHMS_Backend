@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend localization |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); [localization guide](../../architecture/backend-localization.md) |
 | Last reviewed | 2026-11-03 (implementation verification; final results below) |
 

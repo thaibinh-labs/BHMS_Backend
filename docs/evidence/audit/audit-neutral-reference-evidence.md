@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Access / Audit reads and frontend Audit presentation |
+| Owner | Binh Vo |
 | Authority | User-approved neutral values/context design; [read contract](../../integration/audit/audit-read-api-contract.md#neutral-detail-references-and-access-values); MG-06 visibility and atomicity rules |
 | Last reviewed | 2026-10-28 (local checks executed; no deployed acceptance) |
 

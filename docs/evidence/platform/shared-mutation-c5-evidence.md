@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Application / shared mutation execution |
+| Owner | Binh Vo |
 | Authority | [Accepted decision](../../implementation/decisions/shared-mutation-execution.md); [completed checklist](../../archive/plans/shared-mutation-execution-plan.md) |
 | Last reviewed | 2026-10-20 (C5 execution; dated observations below) |
 

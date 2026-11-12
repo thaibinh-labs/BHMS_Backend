@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | contract |
 | Status | current |
-| Owner | Users / Web and Application |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-20 (C3 shared execution; verification in C3 evidence) |
 

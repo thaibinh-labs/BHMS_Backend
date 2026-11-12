@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | current |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Room contract](../../integration/properties/room-contract.md); approved explicit Property context correction |
 | Last reviewed | 2026-10-21 |
 

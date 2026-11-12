@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Properties / backend engineering |
+| Owner | Binh Vo |
 | Authority | [Stage 2 traceability](../../implementation/traceability/stage-2-traceability-checklist.md); [Room contract](../../integration/properties/room-contract.md) |
 | Last reviewed | 2026-10-20 (local implementation and executable verification) |
 
