@@ -36,6 +36,10 @@ token 14 days. Login and refresh responses carry `expiresIn` in seconds for the 
 refresh issues a new pair. Logout, a password change or reset, and deactivation invalidate both
 tokens early through the security stamp. Clients should still treat a 401 as the source of truth.
 
+Passwords need at least 8 characters, plus the other ASP.NET Core Identity defaults. Five failed
+sign-ins lock an account for 15 minutes; login is refused during that time even with the right
+password.
+
 The current-user response contains `id`, `displayName`, `isActive`, `hasGlobalPropertyAccess`,
 `globalCapabilities`, and opaque `accessVersion`. Global capabilities never substitute for a
 Property's contextual access response. Legacy Roles/Capabilities union fields are not the current

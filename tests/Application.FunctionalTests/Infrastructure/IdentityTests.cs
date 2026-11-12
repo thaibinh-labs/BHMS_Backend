@@ -113,6 +113,30 @@ public class IdentityTests : TestBase
     }
 
     [Test]
+    public async Task RepeatedFailedLoginsShouldLockTheAccount()
+    {
+        await SeedDefaultProfilesAsync();
+        await CreateUserAsync("lockout@local", Roles.Manager, isActive: true);
+
+        // Failed sign-ins are recorded through UserManager, as PasswordSignInAsync does, so the
+        // shared login rate limit of the test host doesn't interfere.
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = (await users.FindByEmailAsync("lockout@local"))!;
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                (await users.AccessFailedAsync(user)).Succeeded.ShouldBeTrue();
+            }
+            (await users.IsLockedOutAsync(user)).ShouldBeTrue();
+        }
+
+        // Even the right password is refused while locked out.
+        using var locked = await LoginAsync("lockout@local", ValidPassword);
+        locked.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
     public async Task ActiveOwnerShouldReceiveBearerTokens()
     {
         await SeedDefaultProfilesAsync();

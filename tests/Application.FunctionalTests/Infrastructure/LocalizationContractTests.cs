@@ -267,8 +267,8 @@ public sealed class LocalizationContractTests : TestBase
             .Select(item => item.GetString())
             .ShouldContain(
                 language == "en"
-                    ? "Passwords must be at least 6 characters."
-                    : "Mật khẩu phải có ít nhất 6 ký tự."
+                    ? "Passwords must be at least 8 characters."
+                    : "Mật khẩu phải có ít nhất 8 ký tự."
             );
     }
 

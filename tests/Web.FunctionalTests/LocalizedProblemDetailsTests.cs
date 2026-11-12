@@ -352,7 +352,7 @@ public sealed class LocalizedProblemDetailsTests
         using var client = RequestLocalizationTests.CreateClient(factory);
         using var scope = factory.Services.CreateScope();
         var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        manager.Options.Password.RequiredLength.ShouldBe(6);
+        manager.Options.Password.RequiredLength.ShouldBe(8);
         manager.Options.Password.RequireDigit.ShouldBeTrue();
         var previous = CultureInfo.CurrentUICulture;
         try
@@ -365,7 +365,7 @@ public sealed class LocalizedProblemDetailsTests
             result.Succeeded.ShouldBeFalse();
             result
                 .Errors.Single(error => error.Code == "PasswordTooShort")
-                .Description.ShouldBe("Mật khẩu phải có ít nhất 6 ký tự.");
+                .Description.ShouldBe("Mật khẩu phải có ít nhất 8 ký tự.");
             result
                 .Errors.Single(error => error.Code == "PasswordRequiresDigit")
                 .Description.ShouldBe("Mật khẩu phải có ít nhất một chữ số ('0'-'9').");
