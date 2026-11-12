@@ -229,14 +229,7 @@ public sealed partial class AccessService(
     }
 
     private static bool CanAssign(ApplicationRole role, Guid propertyId) =>
-        role.IsActive
-        && !role.IsProtected
-        && (
-            role.PropertyId == propertyId && !role.IsDefault
-            || role.PropertyId == null
-                && role.IsDefault
-                && role.Name is Roles.Manager or Roles.CashierAccountant
-        );
+        MembershipEligibility.IsAssignable(role, propertyId);
 
     public async Task<PropertyScope> GetPropertyScopeAsync(
         Guid userId,
@@ -310,21 +303,18 @@ public sealed partial class AccessService(
 
     private IQueryable<Guid> ReadableMembershipPropertyIds(Guid userId, string capability)
     {
-        var candidates =
+        var candidates = (
             from scope in context.UserPropertyScopes
             join role in context.Roles on scope.RoleId equals role.Id
-            where
-                scope.UserId == userId
-                && scope.IsActive
-                && role.IsActive
-                && !role.IsProtected
-                && (
-                    role.PropertyId == scope.PropertyId && !role.IsDefault
-                    || role.PropertyId == null
-                        && role.IsDefault
-                        && (role.Name == Roles.Manager || role.Name == Roles.CashierAccountant)
-                )
-            select new { scope.PropertyId, RoleId = role.Id };
+            where scope.UserId == userId && scope.IsActive
+            select new MembershipEligibility.RoleAtProperty
+            {
+                Role = role,
+                PropertyId = scope.PropertyId,
+            }
+        )
+            .Where(MembershipEligibility.Assignable)
+            .Select(candidate => new { candidate.PropertyId, RoleId = candidate.Role.Id });
         var allowed =
             from candidate in candidates
             where

@@ -162,19 +162,7 @@ public class ApplicationDbContext
             var role = await Roles
                 .AsNoTracking()
                 .SingleOrDefaultAsync(role => role.Id == membership.RoleId, cancellationToken);
-            if (
-                role is null
-                || !role.IsActive
-                || role.IsProtected
-                || !(
-                    role.PropertyId == membership.PropertyId && !role.IsDefault
-                    || role.PropertyId == null
-                        && role.IsDefault
-                        && role.Name
-                            is BHMS_Backend.Domain.Constants.Roles.Manager
-                                or BHMS_Backend.Domain.Constants.Roles.CashierAccountant
-                )
-            )
+            if (role is null || !MembershipEligibility.IsAssignable(role, membership.PropertyId))
             {
                 throw new InvalidOperationException(
                     "Active membership requires one assignable role in the same Property."
