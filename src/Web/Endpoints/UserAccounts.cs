@@ -50,7 +50,6 @@ public sealed class UserAccounts : IEndpointGroup
     private static RouteHandlerBuilder Configure(RouteHandlerBuilder endpoint)
     {
         return endpoint
-            .RequireAuthorization()
             .ProducesProblem(400)
             .ProducesProblem(401)
             .ProducesProblem(403)

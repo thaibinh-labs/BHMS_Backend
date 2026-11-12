@@ -43,7 +43,6 @@ public sealed class AuditEvents : IEndpointGroup
 
     private static void Configure(RouteHandlerBuilder endpoint) =>
         endpoint
-            .RequireAuthorization()
             .ProducesProblem(400)
             .ProducesProblem(401)
             .ProducesProblem(403)

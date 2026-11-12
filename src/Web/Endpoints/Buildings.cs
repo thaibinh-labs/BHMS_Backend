@@ -20,28 +20,22 @@ public sealed class Buildings : IEndpointGroup
         groupBuilder
             .MapPost(CreateBuilding)
             .Produces<BuildingResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization()
             .WithIdempotency(Capabilities.PropertyManage, propertyScoped: true);
         groupBuilder
             .MapGet(ListBuildings)
-            .Produces<PageResponse<BuildingResponse>>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PageResponse<BuildingResponse>>(StatusCodes.Status200OK);
         groupBuilder
             .MapGet(GetBuilding, "/{buildingId:guid}")
-            .Produces<BuildingResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<BuildingResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPut(UpdateBuilding, "/{buildingId:guid}")
-            .Produces<BuildingResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<BuildingResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(DeactivateBuilding, "/{buildingId:guid}/deactivate")
-            .Produces<BuildingResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<BuildingResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(ReactivateBuilding, "/{buildingId:guid}/reactivate")
-            .Produces<BuildingResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<BuildingResponse>(StatusCodes.Status200OK);
     }
 
     [EndpointSummary("Create Building")]

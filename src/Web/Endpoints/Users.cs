@@ -28,21 +28,13 @@ public class Users : IEndpointGroup
             .AllowAnonymous()
             .RequireRateLimiting(IdentityRateLimitPolicy.RefreshName);
 
-        groupBuilder
-            .MapPost(Logout, "logout")
-            .Produces(StatusCodes.Status200OK)
-            .RequireAuthorization();
+        groupBuilder.MapPost(Logout, "logout").Produces(StatusCodes.Status200OK);
 
-        groupBuilder
-            .MapGet(Me, "me")
-            .Produces<CurrentUserResponse>()
-            .RequireAuthorization()
-            .ProducesProblem(401);
+        groupBuilder.MapGet(Me, "me").Produces<CurrentUserResponse>().ProducesProblem(401);
 
         groupBuilder
             .MapPost(ChangePassword, "change-password")
             .Produces(StatusCodes.Status204NoContent)
-            .RequireAuthorization()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name)
             .ProducesProblem(400)
             .ProducesProblem(401)

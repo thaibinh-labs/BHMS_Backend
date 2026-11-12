@@ -20,28 +20,22 @@ public sealed class Properties : IEndpointGroup
         groupBuilder
             .MapPost(Create)
             .Produces<PropertyResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization()
             .WithIdempotency(Capabilities.PropertyCreate, propertyScoped: false);
         groupBuilder
             .MapGet(List)
-            .Produces<PageResponse<PropertySummaryResponse>>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PageResponse<PropertySummaryResponse>>(StatusCodes.Status200OK);
         groupBuilder
             .MapGet(Detail, "/{propertyId:guid}")
-            .Produces<PropertyResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PropertyResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPut(Update, "/{propertyId:guid}")
-            .Produces<PropertyResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PropertyResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(Deactivate, "/{propertyId:guid}/deactivate")
-            .Produces<PropertyStatusResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PropertyStatusResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(Reactivate, "/{propertyId:guid}/reactivate")
-            .Produces<PropertyStatusResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PropertyStatusResponse>(StatusCodes.Status200OK);
     }
 
     [EndpointSummary("Create Property")]
