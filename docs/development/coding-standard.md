@@ -38,6 +38,22 @@ dotnet csharpier check .
 dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no-restore --verify-no-changes
 ```
 
+### 1.2. Names, comments and commits
+
+- Import a namespace with a `using` directive; do not write a fully qualified type name in code.
+  When a member or another type hides the name, add a file-level alias with a one-line comment,
+  such as `using RoleNames = BHMS_Backend.Domain.Constants.Roles;`. `global::` belongs only in
+  generated code. Full names inside strings and `cref` are fine.
+- Comment only what the code cannot say: a non-obvious reason, a constraint or a maintenance
+  hazard. Do not restate a name, a signature or the next line.
+- Treat equivalent members alike: comment all of them or none.
+- Comments carry no specification IDs and no figures that go stale, such as timings or counts.
+- Add XML documentation only to a public API whose name and signature are not enough.
+- Commits follow the shared BHMS commit convention in
+  `BHMS_Specifications/00-foundation/commit-convention.md`:
+  `<type>(<scope>): <imperative summary>`, lowercase, at most 72 characters, one coherent change.
+  The body is a list of capitalized `- ` bullet points. Do not add AI attribution lines.
+
 ## 2. Architecture and dependency direction
 
 This repository is a modular monolith based on Clean Architecture. Keep the existing project boundaries:
@@ -147,7 +163,7 @@ A reviewer ticks these before a change is merged. A change that breaks one needs
 | Errors | Handlers return `Result` for expected failures. Exceptions are not used for control flow. |
 | Tests | A bug fix includes the test that would have caught it. Tests do not use delays to prove ordering. |
 | Naming | New code follows the Rooms slice. Existing files keep their names unless they are already being changed. |
-| Comments | Comments explain why, not what. Code comments do not cite specification IDs. |
+| Names and comments | Types come from `using` directives or a commented alias, not qualified names. Comments follow section 1.2. |
 | Environments | Nothing is built for an environment that does not exist yet; hosting hardening waits for a hosting decision. |
 | Tooling | No new toolchain without a decision; stay on .NET, PowerShell and the existing scripts. |
 

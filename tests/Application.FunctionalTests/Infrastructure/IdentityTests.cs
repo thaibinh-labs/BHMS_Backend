@@ -164,7 +164,6 @@ public class IdentityTests : TestBase
             (await users.IsLockedOutAsync(user)).ShouldBeTrue();
         }
 
-        // Even the right password is refused while locked out.
         using var locked = await LoginAsync("lockout@local", ValidPassword);
         locked.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }

@@ -1,8 +1,8 @@
 namespace BHMS_Backend.Web.FunctionalTests;
 
 /// <summary>
-/// One test host for tests that only send requests and read responses. Starting a host costs
-/// about 1.4 s, so parameterized tests share this one. A test that reads the log sink or probe
+/// One test host for tests that only send requests and read responses, because starting a host
+/// dominates their run time. A test that reads the log sink or probe
 /// state, or changes configuration, builds its own <see cref="ProblemDetailsWebApiFactory"/>.
 /// </summary>
 [SetUpFixture]
