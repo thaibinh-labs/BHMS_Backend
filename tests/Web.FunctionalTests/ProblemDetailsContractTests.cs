@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 
@@ -137,6 +138,33 @@ public class ProblemDetailsContractTests
         body.ShouldNotContain("password", Case.Insensitive);
         body.ShouldNotContain("stack trace", Case.Insensitive);
         document.RootElement.TryGetProperty("detail", out _).ShouldBeFalse();
+
+        // Handled exceptions are logged by type and trace id, without their message.
+        var logged = _factory.LogSink.Entries.Where(entry => entry.EventId.Id == 5000).ToArray();
+        logged.ShouldContain(entry => entry.Level == LogLevel.Error);
+        logged.ShouldAllBe(entry =>
+            !entry.Message.Contains("password", StringComparison.OrdinalIgnoreCase)
+            && entry.Exception == null
+        );
+    }
+
+    [Test]
+    public async Task OnlyTheDedicatedExceptionShouldMeanAuthenticationRequired()
+    {
+        using var unauthenticated = await _client.GetAsync("/__tests/errors/unauthenticated");
+        unauthenticated.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        // An UnauthorizedAccessException from deep infrastructure is a server fault, not a sign-out.
+        using var foreign = await _client.GetAsync("/__tests/errors/foreign-unauthorized");
+        foreign.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+    }
+
+    [Test]
+    public async Task NonBadRequestBindingStatusesShouldBeKept()
+    {
+        using var response = await _client.GetAsync("/__tests/errors/payload-too-large");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
     }
 
     [Test]

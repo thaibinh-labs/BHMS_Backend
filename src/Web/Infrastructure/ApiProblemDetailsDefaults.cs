@@ -83,7 +83,8 @@ internal static class ApiProblemDetailsDefaults
             StatusCodes.Status409Conflict => (
                 HttpErrorMessages.ConflictTitle,
                 "https://tools.ietf.org/html/rfc9110#section-15.5.10",
-                ApiErrorCodes.Conflict
+                // Every Application 409 sets a specific code; anything else is a generic HTTP error.
+                ApiErrorCodes.HttpError
             ),
             StatusCodes.Status500InternalServerError => (
                 HttpErrorMessages.UnexpectedTitle,

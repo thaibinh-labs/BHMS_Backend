@@ -96,7 +96,7 @@ public sealed class AccessAdministration : IEndpointGroup
             .ProducesProblem(409);
     }
 
-    private static Guid Actor(IUser user) => user.Id ?? throw new UnauthorizedAccessException();
+    private static Guid Actor(IUser user) => user.Id ?? throw new AuthenticationRequiredException();
 
     [EndpointSummary("List users")]
     [EndpointDescription(

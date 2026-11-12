@@ -23,7 +23,12 @@ public sealed class ErrorMessagePresentationTests
     [TestCase(401, "Authentication is required.", "authentication_required", "15.5.2")]
     [TestCase(403, "Access to this resource is forbidden.", "forbidden", "15.5.4")]
     [TestCase(404, "The specified resource was not found.", "resource_not_found", "15.5.5")]
-    [TestCase(409, "The request conflicts with the current resource state.", "conflict", "15.5.10")]
+    [TestCase(
+        409,
+        "The request conflicts with the current resource state.",
+        "http_error",
+        "15.5.10"
+    )]
     [TestCase(500, "An unexpected error occurred.", "unexpected_error", "15.6.1")]
     [TestCase(429, "Too many requests.", "http_error", null)]
     public void MissingTitlesShouldUseTheExistingResourceOrFrameworkFallback(

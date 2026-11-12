@@ -111,7 +111,11 @@ status-code middleware retain their own boundaries.
 
 Framework request-binding exceptions with status 400 return safe `validation_failed` Problem
 Details, including malformed JSON and omitted required JSON members. Exception messages and
-submitted values are never included. Other unexpected exceptions retain the generic 500 contract.
+submitted values are never included. Other binding failures keep their own 4xx status (for example
+413 for an oversized body). Only the Web's own `AuthenticationRequiredException` maps to 401; any
+other exception, including an `UnauthorizedAccessException` from infrastructure, keeps the generic
+500 contract. Unexpected exceptions are logged by type and trace id only (event 5000), never with
+their message or stack. A 409 without an Application code uses the generic `http_error` code.
 
 Duplicate roles use Duplicate, last-Owner and
 protected Owner state guards use Lifecycle, and explicit stale revisions use Concurrency.

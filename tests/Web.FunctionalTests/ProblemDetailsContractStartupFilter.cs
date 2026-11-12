@@ -134,7 +134,21 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                 }
                 endpoints.MapGet(
                     "/__tests/errors/unauthenticated",
-                    static () => Throw(new UnauthorizedAccessException())
+                    static () => Throw(new AuthenticationRequiredException())
+                );
+                endpoints.MapGet(
+                    "/__tests/errors/foreign-unauthorized",
+                    static () => Throw(new UnauthorizedAccessException("file access denied"))
+                );
+                endpoints.MapGet(
+                    "/__tests/errors/payload-too-large",
+                    static () =>
+                        Throw(
+                            new BadHttpRequestException(
+                                "Request body too large.",
+                                StatusCodes.Status413PayloadTooLarge
+                            )
+                        )
                 );
                 endpoints.MapGet(
                     "/__tests/results/{path}",
