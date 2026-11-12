@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
+using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
@@ -83,28 +84,7 @@ public sealed class SetPropertyStatusCommandHandler(
             }
 
             var beforeStatus = property.Status.ToCanonicalValue();
-            var descendantsBlock =
-                !request.Reactivate
-                && (
-                    await context.Buildings.AnyAsync(
-                        building =>
-                            building.PropertyId == property.Id
-                            && building.Status == PropertyStatus.Active,
-                        token
-                    )
-                    || await context.Rooms.AnyAsync(
-                        room =>
-                            room.PropertyId == property.Id && room.Status != RoomStatus.Inactive,
-                        token
-                    )
-                    || await context.Floors.AnyAsync(
-                        floor =>
-                            floor.PropertyId == property.Id
-                            && floor.Status == PropertyStatus.Active,
-                        token
-                    )
-                );
-            if (descendantsBlock)
+            if (!request.Reactivate && await context.AnyActiveAsync(property.Id, null, null, token))
             {
                 return Result<Property>.Failure(PropertyErrors.ActiveDescendants());
             }

@@ -89,14 +89,7 @@ public sealed class SetFloorStatusCommandHandler(
 
             if (
                 !request.Reactivate
-                && await context.Rooms.AnyAsync(
-                    room =>
-                        room.PropertyId == property.Id
-                        && room.BuildingId == building.Id
-                        && room.FloorId == floor.Id
-                        && room.Status != RoomStatus.Inactive,
-                    token
-                )
+                && await context.AnyActiveAsync(property.Id, building.Id, floor.Id, token)
             )
             {
                 return Result<Floor>.Failure(FloorErrors.ActiveRooms());
