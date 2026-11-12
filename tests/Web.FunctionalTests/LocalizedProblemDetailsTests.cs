@@ -34,7 +34,7 @@ public sealed class LocalizedProblemDetailsTests
     [TestCase("/__tests/localization/status/415")]
     public async Task LanguageShouldNotChangeTypeUrisOrFieldShapes(string path)
     {
-        await using var factory = new ProblemDetailsWebApiFactory();
+        var factory = SharedWebHost.Factory;
         using var client = RequestLocalizationTests.CreateClient(factory);
         using var englishResponse = await client.GetAsync(path);
         var english = JsonNode.Parse(await englishResponse.Content.ReadAsStringAsync())!.AsObject();
@@ -163,7 +163,7 @@ public sealed class LocalizedProblemDetailsTests
         string title
     )
     {
-        await using var factory = new ProblemDetailsWebApiFactory();
+        var factory = SharedWebHost.Factory;
         using var client = RequestLocalizationTests.CreateClient(factory);
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("vi-VN");
         using var response = await client.GetAsync(path);
@@ -237,7 +237,7 @@ public sealed class LocalizedProblemDetailsTests
     [TestCase("/__tests/localization/forbid")]
     public async Task RejectedJsonWriterShouldUseSafeLocalizedPlaintext(string path)
     {
-        await using var factory = new ProblemDetailsWebApiFactory();
+        var factory = SharedWebHost.Factory;
         using var client = RequestLocalizationTests.CreateClient(factory);
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("vi");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/xml");

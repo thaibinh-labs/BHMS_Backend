@@ -69,7 +69,7 @@ public sealed class RequestLocalizationTests
     [TestCase("vi--VN,vi", "en")]
     public async Task HeadersShouldSelectOnlyUiLanguage(string? header, string expected)
     {
-        await using var factory = new ProblemDetailsWebApiFactory();
+        var factory = SharedWebHost.Factory;
         using var client = CreateClient(factory);
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
