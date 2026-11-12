@@ -20,8 +20,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
         CancellationToken cancellationToken
     )
     {
-        // Deny by default: every request needs a signed-in user, whether it declares capabilities
-        // or only [AuthenticatedUser]. A request with neither is caught by a reflection test.
+        // Deny by default: every request needs a signed-in user, with or without capabilities.
         if (user.Id is not { } userId)
         {
             return TResponse.Failure(ApplicationErrors.Unauthenticated());

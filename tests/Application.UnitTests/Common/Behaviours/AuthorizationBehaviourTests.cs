@@ -55,11 +55,11 @@ public class AuthorizationBehaviourTests
     }
 
     [Test]
-    public async Task AuthenticatedOnlyRequestsShouldRunForASignedInUserWithoutAccessReads()
+    public async Task RequestsWithoutCapabilitiesShouldRunForASignedInUserWithoutAccessReads()
     {
-        var result = await CreateBehaviour<AuthenticatedOnlyRequest>()
+        var result = await CreateBehaviour<UnmarkedRequest>()
             .Handle(
-                new AuthenticatedOnlyRequest(),
+                new UnmarkedRequest(),
                 _ => Task.FromResult(Result<string>.Success("handled")),
                 CancellationToken.None
             );
@@ -378,9 +378,6 @@ public class AuthorizationBehaviourTests
 
     [Authorize(Capabilities.PropertyRead)]
     private sealed record PropertyReadRequest;
-
-    [AuthenticatedUser]
-    private sealed record AuthenticatedOnlyRequest;
 
     private sealed record UnmarkedRequest;
 

@@ -1,10 +1,8 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Users;
 
-[AuthenticatedUser]
 public sealed record GetCurrentUserQuery : IRequest<Result<CurrentUserDto>>;
 
 public sealed record CurrentUserDto(
