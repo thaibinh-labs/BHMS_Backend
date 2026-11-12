@@ -24,6 +24,9 @@
   <data name="BuildingParentInactive" xml:space="preserve">
     <value>The parent Property must be active.</value>
   </data>
+  <data name="PropertyActiveDescendants" xml:space="preserve">
+    <value>Active descendants prevent Property deactivation.</value>
+  </data>
   <data name="BuildingActiveDescendants" xml:space="preserve">
     <value>Active descendants prevent Building deactivation.</value>
   </data>

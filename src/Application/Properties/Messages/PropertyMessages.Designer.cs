@@ -79,6 +79,15 @@ namespace BHMS_Backend.Application.Properties.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Active descendants prevent Property deactivation..
+        /// </summary>
+        internal static string PropertyActiveDescendants {
+            get {
+                return ResourceManager.GetString("PropertyActiveDescendants", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Active descendants prevent Building deactivation..
         /// </summary>
         internal static string BuildingActiveDescendants {

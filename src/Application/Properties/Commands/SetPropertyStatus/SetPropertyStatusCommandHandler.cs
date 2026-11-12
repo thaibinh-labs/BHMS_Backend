@@ -104,10 +104,12 @@ public sealed class SetPropertyStatusCommandHandler(
                         token
                     )
                 );
-            var transition =
-                descendantsBlock ? LifecycleTransitionOutcome.InvalidCurrentState
-                : request.Reactivate ? property.Reactivate()
-                : property.Deactivate();
+            if (descendantsBlock)
+            {
+                return Result<Property>.Failure(PropertyErrors.ActiveDescendants());
+            }
+
+            var transition = request.Reactivate ? property.Reactivate() : property.Deactivate();
             if (transition != LifecycleTransitionOutcome.Succeeded)
             {
                 return Result<Property>.Failure(PropertyErrors.InvalidTransition());
