@@ -24,7 +24,10 @@ public static class WebApplicationExtensions
             var routePrefix =
                 type.GetProperty(nameof(IEndpointGroup.RoutePrefix))?.GetValue(null) as string
                 ?? $"/api/{groupName}";
-            var group = app.MapGroup(routePrefix).WithTags(groupName);
+            // Deny by default: every API route needs an authenticated user unless the endpoint opts
+            // out with AllowAnonymous. A global fallback policy would also turn unknown routes
+            // into 401, breaking the 404 contract, so the default is applied per group.
+            var group = app.MapGroup(routePrefix).WithTags(groupName).RequireAuthorization();
             type.GetMethod(nameof(IEndpointGroup.Map))!.Invoke(null, [group]);
         }
 

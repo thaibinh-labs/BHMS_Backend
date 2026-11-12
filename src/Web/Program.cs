@@ -123,15 +123,16 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference(options =>
-    {
-        options
-            .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
-            .EnablePersistentAuthentication();
-    });
+        {
+            options
+                .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
+                .EnablePersistentAuthentication();
+        })
+        .AllowAnonymous();
 
-    app.Map("/", () => Results.Redirect("/scalar"));
+    app.Map("/", () => Results.Redirect("/scalar")).AllowAnonymous();
 }
 
 app.MapDefaultEndpoints();
