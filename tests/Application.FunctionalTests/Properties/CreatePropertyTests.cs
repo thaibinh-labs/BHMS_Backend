@@ -200,6 +200,47 @@ public class CreatePropertyTests : TestBase
         (await context.Properties.CountAsync()).ShouldBe(1);
     }
 
+    [TestCase(0, "concurrency_conflict")]
+    [TestCase(5, "lifecycle_conflict")]
+    public async Task CompletedCreateWithoutReceiptShouldStopAskingForRetriesAfterTheGracePeriod(
+        int minutesAgo,
+        string expectedCode
+    )
+    {
+        // The process stopped between the commit and the receipt write.
+        var accessToken = await CreateUserAndAccessTokenAsync(
+            $"idem-stuck-{minutesAgo}@local",
+            Roles.Owner
+        );
+        var request = new { Code = $"IDEM-STUCK-{minutesAgo}", Name = "Stuck" };
+        using (var first = await SendCreateAsync(accessToken, request, "key-stuck-1"))
+        {
+            first.StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            await scope
+                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .Database.ExecuteSqlInterpolatedAsync(
+                    $"""
+                    UPDATE "IdempotencyRecords" SET "ResponseBody" = NULL, "ResponseStatus" = NULL,
+                        "ReceiptExpiresAt" = NULL, "CompletedAt" = now() - make_interval(mins => {minutesAgo})
+                    """
+                );
+        }
+
+        using var replay = await SendCreateAsync(accessToken, request, "key-stuck-1");
+
+        replay.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await replay.Content.ReadAsStringAsync()).ShouldContain(expectedCode);
+        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
+        (
+            await verify
+                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .Properties.CountAsync(property => property.Code.Value == request.Code)
+        ).ShouldBe(1);
+    }
+
     [TestCase("has space")]
     [TestCase("x129")]
     public async Task InvalidIdempotencyKeyShouldBeRejected(string key)

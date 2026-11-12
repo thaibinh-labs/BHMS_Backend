@@ -62,6 +62,8 @@ unchanged, including the `http_error` code for 429 and other fallback HTTP statu
   30 days, after current authority is rechecked. Nothing is created again.
 - Same key with a different body or route: 409 `concurrency_conflict`.
 - Same key while the first request is still finishing: 409 `concurrency_conflict`; retry later.
+  If the create committed but its response could not be stored, after one minute the key returns
+  409 `lifecycle_conflict`: the resource exists, so reload instead of retrying.
 - Same key after the 30-day receipt has expired: 409 `lifecycle_conflict`. Reload the resource
   list to reconcile; the create never runs again.
 - A failed or rejected attempt stores no result, so the same key and body may be retried.

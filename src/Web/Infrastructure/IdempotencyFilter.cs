@@ -17,6 +17,9 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped) 
 {
     public const string HeaderName = "Idempotency-Key";
 
+    /// <summary>How long a completed create may wait for its receipt before replay gives up.</summary>
+    private static readonly TimeSpan s_receiptGracePeriod = TimeSpan.FromMinutes(1);
+
     public async ValueTask<object?> InvokeAsync(
         EndpointFilterInvocationContext context,
         EndpointFilterDelegate next
@@ -84,7 +87,8 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped) 
                 .Value.SerializerOptions;
             var body = JsonSerializer.Serialize(value, serializerOptions);
             var location = result.GetType().GetProperty("Location")?.GetValue(result) as string;
-            await store.SaveReceiptAsync(committed, status, location, body, cancellationToken);
+            // The business data is committed: a client disconnect must not abort the receipt.
+            await store.SaveReceiptAsync(committed, status, location, body, CancellationToken.None);
         }
         return result;
     }
@@ -119,17 +123,19 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped) 
             return ApplicationErrors.Forbidden().ToHttpResult();
         }
 
+        var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
         if (record.ResponseBody is null || record.ResponseStatus is not { } status)
         {
-            // Completed but the receipt is not written yet: the first request is still finishing.
-            return record.ReceiptExpiresAt is null
+            // Completed without a receipt: the first request is still finishing, unless it never
+            // will (the process stopped between commit and receipt). After the grace period the
+            // create is known to exist but can't be replayed, so the client reloads instead of
+            // retrying forever.
+            return
+                record.ReceiptExpiresAt is null && record.CompletedAt + s_receiptGracePeriod > now
                 ? ApplicationErrors.Concurrency().ToHttpResult()
                 : Expired();
         }
-        if (
-            record.ReceiptExpiresAt
-            <= http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()
-        )
+        if (record.ReceiptExpiresAt <= now)
         {
             return Expired();
         }
