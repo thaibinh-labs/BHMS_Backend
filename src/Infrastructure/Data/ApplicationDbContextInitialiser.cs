@@ -72,10 +72,7 @@ public class ApplicationDbContextInitialiser
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                "Database migration failed. ExceptionType={ExceptionType}",
-                ex.GetType().Name
-            );
+            _logger.MigrationFailed(ex.GetType().Name);
             throw;
         }
     }
@@ -88,10 +85,7 @@ public class ApplicationDbContextInitialiser
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                "Database seeding failed. ExceptionType={ExceptionType}",
-                ex.GetType().Name
-            );
+            _logger.SeedingFailed(ex.GetType().Name);
             throw;
         }
     }
@@ -166,7 +160,7 @@ public class ApplicationDbContextInitialiser
 
         if (await HasActiveOwnerAsync())
         {
-            _logger.LogInformation("An active Owner already exists; one-time setup was skipped.");
+            _logger.BootstrapOwnerSkipped();
 
             return;
         }
@@ -206,9 +200,7 @@ public class ApplicationDbContextInitialiser
 
         await transaction.CommitAsync();
 
-        _logger.LogInformation(
-            "Bootstrap Owner was created. Remove the one-time bootstrap secret configuration."
-        );
+        _logger.BootstrapOwnerCreated();
     }
 
     private async Task UpsertPermissionDefinitionsAsync()

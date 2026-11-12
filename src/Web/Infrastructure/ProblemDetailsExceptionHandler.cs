@@ -1,14 +1,9 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Infrastructure;
 
-/// <summary>Raised by Web code that needs the signed-in user and finds none.</summary>
-public sealed class AuthenticationRequiredException()
-    : InvalidOperationException("An authenticated user is required.");
-
-public sealed partial class ProblemDetailsExceptionHandler(
+public sealed class ProblemDetailsExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<ProblemDetailsExceptionHandler> logger
 ) : IExceptionHandler
@@ -32,8 +27,10 @@ public sealed partial class ProblemDetailsExceptionHandler(
         // type and trace id: messages and stacks can carry submitted values or provider details.
         if (status == StatusCodes.Status500InternalServerError)
         {
-            var traceId = Activity.Current?.TraceId.ToString() ?? httpContext.TraceIdentifier;
-            LogUnexpected(logger, exception.GetType().FullName!, traceId);
+            logger.UnexpectedException(
+                exception.GetType().FullName!,
+                ApiProblemDetailsDefaults.TraceIdOf(httpContext)
+            );
         }
 
         httpContext.Response.StatusCode = status;
@@ -44,11 +41,4 @@ public sealed partial class ProblemDetailsExceptionHandler(
         );
         return true;
     }
-
-    [LoggerMessage(
-        EventId = 5000,
-        Level = LogLevel.Error,
-        Message = "Unexpected {ExceptionType} handled for trace {TraceId}."
-    )]
-    private static partial void LogUnexpected(ILogger logger, string exceptionType, string traceId);
 }

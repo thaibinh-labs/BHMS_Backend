@@ -28,6 +28,19 @@ Metrics use low-cardinality bhms.use_case and bhms.outcome tags; actor/workflow 
 Activity tags do not contain payloads. CorrelationContext.TraceId uses Activity.Current.TraceId,
 so logs, ProblemDetails.traceId, and exported traces share the W3C trace identifier.
 
+## Where logs are written
+
+| Event | Place | Event IDs |
+| --- | --- | --- |
+| Use-case outcome, duration, slow use case | `LoggingBehaviour` in the MediatR pipeline | 1000–1999, `SafeLogMessages` (Application) |
+| Startup, migration, seed and adapter events | The Infrastructure component that makes the decision | 2000–2999, `InfrastructureLogMessages` |
+| Unexpected exceptions outside the pipeline | `ProblemDetailsExceptionHandler` | 3000–3999, `WebLogMessages` |
+
+Endpoints do not log. Each project declares its log messages once, as `[LoggerMessage]` methods in
+its log-message class; the build enforces this with CA1848 and CA2254. Sign-in attempts are not
+logged: the `Microsoft.AspNetCore.Identity` meter counts them by result (failure, locked out),
+which is the signal for repeated guessing and carries no identifier.
+
 ## Instrumentation and configuration
 
 Register the Application source/meter and retain ASP.NET Core, HttpClient, and runtime

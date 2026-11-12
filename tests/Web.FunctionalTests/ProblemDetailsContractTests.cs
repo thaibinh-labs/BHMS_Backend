@@ -140,7 +140,7 @@ public class ProblemDetailsContractTests
         document.RootElement.TryGetProperty("detail", out _).ShouldBeFalse();
 
         // Handled exceptions are logged by type and trace id, without their message.
-        var logged = _factory.LogSink.Entries.Where(entry => entry.EventId.Id == 5000).ToArray();
+        var logged = _factory.LogSink.Entries.Where(entry => entry.EventId.Id == 3000).ToArray();
         logged.ShouldContain(entry => entry.Level == LogLevel.Error);
         logged.ShouldAllBe(entry =>
             !entry.Message.Contains("password", StringComparison.OrdinalIgnoreCase)

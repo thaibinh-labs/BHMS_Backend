@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Auditing;
 using Microsoft.Extensions.Logging;
 
 namespace BHMS_Backend.Application.Common.Observability;
@@ -49,5 +50,15 @@ internal static partial class SafeLogMessages
         string outcome,
         double durationMilliseconds,
         int thresholdMilliseconds
+    );
+
+    [LoggerMessage(
+        EventId = 1003,
+        Level = LogLevel.Error,
+        Message = "Audit contract violation: {ViolationKind}"
+    )]
+    internal static partial void AuditContractViolation(
+        this ILogger logger,
+        AuditContractViolationKind violationKind
     );
 }
