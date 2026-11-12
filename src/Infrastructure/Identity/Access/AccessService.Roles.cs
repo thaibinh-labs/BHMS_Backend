@@ -287,6 +287,25 @@ public sealed partial class AccessService
 
             foreach (var membership in memberships)
             {
+                var previousGrants = await context
+                    .UserPropertyGrants.Where(grant =>
+                        grant.UserId == membership.UserId
+                        && grant.PropertyId == membership.PropertyId
+                        && grant.IsActive
+                    )
+                    .Select(grant => grant.CapabilityKey)
+                    .ToArrayAsync(cancellationToken);
+                // A membership removed with its role is a member access change, audited as one.
+                Stage(
+                    actor,
+                    AccessAuditDefinitions.For(AuditAction.ReplacePropertyAccess),
+                    membership.UserId,
+                    membership.PropertyId,
+                    AccessAuditEvents.MemberAccess(
+                        new MemberAccessAuditSnapshot(membership.RoleId, previousGrants),
+                        new MemberAccessAuditSnapshot(null, [])
+                    )
+                );
                 membership.SetActive(false, actorId, timeProvider.GetUtcNow());
                 await ReplaceGrantsAsync(
                     actorId,

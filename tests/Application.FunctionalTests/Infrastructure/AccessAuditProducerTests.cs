@@ -13,6 +13,62 @@ namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 public sealed class AccessAuditProducerTests : TestBase
 {
     [Test]
+    public async Task DeactivatingARoleShouldAuditEachMembershipItRemoves()
+    {
+        var owner = await UserAsync("cascade-owner", Roles.Owner);
+        var staff = await UserAsync("cascade-staff");
+        var p = await PropertyAsync("CASCADE-P");
+        var q = await PropertyAsync("CASCADE-Q");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var manager = await RoleAsync(scope, Roles.Manager);
+        var role = (
+            await service.CreatePropertyRoleAsync(owner, p, "Cascade", [Capabilities.PropertyRead])
+        ).ShouldSucceed();
+        // The Q membership keeps the member readable, so the role can be deactivated.
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                false,
+                [new(p, role.Id, []), new(q, manager.Id, [])]
+            )
+        ).ShouldSucceed();
+        var version = (await service.GetRolesAsync(owner, p))
+            .ShouldSucceed()
+            .Single(item => item.Id == role.Id)
+            .Version;
+
+        (
+            await service.UpdateRoleAsync(
+                owner,
+                role.Id,
+                version,
+                [Capabilities.PropertyRead],
+                false
+            )
+        ).ShouldSucceed();
+
+        var removal = await context
+            .AuditEvents.AsNoTracking()
+            .SingleAsync(value =>
+                value.Action == AuditAction.ReplacePropertyAccess
+                && value.ResourceId == staff
+                && value.PropertyId == p
+                && value.Outcome == AuditOutcome.Succeeded
+            );
+        var changes = JsonSerializer.Deserialize<AuditFieldChange[]>(
+            removal.ChangesJson,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        )!;
+        var roleChange = changes.Single(change => change.Name == "RoleId");
+        roleChange.Before.ShouldBe(role.Id.ToString("D"));
+        roleChange.After.ShouldNotBe(roleChange.Before);
+    }
+
+    [Test]
     public async Task AccessProducersShouldPersistExactApprovedBeforeAndAfterValues()
     {
         var owner = await UserAsync("mapping-owner", Roles.Owner);
