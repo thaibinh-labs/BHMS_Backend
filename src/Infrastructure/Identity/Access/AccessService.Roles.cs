@@ -570,7 +570,11 @@ public sealed partial class AccessService
                 pagination,
                 user => new AccessUserSummaryDto(
                     user.Id,
-                    user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString(),
+                    // ApplicationUserNames.Shown, inlined because EF translates this constructor.
+                    user.DisplayName
+                        ?? user.UserName
+                        ?? user.Email
+                        ?? user.Id.ToString(),
                     user.IsActive,
                     ProtectedOwnerResolver
                         .Assignments(context)

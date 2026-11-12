@@ -3,9 +3,7 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -231,7 +229,7 @@ public sealed class AccessAdministration : IEndpointGroup
         IUser user,
         IAccessService access,
         IMapper mapper,
-        UserManager<ApplicationUser> users,
+        IUserAccountStore accounts,
         CancellationToken cancellationToken
     )
     {
@@ -241,7 +239,7 @@ public sealed class AccessAdministration : IEndpointGroup
             userId,
             cancellationToken
         );
-        return await MemberResponseAsync(result, userId, users, mapper);
+        return await MemberResponseAsync(result, userId, accounts, mapper, cancellationToken);
     }
 
     [EndpointSummary("Replace member access")]
@@ -255,7 +253,7 @@ public sealed class AccessAdministration : IEndpointGroup
         IUser user,
         IAccessService access,
         IMapper mapper,
-        UserManager<ApplicationUser> users,
+        IUserAccountStore accounts,
         CancellationToken cancellationToken
     )
     {
@@ -268,7 +266,7 @@ public sealed class AccessAdministration : IEndpointGroup
             request.ExtraCapabilities,
             cancellationToken
         );
-        return await MemberResponseAsync(result, userId, users, mapper);
+        return await MemberResponseAsync(result, userId, accounts, mapper, cancellationToken);
     }
 
     [EndpointSummary("List shared roles")]
@@ -404,8 +402,9 @@ public sealed class AccessAdministration : IEndpointGroup
     private static async Task<IResult> MemberResponseAsync(
         Result<PropertyAccess> result,
         Guid userId,
-        UserManager<ApplicationUser> users,
-        IMapper mapper
+        IUserAccountStore accounts,
+        IMapper mapper,
+        CancellationToken cancellationToken
     )
     {
         if (result.IsFailure)
@@ -413,22 +412,13 @@ public sealed class AccessAdministration : IEndpointGroup
             return result.Error.ToHttpResult();
         }
 
-        var access = mapper.Map<PropertyAccessResponse>(result.Value);
-        var member = await users.FindByIdAsync(userId.ToString());
-        var displayName =
-            member?.DisplayName ?? member?.UserName ?? member?.Email ?? userId.ToString();
-
+        // Access has already returned 404 for an unknown member.
+        var member = await accounts.GetAsync(userId, cancellationToken);
+        var displayName = member?.DisplayName ?? userId.ToString("D");
         return TypedResults.Ok(
-            new MemberAccessResponse(
-                access.PropertyId,
-                access.RoleId,
-                access.RoleName,
-                access.RoleCapabilities,
-                access.ExtraCapabilities,
-                access.EffectiveCapabilities,
-                access.AccessVersion,
-                access.HasGlobalAccess,
-                displayName
+            mapper.Map<MemberAccessResponse>(
+                result.Value,
+                options => options.Items[nameof(MemberAccessResponse.DisplayName)] = displayName
             )
         );
     }

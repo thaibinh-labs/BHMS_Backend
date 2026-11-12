@@ -14,6 +14,15 @@ public sealed class AccessMappingProfile : Profile
         CreateMap<RoleAccessDto, RoleAccessResponse>();
         CreateMap<AccessUserSummaryDto, AccessUserSummaryResponse>();
         CreateMap<PropertyAccess, PropertyAccessResponse>();
+        CreateMap<PropertyAccess, MemberAccessResponse>()
+            .ForCtorParam(
+                nameof(MemberAccessResponse.DisplayName),
+                option =>
+                    option.MapFrom(
+                        (_, context) =>
+                            (string)context.Items[nameof(MemberAccessResponse.DisplayName)]
+                    )
+            );
         CreateMap<PagedResult<AccessUserSummaryDto>, PageResponse<AccessUserSummaryResponse>>();
     }
 }

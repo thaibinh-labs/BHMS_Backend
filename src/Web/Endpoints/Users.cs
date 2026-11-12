@@ -125,25 +125,16 @@ public class Users : IEndpointGroup
     [EndpointDescription(
         "Returns the authenticated active user's server-derived identity and effective access."
     )]
-    public static async Task<IResult> Me(ISender sender, CancellationToken cancellationToken)
+    public static async Task<IResult> Me(
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
     {
         var result = await sender.Send(new GetCurrentUserQuery(), cancellationToken);
-        if (result.IsFailure)
-        {
-            return result.Error.ToHttpResult();
-        }
-
-        var user = result.Value;
-        return TypedResults.Ok(
-            new CurrentUserResponse(
-                user.Id,
-                user.DisplayName,
-                user.IsActive,
-                user.HasGlobalPropertyAccess,
-                user.GlobalCapabilities,
-                user.AccessVersion
-            )
-        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<CurrentUserResponse>(result.Value));
     }
 
     [EndpointSummary("Log out")]

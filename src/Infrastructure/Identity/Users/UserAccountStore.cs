@@ -66,8 +66,7 @@ public sealed class UserAccountStore(
 
         // The snapshot shows a fallback when no name is stored; writing it back would turn the
         // fallback into a stored name on every status or password change.
-        var shownName = user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString("D");
-        if (account.DisplayName != shownName)
+        if (account.DisplayName != user.ShownName())
         {
             user.DisplayName = account.DisplayName;
         }

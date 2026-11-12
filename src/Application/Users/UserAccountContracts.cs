@@ -24,3 +24,12 @@ public sealed record UserAccountDto(
     DateTimeOffset? LastModifiedAtUtc,
     Guid? LastModifiedByUserId
 );
+
+public sealed record CurrentUserDto(
+    Guid Id,
+    string DisplayName,
+    bool IsActive,
+    bool HasGlobalPropertyAccess,
+    IReadOnlyList<string> GlobalCapabilities,
+    Guid AccessVersion
+);
