@@ -113,6 +113,36 @@ public class IdentityTests : TestBase
     }
 
     [Test]
+    public async Task RefreshShouldIssueANewPairThatCanReadTheCurrentUser()
+    {
+        await SeedDefaultProfilesAsync();
+        await CreateUserAsync("refresh-owner@local", Roles.Owner, isActive: true);
+
+        // A separate host has its own rate limiter, so other tests can't exhaust it.
+        await using var server = new WebApiFactory(FunctionalTestSetup.ConnectionString);
+        using var client = CreateClient(server);
+        using var loginResponse = await LoginAsync("refresh-owner@local", ValidPassword, client);
+        var tokens = (await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+
+        using var refreshResponse = await client.PostAsJsonAsync(
+            "/api/v1/users/refresh",
+            new { tokens.RefreshToken }
+        );
+        refreshResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var refreshed = (await refreshResponse.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+        refreshed.AccessToken.ShouldNotBe(tokens.AccessToken);
+        refreshed.RefreshToken.ShouldNotBeNullOrWhiteSpace();
+
+        using var currentUserRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
+        currentUserRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            refreshed.AccessToken
+        );
+        using var currentUserResponse = await client.SendAsync(currentUserRequest);
+        currentUserResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Test]
     public async Task RepeatedFailedLoginsShouldLockTheAccount()
     {
         await SeedDefaultProfilesAsync();
