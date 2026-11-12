@@ -134,23 +134,24 @@ public class ApplicationDbContextInitialiser
                 }
             }
 
-            var hasAnyMapping = await _context.RolePermissions.AnyAsync(mapping =>
-                mapping.RoleId == role.Id
-            );
-
-            if (!hasAnyMapping)
-            {
-                _context.RolePermissions.AddRange(
-                    baselineCapabilities.Select(capability => new RolePermission
+            // A capability the role has never had a row for is new to the catalog: grant it.
+            // An administrator's removal keeps the row inactive, so it is never re-granted here.
+            var known = await _context
+                .RolePermissions.Where(mapping => mapping.RoleId == role.Id)
+                .Select(mapping => mapping.PermissionKey)
+                .ToListAsync();
+            _context.RolePermissions.AddRange(
+                baselineCapabilities
+                    .Except(known, StringComparer.Ordinal)
+                    .Select(capability => new RolePermission
                     {
                         RoleId = role.Id,
                         PermissionKey = capability,
                         IsActive = true,
                     })
-                );
-            }
+            );
 
-            if (role.IsProtected && hasAnyMapping)
+            if (role.IsProtected && known.Count > 0)
             {
                 await EnsureCriticalOwnerMappingsAsync(role.Id);
             }
