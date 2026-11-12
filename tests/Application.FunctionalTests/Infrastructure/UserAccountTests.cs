@@ -144,6 +144,26 @@ public sealed class UserAccountTests : TestBase
     }
 
     [Test]
+    public async Task StatusChangeShouldNotStoreTheFallbackDisplayName()
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var token = await TokenAsync(owner);
+        var staff = await TestApp.RunAsUserAsync("unnamed@example.com", Password, []);
+        var before = await TestApp.FindAsync<ApplicationUser>(staff);
+        before!.DisplayName.ShouldBeNull();
+
+        using var disabled = await SendAsync(
+            token,
+            HttpMethod.Post,
+            $"/api/v1/users/{staff}/deactivate",
+            new { before.AccessVersion, Reason = "Staff departure" }
+        );
+
+        (await ReadAsync<UserAccountDto>(disabled)).IsActive.ShouldBeFalse();
+        (await TestApp.FindAsync<ApplicationUser>(staff))!.DisplayName.ShouldBeNull();
+    }
+
+    [Test]
     public async Task StaffOnboardingShouldReuseContextualRolesGrantsAndSearchScoping()
     {
         var owner = await TestApp.RunAsOwnerAsync();
