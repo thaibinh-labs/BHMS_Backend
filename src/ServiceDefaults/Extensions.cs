@@ -17,6 +17,7 @@ namespace Microsoft.Extensions.Hosting;
 public static class Extensions
 {
     private const string ApplicationObservabilitySource = "BHMS_Backend.Application";
+    private const string IdentityMeterName = "Microsoft.AspNetCore.Identity";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
@@ -62,7 +63,10 @@ public static class Extensions
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddMeter(ApplicationObservabilitySource);
+                    .AddMeter(ApplicationObservabilitySource)
+                    // Sign-in attempts by result (failure, locked out): the guessing signal, with
+                    // no identifier in the data.
+                    .AddMeter(IdentityMeterName);
             })
             .WithTracing(tracing =>
             {
