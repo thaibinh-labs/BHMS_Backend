@@ -41,14 +41,6 @@ public sealed partial class AccessService(
             && !permission.IsDeprecated
         select permission.Key;
 
-    public async Task<IReadOnlySet<string>> GetCapabilitiesAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default
-    ) =>
-        (await GetAccessSnapshotAsync(userId, cancellationToken)).Capabilities.ToHashSet(
-            StringComparer.Ordinal
-        );
-
     public async Task<bool> HasCapabilityAsync(
         Guid userId,
         string capability,

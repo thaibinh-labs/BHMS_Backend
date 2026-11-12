@@ -112,43 +112,6 @@ public sealed partial class AccessService
         );
     }
 
-    public async Task<Result<RoleAccessDto>> UpdateRoleAsync(
-        Guid actorId,
-        Guid roleId,
-        Guid version,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var propertyId = await context
-            .Roles.Where(role => role.Id == roleId)
-            .Select(role => new { role.PropertyId })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (propertyId is null)
-        {
-            return Result<RoleAccessDto>.Failure(AccessErrors.NotFound(ResourceNames.Role, roleId));
-        }
-
-        return await ChangeAsync(
-            actorId,
-            propertyId.PropertyId,
-            AccessAuditDefinitions.For(AuditAction.SetRoleCapabilities),
-            roleId,
-            actor =>
-                ApplyRoleUpdateAsync(
-                    actorId,
-                    roleId,
-                    version,
-                    capabilities,
-                    isActive,
-                    actor,
-                    cancellationToken
-                ),
-            cancellationToken
-        );
-    }
-
     public Task<Result<RoleAccessDto>> UpdateScopedRoleAsync(
         Guid actorId,
         Guid? propertyId,
