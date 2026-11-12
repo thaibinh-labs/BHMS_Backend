@@ -20,15 +20,17 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
         CancellationToken cancellationToken
     )
     {
+        // Deny by default: every request needs a signed-in user, whether it declares capabilities
+        // or only [AuthenticatedUser]. A request with neither is caught by a reflection test.
+        if (user.Id is not { } userId)
+        {
+            return TResponse.Failure(ApplicationErrors.Unauthenticated());
+        }
+
         var attributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>().ToArray();
         if (attributes.Length == 0)
         {
             return await next(cancellationToken);
-        }
-
-        if (user.Id is not { } userId)
-        {
-            return TResponse.Failure(ApplicationErrors.Unauthenticated());
         }
 
         AuditActorSnapshot? actor = null;

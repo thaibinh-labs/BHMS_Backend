@@ -33,6 +33,42 @@ public class AuthorizationBehaviourTests
     }
 
     [Test]
+    public async Task UnmarkedRequestShouldStillRequireASignedInUser()
+    {
+        _user.SetupGet(user => user.Id).Returns((Guid?)null);
+        var nextCalled = false;
+
+        var result = await CreateBehaviour<UnmarkedRequest>()
+            .Handle(
+                new UnmarkedRequest(),
+                _ =>
+                {
+                    nextCalled = true;
+                    return Task.FromResult(Result<string>.Success("handled"));
+                },
+                CancellationToken.None
+            );
+
+        result.Error.Kind.ShouldBe(ApplicationErrorKind.Unauthenticated);
+        nextCalled.ShouldBeFalse();
+        _accessService.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task AuthenticatedOnlyRequestsShouldRunForASignedInUserWithoutAccessReads()
+    {
+        var result = await CreateBehaviour<AuthenticatedOnlyRequest>()
+            .Handle(
+                new AuthenticatedOnlyRequest(),
+                _ => Task.FromResult(Result<string>.Success("handled")),
+                CancellationToken.None
+            );
+
+        result.Value.ShouldBe("handled");
+        _accessService.VerifyNoOtherCalls();
+    }
+
+    [Test]
     public async Task UnknownCapabilityShouldBeDeniedWithoutConsultingPersistence()
     {
         var nextCalled = false;
@@ -342,6 +378,11 @@ public class AuthorizationBehaviourTests
 
     [Authorize(Capabilities.PropertyRead)]
     private sealed record PropertyReadRequest;
+
+    [AuthenticatedUser]
+    private sealed record AuthenticatedOnlyRequest;
+
+    private sealed record UnmarkedRequest;
 
     [Authorize("unknown.capability")]
     private sealed record UnknownCapabilityRequest;
