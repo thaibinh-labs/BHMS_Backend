@@ -57,6 +57,18 @@ Live EF configuration may interpolate trusted canonical constants, but must emit
 and model metadata. Run the documented [model checks](../operations/database-migrations.md).
 Never rewrite historical migrations or snapshots for constant adoption.
 
+## Version values
+
+| Kind | Type and name | Changes when | Used by |
+| --- | --- | --- | --- |
+| Business record revision | `uint Version`, mapped to PostgreSQL `xmin` | PostgreSQL writes the row | Property, Building, Floor, Room and every new business module |
+| Identity and access stamp | `Guid AccessVersion`, an EF concurrency token | Code changes the user's or role's access | `ApplicationUser`, `ApplicationRole` |
+| Format version | `int` | The stored or encoded format changes | Audit cursors, idempotency intents |
+
+Identity rows are also written by ASP.NET Identity for failed sign-ins, lockout and security
+stamps, so `xmin` would raise false conflicts there and could not tell clients that access
+changed. The role responses name their access stamp `version`; it is kept for compatibility.
+
 ## Enforcement and legitimate literals
 
 `ContractValueArchitectureTests` parses all production C# using a test-only Roslyn dependency.
