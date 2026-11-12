@@ -1,10 +1,23 @@
+using System.Text.Json.Serialization;
+
 namespace BHMS_Backend.Web.Contracts;
 
-public sealed record CreateFloorRequest(string Code, string Name, int? DisplayOrder);
+public sealed record CreateFloorRequest(
+    [property: JsonRequired] string Code,
+    [property: JsonRequired] string Name,
+    int? DisplayOrder
+);
 
-public sealed record UpdateFloorRequest(string Name, int? DisplayOrder, uint Version);
+public sealed record UpdateFloorRequest(
+    [property: JsonRequired] string Name,
+    int? DisplayOrder,
+    [property: JsonRequired] uint Version
+);
 
-public sealed record FloorLifecycleRequest(string Reason, uint Version);
+public sealed record FloorLifecycleRequest(
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
 
 public sealed record FloorResponse(
     Guid Id,

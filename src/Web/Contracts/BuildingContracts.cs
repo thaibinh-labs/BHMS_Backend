@@ -1,10 +1,21 @@
+using System.Text.Json.Serialization;
+
 namespace BHMS_Backend.Web.Contracts;
 
-public sealed record CreateBuildingRequest(string Code, string Name);
+public sealed record CreateBuildingRequest(
+    [property: JsonRequired] string Code,
+    [property: JsonRequired] string Name
+);
 
-public sealed record UpdateBuildingRequest(string Name, uint Version);
+public sealed record UpdateBuildingRequest(
+    [property: JsonRequired] string Name,
+    [property: JsonRequired] uint Version
+);
 
-public sealed record BuildingLifecycleRequest(string Reason, uint Version);
+public sealed record BuildingLifecycleRequest(
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
 
 public sealed record BuildingResponse(
     Guid Id,

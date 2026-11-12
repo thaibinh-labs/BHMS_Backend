@@ -112,7 +112,8 @@ retains safe unexpected errors and framework authentication behavior; bearer cha
 status-code middleware retain their own boundaries.
 
 Framework request-binding exceptions with status 400 return safe `validation_failed` Problem
-Details, including malformed JSON and omitted required JSON members. Exception messages and
+Details, including malformed JSON and omitted required JSON members. Every non-nullable request
+member is required; a nullable member may be omitted and then means null. Exception messages and
 submitted values are never included. Other binding failures keep their own 4xx status (for example
 413 for an oversized body). Only the Web's own `AuthenticationRequiredException` maps to 401; any
 other exception, including an `UnauthorizedAccessException` from infrastructure, keeps the generic

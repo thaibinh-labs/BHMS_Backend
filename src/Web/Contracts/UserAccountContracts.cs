@@ -1,31 +1,36 @@
+using System.Text.Json.Serialization;
+
 namespace BHMS_Backend.Web.Contracts;
 
-public sealed record UserProfileRequest(string LoginIdentifier, string DisplayName);
+public sealed record UserProfileRequest(
+    [property: JsonRequired] string LoginIdentifier,
+    [property: JsonRequired] string DisplayName
+);
 
-public sealed record InitialCredentialsRequest(string InitialPassword);
+public sealed record InitialCredentialsRequest([property: JsonRequired] string InitialPassword);
 
 public sealed record InitialUserAccessRequest(
-    bool IsGlobalOwner,
-    IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
+    [property: JsonRequired] bool IsGlobalOwner,
+    [property: JsonRequired] IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
 );
 
 public sealed record PropertyAccessAssignmentContract(
-    Guid PropertyId,
-    Guid RoleId,
-    IReadOnlyCollection<string> ExtraCapabilities
+    [property: JsonRequired] Guid PropertyId,
+    [property: JsonRequired] Guid RoleId,
+    [property: JsonRequired] IReadOnlyCollection<string> ExtraCapabilities
 );
 
 public sealed record CreateUserAccountRequest(
-    UserProfileRequest Profile,
-    InitialCredentialsRequest Credentials,
-    InitialUserAccessRequest Access,
-    string Reason
+    [property: JsonRequired] UserProfileRequest Profile,
+    [property: JsonRequired] InitialCredentialsRequest Credentials,
+    [property: JsonRequired] InitialUserAccessRequest Access,
+    [property: JsonRequired] string Reason
 );
 
 public sealed record ChangeOwnPasswordRequest(
-    Guid AccessVersion,
-    string CurrentPassword,
-    string NewPassword
+    [property: JsonRequired] Guid AccessVersion,
+    [property: JsonRequired] string CurrentPassword,
+    [property: JsonRequired] string NewPassword
 );
 
 public sealed record UserAccountResponse(
@@ -43,15 +48,18 @@ public sealed record UserAccountResponse(
 );
 
 public sealed record UpdateUserAccountRequest(
-    Guid AccessVersion,
-    string DisplayName,
-    string Reason
+    [property: JsonRequired] Guid AccessVersion,
+    [property: JsonRequired] string DisplayName,
+    [property: JsonRequired] string Reason
 );
 
-public sealed record SetUserAccountStatusRequest(Guid AccessVersion, string Reason);
+public sealed record SetUserAccountStatusRequest(
+    [property: JsonRequired] Guid AccessVersion,
+    [property: JsonRequired] string Reason
+);
 
 public sealed record ResetUserPasswordRequest(
-    Guid AccessVersion,
-    string NewPassword,
-    string Reason
+    [property: JsonRequired] Guid AccessVersion,
+    [property: JsonRequired] string NewPassword,
+    [property: JsonRequired] string Reason
 );
