@@ -17,6 +17,12 @@ jobs:
         run: dotnet build BHMS_Backend.slnx -c Release
       - name: Check formatting
         run: dotnet csharpier check .
+      - name: Check control-flow braces
+        run: dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no-restore --verify-no-changes
+      - name: Check documentation
+        run: |
+          pwsh -File scripts/Test-Documentation.ps1
+          pwsh -File scripts/Test-Documentation.Tests.ps1
       - name: Check for missing migrations
         run: dotnet ef migrations has-pending-model-changes --project src/Infrastructure --startup-project src/Web --context ApplicationDbContext
         env:

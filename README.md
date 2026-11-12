@@ -39,6 +39,8 @@ pwsh -File scripts/Test-Documentation.ps1
 pwsh -File scripts/Test-Documentation.Tests.ps1
 ```
 
+The documentation scripts need PowerShell 7 (`pwsh`); Windows PowerShell 5.1 cannot run them.
+The message resource check is the opposite: it needs Windows PowerShell 5.1 (`powershell`).
 The documentation check is read-only. Historical test records are supporting evidence, not a
 claim that tests or deployment have been reverified. The maintained
 [implementation strategy](docs/implementation/plans/backend-implementation-strategy.md) identifies
