@@ -90,6 +90,7 @@ Dated observations; past passes do not certify current deployment.
 
 - [Contract values centralization evidence](evidence/platform/contract-values-centralization-evidence.md) — baseline, occurrence inventory and final verification.
 - [Contract values baseline inventory](evidence/platform/contract-values-inventory.csv) — original source locations and ownership dispositions.
+- [Quality standards verification](evidence/platform/quality-standards-verification.md) — gates, test counts and limits for the quality standards branch.
 
 - [Centralized error messages C0 baseline](evidence/error-messages/centralized-error-messages-c0-baseline.md) — message inventory, compatibility expectations, focused baseline assertions, and execution limits.
 - [Centralized error messages C1 evidence](evidence/error-messages/centralized-error-messages-c1-evidence.md) — typed resource foundation, neutral fallback/formatting checks, and infrastructure-free regression results.
