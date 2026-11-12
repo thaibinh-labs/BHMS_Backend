@@ -388,7 +388,7 @@ public sealed class PropertyDelegationContractTests : TestBase
             ).ShouldSucceed();
         });
         await started.Task;
-        await Task.Delay(100);
+        (await DatabaseLocks.SomeoneIsWaitingAsync()).ShouldBeTrue("the role edit must wait");
         revoke.IsCompleted.ShouldBeFalse();
         var property = await context.Properties.SingleAsync(item => item.Id == p);
         property.UpdateDetails("Before revocation", null, null);
@@ -498,7 +498,9 @@ public sealed class PropertyDelegationContractTests : TestBase
                     reader.Id,
                     [Capabilities.AuditRead]
                 );
-            await Task.Delay(100);
+            (await DatabaseLocks.SomeoneIsWaitingAsync()).ShouldBeTrue(
+                "the member write must wait for the role edit"
+            );
             attempted.IsCompleted.ShouldBeFalse();
             barrier.Release.Set();
             await edit.WaitAsync(TimeSpan.FromSeconds(15));
