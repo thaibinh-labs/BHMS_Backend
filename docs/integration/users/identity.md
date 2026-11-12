@@ -19,7 +19,7 @@ Business authorization follows [DEC-074 access](../access/property-authorization
 | --- | --- | --- |
 | POST /api/v1/users/login | Anonymous; Identity rate limit | ASP.NET Identity LoginRequest; returns protected bearer access/refresh tokens for an active account |
 | POST /api/v1/users/refresh | Anonymous; refresh rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
-| POST /api/v1/users/logout | Authenticated | Accepts an empty JSON object, ends the user's sessions on every device, and returns 200; client discards its tokens |
+| POST /api/v1/users/logout | Authenticated | Takes no body (an empty JSON object is still accepted), ends the user's sessions on every device, and returns 200; client discards its tokens |
 | GET /api/v1/users/me | Authenticated | Server-derived current identity and global access snapshot |
 | POST /api/v1/users/change-password | Authenticated; Identity rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
 

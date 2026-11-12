@@ -259,10 +259,8 @@ public class IdentityTests : TestBase
         var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
         tokens.ShouldNotBeNull();
 
-        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users/logout")
-        {
-            Content = JsonContent.Create(new { }),
-        };
+        // No body: logout takes none, and an empty object is covered by the inactive-user test.
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users/logout");
         logoutRequest.Headers.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             tokens.AccessToken

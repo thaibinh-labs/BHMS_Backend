@@ -1,5 +1,4 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
@@ -34,7 +33,11 @@ public class Users : IEndpointGroup
             .Produces(StatusCodes.Status200OK)
             .RequireAuthorization();
 
-        groupBuilder.MapGet(Me, "me").RequireAuthorization();
+        groupBuilder
+            .MapGet(Me, "me")
+            .Produces<CurrentUserResponse>()
+            .RequireAuthorization()
+            .ProducesProblem(401);
 
         groupBuilder
             .MapPost(ChangePassword, "change-password")
@@ -130,61 +133,34 @@ public class Users : IEndpointGroup
     [EndpointDescription(
         "Returns the authenticated active user's server-derived identity and effective access."
     )]
-    public static async Task<Results<Ok<CurrentUserResponse>, ChallengeHttpResult>> Me(
-        IUser currentUser,
-        UserManager<ApplicationUser> userManager,
-        IAccessService accessService,
-        CancellationToken cancellationToken
-    )
+    public static async Task<IResult> Me(ISender sender, CancellationToken cancellationToken)
     {
-        if (currentUser.Id is not { } userId)
+        var result = await sender.Send(new GetCurrentUserQuery(), cancellationToken);
+        if (result.IsFailure)
         {
-            return TypedResults.Challenge();
+            return result.Error.ToHttpResult();
         }
 
-        var user = await userManager.FindByIdAsync(userId.ToString("D"));
-        if (user is not { IsActive: true })
-        {
-            return TypedResults.Challenge();
-        }
-
-        var access = await accessService.GetAccessSnapshotAsync(user.Id, cancellationToken);
-        var hasGlobalPropertyAccess = await accessService.HasGlobalPropertyAccessAsync(
-            user.Id,
-            cancellationToken
-        );
-        var globalCapabilities = access.Capabilities.Order(StringComparer.Ordinal).ToArray();
-        var accessVersion = await accessService.GetAccessVersionAsync(user.Id, cancellationToken);
-
+        var user = result.Value;
         return TypedResults.Ok(
             new CurrentUserResponse(
                 user.Id,
-                user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString("D"),
+                user.DisplayName,
                 user.IsActive,
-                hasGlobalPropertyAccess,
-                globalCapabilities,
-                accessVersion
+                user.HasGlobalPropertyAccess,
+                user.GlobalCapabilities,
+                user.AccessVersion
             )
         );
     }
 
     [EndpointSummary("Log out")]
     [EndpointDescription(
-        "Ends all of the authenticated user's sessions on every device. Existing access and refresh tokens become invalid; the client must also discard its tokens."
+        "Ends all of the authenticated user's sessions on every device. Takes no body; an empty JSON object is still accepted. Existing access and refresh tokens become invalid; the client must also discard its tokens."
     )]
-    public static async Task<IResult> Logout(
-        [FromBody] object empty,
-        IUser currentUser,
-        IIdentityService identityService,
-        CancellationToken cancellationToken
-    )
+    public static async Task<IResult> Logout(ISender sender, CancellationToken cancellationToken)
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return TypedResults.Challenge();
-        }
-
-        var result = await identityService.InvalidateSessionsAsync(userId, cancellationToken);
+        var result = await sender.Send(new LogoutCommand(), cancellationToken);
         return result.IsFailure ? result.Error.ToHttpResult() : TypedResults.Ok();
     }
 }
