@@ -25,7 +25,10 @@ public sealed class Floor : BaseAuditableEntity
     {
         if (propertyId == Guid.Empty || buildingId == Guid.Empty)
         {
-            throw new ArgumentException("A Property and Building are required.");
+            throw new ArgumentException(
+                "A Property and Building are required.",
+                propertyId == Guid.Empty ? nameof(propertyId) : nameof(buildingId)
+            );
         }
         ValidateDisplayOrder(displayOrder);
         var businessCode = BusinessCode.Create(code);
