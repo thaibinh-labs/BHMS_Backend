@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using System.Resources;
+using System.Text;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Properties.Messages;
@@ -61,7 +62,7 @@ public sealed class MessageResourcesTests
 
     private static string[] CompositeArguments(string template)
     {
-        var format = System.Text.CompositeFormat.Parse(template);
+        var format = CompositeFormat.Parse(template);
         var arguments = new List<string>();
         var probes = Enumerable
             .Range(0, format.MinimumArgumentCount)

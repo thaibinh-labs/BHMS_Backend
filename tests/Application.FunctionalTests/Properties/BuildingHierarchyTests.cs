@@ -4,6 +4,7 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -282,7 +283,7 @@ public sealed class BuildingHierarchyTests : TestBase
             cashier,
             property,
             Roles.CashierAccountant,
-            [BHMS_Backend.Application.Common.Security.Capabilities.PropertyManage]
+            [Capabilities.PropertyManage]
         );
         using var granted = await HierarchyTestSupport.SendAsync(
             await HierarchyTestSupport.TokenAsync(cashier),

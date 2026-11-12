@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Application.FunctionalTests.Properties;
@@ -178,7 +179,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
                 services.GetRequiredService<UserManager<ApplicationUser>>(),
                 new RejectingAuditService(),
                 services.GetRequiredService<TimeProvider>(),
-                services.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>(),
+                services.GetRequiredService<IHostEnvironment>(),
                 services.GetRequiredService<IDatabaseExceptionClassifier>(),
                 new MutationExecutor(
                     services.GetRequiredService<ApplicationDbContext>(),

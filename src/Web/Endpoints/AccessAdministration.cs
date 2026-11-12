@@ -5,6 +5,8 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
+// The Capabilities endpoint method hides the capability constants.
+using CapabilityNames = BHMS_Backend.Application.Common.Security.Capabilities;
 
 namespace BHMS_Backend.Web.Endpoints;
 
@@ -71,10 +73,7 @@ public sealed class AccessAdministration : IEndpointGroup
             group
                 .MapPost("/properties/{propertyId:guid}/roles", CreatePropertyRole)
                 .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
-                .WithIdempotency(
-                    Application.Common.Security.Capabilities.AccessRolesManage,
-                    propertyScoped: true
-                )
+                .WithIdempotency(CapabilityNames.AccessRolesManage, propertyScoped: true)
         );
         Configure(
             group

@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+// The factory's Services property hides the shared service names.
+using SharedServices = BHMS_Backend.Shared.Services;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 
@@ -20,7 +22,7 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
         builder
             .UseEnvironment("Production")
             .UseSetting(
-                BHMS_Backend.Shared.Services.DatabaseConnectionString,
+                SharedServices.DatabaseConnectionString,
                 "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=health-check-secret;Timeout=1;Command Timeout=1"
             )
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)

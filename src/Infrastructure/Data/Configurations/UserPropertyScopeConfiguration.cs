@@ -1,3 +1,4 @@
+using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -17,7 +18,7 @@ internal sealed class UserPropertyScopeConfiguration : IEntityTypeConfiguration<
             .HasForeignKey(scope => scope.UserId)
             .OnDelete(DeleteBehavior.Restrict);
         builder
-            .HasOne<BHMS_Backend.Domain.Properties.Property>()
+            .HasOne<Property>()
             .WithMany()
             .HasForeignKey(scope => scope.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);

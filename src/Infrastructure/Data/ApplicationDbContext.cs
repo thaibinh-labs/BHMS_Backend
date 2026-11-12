@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+// The inherited Roles table hides the role-name constants.
+using RoleNames = BHMS_Backend.Domain.Constants.Roles;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
@@ -224,7 +226,7 @@ public class ApplicationDbContext
                 && (
                     !entry.Entity.IsDefault
                     || !entry.Entity.IsActive
-                    || entry.Entity.Name != BHMS_Backend.Domain.Constants.Roles.Owner
+                    || entry.Entity.Name != RoleNames.Owner
                 )
             )
             {

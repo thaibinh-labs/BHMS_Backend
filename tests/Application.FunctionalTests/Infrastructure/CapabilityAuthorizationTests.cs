@@ -236,9 +236,7 @@ public class CapabilityAuthorizationTests : TestBase
                 staff,
                 false
             )
-        ).Error.Kind.ShouldBe(
-            BHMS_Backend.Application.Common.Results.ApplicationErrorKind.Forbidden
-        );
+        ).Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
     }
 
     [Test]

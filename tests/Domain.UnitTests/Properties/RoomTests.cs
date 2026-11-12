@@ -1,3 +1,4 @@
+using System.Globalization;
 using BHMS_Backend.Domain.Properties;
 using NUnit.Framework;
 using Shouldly;
@@ -45,7 +46,7 @@ public sealed class RoomTests
     [TestCase("100000000")]
     public void AreaShouldRejectNonpositiveExcessPrecisionAndOverflow(string value)
     {
-        var area = decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+        var area = decimal.Parse(value, CultureInfo.InvariantCulture);
         Should.Throw<ArgumentException>(() => Create(area: area));
     }
 

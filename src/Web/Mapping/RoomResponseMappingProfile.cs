@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Properties.Rooms;
 using BHMS_Backend.Web.Contracts;
 
@@ -10,9 +11,6 @@ public sealed class RoomResponseMappingProfile : Profile
     {
         CreateMap<RoomDto, RoomResponse>();
         CreateMap<RoomReadDto, RoomReadResponse>();
-        CreateMap<
-            BHMS_Backend.Application.Common.Pagination.PagedResult<RoomReadDto>,
-            PageResponse<RoomReadResponse>
-        >();
+        CreateMap<PagedResult<RoomReadDto>, PageResponse<RoomReadResponse>>();
     }
 }

@@ -2,11 +2,13 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -84,8 +86,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
         results.Count(result => result is null).ShouldBe(1);
         results.Single(result => result is not null).ShouldBe(ApplicationErrorKind.Concurrency);
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var db =
-            verify.ServiceProvider.GetRequiredService<BHMS_Backend.Infrastructure.Data.ApplicationDbContext>();
+        var db = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var finalBuilding = await db
             .Buildings.AsNoTracking()
             .SingleAsync(item => item.Id == building.Id);
@@ -119,7 +120,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                         context,
                         services.GetRequiredService<IUser>(),
                         services.GetRequiredService<IAccessService>(),
-                        services.GetRequiredService<BHMS_Backend.Application.Common.Security.IPropertyScopeResolver>(),
+                        services.GetRequiredService<IPropertyScopeResolver>(),
                         services.GetRequiredService<IAuditService>(),
                         services.GetRequiredService<IMapper>(),
                         new MutationExecutor(
@@ -165,8 +166,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
         results.Count(result => result is null).ShouldBe(1);
         results.Single(result => result is not null).ShouldBe(ApplicationErrorKind.Concurrency);
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var db =
-            verify.ServiceProvider.GetRequiredService<BHMS_Backend.Infrastructure.Data.ApplicationDbContext>();
+        var db = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var finalProperty = await db
             .Properties.AsNoTracking()
             .SingleAsync(item => item.Id == property.Id);

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,6 +11,7 @@ using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
@@ -383,7 +386,7 @@ public partial class DatabaseConnectivityTests
                         .InteropServices
                         .RuntimeInformation
                         .FrameworkDescription,
-                    HostOs = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+                    HostOs = RuntimeInformation.OSDescription,
                     HostProcessors = Environment.ProcessorCount,
                     CacheNote = "PostgreSQL-buffer cold reads use pg_buffercache eviction with remaining-buffer counts. OS/storage caches are uncontrolled. Concurrent series reuse warmed paths; the entire dataset cannot fit in shared_buffers.",
                     Sizes = JsonSerializer.Deserialize<JsonElement>(sizes),
@@ -512,17 +515,16 @@ public partial class DatabaseConnectivityTests
         Guid? DetailId = null
     );
 
-    private sealed class BenchmarkSqlCapture
-        : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    private sealed class BenchmarkSqlCapture : DbCommandInterceptor
     {
         private string _sql = string.Empty;
 
         private NpgsqlParameter[] _parameters = [];
 
-        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
-            System.Data.Common.DbCommand command,
-            Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
-            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result,
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
             CancellationToken cancellationToken = default
         )
         {

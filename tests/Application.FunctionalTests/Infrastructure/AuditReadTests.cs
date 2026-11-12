@@ -8,6 +8,7 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -506,7 +507,7 @@ public sealed class AuditReadTests : TestBase
         );
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
         var token = (await login.Content.ReadFromJsonAsync<AccessTokenResponse>())!.AccessToken;
-        var before = await TestApp.CountAsync<BHMS_Backend.Infrastructure.Auditing.AuditEvent>();
+        var before = await TestApp.CountAsync<AuditEvent>();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/audit-events?limit=1");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await FunctionalTestSetup.Client.SendAsync(request);
@@ -540,9 +541,7 @@ public sealed class AuditReadTests : TestBase
             .GetProperty("currentDisplayName")
             .GetString()
             .ShouldBe("HTTP audit actor");
-        (await TestApp.CountAsync<BHMS_Backend.Infrastructure.Auditing.AuditEvent>()).ShouldBe(
-            before
-        );
+        (await TestApp.CountAsync<AuditEvent>()).ShouldBe(before);
         using var badRequest = new HttpRequestMessage(
             HttpMethod.Get,
             "/api/v1/audit-events?limit=101"

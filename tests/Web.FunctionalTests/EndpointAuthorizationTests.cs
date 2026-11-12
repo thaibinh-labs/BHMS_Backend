@@ -80,9 +80,7 @@ public sealed class EndpointAuthorizationTests
 
     private static string Describe(RouteEndpoint endpoint)
     {
-        var methods = endpoint
-            .Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()
-            ?.HttpMethods;
+        var methods = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods;
         var method = methods is { Count: > 0 } ? string.Join(",", methods) : "GET";
         return $"{method} /{endpoint.RoutePattern.RawText!.TrimStart('/')}";
     }

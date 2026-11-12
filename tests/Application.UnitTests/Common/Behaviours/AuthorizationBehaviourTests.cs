@@ -3,9 +3,12 @@ using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Properties.Auditing;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
+// The requests' AuditAction property hides the action constants.
+using AuditActions = BHMS_Backend.Application.Common.Auditing.AuditAction;
 
 namespace BHMS_Backend.Application.UnitTests.Common.Behaviours;
 
@@ -389,9 +392,7 @@ public class AuthorizationBehaviourTests
         : IAuditedRequest
     {
         public AuditOperationDefinition AuditOperation =>
-            BHMS_Backend.Application.Properties.Auditing.PropertyAuditDefinitions.For(
-                BHMS_Backend.Application.Common.Auditing.AuditAction.UpdateProperty
-            );
+            PropertyAuditDefinitions.For(AuditActions.UpdateProperty);
 
         public string AuditAction => "property.update";
 

@@ -12,6 +12,7 @@ using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -469,10 +470,7 @@ public class IdentityTests : TestBase
 
     private static HttpClient CreateClient(WebApiFactory factory) =>
         factory.CreateClient(
-            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-            }
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
         );
 
     private static Task<HttpResponseMessage> LoginAsync(
