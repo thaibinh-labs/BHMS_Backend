@@ -2,6 +2,8 @@ namespace BHMS_Backend.Infrastructure.Auditing;
 
 public sealed class AuditEvent
 {
+    internal const string AppendOnlyMessage = "AuditEvent records are append-only.";
+
     private AuditEvent() { }
 
     internal AuditEvent(

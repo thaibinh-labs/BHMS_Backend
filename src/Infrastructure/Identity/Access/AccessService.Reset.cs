@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Access.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 
@@ -47,7 +48,11 @@ public sealed partial class AccessService
                     .Distinct()
                     .ToArrayAsync(cancellationToken);
                 var users = await context.Users.ToListAsync(cancellationToken);
-                await LockUsersAsync(users.Select(user => user.Id), true, cancellationToken);
+                await context.Database.LockUsersAsync(
+                    users.Select(user => user.Id),
+                    true,
+                    cancellationToken
+                );
                 var protectedRoleIds = await ProtectedOwnerResolver
                     .Assignments(context)
                     .Select(assignment => assignment.RoleId)

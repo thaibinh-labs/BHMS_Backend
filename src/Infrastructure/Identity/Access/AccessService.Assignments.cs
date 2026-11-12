@@ -6,6 +6,7 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
@@ -122,7 +123,7 @@ public sealed partial class AccessService
                 {
                     return Result<UserAccessDto>.Failure(shape.Error);
                 }
-                await LockUsersAsync([actorId, userId], true, cancellationToken);
+                await context.Database.LockUsersAsync([actorId, userId], true, cancellationToken);
 
                 var targetResult = await GetTargetAsync(userId, version, cancellationToken);
                 if (targetResult.IsFailure)
@@ -295,7 +296,7 @@ public sealed partial class AccessService
                     return Result<PropertyAccess>.Failure(shape.Error);
                 }
 
-                await LockUsersAsync([actorId, userId], true, cancellationToken);
+                await context.Database.LockUsersAsync([actorId, userId], true, cancellationToken);
 
                 var targetResult = await GetTargetAsync(userId, version, cancellationToken);
                 if (targetResult.IsFailure)
@@ -495,7 +496,7 @@ public sealed partial class AccessService
             );
         }
 
-        await LockRoleAsync(assignment.RoleId, false, cancellationToken);
+        await context.Database.LockRolesAsync([assignment.RoleId], false, cancellationToken);
 
         var role = await context.Roles.SingleOrDefaultAsync(
             role => role.Id == assignment.RoleId,

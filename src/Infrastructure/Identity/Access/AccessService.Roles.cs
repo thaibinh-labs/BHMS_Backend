@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
@@ -181,12 +182,12 @@ public sealed partial class AccessService
             .Select(assignment => assignment.UserId)
             .ToArrayAsync(cancellationToken);
 
-        await LockUsersAsync(
+        await context.Database.LockUsersAsync(
             assignedUsers.Concat(globalUsers).Append(actorId),
             true,
             cancellationToken
         );
-        await LockRoleAsync(roleId, true, cancellationToken);
+        await context.Database.LockRolesAsync([roleId], true, cancellationToken);
 
         var role = await context.Roles.SingleAsync(
             candidate => candidate.Id == roleId,

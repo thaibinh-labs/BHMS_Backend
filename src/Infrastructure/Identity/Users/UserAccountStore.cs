@@ -15,20 +15,8 @@ public sealed class UserAccountStore(
     IMapper mapper
 ) : IUserAccountStore
 {
-    public async Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
-    {
-        if (context.Database.CurrentTransaction is null)
-        {
-            throw new InvalidOperationException("Account locks require an existing transaction.");
-        }
-        foreach (var userId in userIds.Distinct().Order())
-        {
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {userId} FOR UPDATE",
-                cancellationToken
-            );
-        }
-    }
+    public Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
+        context.Database.LockUsersAsync(userIds, write: true, cancellationToken);
 
     public async Task<UserAccountSnapshot?> GetAsync(
         Guid userId,

@@ -56,7 +56,7 @@ public sealed partial class AccessService(
         CancellationToken cancellationToken = default
     )
     {
-        await LockUsersAsync([userId], false, cancellationToken);
+        await context.Database.LockUsersAsync([userId], false, cancellationToken);
 
         if (!await HasGlobalPropertyAccessAsync(userId, cancellationToken))
         {
@@ -73,7 +73,7 @@ public sealed partial class AccessService(
                     && candidate.PropertyId == null,
                 cancellationToken
             );
-        await LockRoleAsync(role.Id, false, cancellationToken);
+        await context.Database.LockRolesAsync([role.Id], false, cancellationToken);
         var capabilities = (await RoleCapabilities(role.Id).ToArrayAsync(cancellationToken))
             .Where(CapabilityCatalog.IsKnown)
             .Order(StringComparer.Ordinal)
@@ -109,7 +109,7 @@ public sealed partial class AccessService(
         CancellationToken cancellationToken
     )
     {
-        await LockUsersAsync([userId], false, cancellationToken);
+        await context.Database.LockUsersAsync([userId], false, cancellationToken);
         var user = await context
             .Users.AsNoTracking()
             .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);
@@ -177,7 +177,7 @@ public sealed partial class AccessService(
         }
 
         var roleId = assignment.RoleId;
-        await LockRoleAsync(roleId, false, cancellationToken);
+        await context.Database.LockRolesAsync([roleId], false, cancellationToken);
         var assignedRole = await context
             .Roles.AsNoTracking()
             .SingleOrDefaultAsync(role => role.Id == roleId, cancellationToken);
@@ -242,7 +242,7 @@ public sealed partial class AccessService(
             return new PropertyScope(false, new HashSet<Guid>());
         }
 
-        await LockUsersAsync([userId], false, cancellationToken);
+        await context.Database.LockUsersAsync([userId], false, cancellationToken);
 
         if (
             !await context.Users.AnyAsync(
@@ -346,71 +346,6 @@ public sealed partial class AccessService(
             select candidate.PropertyId;
 
         return allowed;
-    }
-
-    private async Task LockUsersAsync(
-        IEnumerable<Guid> ids,
-        bool write,
-        CancellationToken cancellationToken
-    )
-    {
-        if (context.Database.CurrentTransaction is null)
-        {
-            // A write lock outside a transaction would protect nothing; read locks are optional.
-            if (write)
-            {
-                throw new InvalidOperationException("A write lock needs an open transaction.");
-            }
-
-            return;
-        }
-
-        foreach (var id in ids.Distinct().Order())
-        {
-            if (write)
-            {
-                await context.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {id} FOR UPDATE",
-                    cancellationToken
-                );
-            }
-            else
-            {
-                await context.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {id} FOR SHARE",
-                    cancellationToken
-                );
-            }
-        }
-    }
-
-    private async Task LockRoleAsync(Guid id, bool write, CancellationToken cancellationToken)
-    {
-        if (context.Database.CurrentTransaction is null)
-        {
-            // A write lock outside a transaction would protect nothing; read locks are optional.
-            if (write)
-            {
-                throw new InvalidOperationException("A write lock needs an open transaction.");
-            }
-
-            return;
-        }
-
-        if (write)
-        {
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM \"AspNetRoles\" WHERE \"Id\" = {id} FOR UPDATE",
-                cancellationToken
-            );
-        }
-        else
-        {
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM \"AspNetRoles\" WHERE \"Id\" = {id} FOR SHARE",
-                cancellationToken
-            );
-        }
     }
 
     private async Task InvalidateAsync(

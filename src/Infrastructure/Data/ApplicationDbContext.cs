@@ -110,7 +110,7 @@ public class ApplicationDbContext
                 .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted)
         )
         {
-            throw new InvalidOperationException("AuditEvent records are append-only.");
+            throw new InvalidOperationException(AuditEvent.AppendOnlyMessage);
         }
     }
 
