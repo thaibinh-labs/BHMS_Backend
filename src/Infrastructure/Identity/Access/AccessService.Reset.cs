@@ -48,7 +48,7 @@ public sealed partial class AccessService
                     .Distinct()
                     .ToArrayAsync(cancellationToken);
                 var users = await context.Users.ToListAsync(cancellationToken);
-                await context.Database.LockUsersAsync(
+                await context.LockAsync<ApplicationUser>(
                     users.Select(user => user.Id),
                     true,
                     cancellationToken

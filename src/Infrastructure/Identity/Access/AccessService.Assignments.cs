@@ -123,7 +123,11 @@ public sealed partial class AccessService
                 {
                     return Result<UserAccessDto>.Failure(shape.Error);
                 }
-                await context.Database.LockUsersAsync([actorId, userId], true, cancellationToken);
+                await context.LockAsync<ApplicationUser>(
+                    [actorId, userId],
+                    true,
+                    cancellationToken
+                );
 
                 var targetResult = await GetTargetAsync(userId, version, cancellationToken);
                 if (targetResult.IsFailure)
@@ -296,7 +300,11 @@ public sealed partial class AccessService
                     return Result<PropertyAccess>.Failure(shape.Error);
                 }
 
-                await context.Database.LockUsersAsync([actorId, userId], true, cancellationToken);
+                await context.LockAsync<ApplicationUser>(
+                    [actorId, userId],
+                    true,
+                    cancellationToken
+                );
 
                 var targetResult = await GetTargetAsync(userId, version, cancellationToken);
                 if (targetResult.IsFailure)
@@ -496,7 +504,7 @@ public sealed partial class AccessService
             );
         }
 
-        await context.Database.LockRolesAsync([assignment.RoleId], false, cancellationToken);
+        await context.LockAsync<ApplicationRole>([assignment.RoleId], false, cancellationToken);
 
         var role = await context.Roles.SingleOrDefaultAsync(
             role => role.Id == assignment.RoleId,

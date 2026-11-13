@@ -93,7 +93,7 @@ public sealed partial class AccessService
                 cancellationToken
             );
 
-            await context.Database.LockRolesAsync([role.Id], false, cancellationToken);
+            await context.LockAsync<ApplicationRole>([role.Id], false, cancellationToken);
 
             context.UserRoles.Add(
                 new ApplicationUserRole

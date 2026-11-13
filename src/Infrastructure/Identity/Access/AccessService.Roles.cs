@@ -182,12 +182,12 @@ public sealed partial class AccessService
             .Select(assignment => assignment.UserId)
             .ToArrayAsync(cancellationToken);
 
-        await context.Database.LockUsersAsync(
+        await context.LockAsync<ApplicationUser>(
             assignedUsers.Concat(globalUsers).Append(actorId),
             true,
             cancellationToken
         );
-        await context.Database.LockRolesAsync([roleId], true, cancellationToken);
+        await context.LockAsync<ApplicationRole>([roleId], true, cancellationToken);
 
         var role = await context.Roles.SingleAsync(
             candidate => candidate.Id == roleId,

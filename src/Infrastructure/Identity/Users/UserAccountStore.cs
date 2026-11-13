@@ -16,7 +16,7 @@ public sealed class UserAccountStore(
 ) : IUserAccountStore
 {
     public Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
-        context.Database.LockUsersAsync(userIds, write: true, cancellationToken);
+        context.LockAsync<ApplicationUser>(userIds, write: true, cancellationToken);
 
     public async Task<UserAccountSnapshot?> GetAsync(
         Guid userId,
