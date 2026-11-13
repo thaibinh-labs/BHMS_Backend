@@ -39,6 +39,7 @@ Responsibilities and shared implementation rules.
 
 Contributor conventions and verification boundaries.
 
+- [Adding a module](development/new-module.md) — the Rooms slice layout and every place a new module touches.
 - [AutoMapper contributor guidance](development/automapper-guidance.md)
 - [Contract values and validation ownership](development/contract-values-and-validation.md) — canonical values, field paths, limits and parser guards.
 - [BHMS Backend Coding Standard](development/coding-standard.md)
