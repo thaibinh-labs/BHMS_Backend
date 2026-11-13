@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
@@ -8,21 +9,19 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.AddServiceDefaults();
 
 builder.AddKeyVaultIfConfigured();
 builder.AddMappingServices();
-builder.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 builder.AddInfrastructureServices();
 builder.AddWebServices();
 
 var app = builder.Build();
 
 // Fail before database initialization or serving requests when a mapping is invalid.
-app.Services.GetRequiredService<AutoMapper.IConfigurationProvider>().AssertConfigurationIsValid();
+app.Services.GetRequiredService<IMapper>().ConfigurationProvider.AssertConfigurationIsValid();
 
-// Configure the HTTP request pipeline.
 app.UseRequestLocalization();
 app.Use(
     async (context, next) =>
@@ -123,15 +122,16 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference(options =>
-    {
-        options
-            .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
-            .EnablePersistentAuthentication();
-    });
+        {
+            options
+                .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
+                .EnablePersistentAuthentication();
+        })
+        .AllowAnonymous();
 
-    app.Map("/", () => Results.Redirect("/scalar"));
+    app.Map("/", () => Results.Redirect("/scalar")).AllowAnonymous();
 }
 
 app.MapDefaultEndpoints();

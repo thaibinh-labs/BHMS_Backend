@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | runbook |
 | Status | current |
-| Owner | Web / hosting operations |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 
@@ -20,7 +20,8 @@ origins. Wildcards, trailing slash, path, query, fragment, and user information 
 Development supplies localhost Vite origins; Production must configure its origins explicitly.
 
 The current allowlist is GET, POST, PUT, DELETE and Authorization, Content-Type,
-X-Correlation-ID. Cross-origin credentials are not enabled. PATCH is not allowed by this policy.
+X-Correlation-ID, Idempotency-Key. The policy exposes Retry-After, Location and
+Content-Language so the SPA can read them. Cross-origin credentials are not enabled. PATCH is not allowed by this policy.
 Policy support does not create an endpoint or authorize a caller. Adding an actual method/header
 requires a deliberate policy update and preflight coverage.
 
@@ -46,6 +47,12 @@ middleware, from any sender, so the container must be reachable only through tha
 need their own reviewed forwarding setup. This guide does not establish deployed certificates or proxy
 trust. Identity rate limiting and token/account checks are documented in the
 [session contract](../integration/users/identity.md).
+
+## Request and response limits
+
+Kestrel accepts request bodies up to 1 MB and answers 413 beyond that. Login, refresh and audit
+responses carry `Cache-Control: private, no-store` because they contain tokens or audit history;
+every 4xx and 5xx response is also `no-store`.
 
 ## API reference
 

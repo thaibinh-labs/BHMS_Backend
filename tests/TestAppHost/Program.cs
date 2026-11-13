@@ -10,6 +10,7 @@ public class Program
 
         builder
             .AddPostgres(Services.DatabaseServer)
+            .WithImageTag(Services.PostgresImageTag)
             .AddDatabase(Services.Database, Services.DatabaseName);
 
         builder.Build().Run();

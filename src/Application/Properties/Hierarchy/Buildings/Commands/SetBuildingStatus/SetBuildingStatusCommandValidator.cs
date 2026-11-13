@@ -1,6 +1,5 @@
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Validation;
-using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 

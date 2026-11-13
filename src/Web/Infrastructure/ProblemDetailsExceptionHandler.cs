@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Infrastructure;
 
-public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService problemDetailsService)
-    : IExceptionHandler
+public sealed class ProblemDetailsExceptionHandler(
+    IProblemDetailsService problemDetailsService,
+    ILogger<ProblemDetailsExceptionHandler> logger
+) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -16,11 +18,21 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
         // Business rejections are mapped from Results at endpoints.
         var status = exception switch
         {
-            BadHttpRequestException { StatusCode: StatusCodes.Status400BadRequest } =>
-                StatusCodes.Status400BadRequest,
-            UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
+            BadHttpRequestException { StatusCode: >= 400 and < 500 } binding => binding.StatusCode,
+            AuthenticationRequiredException => StatusCodes.Status401Unauthorized,
             _ => StatusCodes.Status500InternalServerError,
         };
+
+        // .NET 10 no longer logs exceptions an IExceptionHandler handles, so log here. Only the
+        // type and trace id: messages and stacks can carry submitted values or provider details.
+        if (status == StatusCodes.Status500InternalServerError)
+        {
+            logger.UnexpectedException(
+                exception.GetType().FullName!,
+                ApiProblemDetailsDefaults.TraceIdOf(httpContext)
+            );
+        }
+
         httpContext.Response.StatusCode = status;
         await ApiProblemDetailsDefaults.WriteAsync(
             httpContext,

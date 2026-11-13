@@ -69,6 +69,11 @@ public sealed class MutationExecutor(
                             await transaction.RollbackAsync(CancellationToken.None);
                         }
                     }
+                    catch when (failure is not null)
+                    {
+                        // A rollback that fails after the attempt already failed (often on the same
+                        // broken connection) must not replace the original, classifiable failure.
+                    }
                     finally
                     {
                         try

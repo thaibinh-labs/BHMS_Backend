@@ -5,7 +5,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
@@ -113,43 +113,6 @@ public sealed partial class AccessService
         );
     }
 
-    public async Task<Result<RoleAccessDto>> UpdateRoleAsync(
-        Guid actorId,
-        Guid roleId,
-        Guid version,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var propertyId = await context
-            .Roles.Where(role => role.Id == roleId)
-            .Select(role => new { role.PropertyId })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (propertyId is null)
-        {
-            return Result<RoleAccessDto>.Failure(AccessErrors.NotFound(ResourceNames.Role, roleId));
-        }
-
-        return await ChangeAsync(
-            actorId,
-            propertyId.PropertyId,
-            AccessAuditDefinitions.For(AuditAction.SetRoleCapabilities),
-            roleId,
-            actor =>
-                ApplyRoleUpdateAsync(
-                    actorId,
-                    roleId,
-                    version,
-                    capabilities,
-                    isActive,
-                    actor,
-                    cancellationToken
-                ),
-            cancellationToken
-        );
-    }
-
     public Task<Result<RoleAccessDto>> UpdateScopedRoleAsync(
         Guid actorId,
         Guid? propertyId,
@@ -219,12 +182,12 @@ public sealed partial class AccessService
             .Select(assignment => assignment.UserId)
             .ToArrayAsync(cancellationToken);
 
-        await LockUsersAsync(
+        await context.LockAsync<ApplicationUser>(
             assignedUsers.Concat(globalUsers).Append(actorId),
             true,
             cancellationToken
         );
-        await LockRoleAsync(roleId, true, cancellationToken);
+        await context.LockAsync<ApplicationRole>([roleId], true, cancellationToken);
 
         var role = await context.Roles.SingleAsync(
             candidate => candidate.Id == roleId,
@@ -325,6 +288,25 @@ public sealed partial class AccessService
 
             foreach (var membership in memberships)
             {
+                var previousGrants = await context
+                    .UserPropertyGrants.Where(grant =>
+                        grant.UserId == membership.UserId
+                        && grant.PropertyId == membership.PropertyId
+                        && grant.IsActive
+                    )
+                    .Select(grant => grant.CapabilityKey)
+                    .ToArrayAsync(cancellationToken);
+                // A membership removed with its role is a member access change, audited as one.
+                Stage(
+                    actor,
+                    AccessAuditDefinitions.For(AuditAction.ReplacePropertyAccess),
+                    membership.UserId,
+                    membership.PropertyId,
+                    AccessAuditEvents.MemberAccess(
+                        new MemberAccessAuditSnapshot(membership.RoleId, previousGrants),
+                        new MemberAccessAuditSnapshot(null, [])
+                    )
+                );
                 membership.SetActive(false, actorId, timeProvider.GetUtcNow());
                 await ReplaceGrantsAsync(
                     actorId,
@@ -589,7 +571,11 @@ public sealed partial class AccessService
                 pagination,
                 user => new AccessUserSummaryDto(
                     user.Id,
-                    user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString(),
+                    // ApplicationUserNames.Shown, inlined because EF translates this constructor.
+                    user.DisplayName
+                        ?? user.UserName
+                        ?? user.Email
+                        ?? user.Id.ToString(),
                     user.IsActive,
                     ProtectedOwnerResolver
                         .Assignments(context)

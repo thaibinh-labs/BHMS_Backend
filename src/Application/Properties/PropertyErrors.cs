@@ -12,6 +12,12 @@ internal static class PropertyErrors
             AuditReasonCode.PropertyDuplicateCode
         );
 
+    internal static ApplicationError ActiveDescendants() =>
+        ApplicationErrors.Lifecycle(
+            PropertyMessages.PropertyActiveDescendants,
+            AuditReasonCode.HierarchyActiveDescendants
+        );
+
     internal static ApplicationError InvalidTransition() =>
         ApplicationErrors.Lifecycle(
             PropertyMessages.PropertyLifecycleConflict,

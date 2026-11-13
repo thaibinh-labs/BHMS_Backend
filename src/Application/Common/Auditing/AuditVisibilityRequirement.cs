@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Common.Auditing;
 

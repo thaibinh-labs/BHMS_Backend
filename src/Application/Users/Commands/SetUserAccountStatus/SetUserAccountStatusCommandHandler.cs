@@ -1,4 +1,3 @@
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Users.Auditing;

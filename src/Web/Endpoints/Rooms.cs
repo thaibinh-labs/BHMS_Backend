@@ -7,7 +7,6 @@ using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Application.Properties.Rooms.Queries.GetPropertyRooms;
 using BHMS_Backend.Application.Properties.Rooms.Queries.GetRoom;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -20,29 +19,23 @@ public sealed class Rooms : IEndpointGroup
     {
         groupBuilder
             .MapGet(ListPropertyRooms)
-            .Produces<PageResponse<RoomReadResponse>>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PageResponse<RoomReadResponse>>(StatusCodes.Status200OK);
         groupBuilder
             .MapGet(GetRoom, "/{roomId:guid}")
-            .Produces<RoomReadResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<RoomReadResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(CreateRoom)
             .Produces<RoomResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization()
             .WithIdempotency(Capabilities.PropertyManage, propertyScoped: true);
         groupBuilder
             .MapPut(UpdateRoom, "/{roomId:guid}")
-            .Produces<RoomResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<RoomResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(DeactivateRoom, "/{roomId:guid}/deactivate")
-            .Produces<RoomResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<RoomResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(ReactivateRoom, "/{roomId:guid}/reactivate")
-            .Produces<RoomResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<RoomResponse>(StatusCodes.Status200OK);
     }
 
     [EndpointSummary("Get Room")]

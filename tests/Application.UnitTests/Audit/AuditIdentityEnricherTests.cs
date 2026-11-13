@@ -1,7 +1,9 @@
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit;
+using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Users.Auditing;
@@ -305,15 +307,13 @@ public sealed class AuditIdentityEnricherTests
             store.Object,
             readAccess,
             search,
-            new BHMS_Backend.Application.Audit.Visibility.AuditReadProjector(s_catalog),
+            new AuditReadProjector(s_catalog),
             new AuditIdentityEnricher(store.Object, access.Object, s_catalog)
         ).Handle(new(Limit: 1), CancellationToken.None);
         identityRead.ShouldBeTrue();
         if (revoke)
         {
-            result.Error.Kind.ShouldBe(
-                BHMS_Backend.Application.Common.Results.ApplicationErrorKind.Forbidden
-            );
+            result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
         }
         else
         {

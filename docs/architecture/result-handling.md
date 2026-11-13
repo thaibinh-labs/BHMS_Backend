@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | guide |
 | Status | current |
-| Owner | Application / result pipeline and Web error mapping |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-11-03 (localized resources and HTTP presentation; verification recorded separately) |
 

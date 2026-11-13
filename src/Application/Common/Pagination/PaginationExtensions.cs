@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using BHMS_Backend.Application.Common.Results;
 
@@ -24,7 +25,7 @@ public static class PaginationExtensions
     public static Task<Result<PagedResult<TItem>>> ToPagedResultAsync<TSource, TItem>(
         this IOrderedQueryable<TSource> query,
         IPagedRequest request,
-        AutoMapper.IConfigurationProvider configuration,
+        IConfigurationProvider configuration,
         CancellationToken cancellationToken = default
     ) =>
         ToPagedResultCoreAsync(

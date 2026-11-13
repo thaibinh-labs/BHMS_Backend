@@ -168,7 +168,7 @@ public class WebSecurityAndHealthTests
             .Headers.GetValues("Access-Control-Allow-Headers")
             .ShouldHaveSingleItem()
             .ShouldBe(
-                "authorization,content-type,x-correlation-id",
+                "authorization,content-type,x-correlation-id,idempotency-key",
                 StringCompareShould.IgnoreCase
             );
     }
@@ -199,10 +199,25 @@ public class WebSecurityAndHealthTests
                 .Headers.GetValues("Access-Control-Allow-Headers")
                 .ShouldHaveSingleItem()
                 .ShouldBe(
-                    "authorization,content-type,x-correlation-id",
+                    "authorization,content-type,x-correlation-id,idempotency-key",
                     StringCompareShould.IgnoreCase
                 );
         }
+    }
+
+    [Test]
+    public async Task AllowedOriginShouldReadRateLimitReplayAndLanguageHeaders()
+    {
+        using var client = CreateHttpsClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/health/live");
+        request.Headers.Add("Origin", ProblemDetailsWebApiFactory.AllowedOrigin);
+
+        using var response = await client.SendAsync(request);
+
+        response
+            .Headers.GetValues("Access-Control-Expose-Headers")
+            .ShouldHaveSingleItem()
+            .ShouldBe("Retry-After,Location,Content-Language", StringCompareShould.IgnoreCase);
     }
 
     [Test]
@@ -307,7 +322,7 @@ public class WebSecurityAndHealthTests
         request.Headers.Add("Access-Control-Request-Method", method.Method);
         request.Headers.Add(
             "Access-Control-Request-Headers",
-            "authorization,content-type,x-correlation-id"
+            "authorization,content-type,x-correlation-id,idempotency-key"
         );
         return request;
     }

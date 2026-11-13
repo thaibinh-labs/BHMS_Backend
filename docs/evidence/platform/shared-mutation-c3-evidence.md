@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend engineering / Users and Access execution |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); [accepted decision](../../implementation/decisions/shared-mutation-execution.md); [implementation checklist](../../archive/plans/shared-mutation-execution-plan.md) |
 | Last reviewed | 2026-10-20 (historical C3 execution; unit/Web and Application PostgreSQL suites passed) |
 

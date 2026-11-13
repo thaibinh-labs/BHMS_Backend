@@ -1,9 +1,7 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using BHMS_Backend.Web.Infrastructure.Messages;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -23,24 +21,22 @@ public class Users : IEndpointGroup
         groupBuilder
             .MapPost(Login, "login")
             .AllowAnonymous()
+            .AddEndpointFilter<NoStoreFilter>()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name);
 
         groupBuilder
             .MapPost(Refresh, "refresh")
             .AllowAnonymous()
+            .AddEndpointFilter<NoStoreFilter>()
             .RequireRateLimiting(IdentityRateLimitPolicy.RefreshName);
 
-        groupBuilder
-            .MapPost(Logout, "logout")
-            .Produces(StatusCodes.Status200OK)
-            .RequireAuthorization();
+        groupBuilder.MapPost(Logout, "logout").Produces(StatusCodes.Status200OK);
 
-        groupBuilder.MapGet(Me, "me").RequireAuthorization();
+        groupBuilder.MapGet(Me, "me").Produces<CurrentUserResponse>().ProducesProblem(401);
 
         groupBuilder
             .MapPost(ChangePassword, "change-password")
             .Produces(StatusCodes.Status204NoContent)
-            .RequireAuthorization()
             .RequireRateLimiting(IdentityRateLimitPolicy.Name)
             .ProducesProblem(400)
             .ProducesProblem(401)
@@ -131,61 +127,25 @@ public class Users : IEndpointGroup
     [EndpointDescription(
         "Returns the authenticated active user's server-derived identity and effective access."
     )]
-    public static async Task<Results<Ok<CurrentUserResponse>, ChallengeHttpResult>> Me(
-        IUser currentUser,
-        UserManager<ApplicationUser> userManager,
-        IAccessService accessService,
+    public static async Task<IResult> Me(
+        ISender sender,
+        IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return TypedResults.Challenge();
-        }
-
-        var user = await userManager.FindByIdAsync(userId.ToString("D"));
-        if (user is not { IsActive: true })
-        {
-            return TypedResults.Challenge();
-        }
-
-        var access = await accessService.GetAccessSnapshotAsync(user.Id, cancellationToken);
-        var hasGlobalPropertyAccess = await accessService.HasGlobalPropertyAccessAsync(
-            user.Id,
-            cancellationToken
-        );
-        var globalCapabilities = access.Capabilities.Order(StringComparer.Ordinal).ToArray();
-        var accessVersion = await accessService.GetAccessVersionAsync(user.Id, cancellationToken);
-
-        return TypedResults.Ok(
-            new CurrentUserResponse(
-                user.Id,
-                user.DisplayName ?? user.UserName ?? user.Email ?? user.Id.ToString("D"),
-                user.IsActive,
-                hasGlobalPropertyAccess,
-                globalCapabilities,
-                accessVersion
-            )
-        );
+        var result = await sender.Send(new GetCurrentUserQuery(), cancellationToken);
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<CurrentUserResponse>(result.Value));
     }
 
     [EndpointSummary("Log out")]
     [EndpointDescription(
-        "Ends all of the authenticated user's sessions on every device. Existing access and refresh tokens become invalid; the client must also discard its tokens."
+        "Ends all of the authenticated user's sessions on every device. Takes no body; an empty JSON object is still accepted. Existing access and refresh tokens become invalid; the client must also discard its tokens."
     )]
-    public static async Task<IResult> Logout(
-        [FromBody] object empty,
-        IUser currentUser,
-        IIdentityService identityService,
-        CancellationToken cancellationToken
-    )
+    public static async Task<IResult> Logout(ISender sender, CancellationToken cancellationToken)
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return TypedResults.Challenge();
-        }
-
-        var result = await identityService.InvalidateSessionsAsync(userId, cancellationToken);
+        var result = await sender.Send(new LogoutCommand(), cancellationToken);
         return result.IsFailure ? result.Error.ToHttpResult() : TypedResults.Ok();
     }
 }

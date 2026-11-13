@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
@@ -92,7 +93,7 @@ public sealed partial class AccessService
                 cancellationToken
             );
 
-            await LockRoleAsync(role.Id, false, cancellationToken);
+            await context.LockAsync<ApplicationRole>([role.Id], false, cancellationToken);
 
             context.UserRoles.Add(
                 new ApplicationUserRole

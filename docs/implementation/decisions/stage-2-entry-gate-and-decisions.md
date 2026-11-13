@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | decision |
 | Status | accepted |
-| Owner | Properties / backend technical decisions |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-30 (paired Room location amendment; verification recorded separately) |
 

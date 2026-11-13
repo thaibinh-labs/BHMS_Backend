@@ -1,8 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
-using NUnit.Framework;
-using Shouldly;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 

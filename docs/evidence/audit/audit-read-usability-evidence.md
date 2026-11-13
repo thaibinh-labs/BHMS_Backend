@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Audit / Application metadata, Infrastructure reads, and Web contracts |
+| Owner | Binh Vo |
 | Authority | [Completed minimal implementation plan](../../archive/plans/audit-read-usability-plan.md); [Audit API contract](../../integration/audit/audit-read-api-contract.md); current source and executed checks |
 | Last reviewed | 2026-10-24 (C0-C4 backend acceptance complete; fresh Release build and 973 affected-suite tests passed) |
 

@@ -6,13 +6,13 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
-using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -74,6 +74,98 @@ public class IdentityTests : TestBase
         auditEvent.ResourceId.ShouldBe(owners[0].Id);
         auditEvent.ChangesJson.ShouldNotContain(email);
         auditEvent.ChangesJson.ShouldNotContain(ValidPassword);
+    }
+
+    [Test]
+    public async Task SeedingShouldAddNewBaselineCapabilitiesButNeverRegrantRemovedOnes()
+    {
+        await SeedDefaultProfilesAsync();
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var manager = await context.Roles.SingleAsync(role => role.Name == Roles.Manager);
+            // A capability added to the catalog after the role was seeded has no row at all.
+            await context
+                .RolePermissions.Where(mapping =>
+                    mapping.RoleId == manager.Id
+                    && mapping.PermissionKey == Capabilities.PropertyRead
+                )
+                .ExecuteDeleteAsync();
+            // An administrator's removal keeps the row and deactivates it.
+            await context
+                .RolePermissions.Where(mapping =>
+                    mapping.RoleId == manager.Id
+                    && mapping.PermissionKey == Capabilities.PropertyManage
+                )
+                .ExecuteUpdateAsync(setters =>
+                    setters.SetProperty(mapping => mapping.IsActive, false)
+                );
+        }
+
+        await SeedDefaultProfilesAsync();
+
+        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var mappings = await verify
+            .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+            .RolePermissions.Where(mapping => mapping.Role.Name == Roles.Manager)
+            .ToDictionaryAsync(mapping => mapping.PermissionKey, mapping => mapping.IsActive);
+        mappings[Capabilities.PropertyRead].ShouldBeTrue();
+        mappings[Capabilities.PropertyManage].ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task RefreshShouldIssueANewPairThatCanReadTheCurrentUser()
+    {
+        await SeedDefaultProfilesAsync();
+        await CreateUserAsync("refresh-owner@local", Roles.Owner, isActive: true);
+
+        // A separate host has its own rate limiter, so other tests can't exhaust it.
+        await using var server = new WebApiFactory(FunctionalTestSetup.ConnectionString);
+        using var client = CreateClient(server);
+        using var loginResponse = await LoginAsync("refresh-owner@local", ValidPassword, client);
+        var tokens = (await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+        loginResponse.Headers.CacheControl!.NoStore.ShouldBeTrue();
+
+        using var refreshResponse = await client.PostAsJsonAsync(
+            "/api/v1/users/refresh",
+            new { tokens.RefreshToken }
+        );
+        refreshResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        refreshResponse.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        var refreshed = (await refreshResponse.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+        refreshed.AccessToken.ShouldNotBe(tokens.AccessToken);
+        refreshed.RefreshToken.ShouldNotBeNullOrWhiteSpace();
+
+        using var currentUserRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
+        currentUserRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            refreshed.AccessToken
+        );
+        using var currentUserResponse = await client.SendAsync(currentUserRequest);
+        currentUserResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task RepeatedFailedLoginsShouldLockTheAccount()
+    {
+        await SeedDefaultProfilesAsync();
+        await CreateUserAsync("lockout@local", Roles.Manager, isActive: true);
+
+        // Failed sign-ins are recorded through UserManager, as PasswordSignInAsync does, so the
+        // shared login rate limit of the test host doesn't interfere.
+        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = (await users.FindByEmailAsync("lockout@local"))!;
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                (await users.AccessFailedAsync(user)).Succeeded.ShouldBeTrue();
+            }
+            (await users.IsLockedOutAsync(user)).ShouldBeTrue();
+        }
+
+        using var locked = await LoginAsync("lockout@local", ValidPassword);
+        locked.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -223,10 +315,8 @@ public class IdentityTests : TestBase
         var tokens = await loginResponse.Content.ReadFromJsonAsync<AccessTokenResponse>();
         tokens.ShouldNotBeNull();
 
-        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users/logout")
-        {
-            Content = JsonContent.Create(new { }),
-        };
+        // No body: logout takes none, and an empty object is covered by the inactive-user test.
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users/logout");
         logoutRequest.Headers.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             tokens.AccessToken
@@ -379,10 +469,7 @@ public class IdentityTests : TestBase
 
     private static HttpClient CreateClient(WebApiFactory factory) =>
         factory.CreateClient(
-            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-            }
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
         );
 
     private static Task<HttpResponseMessage> LoginAsync(

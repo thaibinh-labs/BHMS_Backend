@@ -99,6 +99,101 @@ public sealed class PropertyScopePolicyTests : TestBase
     }
 
     [Test]
+    public async Task ReadAndWritePathsShouldAgreeOnWhichMembershipsAreEligible()
+    {
+        var owner = await UserAsync("eligible-owner", Roles.Owner);
+        var staff = await UserAsync("eligible-staff");
+        var p = await PropertyAsync("ELIGIBLE-P");
+        var q = await PropertyAsync("ELIGIBLE-Q");
+        var r = await PropertyAsync("ELIGIBLE-R");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var local = (
+            await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
+        ).ShouldSucceed();
+        var manager = await RoleAsync(scope, Roles.Manager);
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                false,
+                [new(p, local.Id, []), new(r, manager.Id, [])]
+            )
+        ).ShouldSucceed();
+        // A P-local role on a Q membership can only arrive by raw SQL (the save guard refuses it);
+        // both read paths must still ignore it.
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        context.UserPropertyScopes.Add(
+            new UserPropertyScope(staff, q, local.Id, owner, DateTimeOffset.UtcNow)
+        );
+        await Should.ThrowAsync<InvalidOperationException>(() => context.SaveChangesAsync());
+        context.ChangeTracker.Clear();
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO "UserPropertyScopes" ("UserId", "PropertyId", "RoleId", "IsActive", "CreatedAtUtc", "CreatedByUserId", "LastModifiedAtUtc", "LastModifiedByUserId")
+            VALUES ({staff}, {q}, {local.Id}, true, now(), {owner}, now(), {owner})
+            """
+        );
+
+        var readable = (
+            await service.GetPropertyScopeAsync(staff, Capabilities.PropertyRead)
+        ).PropertyIds;
+
+        readable.ShouldBe(new HashSet<Guid> { p, r }, ignoreOrder: true);
+        foreach (var property in new[] { p, q, r })
+        {
+            (await service.GetPropertyAccessAsync(staff, property)).IsSuccess.ShouldBe(
+                readable.Contains(property),
+                property.ToString()
+            );
+        }
+    }
+
+    [Test]
+    public async Task AccessWritesThatChangeNothingShouldKeepTheSession()
+    {
+        var owner = await UserAsync("noop-owner", Roles.Owner);
+        var staff = await UserAsync("noop-staff");
+        var p = await PropertyAsync("NOOP-P");
+        var q = await PropertyAsync("NOOP-Q");
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var manager = await RoleAsync(scope, Roles.Manager);
+        PropertyAccessAssignment[] assignments = [new(p, manager.Id, [])];
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                await service.GetAccessVersionAsync(staff),
+                false,
+                assignments
+            )
+        ).ShouldSucceed();
+        var granted = await service.GetAccessVersionAsync(staff);
+
+        (
+            await service.SetUserAccessAsync(owner, staff, granted, false, assignments)
+        ).ShouldSucceed();
+        (await service.GetAccessVersionAsync(staff)).ShouldBe(granted);
+        (
+            await service.SetMemberAccessAsync(owner, p, staff, granted, manager.Id, [])
+        ).ShouldSucceed();
+        (await service.GetAccessVersionAsync(staff)).ShouldBe(granted);
+
+        (
+            await service.SetUserAccessAsync(
+                owner,
+                staff,
+                granted,
+                false,
+                [.. assignments, new(q, manager.Id, [])]
+            )
+        ).ShouldSucceed();
+        (await service.GetAccessVersionAsync(staff)).ShouldNotBe(granted);
+    }
+
+    [Test]
     public async Task StorageShouldEnforceOneMembershipAndRestrictiveRolePropertyRelationships()
     {
         var owner = await UserAsync("storage-owner", Roles.Owner);

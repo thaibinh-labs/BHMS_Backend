@@ -36,7 +36,7 @@ public sealed class PropertyResponseContractTests
         string itemSchema
     )
     {
-        await using var factory = new ProblemDetailsWebApiFactory();
+        var factory = SharedWebHost.Factory;
         using var client = factory.CreateClient();
         var document = JsonNode.Parse(await client.GetStringAsync("/openapi/v1.json"))!;
         var route = document["paths"]![path]!;

@@ -1,5 +1,4 @@
 using BHMS_Backend.Application.Audit;
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using Moq;
 using NUnit.Framework;

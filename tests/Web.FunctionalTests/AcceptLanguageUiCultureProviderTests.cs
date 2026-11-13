@@ -1,5 +1,6 @@
 using BHMS_Backend.Web.Infrastructure.Localization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 
@@ -57,15 +58,12 @@ public sealed class AcceptLanguageUiCultureProviderTests
         (await provider.DetermineProviderCultureResult(context)).ShouldBeNull();
         context.Request.Headers.AcceptLanguage = string.Join(',', Enumerable.Repeat("vi", 16));
         (await provider.DetermineProviderCultureResult(context)).ShouldNotBeNull();
-        context.Request.Headers.AcceptLanguage = new Microsoft.Extensions.Primitives.StringValues([
+        context.Request.Headers.AcceptLanguage = new StringValues([
             string.Join(',', Enumerable.Repeat("vi", 16)),
             "en",
         ]);
         (await provider.DetermineProviderCultureResult(context)).ShouldBeNull();
-        context.Request.Headers.AcceptLanguage = new Microsoft.Extensions.Primitives.StringValues([
-            new string('x', 4096),
-            "en",
-        ]);
+        context.Request.Headers.AcceptLanguage = new StringValues([new string('x', 4096), "en"]);
         (await provider.DetermineProviderCultureResult(context)).ShouldBeNull();
     }
 }

@@ -2,6 +2,8 @@ using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Shared;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace BHMS_Backend.Infrastructure.IntegrationTests.Data;
 
@@ -102,10 +104,7 @@ public partial class DatabaseConnectivityTests
         await using var context = new ApplicationDbContext(options);
         await context.Database.MigrateAsync();
         var migrations = context.Database.GetMigrations().ToArray();
-        var migrator =
-            Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(
-                context
-            );
+        var migrator = AccessorExtensions.GetService<IMigrator>(context);
         var authorizationIndex = Array.FindIndex(
             migrations,
             migration =>

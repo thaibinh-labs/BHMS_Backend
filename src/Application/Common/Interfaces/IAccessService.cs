@@ -81,15 +81,6 @@ public interface IAccessService
         CancellationToken cancellationToken = default
     );
 
-    Task<Result<RoleAccessDto>> UpdateRoleAsync(
-        Guid actorId,
-        Guid roleId,
-        Guid version,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive,
-        CancellationToken cancellationToken = default
-    );
-
     Task<Result<RoleAccessDto>> UpdateScopedRoleAsync(
         Guid actorId,
         Guid? propertyId,
@@ -119,11 +110,6 @@ public interface IAccessService
 
     Task<Result> ResetDevelopmentAccessAsync(
         Guid actorId,
-        CancellationToken cancellationToken = default
-    );
-
-    Task<IReadOnlySet<string>> GetCapabilitiesAsync(
-        Guid userId,
         CancellationToken cancellationToken = default
     );
 

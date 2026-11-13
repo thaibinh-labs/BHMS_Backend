@@ -1,20 +1,25 @@
+using System.Text.Json.Serialization;
+
 namespace BHMS_Backend.Web.Contracts;
 
 public sealed record CreatePropertyRequest(
-    string Code,
-    string Name,
+    [property: JsonRequired] string Code,
+    [property: JsonRequired] string Name,
     string? Address,
     string? Description
 );
 
 public sealed record UpdatePropertyRequest(
-    string Name,
+    [property: JsonRequired] string Name,
     string? Address,
     string? Description,
-    uint Version
+    [property: JsonRequired] uint Version
 );
 
-public sealed record PropertyLifecycleRequest(string Reason, uint Version);
+public sealed record PropertyLifecycleRequest(
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
 
 public sealed record PropertyResponse(
     Guid Id,

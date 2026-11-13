@@ -1,12 +1,14 @@
-using Ardalis.GuardClauses;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Properties.Auditing;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
+// The requests' AuditAction property hides the action constants.
+using AuditActions = BHMS_Backend.Application.Common.Auditing.AuditAction;
 
 namespace BHMS_Backend.Application.UnitTests.Common.Behaviours;
 
@@ -31,6 +33,42 @@ public class AuthorizationBehaviourTests
         _accessService.Reset();
         _auditService.Reset();
         _user.SetupGet(user => user.Id).Returns(ActorId);
+    }
+
+    [Test]
+    public async Task UnmarkedRequestShouldStillRequireASignedInUser()
+    {
+        _user.SetupGet(user => user.Id).Returns((Guid?)null);
+        var nextCalled = false;
+
+        var result = await CreateBehaviour<UnmarkedRequest>()
+            .Handle(
+                new UnmarkedRequest(),
+                _ =>
+                {
+                    nextCalled = true;
+                    return Task.FromResult(Result<string>.Success("handled"));
+                },
+                CancellationToken.None
+            );
+
+        result.Error.Kind.ShouldBe(ApplicationErrorKind.Unauthenticated);
+        nextCalled.ShouldBeFalse();
+        _accessService.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task RequestsWithoutCapabilitiesShouldRunForASignedInUserWithoutAccessReads()
+    {
+        var result = await CreateBehaviour<UnmarkedRequest>()
+            .Handle(
+                new UnmarkedRequest(),
+                _ => Task.FromResult(Result<string>.Success("handled")),
+                CancellationToken.None
+            );
+
+        result.Value.ShouldBe("handled");
+        _accessService.VerifyNoOtherCalls();
     }
 
     [Test]
@@ -344,6 +382,8 @@ public class AuthorizationBehaviourTests
     [Authorize(Capabilities.PropertyRead)]
     private sealed record PropertyReadRequest;
 
+    private sealed record UnmarkedRequest;
+
     [Authorize("unknown.capability")]
     private sealed record UnknownCapabilityRequest;
 
@@ -352,9 +392,7 @@ public class AuthorizationBehaviourTests
         : IAuditedRequest
     {
         public AuditOperationDefinition AuditOperation =>
-            BHMS_Backend.Application.Properties.Auditing.PropertyAuditDefinitions.For(
-                BHMS_Backend.Application.Common.Auditing.AuditAction.UpdateProperty
-            );
+            PropertyAuditDefinitions.For(AuditActions.UpdateProperty);
 
         public string AuditAction => "property.update";
 

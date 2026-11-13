@@ -16,8 +16,7 @@ internal sealed class ApplicationTransaction(IDbContextTransaction transaction)
             await transaction.CommitAsync(cancellationToken);
             _completed = true;
         }
-        catch (PostgresException exception)
-            when (exception.SqlState == PostgresErrorCodes.SerializationFailure)
+        catch (Exception exception) when (IsSerializationFailure(exception))
         {
             // PostgreSQL has already rolled back a failed Serializable COMMIT.
             _completed = true;
@@ -36,6 +35,14 @@ internal sealed class ApplicationTransaction(IDbContextTransaction transaction)
         await transaction.RollbackAsync(cancellationToken);
         _completed = true;
     }
+
+    // Providers can wrap the PostgreSQL error, so look through inner exceptions.
+    private static bool IsSerializationFailure(Exception? exception) =>
+        exception is not null
+        && (
+            exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
+            || IsSerializationFailure(exception.InnerException)
+        );
 
     public ValueTask DisposeAsync()
     {

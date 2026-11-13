@@ -70,22 +70,7 @@ public sealed class SetBuildingStatusCommandHandler(
 
             if (
                 !request.Reactivate
-                && (
-                    await context.Rooms.AnyAsync(
-                        room =>
-                            room.PropertyId == property.Id
-                            && room.BuildingId == building.Id
-                            && room.Status != RoomStatus.Inactive,
-                        token
-                    )
-                    || await context.Floors.AnyAsync(
-                        floor =>
-                            floor.PropertyId == property.Id
-                            && floor.BuildingId == building.Id
-                            && floor.Status == PropertyStatus.Active,
-                        token
-                    )
-                )
+                && await context.AnyActiveAsync(property.Id, building.Id, null, token)
             )
             {
                 return Result<Building>.Failure(BuildingErrors.ActiveDescendants());

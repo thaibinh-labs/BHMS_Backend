@@ -1,4 +1,3 @@
-using Ardalis.GuardClauses;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -108,7 +107,7 @@ public sealed class ResultPipelineTests
             new HostApplicationBuilderSettings { EnvironmentName = Environments.Production }
         );
         builder.Logging.ClearProviders();
-        builder.AddApplicationServices();
+        builder.Services.AddApplicationServices(builder.Configuration);
         var user = new Mock<IUser>();
         user.SetupGet(value => value.Id).Returns(authenticated ? Guid.NewGuid() : null);
         var access = new Mock<IAccessService>();

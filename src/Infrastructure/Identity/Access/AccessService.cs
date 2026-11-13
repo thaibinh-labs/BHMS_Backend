@@ -1,5 +1,4 @@
 using BHMS_Backend.Application.Access;
-using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -42,14 +41,6 @@ public sealed partial class AccessService(
             && !permission.IsDeprecated
         select permission.Key;
 
-    public async Task<IReadOnlySet<string>> GetCapabilitiesAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default
-    ) =>
-        (await GetAccessSnapshotAsync(userId, cancellationToken)).Capabilities.ToHashSet(
-            StringComparer.Ordinal
-        );
-
     public async Task<bool> HasCapabilityAsync(
         Guid userId,
         string capability,
@@ -65,7 +56,7 @@ public sealed partial class AccessService(
         CancellationToken cancellationToken = default
     )
     {
-        await LockUsersAsync([userId], false, cancellationToken);
+        await context.LockAsync<ApplicationUser>([userId], false, cancellationToken);
 
         if (!await HasGlobalPropertyAccessAsync(userId, cancellationToken))
         {
@@ -82,7 +73,7 @@ public sealed partial class AccessService(
                     && candidate.PropertyId == null,
                 cancellationToken
             );
-        await LockRoleAsync(role.Id, false, cancellationToken);
+        await context.LockAsync<ApplicationRole>([role.Id], false, cancellationToken);
         var capabilities = (await RoleCapabilities(role.Id).ToArrayAsync(cancellationToken))
             .Where(CapabilityCatalog.IsKnown)
             .Order(StringComparer.Ordinal)
@@ -118,14 +109,23 @@ public sealed partial class AccessService(
         CancellationToken cancellationToken
     )
     {
-        await LockUsersAsync([userId], false, cancellationToken);
+        await context.LockAsync<ApplicationUser>([userId], false, cancellationToken);
         var user = await context
             .Users.AsNoTracking()
             .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);
 
-        if (user is null || requireActive && !user.IsActive)
+        // The caller's own account missing or inactive is a lost session (401). A missing target
+        // account is just a missing resource (404); a 401 here would sign the administrator out.
+        if (requireActive && user is not { IsActive: true })
         {
             return Result<PropertyAccess>.Failure(ApplicationErrors.Unauthenticated());
+        }
+
+        if (user is null)
+        {
+            return Result<PropertyAccess>.Failure(
+                ApplicationErrors.NotFound(ResourceNames.User, userId)
+            );
         }
 
         if (await HasGlobalPropertyAccessAsync(userId, cancellationToken))
@@ -177,7 +177,7 @@ public sealed partial class AccessService(
         }
 
         var roleId = assignment.RoleId;
-        await LockRoleAsync(roleId, false, cancellationToken);
+        await context.LockAsync<ApplicationRole>([roleId], false, cancellationToken);
         var assignedRole = await context
             .Roles.AsNoTracking()
             .SingleOrDefaultAsync(role => role.Id == roleId, cancellationToken);
@@ -229,14 +229,7 @@ public sealed partial class AccessService(
     }
 
     private static bool CanAssign(ApplicationRole role, Guid propertyId) =>
-        role.IsActive
-        && !role.IsProtected
-        && (
-            role.PropertyId == propertyId && !role.IsDefault
-            || role.PropertyId == null
-                && role.IsDefault
-                && role.Name is Roles.Manager or Roles.CashierAccountant
-        );
+        MembershipEligibility.IsAssignable(role, propertyId);
 
     public async Task<PropertyScope> GetPropertyScopeAsync(
         Guid userId,
@@ -249,7 +242,7 @@ public sealed partial class AccessService(
             return new PropertyScope(false, new HashSet<Guid>());
         }
 
-        await LockUsersAsync([userId], false, cancellationToken);
+        await context.LockAsync<ApplicationUser>([userId], false, cancellationToken);
 
         if (
             !await context.Users.AnyAsync(
@@ -310,21 +303,18 @@ public sealed partial class AccessService(
 
     private IQueryable<Guid> ReadableMembershipPropertyIds(Guid userId, string capability)
     {
-        var candidates =
+        var candidates = (
             from scope in context.UserPropertyScopes
             join role in context.Roles on scope.RoleId equals role.Id
-            where
-                scope.UserId == userId
-                && scope.IsActive
-                && role.IsActive
-                && !role.IsProtected
-                && (
-                    role.PropertyId == scope.PropertyId && !role.IsDefault
-                    || role.PropertyId == null
-                        && role.IsDefault
-                        && (role.Name == Roles.Manager || role.Name == Roles.CashierAccountant)
-                )
-            select new { scope.PropertyId, RoleId = role.Id };
+            where scope.UserId == userId && scope.IsActive
+            select new MembershipEligibility.RoleAtProperty
+            {
+                Role = role,
+                PropertyId = scope.PropertyId,
+            }
+        )
+            .Where(MembershipEligibility.Assignable)
+            .Select(candidate => new { candidate.PropertyId, RoleId = candidate.Role.Id });
         var allowed =
             from candidate in candidates
             where
@@ -356,59 +346,6 @@ public sealed partial class AccessService(
             select candidate.PropertyId;
 
         return allowed;
-    }
-
-    private async Task LockUsersAsync(
-        IEnumerable<Guid> ids,
-        bool write,
-        CancellationToken cancellationToken
-    )
-    {
-        if (context.Database.CurrentTransaction is null)
-        {
-            return;
-        }
-
-        foreach (var id in ids.Distinct().Order())
-        {
-            if (write)
-            {
-                await context.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {id} FOR UPDATE",
-                    cancellationToken
-                );
-            }
-            else
-            {
-                await context.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {id} FOR SHARE",
-                    cancellationToken
-                );
-            }
-        }
-    }
-
-    private async Task LockRoleAsync(Guid id, bool write, CancellationToken cancellationToken)
-    {
-        if (context.Database.CurrentTransaction is null)
-        {
-            return;
-        }
-
-        if (write)
-        {
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM \"AspNetRoles\" WHERE \"Id\" = {id} FOR UPDATE",
-                cancellationToken
-            );
-        }
-        else
-        {
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM \"AspNetRoles\" WHERE \"Id\" = {id} FOR SHARE",
-                cancellationToken
-            );
-        }
     }
 
     private async Task InvalidateAsync(

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using System.Resources;
+using System.Text;
 using BHMS_Backend.Web.Infrastructure.Messages;
 
 namespace BHMS_Backend.Web.FunctionalTests;
@@ -36,7 +37,7 @@ public sealed class HttpErrorMessageResourcesTests
             System
                 .Text.CompositeFormat.Parse(text)
                 .MinimumArgumentCount.ShouldBe(
-                    System.Text.CompositeFormat.Parse((string)entry.Value!).MinimumArgumentCount
+                    CompositeFormat.Parse((string)entry.Value!).MinimumArgumentCount
                 );
         }
     }

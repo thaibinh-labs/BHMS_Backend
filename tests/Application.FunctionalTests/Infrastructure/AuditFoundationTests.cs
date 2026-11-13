@@ -1,14 +1,17 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users.Auditing;
 using BHMS_Backend.Domain.Constants;
-using BHMS_Backend.Infrastructure.Auditing;
+using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
@@ -69,7 +72,7 @@ public class AuditFoundationTests : TestBase
                 scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
                 new RejectingAuditService(),
                 scope.ServiceProvider.GetRequiredService<TimeProvider>(),
-                scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>(),
+                scope.ServiceProvider.GetRequiredService<IHostEnvironment>(),
                 scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
                 new MutationExecutor(
                     context,
@@ -139,9 +142,7 @@ public class AuditFoundationTests : TestBase
                 "sensitive-role-name",
                 [Capabilities.PropertyRead]
             )
-        ).Error.Kind.ShouldBe(
-            BHMS_Backend.Application.Common.Results.ApplicationErrorKind.NotFound
-        );
+        ).Error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
         var audit = await scope
             .ServiceProvider.GetRequiredService<ApplicationDbContext>()
             .AuditEvents.SingleAsync();
@@ -171,28 +172,34 @@ public class AuditFoundationTests : TestBase
         using (var sqlScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var context = sqlScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await Should.ThrowAsync<PostgresException>(() =>
-                context.Database.ExecuteSqlRawAsync("DELETE FROM \"AuditEvents\"")
-            );
+            // DELETE, UPDATE and TRUNCATE all bypass EF; the database itself refuses each one.
+            foreach (
+                var statement in new[]
+                {
+                    "DELETE FROM \"AuditEvents\"",
+                    "UPDATE \"AuditEvents\" SET \"Outcome\" = 'Denied'",
+                    "TRUNCATE \"AuditEvents\"",
+                }
+            )
+            {
+                (
+                    await Should.ThrowAsync<PostgresException>(() =>
+                        context.Database.ExecuteSqlRawAsync(statement)
+                    )
+                ).MessageText.ShouldContain("append-only");
+            }
+            (await context.AuditEvents.CountAsync()).ShouldBe(1);
         }
     }
 
     private static AuditEventDraft CreateDraft(Guid resourceId)
     {
-        return BHMS_Backend.Application.Users.Auditing.UserAuditEvents.Bootstrap(
-            resourceId,
-            Roles.Owner
-        );
+        return UserAuditEvents.Bootstrap(resourceId, Roles.Owner);
     }
 
     private static async Task<Guid> AddPropertyAsync()
     {
-        var property = BHMS_Backend.Domain.Properties.Property.Create(
-            "AUDIT-P",
-            "Audit Property",
-            null,
-            null
-        );
+        var property = Property.Create("AUDIT-P", "Audit Property", null, null);
         await TestApp.AddAsync(property);
 
         return property.Id;

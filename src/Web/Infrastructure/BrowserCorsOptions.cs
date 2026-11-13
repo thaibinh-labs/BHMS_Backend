@@ -60,7 +60,14 @@ internal sealed class ConfigureBrowserCorsPolicy(IOptions<BrowserCorsOptions> br
                     .WithHeaders(
                         HeaderNames.Authorization,
                         HeaderNames.ContentType,
-                        "X-Correlation-ID"
+                        "X-Correlation-ID",
+                        IdempotencyFilter.HeaderName
+                    )
+                    // The SPA reads these on cross-origin responses (rate limits, replays, language).
+                    .WithExposedHeaders(
+                        HeaderNames.RetryAfter,
+                        HeaderNames.Location,
+                        HeaderNames.ContentLanguage
                     )
         );
     }

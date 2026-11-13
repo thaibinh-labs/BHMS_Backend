@@ -1,4 +1,3 @@
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
@@ -73,10 +72,7 @@ public class ApplicationDbContextInitialiser
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                "Database migration failed. ExceptionType={ExceptionType}",
-                ex.GetType().Name
-            );
+            _logger.MigrationFailed(ex.GetType().Name);
             throw;
         }
     }
@@ -89,10 +85,7 @@ public class ApplicationDbContextInitialiser
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                "Database seeding failed. ExceptionType={ExceptionType}",
-                ex.GetType().Name
-            );
+            _logger.SeedingFailed(ex.GetType().Name);
             throw;
         }
     }
@@ -135,23 +128,24 @@ public class ApplicationDbContextInitialiser
                 }
             }
 
-            var hasAnyMapping = await _context.RolePermissions.AnyAsync(mapping =>
-                mapping.RoleId == role.Id
-            );
-
-            if (!hasAnyMapping)
-            {
-                _context.RolePermissions.AddRange(
-                    baselineCapabilities.Select(capability => new RolePermission
+            // A capability the role has never had a row for is new to the catalog: grant it.
+            // An administrator's removal keeps the row inactive, so it is never re-granted here.
+            var known = await _context
+                .RolePermissions.Where(mapping => mapping.RoleId == role.Id)
+                .Select(mapping => mapping.PermissionKey)
+                .ToListAsync();
+            _context.RolePermissions.AddRange(
+                baselineCapabilities
+                    .Except(known, StringComparer.Ordinal)
+                    .Select(capability => new RolePermission
                     {
                         RoleId = role.Id,
                         PermissionKey = capability,
                         IsActive = true,
                     })
-                );
-            }
+            );
 
-            if (role.IsProtected && hasAnyMapping)
+            if (role.IsProtected && known.Count > 0)
             {
                 await EnsureCriticalOwnerMappingsAsync(role.Id);
             }
@@ -166,7 +160,7 @@ public class ApplicationDbContextInitialiser
 
         if (await HasActiveOwnerAsync())
         {
-            _logger.LogInformation("An active Owner already exists; one-time setup was skipped.");
+            _logger.BootstrapOwnerSkipped();
 
             return;
         }
@@ -206,9 +200,7 @@ public class ApplicationDbContextInitialiser
 
         await transaction.CommitAsync();
 
-        _logger.LogInformation(
-            "Bootstrap Owner was created. Remove the one-time bootstrap secret configuration."
-        );
+        _logger.BootstrapOwnerCreated();
     }
 
     private async Task UpsertPermissionDefinitionsAsync()

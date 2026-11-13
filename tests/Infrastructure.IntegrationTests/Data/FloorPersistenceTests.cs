@@ -1,6 +1,5 @@
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
-using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;

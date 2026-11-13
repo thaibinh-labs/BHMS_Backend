@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | index |
 | Status | current |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-11-03 (backend localization guidance and evidence indexed) |
 
@@ -39,6 +39,7 @@ Responsibilities and shared implementation rules.
 
 Contributor conventions and verification boundaries.
 
+- [Adding a module](development/new-module.md) — the Rooms slice layout and every place a new module touches.
 - [AutoMapper contributor guidance](development/automapper-guidance.md)
 - [Contract values and validation ownership](development/contract-values-and-validation.md) — canonical values, field paths, limits and parser guards.
 - [BHMS Backend Coding Standard](development/coding-standard.md)
@@ -90,6 +91,7 @@ Dated observations; past passes do not certify current deployment.
 
 - [Contract values centralization evidence](evidence/platform/contract-values-centralization-evidence.md) — baseline, occurrence inventory and final verification.
 - [Contract values baseline inventory](evidence/platform/contract-values-inventory.csv) — original source locations and ownership dispositions.
+- [Quality standards verification](evidence/platform/quality-standards-verification.md) — gates, test counts and limits for the quality standards branch.
 
 - [Centralized error messages C0 baseline](evidence/error-messages/centralized-error-messages-c0-baseline.md) — message inventory, compatibility expectations, focused baseline assertions, and execution limits.
 - [Centralized error messages C1 evidence](evidence/error-messages/centralized-error-messages-c1-evidence.md) — typed resource foundation, neutral fallback/formatting checks, and infrastructure-free regression results.

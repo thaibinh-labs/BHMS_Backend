@@ -83,7 +83,10 @@ public sealed class Room : BaseAuditableEntity
     {
         if (!IsValidLocation(buildingId, floorId))
         {
-            throw new ArgumentException("A consistent Building and Floor selection is required.");
+            throw new ArgumentException(
+                "A consistent Building and Floor selection is required.",
+                nameof(floorId)
+            );
         }
     }
 
@@ -105,10 +108,7 @@ public sealed class Room : BaseAuditableEntity
                 nameof(area)
             );
         }
-        if (capacity < MinimumCapacity)
-        {
-            throw new ArgumentOutOfRangeException(nameof(capacity));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(capacity, MinimumCapacity);
         ArgumentNullException.ThrowIfNull(currentRentalPrice);
         return typeLabel.Trim();
     }

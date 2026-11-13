@@ -1,5 +1,4 @@
 using BHMS_Backend.Application.Audit;
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;

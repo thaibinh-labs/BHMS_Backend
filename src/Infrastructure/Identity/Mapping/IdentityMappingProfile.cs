@@ -17,13 +17,7 @@ public sealed class IdentityMappingProfile : Profile
             )
             .ForCtorParam(
                 nameof(UserAccountSnapshot.DisplayName),
-                option =>
-                    option.MapFrom(source =>
-                        source.DisplayName
-                        ?? source.UserName
-                        ?? source.Email
-                        ?? source.Id.ToString("D")
-                    )
+                option => option.MapFrom(ApplicationUserNames.Shown)
             );
     }
 }

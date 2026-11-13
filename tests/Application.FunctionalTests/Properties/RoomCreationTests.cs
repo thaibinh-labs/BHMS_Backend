@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -335,12 +337,9 @@ public sealed class RoomCreationTests : TestBase
         var body = Body(property.Id);
         body[field] = field switch
         {
-            "capacity" => int.Parse(value, System.Globalization.CultureInfo.InvariantCulture),
-            "currentRentalAmount" => long.Parse(
-                value,
-                System.Globalization.CultureInfo.InvariantCulture
-            ),
-            "area" => decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture),
+            "capacity" => int.Parse(value, CultureInfo.InvariantCulture),
+            "currentRentalAmount" => long.Parse(value, CultureInfo.InvariantCulture),
+            "area" => decimal.Parse(value, CultureInfo.InvariantCulture),
             "buildingId" or "floorId" => Guid.Empty,
             _ => value == "limit" ? new string('X', field == "code" ? 33 : 101) : value,
         };
@@ -431,7 +430,7 @@ public sealed class RoomCreationTests : TestBase
             cashier,
             property,
             Roles.CashierAccountant,
-            [BHMS_Backend.Application.Common.Security.Capabilities.PropertyManage]
+            [Capabilities.PropertyManage]
         );
         var token = await HierarchyTestSupport.TokenAsync(cashier);
         using var hidden = await CreateAsync(token, Body(outside.Id));

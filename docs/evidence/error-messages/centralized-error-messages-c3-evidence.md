@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend engineering / Identity and Access adapters; Web error presentation |
+| Owner | Binh Vo |
 | Authority | [Implementation plan](../../implementation/plans/centralized-error-messages-plan.md); [C0 inventory](centralized-error-messages-c0-baseline.md); [C2 evidence](centralized-error-messages-c2-evidence.md); [API error contract](../../integration/api-error-contract.md) |
 | Last reviewed | 2026-10-23 (C3 source migration and infrastructure-free regression checks; C4/C5 remain open) |
 

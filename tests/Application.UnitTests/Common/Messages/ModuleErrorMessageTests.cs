@@ -113,6 +113,12 @@ public sealed class ModuleErrorMessageTests
             AuditReasonCode.PropertyLifecycleConflict
         ).SetName("PropertyErrors.InvalidTransition preserves C0 semantics");
         yield return new TestCaseData(
+            (Func<ApplicationError>)PropertyErrors.ActiveDescendants,
+            ApplicationErrorKind.Lifecycle,
+            "Active descendants prevent Property deactivation.",
+            AuditReasonCode.HierarchyActiveDescendants
+        ).SetName("PropertyErrors.ActiveDescendants names its own reason");
+        yield return new TestCaseData(
             (Func<ApplicationError>)BuildingErrors.DuplicateCode,
             ApplicationErrorKind.Duplicate,
             "A Building with the same code already exists in this Property.",

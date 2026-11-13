@@ -14,7 +14,10 @@ public sealed class Money : ValueObject
     {
         if (amount < MinimumAmount || currency != CurrencyCodes.Vnd)
         {
-            throw new ArgumentException("A non-negative VND amount is required.");
+            throw new ArgumentException(
+                "A non-negative VND amount is required.",
+                amount < MinimumAmount ? nameof(amount) : nameof(currency)
+            );
         }
         return new Money(amount);
     }

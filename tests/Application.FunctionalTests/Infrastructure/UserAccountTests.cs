@@ -9,7 +9,6 @@ using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Application.Users.Auditing;
 using BHMS_Backend.Domain.Constants;
@@ -38,7 +37,7 @@ public sealed class UserAccountTests : TestBase
     public void StartAccountHttpHost()
     {
         // A real, separate host keeps these credential scenarios independent of the shared
-        // suite's 10/minute IP quota without changing the production limiter.
+        // suite's per-IP rate limit without changing the production limiter.
         _factory = new WebApiFactory(FunctionalTestSetup.ConnectionString);
         _client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions
@@ -142,6 +141,26 @@ public sealed class UserAccountTests : TestBase
             new { inactive.AccessVersion, Reason = "Return" }
         );
         (await ReadAsync<UserAccountDto>(enabled)).IsActive.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task StatusChangeShouldNotStoreTheFallbackDisplayName()
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var token = await TokenAsync(owner);
+        var staff = await TestApp.RunAsUserAsync("unnamed@example.com", Password, []);
+        var before = await TestApp.FindAsync<ApplicationUser>(staff);
+        before!.DisplayName.ShouldBeNull();
+
+        using var disabled = await SendAsync(
+            token,
+            HttpMethod.Post,
+            $"/api/v1/users/{staff}/deactivate",
+            new { before.AccessVersion, Reason = "Staff departure" }
+        );
+
+        (await ReadAsync<UserAccountDto>(disabled)).IsActive.ShouldBeFalse();
+        (await TestApp.FindAsync<ApplicationUser>(staff))!.DisplayName.ShouldBeNull();
     }
 
     [Test]
@@ -638,6 +657,17 @@ public sealed class UserAccountTests : TestBase
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var target = await CreateAsync(owner, OwnerRequest("revision@example.com"));
+        // An access write that changes nothing keeps the revision, so this one makes a change.
+        var property = await CapabilityAuthorizationTests.PropertyAsync("REVISION-RACE");
+        Guid managerId;
+        using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
+        {
+            managerId = await setup
+                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .Roles.Where(role => role.Name == Roles.Manager)
+                .Select(role => role.Id)
+                .SingleAsync();
+        }
         async Task<bool> MutateAsync(bool accessWrite)
         {
             using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -646,7 +676,13 @@ public sealed class UserAccountTests : TestBase
             {
                 var outcome = await services
                     .GetRequiredService<IAccessService>()
-                    .SetUserAccessAsync(owner, target.Id, target.AccessVersion, true, []);
+                    .SetUserAccessAsync(
+                        owner,
+                        target.Id,
+                        target.AccessVersion,
+                        false,
+                        [new(property, managerId, [])]
+                    );
                 if (outcome.IsFailure)
                 {
                     outcome.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);

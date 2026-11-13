@@ -8,7 +8,6 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
-using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication;
@@ -16,6 +15,7 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Application.FunctionalTests.Properties;
@@ -179,7 +179,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
                 services.GetRequiredService<UserManager<ApplicationUser>>(),
                 new RejectingAuditService(),
                 services.GetRequiredService<TimeProvider>(),
-                services.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>(),
+                services.GetRequiredService<IHostEnvironment>(),
                 services.GetRequiredService<IDatabaseExceptionClassifier>(),
                 new MutationExecutor(
                     services.GetRequiredService<ApplicationDbContext>(),

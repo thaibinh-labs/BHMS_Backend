@@ -19,5 +19,6 @@ public sealed class UserAccountMappingProfile : Profile
         CreateMap<ChangeOwnPasswordRequest, ChangeOwnPasswordCommand>();
         CreateMap<PropertyAccessAssignment, PropertyAccessAssignmentContract>();
         CreateMap<UserAccountDto, UserAccountResponse>();
+        CreateMap<CurrentUserDto, CurrentUserResponse>();
     }
 }

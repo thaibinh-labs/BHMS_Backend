@@ -7,7 +7,6 @@ using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Queries.GetFloors;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -22,28 +21,22 @@ public sealed class Floors : IEndpointGroup
         groupBuilder
             .MapPost(CreateFloor)
             .Produces<FloorResponse>(StatusCodes.Status201Created)
-            .RequireAuthorization()
             .WithIdempotency(Capabilities.PropertyManage, propertyScoped: true);
         groupBuilder
             .MapGet(ListFloors)
-            .Produces<PageResponse<FloorResponse>>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<PageResponse<FloorResponse>>(StatusCodes.Status200OK);
         groupBuilder
             .MapGet(GetFloor, "/{floorId:guid}")
-            .Produces<FloorResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<FloorResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPut(UpdateFloor, "/{floorId:guid}")
-            .Produces<FloorResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<FloorResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(DeactivateFloor, "/{floorId:guid}/deactivate")
-            .Produces<FloorResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<FloorResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(ReactivateFloor, "/{floorId:guid}/reactivate")
-            .Produces<FloorResponse>(StatusCodes.Status200OK)
-            .RequireAuthorization();
+            .Produces<FloorResponse>(StatusCodes.Status200OK);
     }
 
     [EndpointSummary("Create Floor")]

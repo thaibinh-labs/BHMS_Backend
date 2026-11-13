@@ -51,11 +51,13 @@ internal static class ApiProblemDetailsDefaults
         problemDetails.Title ??= definition.Title;
         problemDetails.Type ??= definition.Type;
         problemDetails.Extensions.TryAdd(ProblemDetailsKeys.Code, definition.Code);
-        problemDetails.Extensions[ProblemDetailsKeys.TraceId] = CorrelationContext.TraceId
-            is { Length: > 0 } traceId
-            ? traceId
-            : context.HttpContext.TraceIdentifier;
+        problemDetails.Extensions[ProblemDetailsKeys.TraceId] = TraceIdOf(context.HttpContext);
     }
+
+    internal static string TraceIdOf(HttpContext httpContext) =>
+        CorrelationContext.TraceId is { Length: > 0 } traceId
+            ? traceId
+            : httpContext.TraceIdentifier;
 
     private static (string Title, string Type, string Code) ForStatus(int statusCode) =>
         statusCode switch
@@ -83,7 +85,8 @@ internal static class ApiProblemDetailsDefaults
             StatusCodes.Status409Conflict => (
                 HttpErrorMessages.ConflictTitle,
                 "https://tools.ietf.org/html/rfc9110#section-15.5.10",
-                ApiErrorCodes.Conflict
+                // Every Application 409 sets a specific code; anything else is a generic HTTP error.
+                ApiErrorCodes.HttpError
             ),
             StatusCodes.Status500InternalServerError => (
                 HttpErrorMessages.UnexpectedTitle,

@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Hosting;
@@ -30,7 +32,7 @@ public sealed class AccessFailurePersistenceTests : TestBase
         int failures
     )
     {
-        var owner = await UserAsync("fault-owner", BHMS_Backend.Domain.Constants.Roles.Owner);
+        var owner = await UserAsync("fault-owner", Roles.Owner);
         var property = await PropertyAsync("FAULT");
         var probe = new SaveProbe(mode, failures);
         await using var root = new WebApiFactory(FunctionalTestSetup.ConnectionString);
@@ -99,7 +101,7 @@ public sealed class AccessFailurePersistenceTests : TestBase
     [Test]
     public async Task RealRoleNameConstraintRaceShouldReturnOneDuplicateAndOneSuccessWithOneDenial()
     {
-        var owner = await UserAsync("role-race-owner", BHMS_Backend.Domain.Constants.Roles.Owner);
+        var owner = await UserAsync("role-race-owner", Roles.Owner);
         var property = await PropertyAsync("ROLE-RACE");
         var probe = new SaveProbe("race", 0);
         await using var root = new WebApiFactory(FunctionalTestSetup.ConnectionString);
@@ -114,7 +116,7 @@ public sealed class AccessFailurePersistenceTests : TestBase
                     ))
                 )
         );
-        async Task<BHMS_Backend.Application.Common.Results.Result<BHMS_Backend.Application.Access.RoleAccessDto>> CreateAsync()
+        async Task<Result<RoleAccessDto>> CreateAsync()
         {
             using var scope = factory.Services.CreateScope();
             // Isolate the real named-constraint path from Identity's pre-insert duplicate lookup.
@@ -154,7 +156,7 @@ public sealed class AccessFailurePersistenceTests : TestBase
     [Test]
     public async Task RequiredDenialFailureShouldPropagateEvenWhenItLooksRetryable()
     {
-        var owner = await UserAsync("denial-owner", BHMS_Backend.Domain.Constants.Roles.Owner);
+        var owner = await UserAsync("denial-owner", Roles.Owner);
         var property = await PropertyAsync("DENIAL-FAULT");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;

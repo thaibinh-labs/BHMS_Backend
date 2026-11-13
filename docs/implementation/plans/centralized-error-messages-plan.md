@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | plan |
 | Status | active |
-| Owner | Application / module error factories and Web error presentation |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); [result handling](../../architecture/result-handling.md); [API error contract](../../integration/api-error-contract.md); current source |
 | Last reviewed | 2026-10-23 (standard Designer follow-up applied; historical C0-C4 evidence retained; C5 remains open) |
 

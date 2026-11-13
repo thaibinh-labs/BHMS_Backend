@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+// The inherited Roles table hides the role-name constants.
+using RoleNames = BHMS_Backend.Domain.Constants.Roles;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
@@ -110,7 +112,7 @@ public class ApplicationDbContext
                 .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted)
         )
         {
-            throw new InvalidOperationException("AuditEvent records are append-only.");
+            throw new InvalidOperationException(AuditEvent.AppendOnlyMessage);
         }
     }
 
@@ -162,19 +164,7 @@ public class ApplicationDbContext
             var role = await Roles
                 .AsNoTracking()
                 .SingleOrDefaultAsync(role => role.Id == membership.RoleId, cancellationToken);
-            if (
-                role is null
-                || !role.IsActive
-                || role.IsProtected
-                || !(
-                    role.PropertyId == membership.PropertyId && !role.IsDefault
-                    || role.PropertyId == null
-                        && role.IsDefault
-                        && role.Name
-                            is BHMS_Backend.Domain.Constants.Roles.Manager
-                                or BHMS_Backend.Domain.Constants.Roles.CashierAccountant
-                )
-            )
+            if (role is null || !MembershipEligibility.IsAssignable(role, membership.PropertyId))
             {
                 throw new InvalidOperationException(
                     "Active membership requires one assignable role in the same Property."
@@ -236,7 +226,7 @@ public class ApplicationDbContext
                 && (
                     !entry.Entity.IsDefault
                     || !entry.Entity.IsActive
-                    || entry.Entity.Name != BHMS_Backend.Domain.Constants.Roles.Owner
+                    || entry.Entity.Name != RoleNames.Owner
                 )
             )
             {

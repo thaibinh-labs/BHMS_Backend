@@ -4,9 +4,9 @@
 | --- | --- |
 | Type | guide |
 | Status | current |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-23 (contract value ownership and validation guidance; execution evidence recorded separately) |
+| Last reviewed | 2026-11-12 (added the change quality checklist) |
 
 This standard is for developers and coding agents contributing to `BHMS_Backend`. It combines the repository's established contracts with practical .NET guidance. The repository's `.editorconfig`, build settings, approved decisions, and business specifications are the enforceable sources of truth; this document explains how to apply them.
 
@@ -38,6 +38,22 @@ dotnet csharpier check .
 dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no-restore --verify-no-changes
 ```
 
+### 1.2. Names, comments and commits
+
+- Import a namespace with a `using` directive; do not write a fully qualified type name in code.
+  When a member or another type hides the name, add a file-level alias with a one-line comment,
+  such as `using RoleNames = BHMS_Backend.Domain.Constants.Roles;`. `global::` belongs only in
+  generated code. Full names inside strings and `cref` are fine.
+- Comment only what the code cannot say: a non-obvious reason, a constraint or a maintenance
+  hazard. Do not restate a name, a signature or the next line.
+- Treat equivalent members alike: comment all of them or none.
+- Comments carry no specification IDs and no figures that go stale, such as timings or counts.
+- Add XML documentation only to a public API whose name and signature are not enough.
+- Commits follow the shared BHMS commit convention in
+  `BHMS_Specifications/00-foundation/commit-convention.md`:
+  `<type>(<scope>): <imperative summary>`, lowercase, at most 72 characters, one coherent change.
+  The body is a list of capitalized `- ` bullet points. Do not add AI attribution lines.
+
 ## 2. Architecture and dependency direction
 
 This repository is a modular monolith based on Clean Architecture. Keep the existing project boundaries:
@@ -62,6 +78,7 @@ mapping configuration validation alone does not prove provider behavior.
 - Make invalid business state difficult to represent. Put invariants and valid state transitions in the Domain, not only in an endpoint or validator.
 - Use Application handlers to coordinate one use case: load required state, authorize, invoke domain behavior, persist, and return an application result.
 - Keep input validation distinct from business invariants. Validators provide early, field-oriented feedback; domain methods remain authoritative when invariants matter.
+- Domain and Infrastructure exceptions are guards against programmer error, not user messages: use the .NET throw helpers where they fit, otherwise short English text with the parameter name, and no resource keys. A rule a user can break is checked by a validator through a shared Domain predicate, or returned as an outcome such as `LifecycleTransitionOutcome` and mapped to a module error with a localized message.
 - Use explicit application ports for external effects. Keep application code independent of ASP.NET Core and database-provider exception types.
 - Use transactions for operations whose writes must succeed or fail together. Preserve documented isolation, audit atomicity, idempotency, and concurrency contracts; do not split an atomic use case into independently committed steps.
 - For BHMS resource authorization, a capability grant does not itself grant access to every resource. Enforce the required resource scope and default to denial. Do not infer a new global or property-scoped permission from role names or UI visibility.
@@ -129,6 +146,26 @@ Use the existing test projects and select the narrowest test boundary that prove
 4. For schema changes, follow `docs/operations/database-migrations.md`; for API/security/error changes, follow their owning docs under `docs/`.
 5. Review the final diff for scope, security, migration artifacts, generated files, and accidental formatting churn.
 6. Report files changed, checks run and results, and any unverified behavior or unresolved source conflict.
+
+### 8.1. Quality checklist for a change
+
+A reviewer ticks these before a change is merged. A change that breaks one needs a written reason in the commit or PR.
+
+| Area | Standard |
+| --- | --- |
+| Scope | The change fixes a named rule or a confirmed defect. Unrelated cleanup goes in its own change. |
+| Abstraction | A new interface, base class, generic helper, cache or pipeline concept has at least two current callers and a one-line reason. |
+| Size | One concern per commit. As a guide, under about 10 source files and 200 changed lines, excluding generated files and tests. |
+| Moves and renames | Namespaces, folders and types are renamed only in files already being changed for another reason. Do not migrate old code only for consistency. |
+| Contracts | Non-nullable request members are `[JsonRequired]`. Error codes come from the API error contract. A breaking change needs an approved decision record. |
+| Authorization | Every request declares `[Authorize]`, except the self-service requests listed in `RequestAuthorizationTests`; the pipeline requires a signed-in user for all of them. Property scope is applied in SQL before filters, counts and paging. |
+| Writes | Business writes go through `MutationExecutor`, with the success audit in the same commit. |
+| Errors | Handlers return `Result` for expected failures. Exceptions are not used for control flow. |
+| Tests | A bug fix includes the test that would have caught it. Tests do not use delays to prove ordering. |
+| Naming | New code follows the Rooms slice. Existing files keep their names unless they are already being changed. |
+| Names and comments | Types come from `using` directives or a commented alias, not qualified names. Comments follow section 1.2. |
+| Environments | Nothing is built for an environment that does not exist yet; hosting hardening waits for a hosting decision. |
+| Tooling | No new toolchain without a decision; stay on .NET, PowerShell and the existing scripts. |
 
 ## 9. Microsoft .NET references
 

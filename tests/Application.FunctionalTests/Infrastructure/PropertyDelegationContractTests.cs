@@ -73,6 +73,13 @@ public sealed class PropertyDelegationContractTests : TestBase
         var access = await current.Content.ReadFromJsonAsync<PropertyAccess>();
         access.ShouldNotBeNull();
         access.EffectiveCapabilities.ShouldContain(Capabilities.AccessUsersManage);
+        // An unknown member is a missing resource, never a lost session.
+        using var unknown = await SendAsync(
+            token,
+            HttpMethod.Get,
+            $"/api/v1/properties/{p}/users/{Guid.NewGuid()}/access"
+        );
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         using var membership = await SendAsync(
             token,
             HttpMethod.Get,
@@ -381,7 +388,7 @@ public sealed class PropertyDelegationContractTests : TestBase
             ).ShouldSucceed();
         });
         await started.Task;
-        await Task.Delay(100);
+        (await DatabaseLocks.SomeoneIsWaitingAsync()).ShouldBeTrue("the role edit must wait");
         revoke.IsCompleted.ShouldBeFalse();
         var property = await context.Properties.SingleAsync(item => item.Id == p);
         property.UpdateDetails("Before revocation", null, null);
@@ -491,7 +498,9 @@ public sealed class PropertyDelegationContractTests : TestBase
                     reader.Id,
                     [Capabilities.AuditRead]
                 );
-            await Task.Delay(100);
+            (await DatabaseLocks.SomeoneIsWaitingAsync()).ShouldBeTrue(
+                "the member write must wait for the role edit"
+            );
             attempted.IsCompleted.ShouldBeFalse();
             barrier.Release.Set();
             await edit.WaitAsync(TimeSpan.FromSeconds(15));

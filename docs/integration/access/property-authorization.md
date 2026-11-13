@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | contract |
 | Status | current |
-| Owner | Access / Application and Identity adapters |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
 
@@ -25,7 +25,7 @@ Owner manages shared defaults, global accounts/Owners, initial membership onboar
 
 Property creation/lifecycle, invoice.correct and payment.correct are hard Owner-only keys. Operational mappings/grants must be known and property-eligible. Delegate changes validate the entire resulting role-plus-grants set against actor effective access. Direct self changes and local-role edits changing the acting delegate’s effective access fail. Redundant edits that preserve effective access do not elevate the actor.
 
-Role reductions/deactivation validate affected assignments: an active staff account retains at least one valid readable membership. Deactivation archives memberships/grants for that role. Shared edits invalidate all affected assigned users across Properties; local edits invalidate assigned users at that Property. A per-user revision/security stamp invalidates that user’s sessions across contexts; unrelated users are untouched.
+Role reductions/deactivation validate affected assignments: an active staff account retains at least one valid readable membership. Deactivation archives memberships/grants for that role and records one member-access audit event per removed membership. Shared edits invalidate all affected assigned users across Properties; local edits invalidate assigned users at that Property. A per-user revision/security stamp invalidates that user’s sessions across contexts; unrelated users are untouched.
 
 Writes use shared Serializable execution, authorization row locks, concurrency tokens, and expected
 revisions. SQLSTATE 40001/40P01 permits three total attempts with cleared tracking and rebuilt actor
@@ -49,7 +49,7 @@ All administration endpoints require authentication. Global account discovery an
 | GET /api/v1/users | Owner global account discovery; search/page/pageSize, max 100 |
 | GET/PUT /api/v1/users/{userId}/access | Owner full target document/write: accessVersion, isGlobalOwner, assignments [{propertyId, roleId, extraCapabilities}] |
 | GET /api/v1/properties/{propertyId}/users | Property member discovery only; search/page/pageSize |
-| GET/PUT /api/v1/properties/{propertyId}/users/{userId}/access | Property membership only; write accessVersion, roleId, extraCapabilities. Null roleId removes membership; no other assignments in response. Responses add the member's `displayName` (falls back to user name, email, then id) |
+| GET/PUT /api/v1/properties/{propertyId}/users/{userId}/access | Property membership only; write accessVersion, roleId, extraCapabilities. Null roleId removes membership; no other assignments in response. Responses add the member's `displayName` (falls back to user name, email, then id); an unknown `userId` returns 404 `resource_not_found` |
 | GET /api/v1/roles | Owner shared default discovery |
 | PUT /api/v1/roles/{roleId} | Owner shared default edit: version, isActive, capabilities |
 | GET /api/v1/properties/{propertyId}/roles | Authorized property admin discovers shared operational defaults and local roles |
@@ -57,7 +57,7 @@ All administration endpoints require authentication. Global account discovery an
 | PUT /api/v1/properties/{propertyId}/roles/{roleId} | access.roles.manage: version, isActive, capabilities; local custom role only |
 | GET /api/v1/access/capabilities | Owner known capability catalog and property eligibility |
 
-GUID revisions are opaque equality values, not counters. Successful mutations return the current revision. Shared Role edits can change a target user revision between member reads/writes, so clients must reload on conflict. A successful self-independent role change may invalidate the editing actor’s token if the actor is also assigned that role; authenticate again as needed.
+GUID revisions are opaque equality values, not counters. Successful mutations return the current revision; a user or member access write that changes nothing keeps the revision and the user's sessions. Shared Role edits can change a target user revision between member reads/writes, so clients must reload on conflict. A successful self-independent role change may invalidate the editing actor’s token if the actor is also assigned that role; authenticate again as needed.
 
 Clients consume global access separately from contextual Property access. The prior global union response is retired. The retired property-scope endpoint and legacy mutation adapter signatures have been removed; callers must use the explicit revision/role/grants APIs.
 

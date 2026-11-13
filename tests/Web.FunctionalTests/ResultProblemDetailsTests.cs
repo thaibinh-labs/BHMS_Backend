@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using Ardalis.GuardClauses;
 using BHMS_Backend.Application.Common.Results;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -142,7 +141,7 @@ public sealed class ResultProblemDetailsTests
             ),
             "not-found" => new ApplicationError(
                 ApplicationErrorKind.NotFound,
-                new NotFoundException("Room", "hidden").Message,
+                "Queried object Room was not found, Key: hidden",
                 denialReasonCode: auditReason
             ),
             "duplicate" => new ApplicationError(

@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | guide |
 | Status | current |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 
@@ -13,8 +13,9 @@
 Approved BHMS specifications/decisions define business intent. Current backend source and contract
 tests establish implemented behavior; record discrepancies rather than silently treating source
 as a new business decision. Preserve DEC-074, public/persisted contracts, and explicit deferred work.
-Use one canonical document for each rule and link to it from consumers. Owner means the responsible
-module/layer or engineering boundary, not an invented individual.
+Use one canonical document for each rule and link to it from consumers. Owner is the person
+accountable for keeping the page current, Binh Vo for every current page; the folder and title say
+which module or layer the page covers. Archived pages keep their original metadata.
 
 ## Placement and lifecycle
 

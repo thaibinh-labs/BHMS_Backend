@@ -12,7 +12,6 @@ internal static class ApiErrorCodes
     internal const string DuplicateResource = "duplicate_resource";
     internal const string LifecycleConflict = "lifecycle_conflict";
     internal const string ConcurrencyConflict = "concurrency_conflict";
-    internal const string Conflict = "conflict";
     internal const string UnexpectedError = "unexpected_error";
     internal const string HttpError = "http_error";
 }

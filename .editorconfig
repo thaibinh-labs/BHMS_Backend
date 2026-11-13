@@ -228,6 +228,13 @@ dotnet_naming_style._camelcase.required_prefix = _
 dotnet_naming_style.s_camelcase.capitalization = camel_case
 dotnet_naming_style.s_camelcase.required_prefix = s_
 
+# Analyzer rules enforced in the build (EnforceCodeStyleInBuild). Warnings are errors.
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0011.severity = warning
+# Log through [LoggerMessage] methods in each project's log-message class, with constant templates.
+dotnet_diagnostic.CA1848.severity = warning
+dotnet_diagnostic.CA2254.severity = warning
+
 # Preserve Markdown hard line breaks (intentional override of the text default).
 [*.md]
 trim_trailing_whitespace = false

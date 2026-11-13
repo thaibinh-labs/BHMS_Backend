@@ -6,6 +6,7 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Identity;
@@ -122,7 +123,11 @@ public sealed partial class AccessService
                 {
                     return Result<UserAccessDto>.Failure(shape.Error);
                 }
-                await LockUsersAsync([actorId, userId], true, cancellationToken);
+                await context.LockAsync<ApplicationUser>(
+                    [actorId, userId],
+                    true,
+                    cancellationToken
+                );
 
                 var targetResult = await GetTargetAsync(userId, version, cancellationToken);
                 if (targetResult.IsFailure)
@@ -242,7 +247,15 @@ public sealed partial class AccessService
                     }
                 }
 
-                await InvalidateAsync(userId, actorId, cancellationToken);
+                var changes = AccessAuditEvents.UserAccess(
+                    before,
+                    new UserAccessAuditSnapshot(isOwner, assignments)
+                );
+                // A write that changes nothing keeps the user signed in.
+                if (Changed(changes))
+                {
+                    await InvalidateAsync(userId, actorId, cancellationToken);
+                }
                 await context.SaveChangesAsync(cancellationToken);
 
                 Stage(
@@ -250,10 +263,7 @@ public sealed partial class AccessService
                     AccessAuditDefinitions.For(AuditAction.ReplaceUserAccess),
                     userId,
                     null,
-                    AccessAuditEvents.UserAccess(
-                        before,
-                        new UserAccessAuditSnapshot(isOwner, assignments)
-                    )
+                    changes
                 );
 
                 return await ReadUserAccessAsync(userId, cancellationToken);
@@ -290,7 +300,11 @@ public sealed partial class AccessService
                     return Result<PropertyAccess>.Failure(shape.Error);
                 }
 
-                await LockUsersAsync([actorId, userId], true, cancellationToken);
+                await context.LockAsync<ApplicationUser>(
+                    [actorId, userId],
+                    true,
+                    cancellationToken
+                );
 
                 var targetResult = await GetTargetAsync(userId, version, cancellationToken);
                 if (targetResult.IsFailure)
@@ -389,17 +403,21 @@ public sealed partial class AccessService
                     }
                 }
 
-                await InvalidateAsync(userId, actorId, cancellationToken);
+                var changes = AccessAuditEvents.MemberAccess(
+                    before,
+                    new MemberAccessAuditSnapshot(roleId, grants)
+                );
+                if (Changed(changes))
+                {
+                    await InvalidateAsync(userId, actorId, cancellationToken);
+                }
 
                 Stage(
                     actor,
                     AccessAuditDefinitions.For(AuditAction.ReplacePropertyAccess),
                     userId,
                     propertyId,
-                    AccessAuditEvents.MemberAccess(
-                        before,
-                        new MemberAccessAuditSnapshot(roleId, grants)
-                    )
+                    changes
                 );
 
                 if (roleId is null)
@@ -486,7 +504,7 @@ public sealed partial class AccessService
             );
         }
 
-        await LockRoleAsync(assignment.RoleId, false, cancellationToken);
+        await context.LockAsync<ApplicationRole>([assignment.RoleId], false, cancellationToken);
 
         var role = await context.Roles.SingleOrDefaultAsync(
             role => role.Id == assignment.RoleId,
@@ -623,4 +641,8 @@ public sealed partial class AccessService
             );
         }
     }
+
+    // Audit values are canonical, so an equal before and after means nothing changed.
+    private static bool Changed(IEnumerable<AuditFieldChange> changes) =>
+        changes.Any(change => change.Before != change.After);
 }

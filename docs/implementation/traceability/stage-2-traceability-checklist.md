@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | guide |
 | Status | complete |
-| Owner | Properties / acceptance |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-30 (paired Room location and independent filtering; current evidence linked separately) |
 

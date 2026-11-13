@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -51,7 +50,6 @@ public sealed class UserAccounts : IEndpointGroup
     private static RouteHandlerBuilder Configure(RouteHandlerBuilder endpoint)
     {
         return endpoint
-            .RequireAuthorization()
             .ProducesProblem(400)
             .ProducesProblem(401)
             .ProducesProblem(403)

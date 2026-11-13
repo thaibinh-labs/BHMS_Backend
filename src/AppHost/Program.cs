@@ -8,8 +8,10 @@ var databaseServer = builder
     .AddAzurePostgresFlexibleServer(Services.DatabaseServer)
     .WithPasswordAuthentication()
     .RunAsContainer(container =>
-        container.WithLifetime(ContainerLifetime.Persistent).WithDataVolume("bhms-postgres-data")
-    //.WithPgAdmin()
+        container
+            .WithImageTag(Services.PostgresImageTag)
+            .WithLifetime(ContainerLifetime.Persistent)
+            .WithDataVolume("bhms-postgres-data")
     )
     .AddDatabase(Services.Database, Services.DatabaseName);
 

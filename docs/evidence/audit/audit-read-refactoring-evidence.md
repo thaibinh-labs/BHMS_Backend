@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Audit / Application read use cases |
+| Owner | Binh Vo |
 | Authority | User-approved architectural refactoring proposal; [shared audit architecture](../../architecture/audit-core-implementation.md); current source and executed checks |
 | Last reviewed | 2026-10-26 (local refactoring verification; no deployment) |
 

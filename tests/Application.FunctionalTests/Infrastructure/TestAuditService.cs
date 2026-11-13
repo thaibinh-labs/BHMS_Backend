@@ -1,6 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Infrastructure.Auditing;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 

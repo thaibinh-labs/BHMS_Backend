@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | contract |
 | Status | current |
-| Owner | Users / Web and Identity adapters |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 
@@ -19,7 +19,7 @@ Business authorization follows [DEC-074 access](../access/property-authorization
 | --- | --- | --- |
 | POST /api/v1/users/login | Anonymous; Identity rate limit | ASP.NET Identity LoginRequest; returns protected bearer access/refresh tokens for an active account |
 | POST /api/v1/users/refresh | Anonymous; refresh rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
-| POST /api/v1/users/logout | Authenticated | Accepts an empty JSON object, ends the user's sessions on every device, and returns 200; client discards its tokens |
+| POST /api/v1/users/logout | Authenticated | Takes no body (an empty JSON object is still accepted), ends the user's sessions on every device, and returns 200; client discards its tokens |
 | GET /api/v1/users/me | Authenticated | Server-derived current identity and global access snapshot |
 | POST /api/v1/users/change-password | Authenticated; Identity rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
 
@@ -35,6 +35,10 @@ Token lifetimes are the ASP.NET Core bearer defaults: the access token lasts 1 h
 token 14 days. Login and refresh responses carry `expiresIn` in seconds for the access token. Each
 refresh issues a new pair. Logout, a password change or reset, and deactivation invalidate both
 tokens early through the security stamp. Clients should still treat a 401 as the source of truth.
+
+Passwords need at least 8 characters, plus the other ASP.NET Core Identity defaults. Five failed
+sign-ins lock an account for 15 minutes; login is refused during that time even with the right
+password.
 
 The current-user response contains `id`, `displayName`, `isActive`, `hasGlobalPropertyAccess`,
 `globalCapabilities`, and opaque `accessVersion`. Global capabilities never substitute for a

@@ -5,6 +5,7 @@ using BHMS_Backend.Web.Endpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -93,8 +94,7 @@ public sealed class ResultArchitectureTests
                 parameter
                     .GetCustomAttributes()
                     .Any(attribute =>
-                        attribute is AsParametersAttribute
-                        || attribute is Microsoft.AspNetCore.Mvc.FromBodyAttribute
+                        attribute is AsParametersAttribute || attribute is FromBodyAttribute
                     )
             )
             .ToArray();

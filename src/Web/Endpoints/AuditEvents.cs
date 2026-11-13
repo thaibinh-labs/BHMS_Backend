@@ -1,8 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Audit;
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
 
 namespace BHMS_Backend.Web.Endpoints;
 
@@ -33,19 +31,11 @@ public sealed class AuditEvents : IEndpointGroup
                 .Produces<AuditFilterOptionsResponse>(StatusCodes.Status200OK)
         );
 
-        group.AddEndpointFilter(
-            async (context, next) =>
-            {
-                context.HttpContext.Response.Headers.CacheControl = "private, no-store";
-
-                return await next(context);
-            }
-        );
+        group.AddEndpointFilter<NoStoreFilter>();
     }
 
     private static void Configure(RouteHandlerBuilder endpoint) =>
         endpoint
-            .RequireAuthorization()
             .ProducesProblem(400)
             .ProducesProblem(401)
             .ProducesProblem(403)

@@ -15,20 +15,8 @@ public sealed class UserAccountStore(
     IMapper mapper
 ) : IUserAccountStore
 {
-    public async Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
-    {
-        if (context.Database.CurrentTransaction is null)
-        {
-            throw new InvalidOperationException("Account locks require an existing transaction.");
-        }
-        foreach (var userId in userIds.Distinct().Order())
-        {
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {userId} FOR UPDATE",
-                cancellationToken
-            );
-        }
-    }
+    public Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
+        context.LockAsync<ApplicationUser>(userIds, write: true, cancellationToken);
 
     public async Task<UserAccountSnapshot?> GetAsync(
         Guid userId,
@@ -64,7 +52,12 @@ public sealed class UserAccountStore(
             return Result.Failure(UserAccountErrors.Concurrency());
         }
 
-        user.DisplayName = account.DisplayName;
+        // The snapshot shows a fallback when no name is stored; writing it back would turn the
+        // fallback into a stored name on every status or password change.
+        if (account.DisplayName != user.ShownName())
+        {
+            user.DisplayName = account.DisplayName;
+        }
         user.IsActive = account.IsActive;
         user.AccessVersion = account.AccessVersion;
         user.LastModifiedAtUtc = account.LastModifiedAtUtc;

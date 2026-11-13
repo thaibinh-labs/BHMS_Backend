@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | guide |
 | Status | current |
-| Owner | Backend engineering |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 
@@ -138,7 +138,7 @@ scope/filter/order/limits, nullable values, current versions, empty pages, and c
 appropriate test boundary. A LINQ-to-Objects test or valid configuration is not database evidence.
 
 The optional `AutoMapper:LicenseKey` comes from existing secret providers; see
-[configuration and secrets](../operations/configuration-and-secrets.md#5-automapper-license-and-configuration).
+[configuration and secrets](../operations/configuration-and-secrets.md#6-automapper-license-and-configuration).
 Do not commit or log the key, suppress license diagnostics, or claim real-license validation from
 synthetic configuration tests. The application runs without an explicit key; actual valid-key
 acceptance remains a separate external follow-up.

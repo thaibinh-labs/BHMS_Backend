@@ -22,6 +22,7 @@ Documentation starts at [docs/README.md](docs/README.md). Follow the [documentat
 ## Coding and security rules
 
 - Treat `docs/development/coding-standard.md` and `.editorconfig` as the repository convention. Prefer the smallest coherent change; avoid unrelated cleanup and broad rewrites.
+- Write commit messages and comments as section 1.2 of the coding standard describes; it links the shared BHMS commit convention.
 - Use the local CSharpier version pinned in `.config/dotnet-tools.json` for C#/XML layout; verify with `dotnet csharpier check .`. Follow the coding standard's `IDE0011` command for control-flow braces. Do not run broad analyzer fixes as part of formatting, and preserve generated files and versioned migrations excluded by `.csharpierignore`.
 - Keep nullable reference types enabled and resolve warnings. Do not suppress warnings or analyzers without a narrow, explained reason.
 - Validate input at the appropriate boundary and enforce business invariants in the Domain. Authorization must be deny-by-default and must verify both capability and resource scope where applicable.

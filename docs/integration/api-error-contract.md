@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | contract |
 | Status | current |
-| Owner | Web / API error contracts |
+| Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-11-03 (request localization and owned HTTP titles) |
 
@@ -62,6 +62,8 @@ unchanged, including the `http_error` code for 429 and other fallback HTTP statu
   30 days, after current authority is rechecked. Nothing is created again.
 - Same key with a different body or route: 409 `concurrency_conflict`.
 - Same key while the first request is still finishing: 409 `concurrency_conflict`; retry later.
+  If the create committed but its response could not be stored, after one minute the key returns
+  409 `lifecycle_conflict`: the resource exists, so reload instead of retrying.
 - Same key after the 30-day receipt has expired: 409 `lifecycle_conflict`. Reload the resource
   list to reconcile; the create never runs again.
 - A failed or rejected attempt stores no result, so the same key and body may be retried.
@@ -110,8 +112,13 @@ retains safe unexpected errors and framework authentication behavior; bearer cha
 status-code middleware retain their own boundaries.
 
 Framework request-binding exceptions with status 400 return safe `validation_failed` Problem
-Details, including malformed JSON and omitted required JSON members. Exception messages and
-submitted values are never included. Other unexpected exceptions retain the generic 500 contract.
+Details, including malformed JSON and omitted required JSON members. Every non-nullable request
+member is required; a nullable member may be omitted and then means null. Exception messages and
+submitted values are never included. Other binding failures keep their own 4xx status (for example
+413 for an oversized body). Only the Web's own `AuthenticationRequiredException` maps to 401; any
+other exception, including an `UnauthorizedAccessException` from infrastructure, keeps the generic
+500 contract. Unexpected exceptions are logged by type and trace id only (event 5000), never with
+their message or stack. A 409 without an Application code uses the generic `http_error` code.
 
 Duplicate roles use Duplicate, last-Owner and
 protected Owner state guards use Lifecycle, and explicit stale revisions use Concurrency.

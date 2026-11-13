@@ -1,26 +1,28 @@
+using System.Text.Json.Serialization;
+
 namespace BHMS_Backend.Web.Contracts;
 
 public sealed record ReplaceUserAccessRequest(
-    Guid AccessVersion,
-    bool IsGlobalOwner,
-    IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
+    [property: JsonRequired] Guid AccessVersion,
+    [property: JsonRequired] bool IsGlobalOwner,
+    [property: JsonRequired] IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
 );
 
 public sealed record ReplaceMemberAccessRequest(
-    Guid AccessVersion,
+    [property: JsonRequired] Guid AccessVersion,
     Guid? RoleId,
-    IReadOnlyCollection<string> ExtraCapabilities
+    [property: JsonRequired] IReadOnlyCollection<string> ExtraCapabilities
 );
 
 public sealed record CreatePropertyRoleRequest(
-    string Name,
-    IReadOnlyCollection<string> Capabilities
+    [property: JsonRequired] string Name,
+    [property: JsonRequired] IReadOnlyCollection<string> Capabilities
 );
 
 public sealed record UpdateRoleRequest(
-    Guid Version,
-    bool IsActive,
-    IReadOnlyCollection<string> Capabilities
+    [property: JsonRequired] Guid Version,
+    [property: JsonRequired] bool IsActive,
+    [property: JsonRequired] IReadOnlyCollection<string> Capabilities
 );
 
 public sealed record UserAccessResponse(

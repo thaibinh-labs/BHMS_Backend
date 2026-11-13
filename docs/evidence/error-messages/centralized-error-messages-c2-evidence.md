@@ -4,7 +4,7 @@
 | --- | --- |
 | Type | evidence |
 | Status | historical |
-| Owner | Backend engineering / Application module errors and validation |
+| Owner | Binh Vo |
 | Authority | [Implementation plan](../../implementation/plans/centralized-error-messages-plan.md); [C0 inventory](centralized-error-messages-c0-baseline.md); [C1 foundation](centralized-error-messages-c1-evidence.md); [API error contract](../../integration/api-error-contract.md) |
 | Last reviewed | 2026-10-23 (C2 Application migration, local tests, and static verification; C3-C5 remain open) |
 

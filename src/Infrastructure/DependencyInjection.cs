@@ -111,8 +111,15 @@ public static class DependencyInjection
             .AddApiEndpoints();
 
         builder.Services.Configure<IdentityOptions>(options =>
-            options.SignIn.RequireConfirmedAccount = true
-        );
+        {
+            options.SignIn.RequireConfirmedAccount = true;
+            // The specification sets no password policy; Owner accounts hold full authority, so
+            // the policy is stated here instead of relying on framework defaults.
+            options.Password.RequiredLength = 8;
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        });
         builder.Services.AddSingleton<
             IUserConfirmation<ApplicationUser>,
             ActiveAccountConfirmation

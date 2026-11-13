@@ -1,11 +1,12 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+// The factory's Services property hides the shared service names.
+using SharedServices = BHMS_Backend.Shared.Services;
 
 namespace BHMS_Backend.Application.FunctionalTests.Infrastructure;
 
@@ -14,7 +15,7 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
-            .UseSetting(BHMS_Backend.Shared.Services.DatabaseConnectionString, connectionString)
+            .UseSetting(SharedServices.DatabaseConnectionString, connectionString)
             // Local bootstrap secrets must not seed personal users into test fixtures.
             // Bootstrap tests supply their own explicit options.
             .UseSetting("Idempotency:DigestKeyId", "test-1")
