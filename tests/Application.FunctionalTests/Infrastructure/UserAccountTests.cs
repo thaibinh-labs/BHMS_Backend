@@ -37,7 +37,7 @@ public sealed class UserAccountTests : TestBase
     public void StartAccountHttpHost()
     {
         // A real, separate host keeps these credential scenarios independent of the shared
-        // suite's 10/minute IP quota without changing the production limiter.
+        // suite's per-IP rate limit without changing the production limiter.
         _factory = new WebApiFactory(FunctionalTestSetup.ConnectionString);
         _client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions

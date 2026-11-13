@@ -11,7 +11,8 @@ namespace BHMS_Backend.Web.Infrastructure;
 
 /// <summary>
 /// Create idempotency: an optional Idempotency-Key makes a create commit at most once
-/// and replays its original response for 30 days.
+/// and replays its original response for
+/// <see cref="IdempotencyStore.ReceiptLifetime"/>.
 /// </summary>
 internal sealed class IdempotencyFilter(string capability, bool propertyScoped) : IEndpointFilter
 {

@@ -1,7 +1,8 @@
 namespace BHMS_Backend.Infrastructure.Idempotency;
 
 /// <summary>
-/// One Idempotency-Key per actor: the kept request identity plus a 30-day copy of its response.
+/// One Idempotency-Key per actor: the kept request identity plus a copy of its
+/// response for <see cref="IdempotencyStore.ReceiptLifetime"/>.
 /// </summary>
 public sealed class IdempotencyRecord
 {

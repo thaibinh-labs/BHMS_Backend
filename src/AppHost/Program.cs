@@ -12,7 +12,6 @@ var databaseServer = builder
             .WithImageTag(Services.PostgresImageTag)
             .WithLifetime(ContainerLifetime.Persistent)
             .WithDataVolume("bhms-postgres-data")
-    //.WithPgAdmin()
     )
     .AddDatabase(Services.Database, Services.DatabaseName);
 

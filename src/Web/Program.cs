@@ -9,7 +9,6 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.AddServiceDefaults();
 
 builder.AddKeyVaultIfConfigured();
@@ -23,7 +22,6 @@ var app = builder.Build();
 // Fail before database initialization or serving requests when a mapping is invalid.
 app.Services.GetRequiredService<IMapper>().ConfigurationProvider.AssertConfigurationIsValid();
 
-// Configure the HTTP request pipeline.
 app.UseRequestLocalization();
 app.Use(
     async (context, next) =>
