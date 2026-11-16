@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | contract |
-| Status | draft |
+| Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-16 (first draft, before implementation) |
+| Last reviewed | 2026-11-16 (implemented; see [3.1 traceability](../../implementation/traceability/stage-3-1-traceability.md)) |
 
 Covers checkpoint 3.1 only: create, search and detail of a Tenant in a Property context. Update,
 deactivate/reactivate, Owner-mediated linking, attachments, Contract roles and Occupancy are not
