@@ -15,19 +15,24 @@ dotnet run --project src/AppHost
 
 AppHost needs Docker and starts PostgreSQL in a persistent volume. Development startup applies migrations and seed.
 
-Run test projects one at a time:
+Tests (build once, then reuse it):
 
 ```bash
-dotnet test tests/Domain.UnitTests -c Release
-dotnet test tests/Application.UnitTests -c Release
-dotnet test tests/Infrastructure.UnitTests -c Release
-dotnet test tests/Web.FunctionalTests -c Release
-dotnet test tests/Application.FunctionalTests -c Release
-dotnet test tests/Infrastructure.IntegrationTests -c Release
-dotnet test tests/Application.UnitTests --filter FullyQualifiedName~<Name>
+dotnet build BHMS_Backend.slnx -c Release
+dotnet test tests/Application.UnitTests -c Release --no-build --filter FullyQualifiedName~<Name>
+dotnet test tests/Application.FunctionalTests -c Release --no-build
+dotnet test BHMS_Backend.slnx -c Release --no-build
 ```
 
-`Application.FunctionalTests` and `Infrastructure.IntegrationTests` need Docker (real PostgreSQL via Aspire).
+The last line runs all six projects in parallel: about 2.5 minutes, against about 5 one at a time. `Application.FunctionalTests` (about 2 min) and `Infrastructure.IntegrationTests` need Docker (real PostgreSQL via Aspire); `Web.FunctionalTests` takes about 1 min, and the unit projects take seconds.
+
+Test in tiers so a change isn't tested longer than it needs:
+
+1. While working: only the tests for the code you touched, with `--filter`.
+2. Before a commit: build with 0 warnings, `dotnet csharpier check .`, and the test projects for the layers you changed (Domain → Domain.UnitTests; Application → Application.UnitTests and Application.FunctionalTests; Infrastructure → Infrastructure.UnitTests, and Infrastructure.IntegrationTests for persistence or migrations; Web → Web.FunctionalTests).
+3. Full suite: once before opening a PR, or leave it to CI, which runs everything on each PR. Don't run the full suite again after a fix that touches one layer.
+
+Run long suites in the background, and run the frontend checks at the same time.
 
 Formatting:
 
