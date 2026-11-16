@@ -3,6 +3,7 @@ using System.Reflection;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Idempotency;
 using BHMS_Backend.Infrastructure.Identity;
@@ -50,6 +51,10 @@ public class ApplicationDbContext
     public DbSet<Floor> Floors => Set<Floor>();
 
     public DbSet<Room> Rooms => Set<Room>();
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+
+    public DbSet<TenantPropertyLink> TenantPropertyLinks => Set<TenantPropertyLink>();
 
     public void SetOriginalRoomVersion(Room room, uint version) =>
         Entry(room).Property(candidate => candidate.Version).OriginalValue = version;

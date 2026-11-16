@@ -8,6 +8,7 @@ using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBui
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -213,6 +214,10 @@ public sealed class HierarchyConcurrencyTests : TestBase
         public DbSet<Building> Buildings => inner.Buildings;
         public DbSet<Floor> Floors => inner.Floors;
         public DbSet<Room> Rooms => inner.Rooms;
+
+        public DbSet<Tenant> Tenants => inner.Tenants;
+
+        public DbSet<TenantPropertyLink> TenantPropertyLinks => inner.TenantPropertyLinks;
 
         public void SetOriginalRoomVersion(Room room, uint version) =>
             inner.SetOriginalRoomVersion(room, version);

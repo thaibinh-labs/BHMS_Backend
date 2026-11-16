@@ -7,6 +7,7 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -170,6 +171,10 @@ public sealed class RoomAccessRaceTests : TestBase
         public DbSet<Building> Buildings => inner.Buildings;
         public DbSet<Floor> Floors => inner.Floors;
         public DbSet<Room> Rooms => inner.Rooms;
+
+        public DbSet<Tenant> Tenants => inner.Tenants;
+
+        public DbSet<TenantPropertyLink> TenantPropertyLinks => inner.TenantPropertyLinks;
 
         public void ClearTracking() => inner.ClearTracking();
 
