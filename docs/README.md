@@ -43,6 +43,7 @@ Contributor conventions and verification boundaries.
 - [AutoMapper contributor guidance](development/automapper-guidance.md)
 - [Contract values and validation ownership](development/contract-values-and-validation.md) — canonical values, field paths, limits and parser guards.
 - [BHMS Backend Coding Standard](development/coding-standard.md)
+- [Commit convention](development/commit-convention.md) — commit header, scopes, bullet body and no attribution.
 - [Testing strategy](development/testing-strategy.md)
 
 ## Integration

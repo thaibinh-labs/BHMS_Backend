@@ -50,7 +50,7 @@ dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no
 - Comments carry no specification IDs and no figures that go stale, such as timings or counts.
 - Add XML documentation only to a public API whose name and signature are not enough.
 - Commits follow the shared BHMS commit convention in
-  `BHMS_Specifications/00-foundation/commit-convention.md`:
+  [commit convention](commit-convention.md):
   `<type>(<scope>): <imperative summary>`, lowercase, at most 72 characters, one coherent change.
   The body is a list of capitalized `- ` bullet points. Do not add AI attribution lines.
 
