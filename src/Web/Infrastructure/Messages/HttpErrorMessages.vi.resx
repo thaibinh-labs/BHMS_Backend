@@ -51,6 +51,9 @@
   <data name="IdempotencyKeyInvalid" xml:space="preserve">
     <value>Idempotency-Key phải gồm 1 đến 128 ký tự ASCII hiển thị được.</value>
   </data>
+  <data name="IdempotencyKeyRequired" xml:space="preserve">
+    <value>Bắt buộc có header Idempotency-Key.</value>
+  </data>
   <data name="IdempotencyKeyReused" xml:space="preserve">
     <value>Idempotency-Key này đã được dùng cho một yêu cầu khác.</value>
   </data>

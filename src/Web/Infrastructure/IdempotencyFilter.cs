@@ -10,11 +10,12 @@ using Microsoft.Extensions.Options;
 namespace BHMS_Backend.Web.Infrastructure;
 
 /// <summary>
-/// Create idempotency: an optional Idempotency-Key makes a create commit at most once
+/// Create idempotency: an Idempotency-Key makes a create commit at most once
 /// and replays its original response for
 /// <see cref="IdempotencyStore.ReceiptLifetime"/>.
 /// </summary>
-internal sealed class IdempotencyFilter(string capability, bool propertyScoped) : IEndpointFilter
+internal sealed class IdempotencyFilter(string capability, bool propertyScoped, bool required)
+    : IEndpointFilter
 {
     public const string HeaderName = "Idempotency-Key";
 
@@ -29,6 +30,12 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped) 
         var http = context.HttpContext;
         var header = http.Request.Headers[HeaderName];
         var services = http.RequestServices;
+        if (header.Count == 0 && required)
+        {
+            return ApplicationErrors
+                .Validation(HeaderName, HttpErrorMessages.IdempotencyKeyRequired)
+                .ToHttpResult();
+        }
         if (header.Count == 0 || services.GetRequiredService<IUser>().Id is not { } actorId)
         {
             return await next(context);
@@ -173,13 +180,14 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped) 
 
 internal static class IdempotencyEndpointExtensions
 {
-    /// <summary>Accepts an optional Idempotency-Key; replay rechecks the given capability.</summary>
+    /// <summary>Accepts an Idempotency-Key, optional unless required; replay rechecks the given capability.</summary>
     public static RouteHandlerBuilder WithIdempotency(
         this RouteHandlerBuilder builder,
         string capability,
-        bool propertyScoped
+        bool propertyScoped,
+        bool required = false
     ) =>
         builder
-            .AddEndpointFilter(new IdempotencyFilter(capability, propertyScoped))
+            .AddEndpointFilter(new IdempotencyFilter(capability, propertyScoped, required))
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
