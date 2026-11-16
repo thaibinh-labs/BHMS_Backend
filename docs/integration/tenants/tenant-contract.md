@@ -107,8 +107,10 @@ key and body within 30 days returns the original 201 after re-checking current a
 expiry, `409 lifecycle_conflict` and the Tenant is never created again; same key with a different
 body, `409 concurrency_conflict`.
 
-**Duplicate document number:** `409 duplicate_resource` on field `IdentityDocument.Number`. The body
-is identical whether or not the caller can see the existing Tenant: no id, name or Property. A caller
+**Duplicate document number:** `409 duplicate_resource`. It is the only duplicate key on this route,
+so the code identifies it; like every other duplicate response the body has a message and no
+`errors` map. The body is identical whether or not the caller can see the existing Tenant: no id,
+name or Property. A caller
 with `tenant.sensitive.read` can then search by document number; it finds the existing Tenant only
 when it is readable at this Property.
 
@@ -169,8 +171,10 @@ Occupancy history, counts or empty placeholder collections; those sections don't
 | Idempotency conflicts | 409 `concurrency_conflict` or `lifecycle_conflict`, as above |
 | Rate limit exceeded | 429 `http_error` with `Retry-After` seconds |
 
-Authorization runs before validation, so a caller without access never learns which fields are
-invalid. Reads write no denial audit.
+Authorization runs before field validation, so a caller without access never learns which fields
+are invalid. Request binding runs first: malformed JSON, a wrong JSON type, an unknown member or a
+missing `Idempotency-Key` returns `400 validation_failed` before authorization, as on every other
+route. Reads write no denial audit.
 
 ## Rate limits (interim anti-enumeration)
 
