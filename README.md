@@ -28,7 +28,7 @@ before connecting to an existing database. Production schema changes use reviewe
 
 Follow the [coding standard](docs/development/coding-standard.md),
 [testing strategy](docs/development/testing-strategy.md), and shared
-[commit convention](../BHMS_Specifications/00-foundation/commit-convention.md).
+[commit convention](docs/development/commit-convention.md).
 Use the pinned CSharpier tool for C#/XML layout; the coding standard documents brace verification.
 Select tests at the actual behavior boundary. Unit and Web functional tests do not require Docker;
 Application functional and Infrastructure integration suites use real PostgreSQL via Aspire.
