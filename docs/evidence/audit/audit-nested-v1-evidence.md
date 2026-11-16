@@ -5,7 +5,7 @@
 | Type | evidence |
 | Status | historical |
 | Owner | Binh Vo |
-| Authority | [Approved implementation plan](../../implementation/plans/audit-business-readability-plan.md); current source and executed local checks |
+| Authority | [Approved implementation plan](../../archive/plans/audit-business-readability-plan.md); current source and executed local checks |
 | Last reviewed | 2026-10-25 (local implementation and verification; no deployment) |
 
 ## Baseline and change

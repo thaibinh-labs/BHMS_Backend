@@ -318,4 +318,4 @@ Deploy backend and frontend together; old loaded bundles cannot consume this res
 clients and clear incompatible Audit caches. The frontend versions event/detail query keys.
 Rollback both applications together. No data migration is needed. Local code/test completion does
 not establish deployment or authenticated browser acceptance. See the
-[nested v1 implementation plan](../../implementation/plans/audit-business-readability-plan.md).
+[nested v1 implementation plan](../../archive/plans/audit-business-readability-plan.md).

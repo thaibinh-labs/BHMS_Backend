@@ -5,7 +5,7 @@
 | Type | evidence |
 | Status | historical |
 | Owner | Binh Vo |
-| Authority | [Implementation plan](../../implementation/plans/centralized-error-messages-plan.md); [C0 baseline](centralized-error-messages-c0-baseline.md); current source and executable checks |
+| Authority | [Implementation plan](../../archive/plans/centralized-error-messages-plan.md); [C0 baseline](centralized-error-messages-c0-baseline.md); current source and executable checks |
 | Last reviewed | 2026-10-22 (C1 CLI build, resource integrity, and infrastructure-free regression tests executed; C2-C5 remain open) |
 
 ## Execution context

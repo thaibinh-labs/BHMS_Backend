@@ -3,15 +3,19 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | active |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | User-approved coordinated breaking v1 replacement; current Audit authorization and evidence contracts |
-| Last reviewed | 2026-10-25 (implementation in progress; execution evidence recorded separately) |
+| Last reviewed | 2026-11-16 (closed and archived; cutover rehearsal deferred) |
+
+> Closed on 2026-11-16. The nested v1 Audit contract is implemented in backend and frontend.
+> The only open item, a controlled production cutover and rollback rehearsal, has no deployment
+> to run against and is deferred to Stage 8 release hardening.
 
 ## Approved contract and scope
 
 Replace flat summary identities with required actor, resource and nullable property objects.
-The [coordinated plan](../../../../BHMS_Frontend/docs/implementation/plans/audit-business-readability-plan.md) uses the same contract. This supersedes the additive
+The [coordinated plan](../../../../BHMS_Frontend/docs/archive/plans/audit-business-readability-plan.md) uses the same contract. This supersedes the additive
 currentProperty/currentResource wire design and older-response omission fallbacks.
 
 - actor: kind, nullable id, nullable currentDisplayName.

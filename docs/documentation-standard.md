@@ -92,9 +92,8 @@ checkout produces a warning so a standalone backend checkout remains usable. Req
 files and missing files inside this repository always fail. Absolute/parent escapes other than
 BHMS_Frontend/BHMS_Specifications are not permitted as local documentation links.
 
-Five original paths are compatibility exceptions: api-error-contract.md, audit-read-api-contract.md,
-audit-read-api-evidence.md, stage-2-entry-gate-and-decisions.md, stage-2-traceability-checklist.md.
-Keep each as a single-hop forwarding page until frontend consumers migrate. Backend navigation
-must use canonical paths. Do not create additional forwarding pages without documenting consumers
+The five former forwarding pages in the `docs/` root were removed on 2026-11-16 after frontend
+links moved to canonical paths; the validator still recognizes their names only so the check stays
+backward compatible. Backend navigation must use canonical paths. Do not create additional forwarding pages without documenting consumers
 and updating the validator's explicit compatibility list. Historical captured paths are not
 runtime imports and are exempt from the maintained-prose legacy-path check.

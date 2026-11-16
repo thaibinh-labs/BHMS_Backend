@@ -5,7 +5,7 @@
 | Type | evidence |
 | Status | historical |
 | Owner | Binh Vo |
-| Authority | [Message authoring guidance](../../architecture/result-handling.md#resource-backed-messages); [centralization plan](../../implementation/plans/centralized-error-messages-plan.md); user-approved Designer migration |
+| Authority | [Message authoring guidance](../../architecture/result-handling.md#resource-backed-messages); [centralization plan](../../archive/plans/centralized-error-messages-plan.md); user-approved Designer migration |
 | Last reviewed | 2026-10-23 (local Release build, three regression suites, resource and repository checks) |
 
 ## Scope and baseline

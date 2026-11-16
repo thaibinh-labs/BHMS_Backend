@@ -3,10 +3,14 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | active |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); [result handling](../../architecture/result-handling.md); [API error contract](../../integration/api-error-contract.md); current source |
-| Last reviewed | 2026-10-23 (standard Designer follow-up applied; historical C0-C4 evidence retained; C5 remains open) |
+| Last reviewed | 2026-11-16 (closed and archived; closure checks not re-run) |
+
+> Closed on 2026-11-16. C0–C4 are delivered; typed `.resx` messages, module factories and the
+> API error contract wording are in the current source and guides. The unchecked C5 and
+> acceptance items below were not re-run at closure, so they are not claimed as passed.
 
 ## Outcome and authority
 
