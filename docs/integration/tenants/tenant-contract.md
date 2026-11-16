@@ -1,0 +1,197 @@
+# Tenant API contract (checkpoint 3.1)
+
+| Metadata | Value |
+| --- | --- |
+| Type | contract |
+| Status | draft |
+| Owner | Binh Vo |
+| Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
+| Last reviewed | 2026-11-16 (first draft, before implementation) |
+
+Covers checkpoint 3.1 only: create, search and detail of a Tenant in a Property context. Update,
+deactivate/reactivate, Owner-mediated linking, attachments, Contract roles and Occupancy are not
+part of this contract and have no routes. Errors follow the
+[Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).
+
+## Concepts
+
+- **Tenant:** one identity per person in the management scope, independent of Room and Contract.
+  Status is `active` or `inactive`; every Tenant created in 3.1 is `active`.
+- **Preparation link:** created together with the Tenant at the route Property. It means "prepared
+  at this Property", not "lives here". In 3.1 it is always active; no route ends it.
+- **Readable Tenant:** a Tenant with an active preparation link at the route Property. A Tenant
+  linked only to other Properties is hidden (404), even for staff who manage those Properties.
+  Owner reads under the same route context.
+
+## Capabilities and field classes
+
+All routes use contextual capabilities at the route Property ([DEC-074](../access/property-authorization.md)).
+
+| Field class | Fields | Read needs | Write needs |
+| --- | --- | --- | --- |
+| Basic | id, fullName, phone, email, gender, occupation, workplaceOrSchool, note, emergencyContact, status | `tenant.read` | `tenant.manage` |
+| Sensitive | dateOfBirth, permanentAddress, identityDocument | `tenant.read` + `tenant.sensitive.read` | `tenant.manage` + `tenant.sensitive.read` |
+
+- A response omits every field the caller can't read. The key is absent, not null and not masked.
+  Clients must treat an absent key as "not visible", and a null value as "not provided".
+- A create request that sets any sensitive field to a non-null value without
+  `tenant.sensitive.read` is rejected with `403 forbidden`. Nothing is dropped silently.
+
+## Field rules
+
+Lengths are Unicode code points after trimming. Optional strings that are empty or whitespace
+become null. Unknown JSON members are rejected with `400 validation_failed`.
+
+| Field | Rule |
+| --- | --- |
+| fullName | Required, 1–200 |
+| phone | Optional, ≤ 50; digits, spaces, `-`, `.`, `(`, `)`, and `+` only as the first character; at least 3 digits. Not unique |
+| email | Optional, ≤ 254; one `@` with non-empty local and domain parts, no whitespace. Not unique |
+| gender | Optional; exactly `male`, `female`, `other`, `unspecified` (case-sensitive) |
+| dateOfBirth | Optional `YYYY-MM-DD`; not after today in Asia/Ho_Chi_Minh |
+| permanentAddress | Optional, ≤ 1000; newlines allowed |
+| occupation | Optional, ≤ 200 |
+| workplaceOrSchool | Optional, ≤ 300 |
+| note | Optional, ≤ 2000; newlines allowed |
+| emergencyContact | Optional object: name required ≤ 200, relationship optional ≤ 100, phone (as above) or email (as above), at least one of the two |
+| identityDocument | Optional object: type required, exactly `CCCD`, `passport`, `other`; number required ≤ 100; issueDate optional `YYYY-MM-DD`, not after today in Asia/Ho_Chi_Minh and not before dateOfBirth; issuePlace optional ≤ 300 |
+
+- Control characters are rejected in every string. Newline (`\n`, and `\r\n`) is allowed only in
+  permanentAddress and note.
+- Unicode and Vietnamese accents are kept exactly as entered.
+- **Normalized document number:** trimmed and upper-cased (invariant). Leading zeros and punctuation
+  are kept. It is unique across the whole management scope, inactive Tenants included. Type is not
+  part of the key.
+- **Normalized phone:** a leading `+` kept, every other non-digit removed. Used only for search.
+- **Normalized name:** Vietnamese accents removed (`đ`/`Đ` → `D`), upper-cased, whitespace runs
+  collapsed. Used only for search; responses always show fullName as entered.
+- Field error keys use Application names: `FullName`, `EmergencyContact.Phone`,
+  `IdentityDocument.Number`, and so on.
+
+## Create
+
+`POST /api/v1/properties/{propertyId}/tenants` requires `tenant.manage`, plus
+`tenant.sensitive.read` when a sensitive field is set.
+
+```json
+{
+  "fullName": "Nguyễn Văn An",
+  "phone": "0901 234 567",
+  "email": null,
+  "gender": "male",
+  "dateOfBirth": "1999-04-01",
+  "permanentAddress": null,
+  "occupation": null,
+  "workplaceOrSchool": null,
+  "note": null,
+  "emergencyContact": { "name": "Nguyễn Thị Bình", "relationship": "Mẹ", "phone": "0902 000 111", "email": null },
+  "identityDocument": { "type": "CCCD", "number": "079099000123", "issueDate": "2021-06-10", "issuePlace": null }
+}
+```
+
+Nullable members may be omitted, which means null.
+
+**Success:** `201 Created`, `Location: /api/v1/properties/{propertyId}/tenants/{id}` and a minimal body
+with no personal data, so the idempotency receipt holds none (DEC-079):
+
+```json
+{ "id": "6f0c…", "propertyId": "1a2b…", "version": 123 }
+```
+
+The client loads the detail route to show the profile.
+
+**Idempotency:** the `Idempotency-Key` header is **required** on this route (REQ-TENANT-011). A
+missing key returns `400 validation_failed` on `Idempotency-Key`. Otherwise the
+[shared create idempotency rules](../api-error-contract.md#create-idempotency) apply unchanged: same
+key and body within 30 days returns the original 201 after re-checking current access; after
+expiry, `409 lifecycle_conflict` and the Tenant is never created again; same key with a different
+body, `409 concurrency_conflict`.
+
+**Duplicate document number:** `409 duplicate_resource` on field `IdentityDocument.Number`. The body
+is identical whether or not the caller can see the existing Tenant: no id, name or Property. A caller
+with `tenant.sensitive.read` can then search by document number; it finds the existing Tenant only
+when it is readable at this Property.
+
+**Transaction and audit:** the Tenant, its preparation link, the idempotency completion and one
+`tenant.create` success audit commit atomically; any failure rolls back all of them. The audit holds
+the Tenant id and Property id and whether an identity document was given. It holds no name, phone,
+document number or other field value. Duplicate rejection writes one minimized denial with internal
+reason `tenant.duplicate_document`. Global Tenant audit is Owner-only; Property-scoped audit follows
+MG-06.
+
+## Search
+
+`POST /api/v1/properties/{propertyId}/tenants/search` requires `tenant.read`. It is a POST so personal
+criteria stay out of URLs, proxy logs and access logs. The body is never logged or sent to telemetry.
+
+```json
+{ "fullName": "an", "phone": null, "documentNumber": null, "page": 1, "pageSize": 20 }
+```
+
+| Criterion | Match |
+| --- | --- |
+| fullName | Optional, ≤ 200. Contains match on the normalized name, so `an` matches `Nguyễn Văn An` and `AN` |
+| phone | Optional, ≤ 50. Contains match on the normalized phone, at least 3 digits |
+| documentNumber | Optional, ≤ 100. Exact match on the normalized number. Needs `tenant.sensitive.read`, otherwise `403 forbidden` |
+
+- Criteria combine with AND. No criteria lists every readable Tenant.
+- Scope (readable at the route Property) is applied before filters, `totalCount` and paging.
+- Order: normalized name, then id.
+- Paging: `page`/`pageSize` in the body, defaults 1/20, size 1–100, same validation as the shared convention.
+
+**Response:** `200` with `PageResponse<TenantSummaryResponse>`. Each item has `id`, `fullName`, `phone`,
+`status`, and `version`, following the field-class rules (all basic). No Contract, Room or Occupancy
+data.
+
+**Possible duplicate phone warning:** the client runs this search with the entered phone before
+create and shows matches as a warning. Only readable Tenants can appear; hidden Tenants are never
+counted or hinted. A matching phone never blocks create.
+
+## Detail
+
+`GET /api/v1/properties/{propertyId}/tenants/{tenantId}` requires `tenant.read`.
+
+**Response:** `200` with `TenantResponse`: `id`, `propertyId` (the route context), `status`,
+`version`, `createdAt`, and every profile field the caller can read, following the field-class
+rules. `emergencyContact` and `identityDocument` are objects or null. There are no Contract roles,
+Occupancy history, counts or empty placeholder collections; those sections don't exist yet.
+
+## Status codes
+
+| Case | Response |
+| --- | --- |
+| Property missing or hidden from the caller | 404 `resource_not_found` |
+| Property visible, capability missing | 403 `forbidden` |
+| Sensitive field written or document search without `tenant.sensitive.read` | 403 `forbidden` |
+| Tenant missing, or not readable at the route Property | 404 `resource_not_found` (same body for both) |
+| Invalid field, unknown member, missing `Idempotency-Key` | 400 `validation_failed` |
+| Duplicate document number | 409 `duplicate_resource` |
+| Idempotency conflicts | 409 `concurrency_conflict` or `lifecycle_conflict`, as above |
+| Rate limit exceeded | 429 `http_error` with `Retry-After` seconds |
+
+Authorization runs before validation, so a caller without access never learns which fields are
+invalid. Reads write no denial audit.
+
+## Rate limits (interim anti-enumeration)
+
+Per signed-in user, fixed one-minute windows, in memory:
+
+| Operation | Limit |
+| --- | --- |
+| Create | 20 per minute |
+| Search with a `documentNumber` | 10 per minute |
+
+Searches without a document number are not limited here. These limits hold only while the API runs
+as a single instance (DEC-082). Before running more than one replica, move them to a shared store.
+
+## Frontend notes
+
+- Generate a new `Idempotency-Key` (UUID) per create intent, and resend the same key and body when
+  the outcome is unknown.
+- Never put search criteria in the route, query string or query key.
+- Hide sensitive inputs when the session lacks `tenant.sensitive.read` at the Property; the server
+  still decides.
+- On `409 duplicate_resource`, show the duplicate message; when the user has `tenant.sensitive.read`,
+  offer to search by that document number.
+- Show `CCCD` in upper case. Label `active`/`inactive`, Gender and DocumentType in Vietnamese; the
+  English values stay stable in the API.
