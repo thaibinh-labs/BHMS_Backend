@@ -76,8 +76,6 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
 - [Shared mutation execution decision](implementation/decisions/shared-mutation-execution.md) — accepted lifecycle and failure policy; all current mutation modules adopted it.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
-- [Audit business readability plan](implementation/plans/audit-business-readability-plan.md) — proposed authorized current identities, backend checkpoints, and coordinated frontend acceptance.
-- [Centralized error messages plan](implementation/plans/centralized-error-messages-plan.md) — typed `.resx` resources, module factories, and compatibility acceptance checklist.
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 
 ## Evidence
@@ -150,6 +148,8 @@ Historical narratives and completed plans; follow current successors.
 - [AutoMapper adoption — implementation checklist](archive/plans/automapper-implementation-plan.md) — `archive/plans`
 - [Property authorization — DEC-074 implementation and verification plan](archive/plans/property-authorization-plan.md) — `archive/plans`
 - [Backend result and data contract refactor — implementation checklist](archive/plans/result-handling-refactor-plan.md) — `archive/plans`
+- [Audit business readability — completed plan](archive/plans/audit-business-readability-plan.md) — nested v1 identities delivered; cutover rehearsal deferred to release hardening.
+- [Centralized error messages — completed plan](archive/plans/centralized-error-messages-plan.md) — typed `.resx` messages delivered; closure checks not re-run.
 
 ## Templates
 
@@ -161,14 +161,3 @@ Reusable skeletons; these are not approved BHMS contracts.
 - [Guide document template](templates/guide.md)
 - [Plan document template](templates/plan.md)
 - [Runbook document template](templates/runbook.md)
-
-## Compatibility pages
-
-Existing frontend links require these five forwarding pages. Backend readers should use the
-canonical documents listed above; forwarding pages are not independent guidance.
-
-- [Legacy api-error-contract.md](api-error-contract.md) → [integration/api-error-contract.md](integration/api-error-contract.md).
-- [Legacy audit-read-api-contract.md](audit-read-api-contract.md) → [integration/audit/audit-read-api-contract.md](integration/audit/audit-read-api-contract.md).
-- [Legacy audit-read-api-evidence.md](audit-read-api-evidence.md) → [evidence/audit/audit-read-api-evidence.md](evidence/audit/audit-read-api-evidence.md).
-- [Legacy stage-2-entry-gate-and-decisions.md](stage-2-entry-gate-and-decisions.md) → [implementation/decisions/stage-2-entry-gate-and-decisions.md](implementation/decisions/stage-2-entry-gate-and-decisions.md).
-- [Legacy stage-2-traceability-checklist.md](stage-2-traceability-checklist.md) → [implementation/traceability/stage-2-traceability-checklist.md](implementation/traceability/stage-2-traceability-checklist.md).

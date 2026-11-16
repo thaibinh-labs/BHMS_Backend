@@ -5,7 +5,7 @@
 | Type | evidence |
 | Status | historical |
 | Owner | Binh Vo |
-| Authority | [Centralized error messages plan](../../implementation/plans/centralized-error-messages-plan.md); [testing strategy](../../development/testing-strategy.md); current source and local execution |
+| Authority | [Centralized error messages plan](../../archive/plans/centralized-error-messages-plan.md); [testing strategy](../../development/testing-strategy.md); current source and local execution |
 | Last reviewed | 2026-10-23 (Release build, all six regression suites, PostgreSQL, resource-reader, and repository checks executed) |
 
 ## Execution context

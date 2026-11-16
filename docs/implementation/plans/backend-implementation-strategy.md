@@ -6,7 +6,7 @@
 | Status | active |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+| Last reviewed | 2026-11-16 (Stage 3.0 closed, checkpoint 3.1 authorized) |
 
 This is the maintained roadmap, not an implementation or deployment acceptance certificate.
 The [original strategy](../../archive/history/backend-implementation-strategy.md) preserves the
@@ -19,7 +19,7 @@ template assessment and earlier proposals. Follow approved Specifications, DEC-0
 | --- | --- | --- |
 | 0–1: baseline/platform | Identity, contextual authorization, migrations, audit, safe errors/telemetry, and test boundaries exist | Maintain current contracts; do not repeat historical template cleanup |
 | 2: Property/Room | Property/Building/Floor/Room workflows and local Stage 2-owned acceptance complete | Preserve downstream exclusions; proceed to the next approved module scope |
-| 3: Tenant/Occupancy | Future backend implementation | Use accepted MG-02; do not create placeholder projections |
+| 3: Tenant/Occupancy | Stage 3.0 closed; checkpoint 3.1 (Tenant create/search/detail) authorized by DEC-082 | Write the Tenant contract and 3.1 slice; later checkpoints need their own decisions; no placeholder projections |
 | 4: Contract/Deposit | Future backend implementation | Use accepted MG-03 and its dependencies |
 | 5: Meter/Service | Future backend implementation | Use accepted MG-04 and its state machines |
 | 6: Invoice/Payment/Debt | Future backend implementation | Use accepted MG-05 financial invariants and state machines |
