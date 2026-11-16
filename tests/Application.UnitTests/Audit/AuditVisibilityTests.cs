@@ -10,6 +10,7 @@ using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
+using BHMS_Backend.Application.Tenants.Auditing;
 using BHMS_Backend.Application.Users.Auditing;
 using NUnit.Framework;
 using Shouldly;
@@ -55,6 +56,7 @@ public sealed class AuditVisibilityTests
         );
         yield return Case(AuditAction.DeactivateRoom, "Room", "Status");
         yield return Case(AuditAction.ReactivateRoom, "Room", "Status");
+        yield return Case(AuditAction.CreateTenant, "Tenant", "HasIdentityDocument");
         yield return Case(AuditAction.UpdateFloor, "Floor", "Name,DisplayOrder");
         yield return Case(AuditAction.DeactivateFloor, "Floor", "Status");
         yield return Case(AuditAction.ReactivateFloor, "Floor", "Status");
@@ -110,7 +112,7 @@ public sealed class AuditVisibilityTests
         catalog.Options.Actions.Select(option => option.Code).ShouldBe(actions);
         catalog
             .Options.ResourceTypes.Select(option => option.Code)
-            .ShouldBe(new[] { "Building", "Floor", "Property", "Role", "Room", "User" });
+            .ShouldBe(new[] { "Building", "Floor", "Property", "Role", "Room", "Tenant", "User" });
         catalog
             .Options.Outcomes.Select(option => option.Code)
             .ShouldBe(new[] { "Succeeded", "Denied" });
@@ -458,6 +460,7 @@ public sealed class AuditVisibilityTests
                 new BuildingAuditDefinitions(),
                 new FloorAuditDefinitions(),
                 new RoomAuditDefinitions(),
+                new TenantAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],

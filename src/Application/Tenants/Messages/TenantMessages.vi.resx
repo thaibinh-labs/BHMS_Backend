@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicateDocumentNumber" xml:space="preserve">
+    <value>Đã có người thuê với số giấy tờ tùy thân này.</value>
+  </data>
+  <data name="ContactMethodRequired" xml:space="preserve">
+    <value>Nhập số điện thoại hoặc email của người liên hệ khẩn cấp.</value>
+  </data>
+  <data name="DateAfterToday" xml:space="preserve">
+    <value>Ngày không được sau hôm nay.</value>
+  </data>
+  <data name="IssueDateBeforeBirth" xml:space="preserve">
+    <value>Ngày cấp không được trước ngày sinh.</value>
+  </data>
+  <data name="PhoneInvalid" xml:space="preserve">
+    <value>Dùng ít nhất 3 chữ số, có thể kèm khoảng trắng, -, ., ( ) và dấu + ở đầu.</value>
+  </data>
+  <data name="EmailInvalid" xml:space="preserve">
+    <value>Nhập email có đúng một dấu @ và không có khoảng trắng.</value>
+  </data>
+  <data name="LineBreaksNotAllowed" xml:space="preserve">
+    <value>Giá trị không được chứa ký tự điều khiển hoặc xuống dòng.</value>
+  </data>
+</root>

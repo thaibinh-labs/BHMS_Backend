@@ -111,4 +111,10 @@
   <data name="ResourceRoom" xml:space="preserve">
     <value>Room</value>
   </data>
+  <data name="CreateTenant" xml:space="preserve">
+    <value>Create tenant</value>
+  </data>
+  <data name="ResourceTenant" xml:space="preserve">
+    <value>Tenant</value>
+  </data>
 </root>

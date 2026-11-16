@@ -7,6 +7,8 @@ public static class AuditAction
     public const string DeactivateRoom = "room.deactivate";
     public const string ReactivateRoom = "room.reactivate";
 
+    public const string CreateTenant = "tenant.create";
+
     public const string ReplaceUserAccess = "access.user.replace";
 
     public const string ReplacePropertyAccess = "access.property.replace";
