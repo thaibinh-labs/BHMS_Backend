@@ -425,7 +425,7 @@ public sealed class TenantProfileTests : TestBase
             "EmergencyContact.Phone"
         );
         await RejectAsync(
-            new { fullName = "A", emergencyContact = new { phone = "0901" } },
+            new { fullName = "A", emergencyContact = new { name = " ", phone = "0901" } },
             "EmergencyContact.Name"
         );
         await RejectAsync(
@@ -470,6 +470,10 @@ public sealed class TenantProfileTests : TestBase
                 """{"fullName":"A","nickname":"x"}""",
                 """{"fullName":"A","emergencyContact":{"name":"B","phone":"0901","extra":1}}""",
                 """{"fullName":"A","dateOfBirth":"01/02/2000"}""",
+                // Missing required members fail binding without a field key.
+                """{"phone":"0901"}""",
+                """{"fullName":"A","emergencyContact":{"phone":"0901"}}""",
+                """{"fullName":"A","identityDocument":{"type":"CCCD"}}""",
             }
         )
         {

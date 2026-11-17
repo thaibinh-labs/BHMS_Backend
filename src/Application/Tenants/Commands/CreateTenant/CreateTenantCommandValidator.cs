@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Tenants.Messages;
 using BHMS_Backend.Domain.Common;
@@ -75,9 +76,7 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
             {
                 document
                     .RuleFor(value => value!.Type)
-                    .Must(value => value is not null)
-                    .WithMessage(_ => CommonMessages.ValueRequired)
-                    .Must(value => value is null || IdentityDocumentType.IsValid(value))
+                    .Must(value => IdentityDocumentType.IsValid(value))
                     .WithMessage(_ => CommonMessages.ValueInvalid);
                 document
                     .RuleFor(value => value!.Number)
@@ -106,7 +105,7 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
     }
 
     private void Text(
-        System.Linq.Expressions.Expression<Func<CreateTenantCommand, string?>> field,
+        Expression<Func<CreateTenantCommand, string?>> field,
         int maxLength,
         bool allowNewlines = false
     ) =>

@@ -2,10 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace BHMS_Backend.Web.Contracts;
 
-// Required members are checked by Application validation so errors name the field.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateTenantRequest(
-    string? FullName = null,
+    [property: JsonRequired] string FullName,
     string? Phone = null,
     string? Email = null,
     string? Gender = null,
@@ -20,7 +19,7 @@ public sealed record CreateTenantRequest(
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EmergencyContactRequest(
-    string? Name = null,
+    [property: JsonRequired] string Name,
     string? Relationship = null,
     string? Phone = null,
     string? Email = null
@@ -28,8 +27,8 @@ public sealed record EmergencyContactRequest(
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record IdentityDocumentRequest(
-    string? Type = null,
-    string? Number = null,
+    [property: JsonRequired] string Type,
+    [property: JsonRequired] string Number,
     DateOnly? IssueDate = null,
     string? IssuePlace = null
 );

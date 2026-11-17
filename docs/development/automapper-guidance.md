@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-11-17 (Tenant profiles added) |
 
 BHMS uses AutoMapper for mechanical, one-source DTO conversion. Profiles do not own authorization,
 domain mutations, audit production, or reader-specific masking. Follow the [coding standard](coding-standard.md)
@@ -27,11 +27,13 @@ or request handling. Do not create a new `MapperConfiguration` in a handler, ada
 | Application / Properties | `Property` → `PropertyDto`, `PropertySummaryDto`, `PropertyStatusDto` |
 | Application / Buildings | `Building` → `BuildingDto` |
 | Application / Floors | `Floor` → `FloorDto` |
+| Application / Tenants | `EmergencyContact` → `EmergencyContactDto`, `IdentityDocument` → `IdentityDocumentDto`; sensitive-field selection stays in `GetTenantQueryHandler` |
 | Infrastructure / Identity | `ApplicationUser` → `UserAccountSnapshot` |
 | Infrastructure / Audit reads | `AuditEvent` → `AuditSummaryDto`; `ApplicationUser` → `AuditActorDto` |
 | Application / Audit metadata | Internal catalog options → `AuditFilterOptionsDto` / `AuditOptionDto` |
 | Web / Audit | Web search requests → Audit queries; safe Audit DTOs/pages → Web responses after explicit Application masking |
 | Web / Capability metadata | `CapabilityDefinition` → Web `CapabilityResponse` |
+| Web / Tenants | Tenant DTOs and pages → Tenant Web responses |
 | Web / Property hierarchy | Application Property/Building/Floor DTOs and pages → separate Web responses and `PageResponse<T>` |
 | Web / User accounts | Web account inputs → commands/internal inputs; `UserAccountDto` → `UserAccountResponse` with Web-owned assignment contracts |
 | Web / Access | Access DTOs, semantic Property access, and user pages → Web Access responses; assignment inputs reuse the existing null-preserving assignment map |

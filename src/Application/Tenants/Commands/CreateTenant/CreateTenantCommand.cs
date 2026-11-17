@@ -6,15 +6,15 @@ using BHMS_Backend.Application.Tenants.Auditing;
 namespace BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 
 public sealed record EmergencyContactInput(
-    string? Name,
+    string Name,
     string? Relationship,
     string? Phone,
     string? Email
 );
 
 public sealed record IdentityDocumentInput(
-    string? Type,
-    string? Number,
+    string Type,
+    string Number,
     DateOnly? IssueDate,
     string? IssuePlace
 );
@@ -22,7 +22,7 @@ public sealed record IdentityDocumentInput(
 [Authorize(Capabilities.TenantManage, AuthorizationScope.Property)]
 public sealed record CreateTenantCommand(
     Guid PropertyId,
-    string? FullName,
+    string FullName,
     string? Phone = null,
     string? Email = null,
     string? Gender = null,

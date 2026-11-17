@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -8,7 +9,8 @@ namespace BHMS_Backend.Application.Tenants.Queries.GetTenant;
 public sealed class GetTenantQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService
+    IAccessService accessService,
+    IMapper mapper
 ) : IRequestHandler<GetTenantQuery, Result<TenantDto>>
 {
     public async Task<Result<TenantDto>> Handle(
@@ -42,8 +44,6 @@ public sealed class GetTenantQueryHandler(
         var sensitive = access.Value.EffectiveCapabilities.Contains(
             Capabilities.TenantSensitiveRead
         );
-        var contact = tenant.EmergencyContact;
-        var document = tenant.IdentityDocument;
         return Result<TenantDto>.Success(
             new TenantDto(
                 tenant.Id,
@@ -58,25 +58,12 @@ public sealed class GetTenantQueryHandler(
                 tenant.Occupation,
                 tenant.WorkplaceOrSchool,
                 tenant.Note,
-                contact is null
-                    ? null
-                    : new EmergencyContactDto(
-                        contact.Name,
-                        contact.Relationship,
-                        contact.Phone,
-                        contact.Email
-                    ),
+                mapper.Map<EmergencyContactDto?>(tenant.EmergencyContact),
                 sensitive,
                 sensitive ? tenant.DateOfBirth : null,
                 sensitive ? tenant.PermanentAddress : null,
-                sensitive && document is not null
-                    ? new IdentityDocumentDto(
-                        document.Type,
-                        document.Number,
-                        document.IssueDate,
-                        document.IssuePlace
-                    )
-                    : null
+                // Sensitive values are chosen here, never in a mapping profile.
+                sensitive ? mapper.Map<IdentityDocumentDto?>(tenant.IdentityDocument) : null
             )
         );
     }

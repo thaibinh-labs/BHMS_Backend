@@ -86,7 +86,7 @@ public sealed class CreateTenantCommandHandler(
 
             var contact = request.EmergencyContact is { } emergency
                 ? EmergencyContact.Create(
-                    emergency.Name!,
+                    emergency.Name,
                     emergency.Relationship,
                     emergency.Phone,
                     emergency.Email
@@ -94,8 +94,8 @@ public sealed class CreateTenantCommandHandler(
                 : null;
             var document = request.IdentityDocument is { } identity
                 ? IdentityDocument.Create(
-                    identity.Type!,
-                    identity.Number!,
+                    identity.Type,
+                    identity.Number,
                     identity.IssueDate,
                     identity.IssuePlace
                 )
@@ -103,7 +103,7 @@ public sealed class CreateTenantCommandHandler(
             var tenant = Tenant.Create(
                 request.PropertyId,
                 new TenantProfile(
-                    request.FullName!,
+                    request.FullName,
                     request.Phone,
                     request.Email,
                     request.Gender,
