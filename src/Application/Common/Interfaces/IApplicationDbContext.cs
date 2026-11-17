@@ -1,4 +1,5 @@
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Common.Interfaces;
 
@@ -11,6 +12,10 @@ public interface IApplicationDbContext
     DbSet<Floor> Floors { get; }
 
     DbSet<Room> Rooms { get; }
+
+    DbSet<Tenant> Tenants { get; }
+
+    DbSet<TenantPropertyLink> TenantPropertyLinks { get; }
 
     void SetOriginalRoomVersion(Room room, uint version);
 

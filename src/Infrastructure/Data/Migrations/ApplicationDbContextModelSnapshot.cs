@@ -310,6 +310,132 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Tenants.Tenant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NormalizedFullName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NormalizedPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Occupation")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PermanentAddress")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("WorkplaceOrSchool")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedPhone");
+
+                    b.HasIndex("NormalizedFullName", "Id");
+
+                    b.ToTable("Tenants", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Tenants_EmergencyContact", "(\"EmergencyContactName\" IS NULL AND \"EmergencyContactRelationship\" IS NULL\r\n    AND \"EmergencyContactPhone\" IS NULL AND \"EmergencyContactEmail\" IS NULL)\r\nOR (\"EmergencyContactName\" IS NOT NULL AND length(btrim(\"EmergencyContactName\")) > 0\r\n    AND (\"EmergencyContactPhone\" IS NOT NULL OR \"EmergencyContactEmail\" IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_Tenants_FullName_NotBlank", "length(btrim(\"FullName\")) > 0");
+
+                            t.HasCheckConstraint("CK_Tenants_Gender", "\"Gender\" IS NULL OR \"Gender\" IN ('male', 'female', 'other', 'unspecified')");
+
+                            t.HasCheckConstraint("CK_Tenants_IdentityDocument", "(\"IdentityDocumentType\" IS NULL AND \"IdentityDocumentNumber\" IS NULL\r\n    AND \"IdentityDocumentNormalizedNumber\" IS NULL AND \"IdentityDocumentIssueDate\" IS NULL\r\n    AND \"IdentityDocumentIssuePlace\" IS NULL)\r\nOR (\"IdentityDocumentType\" IS NOT NULL AND \"IdentityDocumentNumber\" IS NOT NULL\r\n    AND \"IdentityDocumentType\" IN ('CCCD', 'passport', 'other')\r\n    AND length(btrim(\"IdentityDocumentNumber\")) > 0\r\n    AND \"IdentityDocumentNormalizedNumber\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Tenants_Status", "\"Status\" IN ('active', 'inactive')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Tenants.TenantPropertyLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("PropertyId", "TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TenantPropertyLinks_PropertyId_TenantId_Active")
+                        .HasFilter("\"EndedAt\" IS NULL");
+
+                    b.ToTable("TenantPropertyLinks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TenantPropertyLinks_Period", "\"EndedAt\" IS NULL OR \"EndedAt\" >= \"StartedAt\"");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Auditing.AuditEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -984,6 +1110,109 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasConstraintName("FK_Rooms_Floors_PropertyId_BuildingId_FloorId");
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Tenants.Tenant", b =>
+                {
+                    b.OwnsOne("BHMS_Backend.Domain.Tenants.EmergencyContact", "EmergencyContact", b1 =>
+                        {
+                            b1.Property<Guid>("TenantId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Email")
+                                .HasMaxLength(254)
+                                .HasColumnType("character varying(254)")
+                                .HasColumnName("EmergencyContactEmail");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("EmergencyContactName");
+
+                            b1.Property<string>("Phone")
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("EmergencyContactPhone");
+
+                            b1.Property<string>("Relationship")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("EmergencyContactRelationship");
+
+                            b1.HasKey("TenantId");
+
+                            b1.ToTable("Tenants");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TenantId");
+                        });
+
+                    b.OwnsOne("BHMS_Backend.Domain.Tenants.IdentityDocument", "IdentityDocument", b1 =>
+                        {
+                            b1.Property<Guid>("TenantId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly?>("IssueDate")
+                                .HasColumnType("date")
+                                .HasColumnName("IdentityDocumentIssueDate");
+
+                            b1.Property<string>("IssuePlace")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("IdentityDocumentIssuePlace");
+
+                            b1.Property<string>("NormalizedNumber")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("IdentityDocumentNormalizedNumber");
+
+                            b1.Property<string>("Number")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("IdentityDocumentNumber");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("IdentityDocumentType");
+
+                            b1.HasKey("TenantId");
+
+                            b1.HasIndex("NormalizedNumber")
+                                .IsUnique()
+                                .HasDatabaseName("UX_Tenants_IdentityDocumentNormalizedNumber")
+                                .HasFilter("\"IdentityDocumentNormalizedNumber\" IS NOT NULL");
+
+                            b1.ToTable("Tenants");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TenantId");
+                        });
+
+                    b.Navigation("EmergencyContact");
+
+                    b.Navigation("IdentityDocument");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Tenants.TenantPropertyLink", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TenantPropertyLinks_Properties_PropertyId");
+
+                    b.HasOne("BHMS_Backend.Domain.Tenants.Tenant", null)
+                        .WithMany("PropertyLinks")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TenantPropertyLinks_Tenants_TenantId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.ApplicationRole", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
@@ -1096,6 +1325,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Tenants.Tenant", b =>
+                {
+                    b.Navigation("PropertyLinks");
                 });
 #pragma warning restore 612, 618
         }

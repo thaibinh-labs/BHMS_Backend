@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicateDocumentNumber" xml:space="preserve">
+    <value>A Tenant with this identity document number already exists.</value>
+  </data>
+  <data name="ContactMethodRequired" xml:space="preserve">
+    <value>Enter a phone or an email for the emergency contact.</value>
+  </data>
+  <data name="DateAfterToday" xml:space="preserve">
+    <value>The date cannot be after today.</value>
+  </data>
+  <data name="IssueDateBeforeBirth" xml:space="preserve">
+    <value>The issue date cannot be before the date of birth.</value>
+  </data>
+  <data name="PhoneInvalid" xml:space="preserve">
+    <value>Use at least 3 digits with spaces, -, ., ( ) and an optional leading +.</value>
+  </data>
+  <data name="EmailInvalid" xml:space="preserve">
+    <value>Enter an email address with one @ and no spaces.</value>
+  </data>
+  <data name="LineBreaksNotAllowed" xml:space="preserve">
+    <value>The value cannot contain control characters or line breaks.</value>
+  </data>
+</root>

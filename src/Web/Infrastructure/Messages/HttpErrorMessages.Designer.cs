@@ -174,6 +174,12 @@ namespace BHMS_Backend.Web.Infrastructure.Messages {
             }
         }
         
+        internal static string IdempotencyKeyRequired {
+            get {
+                return ResourceManager.GetString("IdempotencyKeyRequired", resourceCulture);
+            }
+        }
+        
         internal static string IdempotencyKeyReused {
             get {
                 return ResourceManager.GetString("IdempotencyKeyReused", resourceCulture);

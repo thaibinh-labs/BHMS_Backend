@@ -7,5 +7,6 @@ public static class DatabaseConstraintNames
     public const string UserNameUnique = "UserNameIndex";
     public const string PropertyNormalizedCodeUnique = "UX_Properties_NormalizedCode";
     public const string BuildingNormalizedCodeUnique = "UX_Buildings_PropertyId_NormalizedCode";
+    public const string TenantDocumentNumberUnique = "UX_Tenants_IdentityDocumentNormalizedNumber";
     public const string FloorNormalizedCodeUnique = "UX_Floors_BuildingId_NormalizedCode";
 }

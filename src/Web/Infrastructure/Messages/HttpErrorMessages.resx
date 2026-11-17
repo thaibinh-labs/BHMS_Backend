@@ -51,6 +51,9 @@
   <data name="IdempotencyKeyInvalid" xml:space="preserve">
     <value>Idempotency-Key must be 1 to 128 visible ASCII characters.</value>
   </data>
+  <data name="IdempotencyKeyRequired" xml:space="preserve">
+    <value>The Idempotency-Key header is required.</value>
+  </data>
   <data name="IdempotencyKeyReused" xml:space="preserve">
     <value>This Idempotency-Key was already used for a different request.</value>
   </data>

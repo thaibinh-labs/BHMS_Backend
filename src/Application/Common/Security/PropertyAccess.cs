@@ -14,6 +14,12 @@ public interface IPropertyRequest
     Guid PropertyId { get; }
 }
 
+/// <summary>Extra capabilities at the route Property that depend on the request's content.</summary>
+public interface IConditionalPropertyCapabilities : IPropertyRequest
+{
+    IReadOnlyCollection<string> RequiredPropertyCapabilities { get; }
+}
+
 public sealed record PropertyAccess(
     Guid PropertyId,
     Guid? RoleId,

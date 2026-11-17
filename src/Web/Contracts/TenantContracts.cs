@@ -1,0 +1,101 @@
+using System.Text.Json.Serialization;
+
+namespace BHMS_Backend.Web.Contracts;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CreateTenantRequest(
+    [property: JsonRequired] string FullName,
+    string? Phone = null,
+    string? Email = null,
+    string? Gender = null,
+    DateOnly? DateOfBirth = null,
+    string? PermanentAddress = null,
+    string? Occupation = null,
+    string? WorkplaceOrSchool = null,
+    string? Note = null,
+    EmergencyContactRequest? EmergencyContact = null,
+    IdentityDocumentRequest? IdentityDocument = null
+);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record EmergencyContactRequest(
+    [property: JsonRequired] string Name,
+    string? Relationship = null,
+    string? Phone = null,
+    string? Email = null
+);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record IdentityDocumentRequest(
+    [property: JsonRequired] string Type,
+    [property: JsonRequired] string Number,
+    DateOnly? IssueDate = null,
+    string? IssuePlace = null
+);
+
+/// <summary>Search criteria travel in the body so they stay out of URLs and access logs.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SearchTenantsRequest(
+    string? FullName = null,
+    string? Phone = null,
+    string? DocumentNumber = null,
+    int Page = 1,
+    int PageSize = 20
+);
+
+public sealed record TenantCreatedResponse(Guid Id, Guid PropertyId, uint Version);
+
+public sealed record TenantSummaryResponse(
+    Guid Id,
+    string FullName,
+    string? Phone,
+    string Status,
+    uint Version
+);
+
+public sealed record EmergencyContactResponse(
+    string Name,
+    string? Relationship,
+    string? Phone,
+    string? Email
+);
+
+public sealed record IdentityDocumentResponse(
+    string Type,
+    string Number,
+    DateOnly? IssueDate,
+    string? IssuePlace
+);
+
+/// <summary>
+/// Sensitive members are omitted (the key is absent) when the caller lacks
+/// tenant.sensitive.read at the route Property; null means "not provided".
+/// </summary>
+public sealed record TenantResponse(
+    Guid Id,
+    Guid PropertyId,
+    string Status,
+    uint Version,
+    DateTimeOffset CreatedAt,
+    string FullName,
+    string? Phone,
+    string? Email,
+    string? Gender,
+    string? Occupation,
+    string? WorkplaceOrSchool,
+    string? Note,
+    EmergencyContactResponse? EmergencyContact,
+    [property: JsonIgnore] bool CanReadSensitive,
+    [property: SensitiveField] DateOnly? DateOfBirth,
+    [property: SensitiveField] string? PermanentAddress,
+    [property: SensitiveField] IdentityDocumentResponse? IdentityDocument
+) : ISensitiveFieldHolder;
+
+/// <summary>Marks a response member that only tenant.sensitive.read may see.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class SensitiveFieldAttribute : Attribute;
+
+public interface ISensitiveFieldHolder
+{
+    bool CanReadSensitive { get; }
+}

@@ -77,7 +77,14 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                     return TResponse.Failure(access.Error);
                 }
                 actor = access.Value.ToAuditActor(userId);
-                hasCapability = access.Value.EffectiveCapabilities.Contains(attribute.Capability);
+                hasCapability =
+                    access.Value.EffectiveCapabilities.Contains(attribute.Capability)
+                    && (
+                        request is not IConditionalPropertyCapabilities conditional
+                        || conditional.RequiredPropertyCapabilities.All(
+                            access.Value.EffectiveCapabilities.Contains
+                        )
+                    );
             }
             else if (attribute.Scope == AuthorizationScope.PropertyCollection)
             {

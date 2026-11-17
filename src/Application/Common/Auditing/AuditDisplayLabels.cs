@@ -11,6 +11,7 @@ internal static class AuditDisplayLabels
             AuditAction.UpdateRoom => AuditDisplayMessages.UpdateRoom,
             AuditAction.DeactivateRoom => AuditDisplayMessages.DeactivateRoom,
             AuditAction.ReactivateRoom => AuditDisplayMessages.ReactivateRoom,
+            AuditAction.CreateTenant => AuditDisplayMessages.CreateTenant,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.ReplacePropertyAccess => AuditDisplayMessages.ReplacePropertyAccess,
             AuditAction.ResetDevelopmentAccess => AuditDisplayMessages.ResetDevelopmentAccess,
@@ -46,6 +47,7 @@ internal static class AuditDisplayLabels
             AuditResourceType.Building => AuditDisplayMessages.ResourceBuilding,
             AuditResourceType.Floor => AuditDisplayMessages.ResourceFloor,
             AuditResourceType.Room => AuditDisplayMessages.ResourceRoom,
+            AuditResourceType.Tenant => AuditDisplayMessages.ResourceTenant,
             _ => code,
         };
 }

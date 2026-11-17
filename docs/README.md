@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-03 (backend localization guidance and evidence indexed) |
+| Last reviewed | 2026-11-16 (checkpoint 3.1 traceability indexed) |
 
 ## Reading paths
 
@@ -56,6 +56,7 @@ Shared and module-specific consumer contracts.
 - [Pagination conventions](integration/pagination.md)
 - [Property hierarchy API contract](integration/properties/hierarchy-contract.md) — `integration/properties`
 - [Room API contract](integration/properties/room-contract.md) — scoped CRUD/lifecycle, availability and parent protection.
+- [Tenant API contract](integration/tenants/tenant-contract.md) — checkpoint 3.1 create, search and detail in Property context.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 
@@ -76,7 +77,9 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
 - [Shared mutation execution decision](implementation/decisions/shared-mutation-execution.md) — accepted lifecycle and failure policy; all current mutation modules adopted it.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
+- [Stage 3 implementation plan](implementation/plans/stage-3-implementation-plan.md) — Tenant checkpoints; 3.1 authorized by DEC-082
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
+- [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
 
 ## Evidence
 

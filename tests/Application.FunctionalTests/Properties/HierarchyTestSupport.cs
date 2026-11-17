@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -78,6 +79,24 @@ internal static class HierarchyTestSupport
             {
                 CheckRead();
                 return inner.Rooms;
+            }
+        }
+
+        public DbSet<Tenant> Tenants
+        {
+            get
+            {
+                CheckRead();
+                return inner.Tenants;
+            }
+        }
+
+        public DbSet<TenantPropertyLink> TenantPropertyLinks
+        {
+            get
+            {
+                CheckRead();
+                return inner.TenantPropertyLinks;
             }
         }
 

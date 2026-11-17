@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization.Metadata;
 using Azure.Identity;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
@@ -80,6 +81,14 @@ public static class DependencyInjection
             options.AddOperationTransformer<BearerSecurityOperationTransformer>();
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
         });
+
+        builder.Services.AddSingleton<TenantRateLimitPolicy>();
+        builder.Services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.TypeInfoResolver =
+                options.SerializerOptions.TypeInfoResolver!.WithAddedModifier(
+                    SensitiveFieldJsonModifier.Apply
+                )
+        );
 
         builder.Services.AddRateLimiter(options =>
         {

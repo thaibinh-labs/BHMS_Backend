@@ -115,6 +115,24 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Create tenant.
+        /// </summary>
+        internal static string CreateTenant {
+            get {
+                return ResourceManager.GetString("CreateTenant", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tenant.
+        /// </summary>
+        internal static string ResourceTenant {
+            get {
+                return ResourceManager.GetString("ResourceTenant", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Create room.
         /// </summary>
         internal static string CreateRoom {
