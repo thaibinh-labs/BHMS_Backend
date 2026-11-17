@@ -67,6 +67,10 @@ become null. Unknown JSON members are rejected with `400 validation_failed`.
   collapsed. Used only for search; responses always show fullName as entered.
 - Field error keys use Application names: `FullName`, `EmergencyContact.Phone`,
   `IdentityDocument.Number`, and so on.
+- Required members, as on other routes: `fullName` always; `emergencyContact.name` when
+  `emergencyContact` is sent; `identityDocument.type` and `identityDocument.number` when
+  `identityDocument` is sent. A missing member fails binding with `400 validation_failed` and no
+  field key. A member that is present but empty or whitespace returns its field key.
 
 ## Create
 
@@ -172,8 +176,8 @@ Occupancy history, counts or empty placeholder collections; those sections don't
 | Rate limit exceeded | 429 `http_error` with `Retry-After` seconds |
 
 Authorization runs before field validation, so a caller without access never learns which fields
-are invalid. Request binding runs first: malformed JSON, a wrong JSON type, an unknown member or a
-missing `Idempotency-Key` returns `400 validation_failed` before authorization, as on every other
+are invalid. Request binding runs first: malformed JSON, a wrong JSON type, an unknown or missing required
+member, or a missing `Idempotency-Key` returns `400 validation_failed` before authorization, as on every other
 route. Reads write no denial audit.
 
 ## Rate limits (interim anti-enumeration)
