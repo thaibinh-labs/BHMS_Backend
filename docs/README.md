@@ -77,6 +77,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 2 approved technical decisions](implementation/decisions/stage-2-entry-gate-and-decisions.md) — `implementation/decisions`
 - [Shared mutation execution decision](implementation/decisions/shared-mutation-execution.md) — accepted lifecycle and failure policy; all current mutation modules adopted it.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
+- [Stage 3 implementation plan](implementation/plans/stage-3-implementation-plan.md) — Tenant checkpoints; 3.1 authorized by DEC-082
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
 
