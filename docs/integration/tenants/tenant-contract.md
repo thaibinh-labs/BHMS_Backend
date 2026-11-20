@@ -128,7 +128,7 @@ MG-06.
 ## Update
 
 `PUT /api/v1/properties/{propertyId}/tenants/{tenantId}` requires `tenant.manage`, plus
-`tenant.sensitive.read` when a sensitive field is set or cleared. It replaces every editable
+`tenant.sensitive.read` when a sensitive field is set. It replaces every editable
 member, like Room update. The body is the create body plus `version` and `reason`:
 
 ```json
@@ -157,9 +157,9 @@ member, like Room update. The body is the create body plus `version` and `reason
   status changes. `version` is the value from the last read.
 - Field rules, normalization and the document-number rule are the same as for create.
 - **Sensitive fields:** a caller without `tenant.sensitive.read` never sees the sensitive fields, so
-  the server keeps their stored values. If that caller sends a sensitive member with a value other than
-  the stored one, or clears one, the request returns `403 forbidden` and nothing changes. Sending a
-  sensitive member as `null` when it is already null is accepted.
+  such a caller sends them as `null`, and the server keeps the stored values. A non-null sensitive
+  value from that caller returns `403 forbidden` and nothing changes, as on create. A caller with
+  `tenant.sensitive.read` replaces them, and `null` clears them.
 - **Document number:** replacing or clearing the document frees the old number at once, in the same
   transaction. Another Tenant may use it afterwards. If the new number belongs to another Tenant the
   response is `409 duplicate_resource`, identical to create.
