@@ -62,11 +62,8 @@ public sealed class Tenant : BaseAuditableEntity
         return tenant;
     }
 
-    /// <summary>
-    /// Replaces every editable field with the validated input and returns the names of the fields
-    /// that changed, in <see cref="TenantFields.All"/> order. Nothing is written when none changed.
-    /// </summary>
-    public IReadOnlyList<string> UpdateProfile(
+    /// <summary>Replaces every editable field with the validated input.</summary>
+    public void UpdateProfile(
         TenantProfile profile,
         EmergencyContact? emergencyContact,
         IdentityDocument? identityDocument,
@@ -75,34 +72,7 @@ public sealed class Tenant : BaseAuditableEntity
     {
         ArgumentNullException.ThrowIfNull(profile);
         Validate(profile, identityDocument, BusinessCalendar.Today(now));
-        var next = new Tenant();
-        next.Assign(profile, emergencyContact, identityDocument);
-        var differs = new Dictionary<string, bool>
-        {
-            [TenantFields.FullName] = FullName != next.FullName,
-            [TenantFields.Phone] = Phone != next.Phone,
-            [TenantFields.Email] = Email != next.Email,
-            [TenantFields.Gender] = Gender != next.Gender,
-            [TenantFields.DateOfBirth] = DateOfBirth != next.DateOfBirth,
-            [TenantFields.PermanentAddress] = PermanentAddress != next.PermanentAddress,
-            [TenantFields.Occupation] = Occupation != next.Occupation,
-            [TenantFields.WorkplaceOrSchool] = WorkplaceOrSchool != next.WorkplaceOrSchool,
-            [TenantFields.Note] = Note != next.Note,
-            [TenantFields.EmergencyContact] = !EmergencyContact.IsSame(
-                EmergencyContact,
-                next.EmergencyContact
-            ),
-            [TenantFields.IdentityDocument] = !IdentityDocument.IsSame(
-                IdentityDocument,
-                next.IdentityDocument
-            ),
-        };
-        var changed = TenantFields.All.Where(field => differs[field]).ToList();
-        if (changed.Count > 0)
-        {
-            Assign(profile, emergencyContact, identityDocument);
-        }
-        return changed;
+        Assign(profile, emergencyContact, identityDocument);
     }
 
     private void Assign(

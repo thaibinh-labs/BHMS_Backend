@@ -18,53 +18,33 @@ public sealed class TenantUpdateTests
         );
 
     [Test]
-    public void UpdateShouldReportOnlyTheFieldsThatChanged()
+    public void UpdateShouldReplaceTheFieldsAndNormalizeThem()
     {
         var tenant = NewTenant();
 
-        var changed = tenant.UpdateProfile(
-            new TenantProfile("Nguyễn Văn Bình", Phone: "0901 234 567", Note: "mới"),
-            EmergencyContact.Create("Mẹ", null, "0902 000 111", null),
-            IdentityDocument.Create(IdentityDocumentType.Cccd, "079099000123", null, null),
+        tenant.UpdateProfile(
+            new TenantProfile("  Nguyễn Văn Bình ", Phone: "+84 90", Note: "mới"),
+            tenant.EmergencyContact,
+            tenant.IdentityDocument,
             s_now
         );
 
-        changed.ShouldBe([TenantFields.FullName, TenantFields.Note]);
         tenant.FullName.ShouldBe("Nguyễn Văn Bình");
         tenant.NormalizedFullName.ShouldBe("NGUYEN VAN BINH");
+        tenant.NormalizedPhone.ShouldBe("+8490");
         tenant.Note.ShouldBe("mới");
     }
 
     [Test]
-    public void UpdateWithTheSameValuesShouldReportNoChange()
+    public void ClearingOptionalValuesShouldRemoveThem()
     {
         var tenant = NewTenant();
 
-        var changed = tenant.UpdateProfile(
-            new TenantProfile("  Nguyễn Văn An ", Phone: "0901 234 567", Note: "ghi chú"),
-            EmergencyContact.Create("Mẹ", null, "0902 000 111", null),
-            IdentityDocument.Create(IdentityDocumentType.Cccd, " 079099000123 ", null, null),
-            s_now
-        );
+        tenant.UpdateProfile(new TenantProfile("Nguyễn Văn An"), null, null, s_now);
 
-        changed.ShouldBeEmpty();
-    }
-
-    [Test]
-    public void ClearingOptionalValuesShouldRemoveThemAndReportThem()
-    {
-        var tenant = NewTenant();
-
-        var changed = tenant.UpdateProfile(new TenantProfile("Nguyễn Văn An"), null, null, s_now);
-
-        changed.ShouldBe([
-            TenantFields.Phone,
-            TenantFields.Note,
-            TenantFields.EmergencyContact,
-            TenantFields.IdentityDocument,
-        ]);
         tenant.Phone.ShouldBeNull();
         tenant.NormalizedPhone.ShouldBeNull();
+        tenant.Note.ShouldBeNull();
         tenant.EmergencyContact.ShouldBeNull();
         tenant.IdentityDocument.ShouldBeNull();
     }
@@ -74,14 +54,13 @@ public sealed class TenantUpdateTests
     {
         var tenant = NewTenant();
 
-        var changed = tenant.UpdateProfile(
-            new TenantProfile("Nguyễn Văn An", Phone: "0901 234 567", Note: "ghi chú"),
+        tenant.UpdateProfile(
+            new TenantProfile("Nguyễn Văn An"),
             tenant.EmergencyContact,
             IdentityDocument.Create(IdentityDocumentType.Passport, "b123", null, null),
             s_now
         );
 
-        changed.ShouldBe([TenantFields.IdentityDocument]);
         tenant.IdentityDocument!.NormalizedNumber.ShouldBe("B123");
     }
 

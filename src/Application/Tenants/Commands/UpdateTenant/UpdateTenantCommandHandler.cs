@@ -114,7 +114,7 @@ public sealed class UpdateTenantCommandHandler(
 
             // Without tenant.sensitive.read the client never saw these values, so null means keep.
             var canWriteSensitive = capabilities.Contains(Capabilities.TenantSensitiveRead);
-            var previousNumber = tenant.IdentityDocument?.Number;
+            var before = TenantProfileAuditSnapshot.Capture(tenant);
             var input = request.IdentityDocument;
             var document =
                 !canWriteSensitive ? tenant.IdentityDocument
@@ -133,7 +133,7 @@ public sealed class UpdateTenantCommandHandler(
                     emergency.Email
                 )
                 : null;
-            var changed = tenant.UpdateProfile(
+            tenant.UpdateProfile(
                 new TenantProfile(
                     request.FullName,
                     request.Phone,
@@ -149,8 +149,11 @@ public sealed class UpdateTenantCommandHandler(
                 document,
                 timeProvider.GetUtcNow()
             );
+            var changed = before.ChangedFieldsTo(TenantProfileAuditSnapshot.Capture(tenant));
             if (changed.Count == 0)
             {
+                // Reassigned equal nested values would still write the row and raise the version.
+                context.ClearTracking();
                 return Result<Tenant>.Success(tenant);
             }
 
@@ -159,10 +162,13 @@ public sealed class UpdateTenantCommandHandler(
             {
                 TenantAuditDefinitions.ChangedFields.Change(null, string.Join(',', changed)),
             };
-            if (changed.Contains(TenantFields.IdentityDocument) && previousNumber is not null)
+            if (
+                changed.Contains(TenantProfileAuditSnapshot.IdentityDocumentField)
+                && before.IdentityDocument is { } previous
+            )
             {
                 changes.Add(
-                    TenantAuditDefinitions.PreviousDocumentNumber.Change(previousNumber, null)
+                    TenantAuditDefinitions.PreviousDocumentNumber.Change(previous.Number, null)
                 );
             }
             auditService.StageSucceeded(

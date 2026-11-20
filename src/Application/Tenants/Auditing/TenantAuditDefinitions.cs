@@ -24,7 +24,7 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             value => value is null or "true" or "false"
         );
 
-    /// <summary>Comma-separated names from <see cref="TenantFields"/>, never values.</summary>
+    /// <summary>Comma-separated names from <see cref="TenantProfileAuditSnapshot.FieldNames"/>, never values.</summary>
     public static AuditField<string?> ChangedFields { get; } =
         new(
             "ChangedFields",
@@ -34,7 +34,9 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
                 value is null
                 || value
                     .Split(',')
-                    .All(name => TenantFields.All.Contains(name, StringComparer.Ordinal))
+                    .All(name =>
+                        TenantProfileAuditSnapshot.FieldNames.Contains(name, StringComparer.Ordinal)
+                    )
         );
 
     public static AuditField<string?> PreviousDocumentNumber { get; } =
