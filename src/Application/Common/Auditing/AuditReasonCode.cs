@@ -6,6 +6,7 @@ public static class AuditReasonCode
     public const string RoomConcurrencyConflict = "room.concurrency_conflict";
     public const string RoomLifecycleConflict = "room.lifecycle_conflict";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
+    public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";
     public const string PropertyDuplicateCode = "property.duplicate_code";
     public const string BuildingDuplicateCode = "building.duplicate_code";
     public const string FloorDuplicateCode = "floor.duplicate_code";

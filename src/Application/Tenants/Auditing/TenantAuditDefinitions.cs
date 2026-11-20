@@ -1,11 +1,18 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Auditing;
 
-/// <summary>Tenant audit holds ids and flags only, never a name, phone, document number or other value.</summary>
+/// <summary>
+/// Tenant audit holds ids, flags and field names. The one value it keeps is the previous identity
+/// document number, because an update frees that number and audit is its only trace.
+/// </summary>
 public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
 {
+    private static readonly AuditVisibilityRequirement s_manage =
+        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantManage);
+
     public static AuditField<bool?> HasIdentityDocument { get; } =
         new(
             "HasIdentityDocument",
@@ -17,6 +24,28 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             value => value is null or "true" or "false"
         );
 
+    /// <summary>Comma-separated names from <see cref="TenantFields"/>, never values.</summary>
+    public static AuditField<string?> ChangedFields { get; } =
+        new(
+            "ChangedFields",
+            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantRead),
+            value => value,
+            value =>
+                value is null
+                || value
+                    .Split(',')
+                    .All(name => TenantFields.All.Contains(name, StringComparer.Ordinal))
+        );
+
+    public static AuditField<string?> PreviousDocumentNumber { get; } =
+        new(
+            "PreviousDocumentNumber",
+            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantSensitiveRead),
+            value => value,
+            value => value is null || value.Length <= IdentityDocument.NumberMaxLength,
+            allowNullAfter: true
+        );
+
     public static AuditOperationDefinition Create { get; } =
         new(
             AuditAction.CreateTenant,
@@ -26,5 +55,17 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
-    public IEnumerable<AuditOperationDefinition> Definitions => [Create];
+    public static AuditOperationDefinition Update { get; } =
+        new(
+            AuditAction.UpdateTenant,
+            AuditResourceType.Tenant,
+            [ChangedFields, PreviousDocumentNumber],
+            businessReason: s_manage,
+            requiredCapability: Capabilities.TenantManage,
+            variableFields: true,
+            requiresReason: true,
+            requiresProperty: true
+        );
+
+    public IEnumerable<AuditOperationDefinition> Definitions => [Create, Update];
 }
