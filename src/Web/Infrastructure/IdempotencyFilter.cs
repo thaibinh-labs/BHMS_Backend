@@ -51,8 +51,7 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped, 
         var cancellationToken = http.RequestAborted;
         var keyDigest = IdempotencyStore.KeyDigest(header[0]!);
         var intentDigest = store.IntentDigest(CanonicalIntent(context));
-        var record =
-            await store.FindAsync(actorId, keyDigest, cancellationToken)
+        var record = await store.FindAsync(actorId, keyDigest, cancellationToken)
             ?? await store.RegisterAsync(actorId, keyDigest, intentDigest, cancellationToken);
 
         if (record.DigestKeyId != store.DigestKeyId)

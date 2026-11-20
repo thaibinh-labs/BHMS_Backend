@@ -19,8 +19,7 @@ public sealed class ValidatedAuditEvent
     )
     {
         ArgumentNullException.ThrowIfNull(draft);
-        var definition =
-            catalog.Find(draft.Action, draft.ResourceType)
+        var definition = catalog.Find(draft.Action, draft.ResourceType)
             ?? throw new AuditContractViolationException(
                 AuditContractViolationKind.UnknownOperation
             );

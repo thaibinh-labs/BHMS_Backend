@@ -12,45 +12,42 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
 
     public void Configure(EntityTypeBuilder<Tenant> builder)
     {
-        builder.ToTable(
-            "Tenants",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_Tenants_Status",
-                    $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
-                );
-                table.HasCheckConstraint(
-                    "CK_Tenants_FullName_NotBlank",
-                    "length(btrim(\"FullName\")) > 0"
-                );
-                table.HasCheckConstraint(
-                    "CK_Tenants_Gender",
-                    $"\"Gender\" IS NULL OR \"Gender\" IN ({Quoted(TenantGender.All)})"
-                );
-                table.HasCheckConstraint(
-                    "CK_Tenants_IdentityDocument",
-                    $"""
-                    ("IdentityDocumentType" IS NULL AND "IdentityDocumentNumber" IS NULL
-                        AND "IdentityDocumentNormalizedNumber" IS NULL AND "IdentityDocumentIssueDate" IS NULL
-                        AND "IdentityDocumentIssuePlace" IS NULL)
-                    OR ("IdentityDocumentType" IS NOT NULL AND "IdentityDocumentNumber" IS NOT NULL
-                        AND "IdentityDocumentType" IN ({Quoted(IdentityDocumentType.All)})
-                        AND length(btrim("IdentityDocumentNumber")) > 0
-                        AND "IdentityDocumentNormalizedNumber" IS NOT NULL)
-                    """
-                );
-                table.HasCheckConstraint(
-                    "CK_Tenants_EmergencyContact",
-                    """
-                    ("EmergencyContactName" IS NULL AND "EmergencyContactRelationship" IS NULL
-                        AND "EmergencyContactPhone" IS NULL AND "EmergencyContactEmail" IS NULL)
-                    OR ("EmergencyContactName" IS NOT NULL AND length(btrim("EmergencyContactName")) > 0
-                        AND ("EmergencyContactPhone" IS NOT NULL OR "EmergencyContactEmail" IS NOT NULL))
-                    """
-                );
-            }
-        );
+        builder.ToTable("Tenants", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Tenants_Status",
+                $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
+            );
+            table.HasCheckConstraint(
+                "CK_Tenants_FullName_NotBlank",
+                "length(btrim(\"FullName\")) > 0"
+            );
+            table.HasCheckConstraint(
+                "CK_Tenants_Gender",
+                $"\"Gender\" IS NULL OR \"Gender\" IN ({Quoted(TenantGender.All)})"
+            );
+            table.HasCheckConstraint(
+                "CK_Tenants_IdentityDocument",
+                $"""
+                ("IdentityDocumentType" IS NULL AND "IdentityDocumentNumber" IS NULL
+                    AND "IdentityDocumentNormalizedNumber" IS NULL AND "IdentityDocumentIssueDate" IS NULL
+                    AND "IdentityDocumentIssuePlace" IS NULL)
+                OR ("IdentityDocumentType" IS NOT NULL AND "IdentityDocumentNumber" IS NOT NULL
+                    AND "IdentityDocumentType" IN ({Quoted(IdentityDocumentType.All)})
+                    AND length(btrim("IdentityDocumentNumber")) > 0
+                    AND "IdentityDocumentNormalizedNumber" IS NOT NULL)
+                """
+            );
+            table.HasCheckConstraint(
+                "CK_Tenants_EmergencyContact",
+                """
+                ("EmergencyContactName" IS NULL AND "EmergencyContactRelationship" IS NULL
+                    AND "EmergencyContactPhone" IS NULL AND "EmergencyContactEmail" IS NULL)
+                OR ("EmergencyContactName" IS NOT NULL AND length(btrim("EmergencyContactName")) > 0
+                    AND ("EmergencyContactPhone" IS NOT NULL OR "EmergencyContactEmail" IS NOT NULL))
+                """
+            );
+        });
         builder.HasKey(tenant => tenant.Id);
         builder.Property(tenant => tenant.FullName).HasMaxLength(Tenant.FullNameMaxLength);
         // Accent stripping can lengthen some scripts, so the search key has no fixed limit.

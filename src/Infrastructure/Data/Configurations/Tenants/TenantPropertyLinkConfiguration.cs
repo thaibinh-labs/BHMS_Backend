@@ -9,13 +9,11 @@ internal sealed class TenantPropertyLinkConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<TenantPropertyLink> builder)
     {
-        builder.ToTable(
-            "TenantPropertyLinks",
-            table =>
-                table.HasCheckConstraint(
-                    "CK_TenantPropertyLinks_Period",
-                    "\"EndedAt\" IS NULL OR \"EndedAt\" >= \"StartedAt\""
-                )
+        builder.ToTable("TenantPropertyLinks", table =>
+            table.HasCheckConstraint(
+                "CK_TenantPropertyLinks_Period",
+                "\"EndedAt\" IS NULL OR \"EndedAt\" >= \"StartedAt\""
+            )
         );
         builder.HasKey(link => link.Id);
         builder.Ignore(link => link.IsActive);

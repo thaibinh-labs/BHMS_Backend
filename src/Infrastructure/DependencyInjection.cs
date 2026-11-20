@@ -76,9 +76,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 
         // Health stays with PostgreSQL: a storage outage must not take the whole API out of rotation.
-        builder.AddAzureBlobServiceClient(
-            Services.Blobs,
-            settings => settings.DisableHealthChecks = true
+        builder.AddAzureBlobServiceClient(Services.Blobs, settings =>
+            settings.DisableHealthChecks = true
         );
         builder.Services.AddSingleton<IFileStore, BlobFileStore>();
 

@@ -9,9 +9,8 @@ public sealed class CapabilityMappingProfile : Profile
     public CapabilityMappingProfile()
     {
         CreateMap<CapabilityDefinition, CapabilityResponse>()
-            .ForCtorParam(
-                nameof(CapabilityResponse.PropertyEligible),
-                option => option.MapFrom(source => CapabilityCatalog.IsPropertyEligible(source.Key))
+            .ForCtorParam(nameof(CapabilityResponse.PropertyEligible), option =>
+                option.MapFrom(source => CapabilityCatalog.IsPropertyEligible(source.Key))
             );
     }
 }

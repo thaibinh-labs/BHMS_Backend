@@ -91,8 +91,7 @@ public sealed class AuditSearchNormalizer(TimeProvider timeProvider, IAuditCurso
                 {
                     FromUtc = normalized.FromUtc ?? (fullHistory ? null : now.AddDays(-7)),
                     ToUtc = normalized.ToUtc ?? now,
-                    Limit =
-                        normalized.Limit
+                    Limit = normalized.Limit
                         ?? (
                             purpose == AuditCursorPurposes.Events
                                 ? AuditReadLimits.EventsDefaultLimit

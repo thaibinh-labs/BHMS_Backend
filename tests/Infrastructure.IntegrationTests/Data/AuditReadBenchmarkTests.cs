@@ -62,9 +62,8 @@ public partial class DatabaseConnectivityTests
             .Options;
         await using var setup = new ApplicationDbContext(options);
         var migrations = setup.Database.GetMigrations().ToArray();
-        var auditIndexPosition = Array.FindIndex(
-            migrations,
-            x => x.EndsWith("_AuditReadIndexes", StringComparison.Ordinal)
+        var auditIndexPosition = Array.FindIndex(migrations, x =>
+            x.EndsWith("_AuditReadIndexes", StringComparison.Ordinal)
         );
         await setup.GetService<IMigrator>().MigrateAsync(migrations[auditIndexPosition - 1]);
         // Bulk generation is not a production write benchmark. Rebuild indexes after generation.

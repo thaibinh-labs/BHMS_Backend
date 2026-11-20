@@ -242,10 +242,8 @@ public partial class DatabaseConnectivityTests
                 if (upgrade)
                 {
                     var migrations = db.Database.GetMigrations().ToArray();
-                    var roomIndex = Array.FindIndex(
-                        migrations,
-                        name =>
-                            name.EndsWith("_RequirePairedRoomLocation", StringComparison.Ordinal)
+                    var roomIndex = Array.FindIndex(migrations, name =>
+                        name.EndsWith("_RequirePairedRoomLocation", StringComparison.Ordinal)
                     );
                     await db.GetService<IMigrator>().MigrateAsync(migrations[roomIndex - 1]);
                 }
@@ -317,9 +315,8 @@ public partial class DatabaseConnectivityTests
         {
             await using var db = CreateRoomContext(connectionString);
             var migrations = db.Database.GetMigrations().ToArray();
-            var pairIndex = Array.FindIndex(
-                migrations,
-                name => name.EndsWith("_RequirePairedRoomLocation", StringComparison.Ordinal)
+            var pairIndex = Array.FindIndex(migrations, name =>
+                name.EndsWith("_RequirePairedRoomLocation", StringComparison.Ordinal)
             );
             pairIndex.ShouldBeGreaterThan(0);
             var previous = migrations[pairIndex - 1];

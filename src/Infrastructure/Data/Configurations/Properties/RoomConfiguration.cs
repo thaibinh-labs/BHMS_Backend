@@ -10,34 +10,31 @@ internal sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
 {
     public void Configure(EntityTypeBuilder<Room> builder)
     {
-        builder.ToTable(
-            "Rooms",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_Rooms_Status",
-                    $"\"Status\" IN ('{RoomStatusValues.Available}', '{RoomStatusValues.PendingMoveIn}', '{RoomStatusValues.Occupied}', '{StatusValues.Inactive}')"
-                );
-                table.HasCheckConstraint(
-                    "CK_Rooms_Code_NotBlank",
-                    "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
-                );
-                table.HasCheckConstraint(
-                    "CK_Rooms_TypeLabel_NotBlank",
-                    "length(btrim(\"TypeLabel\")) > 0"
-                );
-                table.HasCheckConstraint("CK_Rooms_Capacity", "\"Capacity\" >= 1");
-                table.HasCheckConstraint(
-                    "CK_Rooms_CurrentRentalAmount",
-                    "\"CurrentRentalAmount\" >= 0"
-                );
-                table.HasCheckConstraint("CK_Rooms_Area", "\"Area\" IS NULL OR \"Area\" > 0");
-                table.HasCheckConstraint(
-                    "CK_Rooms_LocationPair",
-                    "(\"BuildingId\" IS NULL) = (\"FloorId\" IS NULL)"
-                );
-            }
-        );
+        builder.ToTable("Rooms", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Rooms_Status",
+                $"\"Status\" IN ('{RoomStatusValues.Available}', '{RoomStatusValues.PendingMoveIn}', '{RoomStatusValues.Occupied}', '{StatusValues.Inactive}')"
+            );
+            table.HasCheckConstraint(
+                "CK_Rooms_Code_NotBlank",
+                "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
+            );
+            table.HasCheckConstraint(
+                "CK_Rooms_TypeLabel_NotBlank",
+                "length(btrim(\"TypeLabel\")) > 0"
+            );
+            table.HasCheckConstraint("CK_Rooms_Capacity", "\"Capacity\" >= 1");
+            table.HasCheckConstraint(
+                "CK_Rooms_CurrentRentalAmount",
+                "\"CurrentRentalAmount\" >= 0"
+            );
+            table.HasCheckConstraint("CK_Rooms_Area", "\"Area\" IS NULL OR \"Area\" > 0");
+            table.HasCheckConstraint(
+                "CK_Rooms_LocationPair",
+                "(\"BuildingId\" IS NULL) = (\"FloorId\" IS NULL)"
+            );
+        });
         builder.HasKey(room => room.Id);
         builder
             .HasOne<Property>()

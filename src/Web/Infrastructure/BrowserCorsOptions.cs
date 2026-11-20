@@ -46,29 +46,20 @@ internal sealed class ConfigureBrowserCorsPolicy(IOptions<BrowserCorsOptions> br
 {
     public void Configure(CorsOptions options)
     {
-        options.AddPolicy(
-            BrowserCorsPolicy.Name,
-            policy =>
-                policy
-                    .WithOrigins(browserOptions.Value.AllowedOrigins)
-                    .WithMethods(
-                        HttpMethods.Get,
-                        HttpMethods.Post,
-                        HttpMethods.Put,
-                        HttpMethods.Delete
-                    )
-                    .WithHeaders(
-                        HeaderNames.Authorization,
-                        HeaderNames.ContentType,
-                        "X-Correlation-ID",
-                        IdempotencyFilter.HeaderName
-                    )
-                    // The SPA reads these on cross-origin responses (rate limits, replays, language).
-                    .WithExposedHeaders(
-                        HeaderNames.RetryAfter,
-                        HeaderNames.Location,
-                        HeaderNames.ContentLanguage
-                    )
-        );
+        options.AddPolicy(BrowserCorsPolicy.Name, policy => policy
+                .WithOrigins(browserOptions.Value.AllowedOrigins)
+                .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete)
+                .WithHeaders(
+                    HeaderNames.Authorization,
+                    HeaderNames.ContentType,
+                    "X-Correlation-ID",
+                    IdempotencyFilter.HeaderName
+                )
+                // The SPA reads these on cross-origin responses (rate limits, replays, language).
+                .WithExposedHeaders(
+                    HeaderNames.RetryAfter,
+                    HeaderNames.Location,
+                    HeaderNames.ContentLanguage
+                ));
     }
 }

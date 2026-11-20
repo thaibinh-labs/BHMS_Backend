@@ -9,32 +9,29 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
 {
     public void Configure(EntityTypeBuilder<AuditEvent> builder)
     {
-        builder.ToTable(
-            "AuditEvents",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_AuditEvents_OutcomeReason",
-                    $"(\"Outcome\" = '{AuditOutcome.Succeeded}' AND \"ReasonCode\" IS NULL) OR "
-                        + $"(\"Outcome\" = '{AuditOutcome.Denied}' AND \"ReasonCode\" IS NOT NULL)"
-                );
-                table.HasCheckConstraint(
-                    "CK_AuditEvents_UserActor",
-                    $"\"ActorKind\" <> '{AuditActorKind.User}' OR \"ActorId\" IS NOT NULL"
-                );
-                table.HasCheckConstraint(
-                    "CK_AuditEvents_BusinessReason_Succeeded",
-                    $"\"BusinessReason\" IS NULL OR \"Outcome\" = '{AuditOutcome.Succeeded}'"
-                );
-                table.HasCheckConstraint(
-                    "CK_AuditEvents_PropertyLifecycleSnapshot",
-                    $"\"Action\" NOT IN ('{AuditAction.DeactivateProperty}', '{AuditAction.ReactivateProperty}', '{AuditAction.DeactivateBuilding}', '{AuditAction.ReactivateBuilding}', '{AuditAction.DeactivateFloor}', '{AuditAction.ReactivateFloor}', '{AuditAction.DeactivateRoom}', '{AuditAction.ReactivateRoom}') OR "
-                        + $"\"Outcome\" <> '{AuditOutcome.Succeeded}' OR "
-                        + "(coalesce(length(btrim(\"BusinessReason\")), 0) > 0 "
-                        + "AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)"
-                );
-            }
-        );
+        builder.ToTable("AuditEvents", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_AuditEvents_OutcomeReason",
+                $"(\"Outcome\" = '{AuditOutcome.Succeeded}' AND \"ReasonCode\" IS NULL) OR "
+                    + $"(\"Outcome\" = '{AuditOutcome.Denied}' AND \"ReasonCode\" IS NOT NULL)"
+            );
+            table.HasCheckConstraint(
+                "CK_AuditEvents_UserActor",
+                $"\"ActorKind\" <> '{AuditActorKind.User}' OR \"ActorId\" IS NOT NULL"
+            );
+            table.HasCheckConstraint(
+                "CK_AuditEvents_BusinessReason_Succeeded",
+                $"\"BusinessReason\" IS NULL OR \"Outcome\" = '{AuditOutcome.Succeeded}'"
+            );
+            table.HasCheckConstraint(
+                "CK_AuditEvents_PropertyLifecycleSnapshot",
+                $"\"Action\" NOT IN ('{AuditAction.DeactivateProperty}', '{AuditAction.ReactivateProperty}', '{AuditAction.DeactivateBuilding}', '{AuditAction.ReactivateBuilding}', '{AuditAction.DeactivateFloor}', '{AuditAction.ReactivateFloor}', '{AuditAction.DeactivateRoom}', '{AuditAction.ReactivateRoom}') OR "
+                    + $"\"Outcome\" <> '{AuditOutcome.Succeeded}' OR "
+                    + "(coalesce(length(btrim(\"BusinessReason\")), 0) > 0 "
+                    + "AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)"
+            );
+        });
 
         builder.HasKey(auditEvent => auditEvent.Id);
         builder
