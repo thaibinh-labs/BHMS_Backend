@@ -14,7 +14,7 @@ public sealed class TenantContractTests
     private const string Prefix = "/api/v1/properties/{propertyId}/tenants";
 
     [Test]
-    public async Task OpenApiShouldExposeOnlyTheCheckpointRoutes()
+    public async Task OpenApiShouldExposeOnlyTheTenantRoutes()
     {
         await using var factory = new ProblemDetailsWebApiFactory();
         using var client = factory.CreateClient();
@@ -29,7 +29,7 @@ public sealed class TenantContractTests
         paths[Prefix + "/{tenantId}"]!
             .AsObject()
             .Select(operation => operation.Key)
-            .ShouldBe(["get"]);
+            .ShouldBe(["get", "put"], ignoreOrder: true);
         // Search criteria travel in the body, never as query parameters.
         paths[Prefix + "/search"]!["post"]!["parameters"]!
             .AsArray()
@@ -40,6 +40,10 @@ public sealed class TenantContractTests
         create["responses"]!["201"]!["content"]!["application/json"]!["schema"]!["$ref"]!
             .GetValue<string>()
             .ShouldBe("#/components/schemas/TenantCreatedResponse");
+        var update = paths[Prefix + "/{tenantId}"]!["put"]!;
+        update["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!
+            .GetValue<string>()
+            .ShouldBe("#/components/schemas/TenantUpdatedResponse");
         document["components"]!["schemas"]!["TenantResponse"]!["properties"]!
             .AsObject()
             .ContainsKey("canReadSensitive")
@@ -49,6 +53,7 @@ public sealed class TenantContractTests
     [TestCase("POST", "")]
     [TestCase("POST", "/search")]
     [TestCase("GET", "/0195f0a2-0000-7000-8000-000000000001")]
+    [TestCase("PUT", "/0195f0a2-0000-7000-8000-000000000001")]
     public async Task EveryRouteShouldRequireAuthentication(string method, string suffix)
     {
         await using var factory = new ProblemDetailsWebApiFactory();
@@ -59,7 +64,7 @@ public sealed class TenantContractTests
             new HttpMethod(method),
             $"/api/v1/properties/0195f0a2-0000-7000-8000-000000000000/tenants{suffix}"
         );
-        if (method == "POST")
+        if (method is "POST" or "PUT")
         {
             request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
         }

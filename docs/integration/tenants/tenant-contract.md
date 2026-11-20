@@ -156,7 +156,7 @@ member, like Room update. The body is the create body plus `version` and `reason
 - `reason` is required for every update: a meaningful text of at most 500 code points, as for other
   status changes. `version` is the value from the last read.
 - Field rules, normalization and the document-number rule are the same as for create.
-- **Sensitive fields:** a caller without `tenant.sensitive.read` never sees the sensitive fields, so
+- **Sensitive fields:** dateOfBirth, permanentAddress and identityDocument, as on create (emergencyContact is a basic field). A caller without `tenant.sensitive.read` never sees the sensitive fields, so
   such a caller sends them as `null`, and the server keeps the stored values. A non-null sensitive
   value from that caller returns `403 forbidden` and nothing changes, as on create. A caller with
   `tenant.sensitive.read` replaces them, and `null` clears them.
@@ -166,7 +166,7 @@ member, like Room update. The body is the create body plus `version` and `reason
 - **No change:** when the body equals the stored profile, the response is `200` with the unchanged
   `version`. Nothing is written and no audit is created. The reason is not checked against history.
   The frontend does not send this request.
-- **Success:** `200` with the same body as detail, using the caller's field-class rules, and the new `version`.
+- **Success:** `200` with a minimal body, `{ "id", "propertyId", "version" }`, and no personal data. The client loads the detail route to show the profile.
 - **Concurrency:** a stale `version` returns `409 concurrency_conflict`; nothing changes.
 - **Transaction and audit:** the update and one `tenant.update` success audit commit atomically. The
   audit holds the Tenant id, the Property id, the business reason, the names of the changed fields and,

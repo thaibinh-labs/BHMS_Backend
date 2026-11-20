@@ -33,6 +33,24 @@ public sealed record IdentityDocumentRequest(
     string? IssuePlace = null
 );
 
+/// <summary>A full replace: every member must be present, and null clears an optional value.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record UpdateTenantRequest(
+    [property: JsonRequired] string FullName,
+    [property: JsonRequired] string? Phone,
+    [property: JsonRequired] string? Email,
+    [property: JsonRequired] string? Gender,
+    [property: JsonRequired] DateOnly? DateOfBirth,
+    [property: JsonRequired] string? PermanentAddress,
+    [property: JsonRequired] string? Occupation,
+    [property: JsonRequired] string? WorkplaceOrSchool,
+    [property: JsonRequired] string? Note,
+    [property: JsonRequired] EmergencyContactRequest? EmergencyContact,
+    [property: JsonRequired] IdentityDocumentRequest? IdentityDocument,
+    [property: JsonRequired] uint Version,
+    [property: JsonRequired] string Reason
+);
+
 /// <summary>Search criteria travel in the body so they stay out of URLs and access logs.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchTenantsRequest(
@@ -99,3 +117,5 @@ public interface ISensitiveFieldHolder
 {
     bool CanReadSensitive { get; }
 }
+
+public sealed record TenantUpdatedResponse(Guid Id, Guid PropertyId, uint Version);

@@ -10,6 +10,7 @@ public sealed class TenantResponseMappingProfile : Profile
     public TenantResponseMappingProfile()
     {
         CreateMap<TenantCreatedDto, TenantCreatedResponse>();
+        CreateMap<TenantUpdatedDto, TenantUpdatedResponse>();
         CreateMap<TenantSummaryDto, TenantSummaryResponse>();
         CreateMap<PagedResult<TenantSummaryDto>, PageResponse<TenantSummaryResponse>>();
         CreateMap<EmergencyContactDto, EmergencyContactResponse>();
