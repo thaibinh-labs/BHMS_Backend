@@ -9,6 +9,7 @@ public class FunctionalTestSetup
     internal static IServiceScopeFactory ScopeFactory { get; private set; } = null!;
     internal static DatabaseResetter? DbResetter { get; private set; }
     internal static string ConnectionString { get; private set; } = null!;
+    internal static string BlobsConnectionString { get; private set; } = null!;
     internal static HttpClient Client { get; private set; } = null!;
 
     private static WebApiFactory? _factory;
@@ -39,7 +40,13 @@ public class FunctionalTestSetup
             cancellationToken
         );
 
+        await _app.ResourceNotifications.WaitForResourceHealthyAsync(
+            Services.Blobs,
+            cancellationToken
+        );
+
         ConnectionString = (await _app.GetConnectionStringAsync(Services.Database))!;
+        BlobsConnectionString = (await _app.GetConnectionStringAsync(Services.Blobs))!;
 
         _factory = new WebApiFactory(ConnectionString);
         ScopeFactory = _factory.Services.GetRequiredService<IServiceScopeFactory>();

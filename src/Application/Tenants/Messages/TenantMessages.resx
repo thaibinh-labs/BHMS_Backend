@@ -42,4 +42,16 @@
   <data name="LastLinkCannotEnd" xml:space="preserve">
     <value>The last active link of a Tenant cannot be ended.</value>
   </data>
+  <data name="FileEmpty" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>The file is larger than 5 MB.</value>
+  </data>
+  <data name="FileTypeNotSupported" xml:space="preserve">
+    <value>Use a JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF file.</value>
+  </data>
+  <data name="IdentityDocumentRequired" xml:space="preserve">
+    <value>Add an identity document before attaching files.</value>
+  </data>
 </root>

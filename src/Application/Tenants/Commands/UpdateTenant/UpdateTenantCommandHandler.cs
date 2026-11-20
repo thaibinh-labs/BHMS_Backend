@@ -14,21 +14,21 @@ public sealed class UpdateTenantCommandHandler(
     IAccessService accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
+    IFileStore files,
     TimeProvider timeProvider,
     MutationExecutor mutations
 ) : IRequestHandler<UpdateTenantCommand, Result<TenantUpdatedDto>>
 {
-    public Task<Result<TenantUpdatedDto>> Handle(
+    public async Task<Result<TenantUpdatedDto>> Handle(
         UpdateTenantCommand request,
         CancellationToken cancellationToken
     )
     {
         if (currentUser.Id is not { } actorId)
         {
-            return Task.FromResult(
-                Result<TenantUpdatedDto>.Failure(ApplicationErrors.Unauthenticated())
-            );
+            return Result<TenantUpdatedDto>.Failure(ApplicationErrors.Unauthenticated());
         }
+        var discardedKeys = new List<string>();
         var execution = new MutationExecution<Tenant, Result<TenantUpdatedDto>>(
             MutationProfile.Properties,
             MutateAsync,
@@ -48,10 +48,18 @@ public sealed class UpdateTenantCommandHandler(
                     ? TenantErrors.DuplicateDocument()
                     : null,
         };
-        return mutations.ExecuteAsync(execution, cancellationToken);
+        var result = await mutations.ExecuteAsync(execution, cancellationToken);
+        if (result.IsSuccess && discardedKeys.Count > 0)
+        {
+            // Committed: the rows are gone, so these files are no longer referenced.
+            await files.DeleteAfterCommitAsync(discardedKeys, cancellationToken);
+        }
+
+        return result;
 
         async Task<Result<Tenant>> MutateAsync(MutationAttempt attempt, CancellationToken token)
         {
+            discardedKeys.Clear();
             MutationAudit.Capture(
                 attempt,
                 request,
@@ -87,6 +95,7 @@ public sealed class UpdateTenantCommandHandler(
             // Staff reach a Tenant only through an active link at the route Property.
             var tenant = await context
                 .Tenants.Include(candidate => candidate.PropertyLinks)
+                .Include(candidate => candidate.Attachments)
                 .SingleOrDefaultAsync(
                     candidate =>
                         candidate.Id == request.TenantId
@@ -122,6 +131,8 @@ public sealed class UpdateTenantCommandHandler(
             // Without tenant.sensitive.read the client never saw these values, so null means keep.
             var canWriteSensitive = capabilities.Contains(Capabilities.TenantSensitiveRead);
             var before = TenantProfileAuditSnapshot.Capture(tenant);
+            var previousType = tenant.IdentityDocument?.Type;
+            var previousNumber = tenant.IdentityDocument?.NormalizedNumber;
             var input = request.IdentityDocument;
             var document =
                 !canWriteSensitive ? tenant.IdentityDocument
@@ -165,6 +176,22 @@ public sealed class UpdateTenantCommandHandler(
             }
 
             context.SetOriginalTenantVersion(tenant, request.Version);
+            // Files belong to one document: removing it, or changing its type or number, ends them.
+            if (
+                previousType is not null
+                && (
+                    tenant.IdentityDocument is null
+                    || tenant.IdentityDocument.Type != previousType
+                    || tenant.IdentityDocument.NormalizedNumber != previousNumber
+                )
+            )
+            {
+                foreach (var discarded in tenant.RemoveAllAttachments())
+                {
+                    context.TenantAttachments.Remove(discarded);
+                    discardedKeys.Add(discarded.BlobKey);
+                }
+            }
             var changes = new List<AuditFieldChange>
             {
                 TenantAuditDefinitions.ChangedFields.Change(null, string.Join(',', changed)),

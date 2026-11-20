@@ -31,4 +31,11 @@ internal static partial class InfrastructureLogMessages
         Message = "Bootstrap Owner was created. Remove the one-time bootstrap secret configuration."
     )]
     internal static partial void BootstrapOwnerCreated(this ILogger logger);
+
+    [LoggerMessage(
+        EventId = 2004,
+        Level = LogLevel.Warning,
+        Message = "A stored file could not be deleted and is now unreferenced. ExceptionType={ExceptionType}"
+    )]
+    internal static partial void FileDeleteFailed(this ILogger logger, string exceptionType);
 }

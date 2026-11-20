@@ -385,6 +385,24 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Set tenant identity file.
+        /// </summary>
+        internal static string SetTenantAttachment {
+            get {
+                return ResourceManager.GetString("SetTenantAttachment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove tenant identity file.
+        /// </summary>
+        internal static string RemoveTenantAttachment {
+            get {
+                return ResourceManager.GetString("RemoveTenantAttachment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Update room.
         /// </summary>
         internal static string UpdateRoom {

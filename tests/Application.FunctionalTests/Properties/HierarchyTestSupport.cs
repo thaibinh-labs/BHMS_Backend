@@ -100,6 +100,15 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<TenantAttachment> TenantAttachments
+        {
+            get
+            {
+                CheckRead();
+                return inner.TenantAttachments;
+            }
+        }
+
         public void SetOriginalPropertyVersion(Property property, uint version) =>
             inner.SetOriginalPropertyVersion(property, version);
 

@@ -17,6 +17,8 @@ public interface IApplicationDbContext
 
     DbSet<TenantPropertyLink> TenantPropertyLinks { get; }
 
+    DbSet<TenantAttachment> TenantAttachments { get; }
+
     void SetOriginalRoomVersion(Room room, uint version);
 
     void SetOriginalTenantVersion(Tenant tenant, uint version);

@@ -116,8 +116,11 @@ public sealed record TenantResponse(
     [property: JsonIgnore] bool CanReadSensitive,
     [property: SensitiveField] DateOnly? DateOfBirth,
     [property: SensitiveField] string? PermanentAddress,
-    [property: SensitiveField] IdentityDocumentResponse? IdentityDocument
+    [property: SensitiveField] IdentityDocumentResponse? IdentityDocument,
+    [property: SensitiveField] IReadOnlyList<TenantAttachmentResponse>? Attachments
 ) : ISensitiveFieldHolder;
+
+public sealed record TenantAttachmentResponse(string Side, string ContentType, long Size);
 
 /// <summary>Marks a response member that only tenant.sensitive.read may see.</summary>
 [AttributeUsage(AttributeTargets.Property)]

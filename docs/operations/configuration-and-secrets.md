@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-11-21 (blob storage section added; earlier sections reviewed 2026-10-19) |
 
 ## Canonical names and configuration precedence
 
@@ -38,6 +38,24 @@ EF tooling uses the process environment through ApplicationDbContextFactory, not
 fallback. See [migration lifecycle](database-migrations.md) for schema changes and
 [Identity bootstrap](../integration/users/identity.md#one-time-owner-bootstrap) for explicit setup.
 Normal Development startup migrates; Production schema changes are a reviewed deployment step.
+
+## File storage
+
+Uploaded files live in one private container, `files`, created on first use without public
+access. Each module prefixes its keys (Tenant identity documents use `tenants/{id}/...`) and reaches
+the container only through `IFileStore`. [Shared service names](../../src/Shared/Services.cs) define the Aspire resource
+`storage`, its blob connection `blobs` and the path `ConnectionStrings:blobs`.
+
+- **Local:** `dotnet run --project src/AppHost` starts Azurite in a persistent container with the
+  data volume `bhms-azurite-data` and injects the connection into Web. Docker is required, as for
+  PostgreSQL. Removing the volume deletes every stored file.
+- **Tests:** the test app host starts a throwaway Azurite next to PostgreSQL. The Web contract tests
+  set `UseDevelopmentStorage=true` and never reach it.
+- **Deployment:** publishing provisions an Azure Storage account. Supply `ConnectionStrings__blobs`
+  through secrets or environment, or use a managed identity. Do not add fallback credentials.
+- **Health:** the blob check is off, so a storage outage does not take the API out of rotation.
+- **Leftovers:** a crash between writing a file and committing its row can leave an unreferenced
+  file. shortcut: no cleanup job yet, add one before production traffic.
 
 ## 5. Idempotency digest key
 

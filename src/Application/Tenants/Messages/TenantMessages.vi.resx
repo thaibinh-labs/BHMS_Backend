@@ -42,4 +42,16 @@
   <data name="LastLinkCannotEnd" xml:space="preserve">
     <value>Không thể kết thúc liên kết đang hoạt động cuối cùng của người thuê.</value>
   </data>
+  <data name="FileEmpty" xml:space="preserve">
+    <value>Tệp trống.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>Tệp lớn hơn 5 MB.</value>
+  </data>
+  <data name="FileTypeNotSupported" xml:space="preserve">
+    <value>Dùng tệp JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC hoặc PDF.</value>
+  </data>
+  <data name="IdentityDocumentRequired" xml:space="preserve">
+    <value>Hãy thêm giấy tờ tùy thân trước khi đính kèm tệp.</value>
+  </data>
 </root>

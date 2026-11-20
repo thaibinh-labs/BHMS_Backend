@@ -149,5 +149,41 @@ namespace BHMS_Backend.Application.Tenants.Messages {
                 return ResourceManager.GetString("LastLinkCannotEnd", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The file is empty.
+        /// </summary>
+        internal static string FileEmpty {
+            get {
+                return ResourceManager.GetString("FileEmpty", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The file is larger than 5 MB.
+        /// </summary>
+        internal static string FileTooLarge {
+            get {
+                return ResourceManager.GetString("FileTooLarge", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use a JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF file.
+        /// </summary>
+        internal static string FileTypeNotSupported {
+            get {
+                return ResourceManager.GetString("FileTypeNotSupported", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Add an identity document before attaching files.
+        /// </summary>
+        internal static string IdentityDocumentRequired {
+            get {
+                return ResourceManager.GetString("IdentityDocumentRequired", resourceCulture);
+            }
+        }
     }
 }

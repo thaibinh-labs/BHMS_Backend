@@ -13,6 +13,8 @@ public class Program
             .WithImageTag(Services.PostgresImageTag)
             .AddDatabase(Services.Database, Services.DatabaseName);
 
+        builder.AddAzureStorage(Services.Storage).RunAsEmulator().AddBlobs(Services.Blobs);
+
         builder.Build().Run();
     }
 }

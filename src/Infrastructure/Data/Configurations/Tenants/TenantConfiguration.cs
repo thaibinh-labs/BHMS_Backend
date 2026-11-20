@@ -137,6 +137,12 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             .HasForeignKey(link => link.TenantId)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_TenantPropertyLinks_Tenants_TenantId");
+        builder
+            .HasMany(tenant => tenant.Attachments)
+            .WithOne()
+            .HasForeignKey(attachment => attachment.TenantId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_TenantAttachments_Tenants_TenantId");
         builder.HasIndex(tenant => new { tenant.NormalizedFullName, tenant.Id });
         builder.HasIndex(tenant => tenant.NormalizedPhone);
     }

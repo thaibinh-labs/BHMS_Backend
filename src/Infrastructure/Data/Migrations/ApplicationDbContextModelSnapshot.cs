@@ -391,15 +391,59 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.ToTable("Tenants", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Tenants_EmergencyContact", "(\"EmergencyContactName\" IS NULL AND \"EmergencyContactRelationship\" IS NULL\r\n    AND \"EmergencyContactPhone\" IS NULL AND \"EmergencyContactEmail\" IS NULL)\r\nOR (\"EmergencyContactName\" IS NOT NULL AND length(btrim(\"EmergencyContactName\")) > 0\r\n    AND (\"EmergencyContactPhone\" IS NOT NULL OR \"EmergencyContactEmail\" IS NOT NULL))");
+                            t.HasCheckConstraint("CK_Tenants_EmergencyContact", "(\"EmergencyContactName\" IS NULL AND \"EmergencyContactRelationship\" IS NULL\n    AND \"EmergencyContactPhone\" IS NULL AND \"EmergencyContactEmail\" IS NULL)\nOR (\"EmergencyContactName\" IS NOT NULL AND length(btrim(\"EmergencyContactName\")) > 0\n    AND (\"EmergencyContactPhone\" IS NOT NULL OR \"EmergencyContactEmail\" IS NOT NULL))");
 
                             t.HasCheckConstraint("CK_Tenants_FullName_NotBlank", "length(btrim(\"FullName\")) > 0");
 
                             t.HasCheckConstraint("CK_Tenants_Gender", "\"Gender\" IS NULL OR \"Gender\" IN ('male', 'female', 'other', 'unspecified')");
 
-                            t.HasCheckConstraint("CK_Tenants_IdentityDocument", "(\"IdentityDocumentType\" IS NULL AND \"IdentityDocumentNumber\" IS NULL\r\n    AND \"IdentityDocumentNormalizedNumber\" IS NULL AND \"IdentityDocumentIssueDate\" IS NULL\r\n    AND \"IdentityDocumentIssuePlace\" IS NULL)\r\nOR (\"IdentityDocumentType\" IS NOT NULL AND \"IdentityDocumentNumber\" IS NOT NULL\r\n    AND \"IdentityDocumentType\" IN ('CCCD', 'passport', 'other')\r\n    AND length(btrim(\"IdentityDocumentNumber\")) > 0\r\n    AND \"IdentityDocumentNormalizedNumber\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Tenants_IdentityDocument", "(\"IdentityDocumentType\" IS NULL AND \"IdentityDocumentNumber\" IS NULL\n    AND \"IdentityDocumentNormalizedNumber\" IS NULL AND \"IdentityDocumentIssueDate\" IS NULL\n    AND \"IdentityDocumentIssuePlace\" IS NULL)\nOR (\"IdentityDocumentType\" IS NOT NULL AND \"IdentityDocumentNumber\" IS NOT NULL\n    AND \"IdentityDocumentType\" IN ('CCCD', 'passport', 'other')\n    AND length(btrim(\"IdentityDocumentNumber\")) > 0\n    AND \"IdentityDocumentNormalizedNumber\" IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_Tenants_Status", "\"Status\" IN ('active', 'inactive')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Tenants.TenantAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BlobKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Side")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TenantAttachments_TenantId_Side");
+
+                    b.ToTable("TenantAttachments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TenantAttachments_Side", "\"Side\" IN ('front', 'back')");
+
+                            t.HasCheckConstraint("CK_TenantAttachments_Size", "\"Size\" BETWEEN 1 AND 5242880");
                         });
                 });
 
@@ -1196,6 +1240,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Navigation("IdentityDocument");
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Tenants.TenantAttachment", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Tenants.Tenant", null)
+                        .WithMany("Attachments")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TenantAttachments_Tenants_TenantId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Tenants.TenantPropertyLink", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
@@ -1329,6 +1383,8 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("BHMS_Backend.Domain.Tenants.Tenant", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("PropertyLinks");
                 });
 #pragma warning restore 612, 618

@@ -114,7 +114,7 @@ document number can be reused by another Tenant (AC-MG02-002/011).
 | --- | --- | --- |
 | 1 | `docs(tenants): specify attachment contract` | Routes, the accepted format list, size limit, errors |
 | 2 | `feat(tenants): add the attachment entity and migration` | `TenantAttachment` (side, content type, size, blob key) and the migration. Domain tests for the 2-file rule |
-| 3 | `feat(infrastructure): add private blob storage for Tenant files` | `ITenantFileStore` in Application, a Blob implementation in Infrastructure, Azurite in AppHost. Integration test against the emulator |
+| 3 | `feat(infrastructure): add private blob storage for Tenant files` | `IFileStore` in Application, a Blob implementation in Infrastructure, Azurite in AppHost. Integration test against the emulator |
 | 4 | `feat(tenants): add the content check` | Magic-byte detection, not the client `Content-Type`. Unit tests per format |
 | 5 | `feat(tenants): add UploadTenantAttachment command` | Add or replace one side. Store first, commit the row, delete the old blob after commit |
 | 6 | `feat(tenants): add DeleteTenantAttachment command` | |

@@ -48,6 +48,16 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             allowNullAfter: true
         );
 
+    /// <summary>Front or back. Never the file content, its name or its type.</summary>
+    public static AuditField<string?> Side { get; } =
+        new(
+            "Side",
+            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantSensitiveRead),
+            value => value,
+            value => value is null || AttachmentSide.IsValid(value),
+            AttachmentSide.All
+        );
+
     public static AuditOperationDefinition Create { get; } =
         new(
             AuditAction.CreateTenant,
@@ -89,5 +99,24 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
-    public IEnumerable<AuditOperationDefinition> Definitions => [Create, Update, Link, EndLink];
+    public static AuditOperationDefinition SetAttachment { get; } =
+        new(
+            AuditAction.SetTenantAttachment,
+            AuditResourceType.Tenant,
+            [Side],
+            requiredCapability: Capabilities.TenantManage,
+            requiresProperty: true
+        );
+
+    public static AuditOperationDefinition RemoveAttachment { get; } =
+        new(
+            AuditAction.RemoveTenantAttachment,
+            AuditResourceType.Tenant,
+            [Side],
+            requiredCapability: Capabilities.TenantManage,
+            requiresProperty: true
+        );
+
+    public IEnumerable<AuditOperationDefinition> Definitions =>
+        [Create, Update, Link, EndLink, SetAttachment, RemoveAttachment];
 }
