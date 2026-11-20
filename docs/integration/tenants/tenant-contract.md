@@ -250,7 +250,7 @@ after the permission check.
 | Rule | Value |
 | --- | --- |
 | Sides | `front`, `back`. One file per side, so at most 2 per Tenant |
-| Size | At most 5 MB (5 242 880 bytes) per file, and not empty |
+| Size | At most 5 MB (5 242 880 bytes) per file, and not empty. The request itself is capped at 6 MB, so a file between the two is `400` and a larger request is `413` before the file is read |
 | Formats | JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC/HEIF and PDF |
 | Content check | The server reads the first bytes (magic numbers) and ignores the client `Content-Type` and file name. The detected type is stored and returned. A file that is none of the formats above is `400 validation_failed` on `File` |
 | Precondition | The Tenant has an identity document, otherwise `409 lifecycle_conflict` |
@@ -279,13 +279,14 @@ Like the other sensitive members, the key is absent without `tenant.sensitive.re
 **Version and audit:** adding, replacing or removing a file moves the Tenant `version`, because the
 files belong to the same consistency boundary as the profile. One `tenant.attachment_set` or
 `tenant.attachment_remove` audit holds the Tenant id, the Property id and the side, and never the file
-content, its name or its type. Replacing or removing the document, or changing its type or number,
-deletes both files in the same update. The `tenant.update` audit stays as described under Update.
+content, its name or its type. Removing the document, or changing its type or number (case and
+surrounding spaces do not count), deletes both files in the same update. The `tenant.update` audit stays as described under Update.
 
 **Storage and failures:** the database row and the file are two stores, so the order is chosen to leave
 no row without a file. A new file is written first, the row is committed, and only then is the old file
 deleted. A crash in between can leave an unreferenced file, never a row pointing at a missing file.
-shortcut: no cleanup job for such leftovers yet, add one before production traffic.
+The same order applies when an update deletes the files. The deletion after the commit is logged
+and never fails the request. shortcut: no cleanup job for such leftovers yet, add one before production traffic.
 
 ## Detail
 
