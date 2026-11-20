@@ -163,4 +163,94 @@ public sealed class TenantLinkingTests : TestBase
         await ProblemAsync(unlinked, HttpStatusCode.NotFound, "resource_not_found");
         (await VersionAsync(manager, property.Id, id)).ShouldBe(version);
     }
+
+    private static object Profile(string fullName, uint version) =>
+        new
+        {
+            fullName,
+            phone = (string?)null,
+            email = (string?)null,
+            gender = (string?)null,
+            dateOfBirth = (string?)null,
+            permanentAddress = (string?)null,
+            occupation = (string?)null,
+            workplaceOrSchool = (string?)null,
+            note = (string?)null,
+            emergencyContact = (object?)null,
+            identityDocument = (object?)null,
+            version,
+            reason = "Cập nhật hồ sơ",
+        };
+
+    private static async Task<bool> SharedAsync(string token, Guid propertyId, Guid id)
+    {
+        using var detail = await GetJsonAsync(token, propertyId, id);
+        return detail.RootElement.GetProperty("shared").GetBoolean();
+    }
+
+    [Test]
+    public async Task SharedShouldBeSetByAnySecondLinkAndNeverCleared()
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var first = await HierarchyTestSupport.AddPropertyAsync("LNK-S1");
+        var second = await HierarchyTestSupport.AddPropertyAsync("LNK-S2");
+        var managerA = await StaffAsync(owner, "lnk-s1@local", first, Roles.Manager);
+        var managerB = await StaffAsync(owner, "lnk-s2@local", second, Roles.Manager);
+        var ownerToken = await HierarchyTestSupport.TokenAsync(owner);
+        var id = await CreateIdAsync(managerA, first.Id, new { fullName = "Vũ Minh" });
+        (await SharedAsync(managerA, first.Id, id)).ShouldBeFalse();
+
+        using var linked = await LinkAsync(
+            ownerToken,
+            second.Id,
+            id,
+            await VersionAsync(managerA, first.Id, id)
+        );
+        await ReadVersionAsync(linked);
+        (await SharedAsync(managerA, first.Id, id)).ShouldBeTrue();
+        (await SharedAsync(managerB, second.Id, id)).ShouldBeTrue();
+
+        using var ended = await EndLinkAsync(
+            managerB,
+            second.Id,
+            id,
+            await VersionAsync(managerA, first.Id, id)
+        );
+        await ReadVersionAsync(ended);
+        (await SharedAsync(managerA, first.Id, id)).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task OnlyTheOwnerMayUpdateASharedTenant()
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var first = await HierarchyTestSupport.AddPropertyAsync("LNK-U1");
+        var second = await HierarchyTestSupport.AddPropertyAsync("LNK-U2");
+        var managerA = await StaffAsync(owner, "lnk-u1@local", first, Roles.Manager);
+        var ownerToken = await HierarchyTestSupport.TokenAsync(owner);
+        var id = await CreateIdAsync(managerA, first.Id, new { fullName = "Đỗ Quang" });
+        var version = await VersionAsync(managerA, first.Id, id);
+        using var unshared = await UpdateAsync(
+            managerA,
+            first.Id,
+            id,
+            Profile("Đỗ Quang A", version)
+        );
+        version = await ReadVersionAsync(unshared);
+        using var linked = await LinkAsync(ownerToken, second.Id, id, version);
+        version = await ReadVersionAsync(linked);
+
+        using var staff = await UpdateAsync(managerA, first.Id, id, Profile("Đỗ Quang B", version));
+        await ProblemAsync(staff, HttpStatusCode.Forbidden, "forbidden");
+        using var byOwner = await UpdateAsync(
+            ownerToken,
+            first.Id,
+            id,
+            Profile("Đỗ Quang B", version)
+        );
+        await ReadVersionAsync(byOwner);
+
+        using var detail = await GetJsonAsync(managerA, first.Id, id);
+        detail.RootElement.GetProperty("fullName").GetString().ShouldBe("Đỗ Quang B");
+    }
 }

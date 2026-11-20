@@ -85,16 +85,18 @@ public sealed class UpdateTenantCommandHandler(
             }
 
             // Staff reach a Tenant only through an active link at the route Property.
-            var tenant = await context.Tenants.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == request.TenantId
-                    && context.TenantPropertyLinks.Any(link =>
-                        link.TenantId == candidate.Id
-                        && link.PropertyId == request.PropertyId
-                        && link.EndedAt == null
-                    ),
-                token
-            );
+            var tenant = await context
+                .Tenants.Include(candidate => candidate.PropertyLinks)
+                .SingleOrDefaultAsync(
+                    candidate =>
+                        candidate.Id == request.TenantId
+                        && context.TenantPropertyLinks.Any(link =>
+                            link.TenantId == candidate.Id
+                            && link.PropertyId == request.PropertyId
+                            && link.EndedAt == null
+                        ),
+                    token
+                );
             if (tenant is null)
             {
                 return Result<Tenant>.Failure(
@@ -104,6 +106,11 @@ public sealed class UpdateTenantCommandHandler(
                         AuditReasonCode.TargetNotFound
                     )
                 );
+            }
+            // A shared profile is the Owner's to change, whatever the caller's capabilities.
+            if (tenant.IsShared && !access.Value.HasGlobalAccess)
+            {
+                return Result<Tenant>.Failure(TenantErrors.OwnerOnly());
             }
             if (tenant.Version != request.Version)
             {

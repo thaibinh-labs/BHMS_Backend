@@ -109,6 +109,7 @@ public sealed class TenantContractTests
             "active",
             1,
             DateTimeOffset.UnixEpoch,
+            false,
             "An",
             null,
             null,

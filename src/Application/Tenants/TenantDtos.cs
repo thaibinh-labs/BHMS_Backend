@@ -32,6 +32,7 @@ public sealed record TenantDto(
     string Status,
     uint Version,
     DateTimeOffset CreatedAt,
+    bool Shared,
     string FullName,
     string? Phone,
     string? Email,
