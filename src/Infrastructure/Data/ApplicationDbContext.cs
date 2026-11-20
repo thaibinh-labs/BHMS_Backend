@@ -56,6 +56,8 @@ public class ApplicationDbContext
 
     public DbSet<TenantPropertyLink> TenantPropertyLinks => Set<TenantPropertyLink>();
 
+    public DbSet<TenantAttachment> TenantAttachments => Set<TenantAttachment>();
+
     public void SetOriginalRoomVersion(Room room, uint version) =>
         Entry(room).Property(candidate => candidate.Version).OriginalValue = version;
 

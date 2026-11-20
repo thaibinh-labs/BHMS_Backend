@@ -219,6 +219,8 @@ public sealed class HierarchyConcurrencyTests : TestBase
 
         public DbSet<TenantPropertyLink> TenantPropertyLinks => inner.TenantPropertyLinks;
 
+        public DbSet<TenantAttachment> TenantAttachments => inner.TenantAttachments;
+
         public void SetOriginalRoomVersion(Room room, uint version) =>
             inner.SetOriginalRoomVersion(room, version);
 

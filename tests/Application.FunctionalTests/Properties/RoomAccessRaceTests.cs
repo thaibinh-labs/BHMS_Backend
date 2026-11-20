@@ -176,6 +176,8 @@ public sealed class RoomAccessRaceTests : TestBase
 
         public DbSet<TenantPropertyLink> TenantPropertyLinks => inner.TenantPropertyLinks;
 
+        public DbSet<TenantAttachment> TenantAttachments => inner.TenantAttachments;
+
         public void ClearTracking() => inner.ClearTracking();
 
         public void SetOriginalPropertyVersion(Property property, uint version) =>

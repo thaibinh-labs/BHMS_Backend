@@ -25,6 +25,7 @@ public sealed class Tenant : BaseAuditableEntity
     public const int NoteMaxLength = 2000;
 
     private readonly List<TenantPropertyLink> _propertyLinks = [];
+    private readonly List<TenantAttachment> _attachments = [];
 
     private Tenant() { }
 
@@ -44,6 +45,7 @@ public sealed class Tenant : BaseAuditableEntity
     public TenantStatus Status { get; private set; }
     public uint Version { get; private set; }
     public IReadOnlyCollection<TenantPropertyLink> PropertyLinks => _propertyLinks.AsReadOnly();
+    public IReadOnlyCollection<TenantAttachment> Attachments => _attachments.AsReadOnly();
 
     /// <summary>Creates an active Tenant with an active preparation link at the Property.</summary>
     public static Tenant Create(
@@ -98,6 +100,58 @@ public sealed class Tenant : BaseAuditableEntity
         }
         link.End(now);
         LastModified = now;
+    }
+
+    /// <summary>
+    /// Adds the file of a side, or replaces it. The caller adds a new row to the context.
+    /// <paramref name="replacedBlobKey"/> is the file the new one replaces, to delete after commit.
+    /// </summary>
+    public TenantAttachment SetAttachment(
+        string side,
+        string contentType,
+        long size,
+        string blobKey,
+        DateTimeOffset now,
+        out string? replacedBlobKey
+    )
+    {
+        if (IdentityDocument is null)
+        {
+            throw new InvalidOperationException("A file needs an identity document.");
+        }
+        var existing = _attachments.SingleOrDefault(candidate => candidate.Side == side);
+        replacedBlobKey = existing?.Replace(contentType, size, blobKey, now);
+        // A file is part of the Tenant's consistency boundary, so the row changes and its version moves.
+        LastModified = now;
+        if (existing is not null)
+        {
+            return existing;
+        }
+        var added = TenantAttachment.Create(Id, side, contentType, size, blobKey, now);
+        _attachments.Add(added);
+
+        return added;
+    }
+
+    /// <summary>Removes the file of a side. The caller removes the row and deletes the blob.</summary>
+    public TenantAttachment RemoveAttachment(string side, DateTimeOffset now)
+    {
+        var existing =
+            _attachments.SingleOrDefault(candidate => candidate.Side == side)
+            ?? throw new InvalidOperationException("The side has no file.");
+        _attachments.Remove(existing);
+        LastModified = now;
+
+        return existing;
+    }
+
+    /// <summary>Removes both files, as a changed or removed document leaves them without a subject.</summary>
+    public IReadOnlyList<TenantAttachment> RemoveAllAttachments()
+    {
+        var removed = _attachments.ToList();
+        _attachments.Clear();
+
+        return removed;
     }
 
     /// <summary>Replaces every editable field with the validated input.</summary>
