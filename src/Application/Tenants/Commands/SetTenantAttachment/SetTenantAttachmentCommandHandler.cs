@@ -40,7 +40,7 @@ public sealed class SetTenantAttachmentCommandHandler(
         if (TenantFileFormat.Detect(header.AsSpan(0, read)) is not { } contentType)
         {
             return Result<TenantUpdatedDto>.Failure(
-                ApplicationErrors.Validation("File", TenantMessages.FileTypeNotSupported)
+                ApplicationErrors.Validation(TenantFields.File, TenantMessages.FileTypeNotSupported)
             );
         }
         request.Content.Position = 0;

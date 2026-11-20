@@ -26,6 +26,6 @@ public sealed class SetTenantAttachmentCommandValidator
             .WithMessage(_ => TenantMessages.FileEmpty)
             .LessThanOrEqualTo(TenantAttachment.MaxSize)
             .WithMessage(_ => TenantMessages.FileTooLarge)
-            .OverridePropertyName("File");
+            .OverridePropertyName(TenantFields.File);
     }
 }
