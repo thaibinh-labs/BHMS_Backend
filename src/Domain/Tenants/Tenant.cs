@@ -62,6 +62,44 @@ public sealed class Tenant : BaseAuditableEntity
         return tenant;
     }
 
+    /// <summary>Ever linked to more than one Property, ended links included. Never cleared.</summary>
+    public bool IsShared => _propertyLinks.Select(link => link.PropertyId).Distinct().Count() > 1;
+
+    public bool HasActiveLinkAt(Guid propertyId) =>
+        _propertyLinks.Any(link => link.PropertyId == propertyId && link.IsActive);
+
+    public int ActiveLinkCount => _propertyLinks.Count(link => link.IsActive);
+
+    /// <summary>Starts an active link. The caller adds the returned link to the context.</summary>
+    public TenantPropertyLink LinkToProperty(Guid propertyId, DateTimeOffset now)
+    {
+        if (HasActiveLinkAt(propertyId))
+        {
+            throw new InvalidOperationException("The Tenant is already linked to the Property.");
+        }
+        var link = TenantPropertyLink.Start(Id, propertyId, now);
+        _propertyLinks.Add(link);
+        // A link belongs to the Tenant's consistency boundary, so the row changes and its version moves.
+        LastModified = now;
+
+        return link;
+    }
+
+    /// <summary>Ends the active link at the Property. The last active link cannot be ended.</summary>
+    public void EndLink(Guid propertyId, DateTimeOffset now)
+    {
+        var link =
+            _propertyLinks.SingleOrDefault(candidate =>
+                candidate.PropertyId == propertyId && candidate.IsActive
+            ) ?? throw new InvalidOperationException("The Tenant has no active link there.");
+        if (ActiveLinkCount == 1)
+        {
+            throw new InvalidOperationException("The last active link cannot be ended.");
+        }
+        link.End(now);
+        LastModified = now;
+    }
+
     /// <summary>Replaces every editable field with the validated input.</summary>
     public void UpdateProfile(
         TenantProfile profile,
