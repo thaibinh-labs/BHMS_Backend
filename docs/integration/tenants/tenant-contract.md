@@ -6,10 +6,11 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082–084 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-20 (create, search and detail implemented; see [3.1 traceability](../../implementation/traceability/stage-3-1-traceability.md)) |
+| Last reviewed | 2026-11-21 (create, search and detail implemented; see [3.1 traceability](../../implementation/traceability/stage-3-1-traceability.md)) |
 
-Covers create, search, detail, update and Owner-mediated linking of a Tenant. Deactivate/reactivate,
-attachments, Contract roles and Occupancy are not part of this contract and have no routes yet. Errors follow the
+Covers create, search, detail, update, Owner-mediated linking and identity-document attachments of
+a Tenant. Deactivate/reactivate, Contract roles and Occupancy are not part of this contract and
+have no routes yet. Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).
 
 ## Concepts
@@ -240,13 +241,59 @@ The ended link grants no read access (see Readable Tenant) and does not clear th
 caller has `tenant.manage` and `tenant.sensitive.read` at every Property involved. The Owner is not
 exempt from any other rule.
 
+## Attachments
+
+A Tenant with an identity document may have up to two files for it: the `front` and the `back`.
+Files live in private blob storage. They are never public: every byte goes through these routes
+after the permission check.
+
+| Rule | Value |
+| --- | --- |
+| Sides | `front`, `back`. One file per side, so at most 2 per Tenant |
+| Size | At most 5 MB (5 242 880 bytes) per file, and not empty |
+| Formats | JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC/HEIF and PDF |
+| Content check | The server reads the first bytes (magic numbers) and ignores the client `Content-Type` and file name. The detected type is stored and returned. A file that is none of the formats above is `400 validation_failed` on `File` |
+| Precondition | The Tenant has an identity document, otherwise `409 lifecycle_conflict` |
+
+**Permissions:** write (add, replace, remove) needs `tenant.manage` and `tenant.sensitive.read` at the
+route Property, and only the Owner may write on a shared Tenant (`403 forbidden`). Read (download and
+the `attachments` member of the detail) needs `tenant.sensitive.read`. The Tenant must be readable at
+the route Property, otherwise `404 resource_not_found`. Every attachment route needs `tenant.read`.
+
+**Add or replace:** `PUT /api/v1/properties/{propertyId}/tenants/{tenantId}/attachments/{side}` with
+`multipart/form-data` fields `version` (the Tenant version) and `file`. Replacing a side deletes the
+old file. Success is `200` with `{ "id", "propertyId", "version" }`. A stale version returns
+`409 concurrency_conflict`.
+
+**Remove:** `DELETE /api/v1/properties/{propertyId}/tenants/{tenantId}/attachments/{side}?version=123`.
+The file is deleted. A side with no file returns `404 resource_not_found`. Success is `200` with the
+minimal body above.
+
+**Download:** `GET /api/v1/properties/{propertyId}/tenants/{tenantId}/attachments/{side}` returns the
+bytes with the detected `Content-Type`, `Content-Disposition: attachment`,
+`X-Content-Type-Options: nosniff` and `Cache-Control: no-store`. A side with no file returns `404`.
+
+**Detail:** `attachments` is an array of `{ "side", "contentType", "size" }`, empty when there are none.
+Like the other sensitive members, the key is absent without `tenant.sensitive.read`.
+
+**Version and audit:** adding, replacing or removing a file moves the Tenant `version`, because the
+files belong to the same consistency boundary as the profile. One `tenant.attachment_set` or
+`tenant.attachment_remove` audit holds the Tenant id, the Property id and the side, and never the file
+content, its name or its type. Replacing or removing the document, or changing its type or number,
+deletes both files in the same update. The `tenant.update` audit stays as described under Update.
+
+**Storage and failures:** the database row and the file are two stores, so the order is chosen to leave
+no row without a file. A new file is written first, the row is committed, and only then is the old file
+deleted. A crash in between can leave an unreferenced file, never a row pointing at a missing file.
+shortcut: no cleanup job for such leftovers yet, add one before production traffic.
+
 ## Detail
 
 `GET /api/v1/properties/{propertyId}/tenants/{tenantId}` requires `tenant.read`.
 
 **Response:** `200` with `TenantResponse`: `id`, `propertyId` (the route context), `status`,
 `version`, `createdAt`, and every profile field the caller can read, following the field-class
-rules, and `shared` (boolean). `emergencyContact` and `identityDocument` are objects or null. There are no Contract roles,
+rules, `shared` (boolean) and `attachments` (see Attachments). `emergencyContact` and `identityDocument` are objects or null. There are no Contract roles,
 Occupancy history, counts or empty placeholder collections; those sections don't exist yet.
 
 ## Status codes
@@ -259,6 +306,10 @@ Occupancy history, counts or empty placeholder collections; those sections don't
 | Update, link or unlink with a stale `version` | 409 `concurrency_conflict` |
 | Link or unlink by a caller who may not (scope search, link: not the Owner; update of a shared Tenant: not the Owner) | 403 `forbidden` |
 | Link an already linked Tenant, or end its last active link | 409 `lifecycle_conflict` |
+| Attach a file to a Tenant with no identity document | 409 `lifecycle_conflict` |
+| Empty, oversized or unsupported file | 400 `validation_failed` on `File` |
+| Attachment write on a shared Tenant by a non-Owner | 403 `forbidden` |
+| Remove or download a side with no file | 404 `resource_not_found` |
 | Tenant missing, or not readable at the route Property | 404 `resource_not_found` (same body for both) |
 | Invalid field, unknown member, missing `Idempotency-Key` | 400 `validation_failed` |
 | Duplicate document number (create or update) | 409 `duplicate_resource` |
