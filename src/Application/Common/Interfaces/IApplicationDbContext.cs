@@ -19,6 +19,8 @@ public interface IApplicationDbContext
 
     void SetOriginalRoomVersion(Room room, uint version);
 
+    void SetOriginalTenantVersion(Tenant tenant, uint version);
+
     void SetOriginalFloorVersion(Floor floor, uint version);
 
     void SetOriginalBuildingVersion(Building building, uint version);

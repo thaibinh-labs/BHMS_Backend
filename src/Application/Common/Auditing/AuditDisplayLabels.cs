@@ -12,6 +12,7 @@ internal static class AuditDisplayLabels
             AuditAction.DeactivateRoom => AuditDisplayMessages.DeactivateRoom,
             AuditAction.ReactivateRoom => AuditDisplayMessages.ReactivateRoom,
             AuditAction.CreateTenant => AuditDisplayMessages.CreateTenant,
+            AuditAction.UpdateTenant => AuditDisplayMessages.UpdateTenant,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.ReplacePropertyAccess => AuditDisplayMessages.ReplacePropertyAccess,
             AuditAction.ResetDevelopmentAccess => AuditDisplayMessages.ResetDevelopmentAccess,

@@ -114,6 +114,9 @@
   <data name="CreateTenant" xml:space="preserve">
     <value>Create tenant</value>
   </data>
+  <data name="UpdateTenant" xml:space="preserve">
+    <value>Update tenant</value>
+  </data>
   <data name="ResourceTenant" xml:space="preserve">
     <value>Tenant</value>
   </data>

@@ -2,6 +2,7 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
+using BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 using BHMS_Backend.Application.Tenants.Queries.GetTenant;
 using BHMS_Backend.Application.Tenants.Queries.SearchTenants;
 using BHMS_Backend.Web.Contracts;
@@ -29,6 +30,9 @@ public sealed class Tenants : IEndpointGroup
         groupBuilder
             .MapGet(GetTenant, "/{tenantId:guid}")
             .Produces<TenantResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPut(UpdateTenant, "/{tenantId:guid}")
+            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
     }
 
     [EndpointSummary("Create Tenant")]
@@ -147,5 +151,57 @@ public sealed class Tenants : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<TenantResponse>(result.Value));
+    }
+
+    [EndpointSummary("Update Tenant")]
+    [EndpointDescription(
+        "Replace every editable profile field of a Tenant readable at the selected Property. Requires contextual tenant.manage, plus tenant.sensitive.read when dateOfBirth, permanentAddress or identityDocument is set; such a value without it returns 403. Without tenant.sensitive.read, send those members as null to keep the stored values. With it, null clears them. Every member, the current version and a business reason are required; a stale version returns 409 concurrency_conflict. Replacing or clearing the identity document frees the old number at once; a number held by another Tenant returns 409 duplicate_resource. An update that changes nothing returns the unchanged version and writes no audit. Returns only id, propertyId and version; load the detail route for the profile."
+    )]
+    public static async Task<IResult> UpdateTenant(
+        Guid propertyId,
+        Guid tenantId,
+        [FromBody] UpdateTenantRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new UpdateTenantCommand(
+                propertyId,
+                tenantId,
+                request.FullName,
+                request.Phone,
+                request.Email,
+                request.Gender,
+                request.DateOfBirth,
+                request.PermanentAddress,
+                request.Occupation,
+                request.WorkplaceOrSchool,
+                request.Note,
+                request.EmergencyContact is { } contact
+                    ? new EmergencyContactInput(
+                        contact.Name,
+                        contact.Relationship,
+                        contact.Phone,
+                        contact.Email
+                    )
+                    : null,
+                request.IdentityDocument is { } document
+                    ? new IdentityDocumentInput(
+                        document.Type,
+                        document.Number,
+                        document.IssueDate,
+                        document.IssuePlace
+                    )
+                    : null,
+                request.Version,
+                request.Reason
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
     }
 }

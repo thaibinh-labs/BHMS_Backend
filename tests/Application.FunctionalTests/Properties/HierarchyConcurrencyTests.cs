@@ -222,6 +222,9 @@ public sealed class HierarchyConcurrencyTests : TestBase
         public void SetOriginalRoomVersion(Room room, uint version) =>
             inner.SetOriginalRoomVersion(room, version);
 
+        public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
+            inner.SetOriginalTenantVersion(tenant, version);
+
         public void SetOriginalFloorVersion(Floor floor, uint version) =>
             inner.SetOriginalFloorVersion(floor, version);
 

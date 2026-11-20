@@ -358,6 +358,15 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Update tenant.
+        /// </summary>
+        internal static string UpdateTenant {
+            get {
+                return ResourceManager.GetString("UpdateTenant", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Update room.
         /// </summary>
         internal static string UpdateRoom {

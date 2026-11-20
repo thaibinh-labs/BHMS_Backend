@@ -56,26 +56,45 @@ public sealed class Tenant : BaseAuditableEntity
     {
         ArgumentNullException.ThrowIfNull(profile);
         Validate(profile, identityDocument, BusinessCalendar.Today(now));
-        var phone = TenantText.Optional(profile.Phone);
-        var tenant = new Tenant
-        {
-            FullName = profile.FullName.Trim(),
-            NormalizedFullName = TenantText.NormalizeName(profile.FullName),
-            Phone = phone,
-            NormalizedPhone = phone is null ? null : TenantText.NormalizePhone(phone),
-            Email = TenantText.Optional(profile.Email),
-            Gender = profile.Gender,
-            DateOfBirth = profile.DateOfBirth,
-            PermanentAddress = TenantText.Optional(profile.PermanentAddress),
-            Occupation = TenantText.Optional(profile.Occupation),
-            WorkplaceOrSchool = TenantText.Optional(profile.WorkplaceOrSchool),
-            Note = TenantText.Optional(profile.Note),
-            EmergencyContact = emergencyContact,
-            IdentityDocument = identityDocument,
-            Status = TenantStatus.Active,
-        };
+        var tenant = new Tenant { Status = TenantStatus.Active };
+        tenant.Assign(profile, emergencyContact, identityDocument);
         tenant._propertyLinks.Add(TenantPropertyLink.Start(tenant.Id, propertyId, now));
         return tenant;
+    }
+
+    /// <summary>Replaces every editable field with the validated input.</summary>
+    public void UpdateProfile(
+        TenantProfile profile,
+        EmergencyContact? emergencyContact,
+        IdentityDocument? identityDocument,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        Validate(profile, identityDocument, BusinessCalendar.Today(now));
+        Assign(profile, emergencyContact, identityDocument);
+    }
+
+    private void Assign(
+        TenantProfile profile,
+        EmergencyContact? emergencyContact,
+        IdentityDocument? identityDocument
+    )
+    {
+        var phone = TenantText.Optional(profile.Phone);
+        FullName = profile.FullName.Trim();
+        NormalizedFullName = TenantText.NormalizeName(profile.FullName);
+        Phone = phone;
+        NormalizedPhone = phone is null ? null : TenantText.NormalizePhone(phone);
+        Email = TenantText.Optional(profile.Email);
+        Gender = profile.Gender;
+        DateOfBirth = profile.DateOfBirth;
+        PermanentAddress = TenantText.Optional(profile.PermanentAddress);
+        Occupation = TenantText.Optional(profile.Occupation);
+        WorkplaceOrSchool = TenantText.Optional(profile.WorkplaceOrSchool);
+        Note = TenantText.Optional(profile.Note);
+        EmergencyContact = emergencyContact;
+        IdentityDocument = identityDocument;
     }
 
     /// <summary>Today is allowed; tomorrow is not.</summary>

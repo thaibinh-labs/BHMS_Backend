@@ -45,3 +45,6 @@ public sealed record TenantDto(
     string? PermanentAddress,
     IdentityDocumentDto? IdentityDocument
 );
+
+/// <summary>Holds no personal data; the client loads the detail to show the profile.</summary>
+public sealed record TenantUpdatedDto(Guid Id, Guid PropertyId, uint Version);

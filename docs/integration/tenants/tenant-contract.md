@@ -1,16 +1,16 @@
-# Tenant API contract (checkpoint 3.1)
+# Tenant API contract
 
 | Metadata | Value |
 | --- | --- |
 | Type | contract |
 | Status | current |
 | Owner | Binh Vo |
-| Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-16 (implemented; see [3.1 traceability](../../implementation/traceability/stage-3-1-traceability.md)) |
+| Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082–084 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
+| Last reviewed | 2026-11-20 (create, search and detail implemented; see [3.1 traceability](../../implementation/traceability/stage-3-1-traceability.md)) |
 
-Covers checkpoint 3.1 only: create, search and detail of a Tenant in a Property context. Update,
-deactivate/reactivate, Owner-mediated linking, attachments, Contract roles and Occupancy are not
-part of this contract and have no routes. Errors follow the
+Covers create, search, detail and update of a Tenant in a Property context. Deactivate/reactivate,
+Owner-mediated linking, attachments, Contract roles and Occupancy are not part of this contract and
+have no routes yet. Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).
 
 ## Concepts
@@ -125,6 +125,58 @@ document number or other field value. Duplicate rejection writes one minimized d
 reason `tenant.duplicate_document`. Global Tenant audit is Owner-only; Property-scoped audit follows
 MG-06.
 
+## Update
+
+`PUT /api/v1/properties/{propertyId}/tenants/{tenantId}` requires `tenant.manage`, plus
+`tenant.sensitive.read` when a sensitive field is set. It replaces every editable
+member, like Room update. The body is the create body plus `version` and `reason`:
+
+```json
+{
+  "fullName": "Nguyễn Văn An",
+  "phone": "0901 234 567",
+  "email": null,
+  "gender": "male",
+  "dateOfBirth": "1999-04-01",
+  "permanentAddress": null,
+  "occupation": null,
+  "workplaceOrSchool": null,
+  "note": null,
+  "emergencyContact": null,
+  "identityDocument": { "type": "CCCD", "number": "079099000124", "issueDate": "2021-06-10", "issuePlace": null },
+  "version": 123,
+  "reason": "Sửa số CCCD nhập sai"
+}
+```
+
+- Every profile member must be present. A nullable member sent as `null` is cleared;
+  `emergencyContact: null` removes the whole group and `identityDocument: null` removes the document.
+  A missing member fails binding with `400 validation_failed`. Status, Contract, Occupancy and the
+  Tenant reference are not editable here.
+- `reason` is required for every update: a meaningful text of at most 500 code points, as for other
+  status changes. `version` is the value from the last read.
+- Field rules, normalization and the document-number rule are the same as for create.
+- **Sensitive fields:** dateOfBirth, permanentAddress and identityDocument, as on create (emergencyContact is a basic field). A caller without `tenant.sensitive.read` never sees the sensitive fields, so
+  such a caller sends them as `null`, and the server keeps the stored values. A non-null sensitive
+  value from that caller returns `403 forbidden` and nothing changes, as on create. A caller with
+  `tenant.sensitive.read` replaces them, and `null` clears them.
+- **Document number:** replacing or clearing the document frees the old number at once, in the same
+  transaction. Another Tenant may use it afterwards. If the new number belongs to another Tenant the
+  response is `409 duplicate_resource`, identical to create.
+- **No change:** when the body equals the stored profile, the response is `200` with the unchanged
+  `version`. Nothing is written and no audit is created. The reason is not checked against history.
+  The frontend does not send this request.
+- **Success:** `200` with a minimal body, `{ "id", "propertyId", "version" }`, and no personal data. The client loads the detail route to show the profile.
+- **Concurrency:** a stale `version` returns `409 concurrency_conflict`; nothing changes.
+- **Transaction and audit:** the update and one `tenant.update` success audit commit atomically. The
+  audit holds the Tenant id, the Property id, the business reason, the names of the changed fields and,
+  when the document was replaced or cleared, the previous document number. No other value is stored.
+  The previous number is visible to the Owner or a caller with `tenant.sensitive.read`.
+- **Access:** staff reach the Tenant only through an active preparation link at the route Property.
+  A Tenant that is missing or not readable there returns `404 resource_not_found`, with the same body.
+  Authorization runs before validation, as on the other routes.
+- No rate limit applies to update.
+
 ## Search
 
 `POST /api/v1/properties/{propertyId}/tenants/search` requires `tenant.read`. It is a POST so personal
@@ -169,9 +221,10 @@ Occupancy history, counts or empty placeholder collections; those sections don't
 | Property missing or hidden from the caller | 404 `resource_not_found` |
 | Property visible, capability missing | 403 `forbidden` |
 | Sensitive field written or document search without `tenant.sensitive.read` | 403 `forbidden` |
+| Update with a stale `version` | 409 `concurrency_conflict` |
 | Tenant missing, or not readable at the route Property | 404 `resource_not_found` (same body for both) |
 | Invalid field, unknown member, missing `Idempotency-Key` | 400 `validation_failed` |
-| Duplicate document number | 409 `duplicate_resource` |
+| Duplicate document number (create or update) | 409 `duplicate_resource` |
 | Idempotency conflicts | 409 `concurrency_conflict` or `lifecycle_conflict`, as above |
 | Rate limit exceeded | 429 `http_error` with `Retry-After` seconds |
 

@@ -59,6 +59,19 @@ internal static class TenantTestSupport
         return json.RootElement.GetProperty("id").GetGuid();
     }
 
+    public static Task<HttpResponseMessage> UpdateAsync(
+        string token,
+        Guid propertyId,
+        Guid tenantId,
+        object body
+    ) =>
+        HierarchyTestSupport.SendAsync(
+            token,
+            HttpMethod.Put,
+            $"{Route(propertyId)}/{tenantId:D}",
+            body
+        );
+
     public static Task<HttpResponseMessage> SearchAsync(
         string token,
         Guid propertyId,
