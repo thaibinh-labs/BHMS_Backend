@@ -431,4 +431,104 @@ public sealed class TenantAttachmentTests : TestBase
         using var download = await DownloadAsync(outsider, other.Id, setup.Tenant, "front");
         await ProblemAsync(download, HttpStatusCode.NotFound, "resource_not_found");
     }
+
+    private static object Profile(string fullName, string? number, uint version) =>
+        new
+        {
+            fullName,
+            phone = (string?)null,
+            email = (string?)null,
+            gender = (string?)null,
+            dateOfBirth = (string?)null,
+            permanentAddress = (string?)null,
+            occupation = (string?)null,
+            workplaceOrSchool = (string?)null,
+            note = (string?)null,
+            emergencyContact = (object?)null,
+            identityDocument = number is null ? null : new { type = "CCCD", number },
+            version,
+            reason = "Cập nhật hồ sơ",
+        };
+
+    private static async Task<(uint Version, List<string> Keys)> WithTwoFilesAsync(Setup setup)
+    {
+        using var front = await UploadAsync(
+            setup.Manager,
+            setup.Property.Id,
+            setup.Tenant,
+            "front",
+            s_png,
+            await VersionAsync(setup.Manager, setup.Property.Id, setup.Tenant)
+        );
+        using var back = await UploadAsync(
+            setup.Manager,
+            setup.Property.Id,
+            setup.Tenant,
+            "back",
+            s_jpeg,
+            await NextVersionAsync(front)
+        );
+        var version = await NextVersionAsync(back);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var keys = await db.TenantAttachments.Select(item => item.BlobKey).ToListAsync();
+
+        return (version, keys);
+    }
+
+    [TestCase("079099000999")]
+    [TestCase(null)]
+    public async Task ChangingOrRemovingTheDocumentShouldDeleteBothFiles(string? number)
+    {
+        var setup = await NewTenantAsync("ATT-C");
+        var (version, keys) = await WithTwoFilesAsync(setup);
+
+        using var response = await UpdateAsync(
+            setup.Manager,
+            setup.Property.Id,
+            setup.Tenant,
+            Profile("Nguyễn Văn An", number, version)
+        );
+
+        await NextVersionAsync(response);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await db.TenantAttachments.CountAsync()).ShouldBe(0);
+        var store = scope.ServiceProvider.GetRequiredService<ITenantFileStore>();
+        foreach (var key in keys)
+        {
+            (await store.OpenReadAsync(key)).ShouldBeNull();
+        }
+    }
+
+    [Test]
+    public async Task EditingOtherFieldsOrOnlyTheCaseOfTheNumberShouldKeepTheFiles()
+    {
+        var setup = await NewTenantAsync("ATT-K");
+        var (version, keys) = await WithTwoFilesAsync(setup);
+
+        using var renamed = await UpdateAsync(
+            setup.Manager,
+            setup.Property.Id,
+            setup.Tenant,
+            Profile("Nguyễn Văn Bình", "079099000123", version)
+        );
+        version = await NextVersionAsync(renamed);
+        using var recased = await UpdateAsync(
+            setup.Manager,
+            setup.Property.Id,
+            setup.Tenant,
+            Profile("Nguyễn Văn Bình", " 079099000123 ", version)
+        );
+        await NextVersionAsync(recased);
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await db.TenantAttachments.CountAsync()).ShouldBe(2);
+        var store = scope.ServiceProvider.GetRequiredService<ITenantFileStore>();
+        foreach (var key in keys)
+        {
+            (await store.OpenReadAsync(key)).ShouldNotBeNull();
+        }
+    }
 }
