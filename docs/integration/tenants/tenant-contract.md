@@ -8,9 +8,8 @@
 | Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082–084 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
 | Last reviewed | 2026-11-20 (create, search and detail implemented; see [3.1 traceability](../../implementation/traceability/stage-3-1-traceability.md)) |
 
-Covers create, search, detail and update of a Tenant in a Property context. Deactivate/reactivate,
-Owner-mediated linking, attachments, Contract roles and Occupancy are not part of this contract and
-have no routes yet. Errors follow the
+Covers create, search, detail, update and Owner-mediated linking of a Tenant. Deactivate/reactivate,
+attachments, Contract roles and Occupancy are not part of this contract and have no routes yet. Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).
 
 ## Concepts
@@ -18,7 +17,11 @@ have no routes yet. Errors follow the
 - **Tenant:** one identity per person in the management scope, independent of Room and Contract.
   Status is `active` or `inactive`; every Tenant created in 3.1 is `active`.
 - **Preparation link:** created together with the Tenant at the route Property. It means "prepared
-  at this Property", not "lives here". In 3.1 it is always active; no route ends it.
+  at this Property", not "lives here". The Owner adds a link to another Property, and the Owner
+  or `tenant.manage` at a Property ends that Property's link. An ended link stays as history.
+- **Shared Tenant:** one that has ever been linked to more than one Property, ended links included.
+  The flag is derived from the links and never stored. Ending a link does not clear it. Only the
+  Owner may update a shared Tenant.
 - **Readable Tenant:** a Tenant with an active preparation link at the route Property. A Tenant
   linked only to other Properties is hidden (404), even for staff who manage those Properties.
   Owner reads under the same route context.
@@ -205,13 +208,45 @@ data.
 create and shows matches as a warning. Only readable Tenants can appear; hidden Tenants are never
 counted or hinted. A matching phone never blocks create.
 
+## Link and unlink
+
+Only the Owner links an existing Tenant to a Property. The Owner finds the Tenant with the scope
+search, then links it. Both routes send the Tenant `version` and move it, because a link belongs to
+the same consistency boundary as the profile (DEC-076).
+
+**Scope search:** `POST /api/v1/tenants/search`, Owner only, `403 forbidden` for anyone else. The
+body and result are those of the Property search (`fullName`, `phone`, `documentNumber`, paging) and
+the search runs over the whole management scope instead of one Property. At least one criterion is
+required, otherwise `400 validation_failed`, so the route can't list every Tenant. Every request is
+counted against the document-number limit below. Items carry `id`, `fullName`, `phone`, `status`
+and `version`, nothing from Contract, Room or other Properties.
+
+**Link:** `POST /api/v1/properties/{propertyId}/tenants/{tenantId}/link`, body `{ "version": 123 }`.
+Owner only. The Tenant is found anywhere in the scope; a missing one returns `404`. Success is
+`200` with `{ "id", "propertyId", "version" }` and starts an active link at the route Property. A
+stale `version` returns `409 concurrency_conflict`. A Tenant already actively linked there returns
+`409 lifecycle_conflict`. A Tenant whose earlier link at the same Property ended may be linked again;
+the old link stays as history. One `tenant.link` audit holds the Tenant id and the route Property id.
+
+**Unlink:** `POST /api/v1/properties/{propertyId}/tenants/{tenantId}/end-link`, body
+`{ "version": 123, "reason": "optional" }`. The Owner, or a caller with `tenant.manage` at the route
+Property. The Tenant must be actively linked there, otherwise `404 resource_not_found`. The last
+active link of a Tenant can't be ended: `409 lifecycle_conflict`. Success is `200` with
+`{ "id", "propertyId", "version" }`. A caller without access to a Tenant elsewhere learns nothing
+about it. The reason is optional, at most 500 code points, and goes to the `tenant.end_link` audit.
+The ended link grants no read access (see Readable Tenant) and does not clear the shared flag.
+
+**Updating a shared Tenant:** a non-Owner gets `403 forbidden` from the update route, even when the
+caller has `tenant.manage` and `tenant.sensitive.read` at every Property involved. The Owner is not
+exempt from any other rule.
+
 ## Detail
 
 `GET /api/v1/properties/{propertyId}/tenants/{tenantId}` requires `tenant.read`.
 
 **Response:** `200` with `TenantResponse`: `id`, `propertyId` (the route context), `status`,
 `version`, `createdAt`, and every profile field the caller can read, following the field-class
-rules. `emergencyContact` and `identityDocument` are objects or null. There are no Contract roles,
+rules, and `shared` (boolean). `emergencyContact` and `identityDocument` are objects or null. There are no Contract roles,
 Occupancy history, counts or empty placeholder collections; those sections don't exist yet.
 
 ## Status codes
@@ -221,7 +256,9 @@ Occupancy history, counts or empty placeholder collections; those sections don't
 | Property missing or hidden from the caller | 404 `resource_not_found` |
 | Property visible, capability missing | 403 `forbidden` |
 | Sensitive field written or document search without `tenant.sensitive.read` | 403 `forbidden` |
-| Update with a stale `version` | 409 `concurrency_conflict` |
+| Update, link or unlink with a stale `version` | 409 `concurrency_conflict` |
+| Link or unlink by a caller who may not (scope search, link: not the Owner; update of a shared Tenant: not the Owner) | 403 `forbidden` |
+| Link an already linked Tenant, or end its last active link | 409 `lifecycle_conflict` |
 | Tenant missing, or not readable at the route Property | 404 `resource_not_found` (same body for both) |
 | Invalid field, unknown member, missing `Idempotency-Key` | 400 `validation_failed` |
 | Duplicate document number (create or update) | 409 `duplicate_resource` |
@@ -241,8 +278,9 @@ Per signed-in user, fixed one-minute windows, in memory:
 | --- | --- |
 | Create | 20 per minute |
 | Search with a `documentNumber` | 10 per minute |
+| Owner scope search | 10 per minute, shared with the line above |
 
-Searches without a document number are not limited here. These limits hold only while the API runs
+Searches within one Property without a document number are not limited here. These limits hold only while the API runs
 as a single instance (DEC-082). Before running more than one replica, move them to a shared store.
 
 ## Frontend notes
