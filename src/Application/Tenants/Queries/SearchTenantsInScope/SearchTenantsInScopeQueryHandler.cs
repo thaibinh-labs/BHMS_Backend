@@ -1,14 +1,15 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Queries.SearchTenantsInScope;
 
 public sealed class SearchTenantsInScopeQueryHandler(
     IApplicationDbContext context,
+    IMapper mapper,
     IUser currentUser,
     IAccessService accessService
 ) : IRequestHandler<SearchTenantsInScopeQuery, Result<PagedResult<TenantSummaryDto>>>
@@ -56,17 +57,9 @@ public sealed class SearchTenantsInScopeQueryHandler(
         var page = await query
             .OrderBy(tenant => tenant.NormalizedFullName)
             .ThenBy(tenant => tenant.Id)
-            .ToPagedResultAsync(
+            .ToPagedResultAsync<Tenant, TenantSummaryDto>(
                 request,
-                tenant => new TenantSummaryDto(
-                    tenant.Id,
-                    tenant.FullName,
-                    tenant.Phone,
-                    tenant.Status == TenantStatus.Active
-                        ? StatusValues.Active
-                        : StatusValues.Inactive,
-                    tenant.Version
-                ),
+                mapper.ConfigurationProvider,
                 cancellationToken
             );
 
