@@ -123,6 +123,12 @@
   <data name="EndTenantLink" xml:space="preserve">
     <value>End tenant link</value>
   </data>
+  <data name="SetTenantAttachment" xml:space="preserve">
+    <value>Set tenant identity file</value>
+  </data>
+  <data name="RemoveTenantAttachment" xml:space="preserve">
+    <value>Remove tenant identity file</value>
+  </data>
   <data name="ResourceTenant" xml:space="preserve">
     <value>Tenant</value>
   </data>

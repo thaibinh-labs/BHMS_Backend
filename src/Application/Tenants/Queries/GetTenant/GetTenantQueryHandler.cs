@@ -35,6 +35,7 @@ public sealed class GetTenantQueryHandler(
         var tenant = await TenantReadAccess
             .Readable(context, request.PropertyId)
             .Include(candidate => candidate.PropertyLinks)
+            .Include(candidate => candidate.Attachments)
             .SingleOrDefaultAsync(candidate => candidate.Id == request.TenantId, cancellationToken);
         if (tenant is null)
         {
@@ -65,7 +66,17 @@ public sealed class GetTenantQueryHandler(
                 sensitive ? tenant.DateOfBirth : null,
                 sensitive ? tenant.PermanentAddress : null,
                 // Sensitive values are chosen here, never in a mapping profile.
-                sensitive ? mapper.Map<IdentityDocumentDto?>(tenant.IdentityDocument) : null
+                sensitive ? mapper.Map<IdentityDocumentDto?>(tenant.IdentityDocument) : null,
+                sensitive
+                    ? tenant
+                        .Attachments.OrderBy(attachment => attachment.Side)
+                        .Select(attachment => new TenantAttachmentDto(
+                            attachment.Side,
+                            attachment.ContentType,
+                            attachment.Size
+                        ))
+                        .ToList()
+                    : null
             )
         );
     }

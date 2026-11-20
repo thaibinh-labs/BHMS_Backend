@@ -2,6 +2,7 @@ using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using BHMS_Backend.Application.Common.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace BHMS_Backend.Infrastructure.Storage;
 
@@ -9,7 +10,10 @@ namespace BHMS_Backend.Infrastructure.Storage;
 /// Tenant files in one private blob container. The container is created without public access on
 /// first use, so a missing or empty emulator needs no manual setup.
 /// </summary>
-public sealed class BlobTenantFileStore(BlobServiceClient service) : ITenantFileStore
+public sealed class BlobTenantFileStore(
+    BlobServiceClient service,
+    ILogger<BlobTenantFileStore> logger
+) : ITenantFileStore
 {
     private readonly SemaphoreSlim _creating = new(1, 1);
     private BlobContainerClient? _container;
@@ -58,6 +62,24 @@ public sealed class BlobTenantFileStore(BlobServiceClient service) : ITenantFile
         await container
             .GetBlobClient(key)
             .DeleteIfExistsAsync(cancellationToken: cancellationToken);
+    }
+
+    public async Task DeleteAfterCommitAsync(
+        IEnumerable<string> keys,
+        CancellationToken cancellationToken = default
+    )
+    {
+        foreach (var key in keys)
+        {
+            try
+            {
+                await DeleteAsync(key, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.TenantFileDeleteFailed(exception.GetType().Name);
+            }
+        }
     }
 
     private async Task<BlobContainerClient> ContainerAsync(CancellationToken cancellationToken)

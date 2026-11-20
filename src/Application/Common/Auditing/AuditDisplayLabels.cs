@@ -15,6 +15,8 @@ internal static class AuditDisplayLabels
             AuditAction.UpdateTenant => AuditDisplayMessages.UpdateTenant,
             AuditAction.LinkTenant => AuditDisplayMessages.LinkTenant,
             AuditAction.EndTenantLink => AuditDisplayMessages.EndTenantLink,
+            AuditAction.SetTenantAttachment => AuditDisplayMessages.SetTenantAttachment,
+            AuditAction.RemoveTenantAttachment => AuditDisplayMessages.RemoveTenantAttachment,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.ReplacePropertyAccess => AuditDisplayMessages.ReplacePropertyAccess,
             AuditAction.ResetDevelopmentAccess => AuditDisplayMessages.ResetDevelopmentAccess,

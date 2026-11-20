@@ -19,4 +19,13 @@ public interface ITenantFileStore
 
     /// <summary>Deletes the file. A key that holds none is not an error.</summary>
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Best effort after a commit: the rows no longer point at these files, so a failure is logged
+    /// and never thrown. It can leave an unreferenced file, never a row without its file.
+    /// </summary>
+    Task DeleteAfterCommitAsync(
+        IEnumerable<string> keys,
+        CancellationToken cancellationToken = default
+    );
 }

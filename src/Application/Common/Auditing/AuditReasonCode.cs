@@ -10,6 +10,7 @@ public static class AuditReasonCode
     public const string TenantAlreadyLinked = "tenant.already_linked";
     public const string TenantLastLink = "tenant.last_link";
     public const string TenantOwnerOnly = "tenant.owner_only";
+    public const string TenantNoDocument = "tenant.no_document";
     public const string PropertyDuplicateCode = "property.duplicate_code";
     public const string BuildingDuplicateCode = "building.duplicate_code";
     public const string FloorDuplicateCode = "floor.duplicate_code";

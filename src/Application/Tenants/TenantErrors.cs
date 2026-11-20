@@ -28,4 +28,10 @@ internal static class TenantErrors
     /// <summary>A shared profile is the Owner's to change, whatever the staff's capabilities.</summary>
     internal static ApplicationError OwnerOnly() =>
         ApplicationErrors.Forbidden(AuditReasonCode.TenantOwnerOnly);
+
+    internal static ApplicationError NoIdentityDocument() =>
+        ApplicationErrors.Lifecycle(
+            TenantMessages.IdentityDocumentRequired,
+            AuditReasonCode.TenantNoDocument
+        );
 }

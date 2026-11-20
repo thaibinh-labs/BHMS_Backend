@@ -3,6 +3,7 @@ using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using BHMS_Backend.Infrastructure.Storage;
 using BHMS_Backend.Shared;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BHMS_Backend.Infrastructure.IntegrationTests.Storage;
 
@@ -32,7 +33,7 @@ public sealed class BlobTenantFileStoreTests
         await _app.ResourceNotifications.WaitForResourceHealthyAsync(Services.Blobs, cts.Token);
 
         _service = new BlobServiceClient((await _app.GetConnectionStringAsync(Services.Blobs))!);
-        _store = new BlobTenantFileStore(_service);
+        _store = new BlobTenantFileStore(_service, NullLogger<BlobTenantFileStore>.Instance);
     }
 
     [OneTimeTearDown]
@@ -93,5 +94,19 @@ public sealed class BlobTenantFileStoreTests
             .GetAccessPolicyAsync();
 
         access.Value.BlobPublicAccess.ShouldBe(PublicAccessType.None);
+    }
+
+    [Test]
+    public async Task DeleteAfterCommitShouldRemoveEveryKeyAndIgnoreMissingOnes()
+    {
+        var first = $"t/{Guid.NewGuid():N}";
+        var second = $"t/{Guid.NewGuid():N}";
+        await _store.SaveAsync(first, Bytes("a"), "image/png");
+        await _store.SaveAsync(second, Bytes("b"), "image/png");
+
+        await _store.DeleteAfterCommitAsync([first, $"t/{Guid.NewGuid():N}", second]);
+
+        (await _store.OpenReadAsync(first)).ShouldBeNull();
+        (await _store.OpenReadAsync(second)).ShouldBeNull();
     }
 }

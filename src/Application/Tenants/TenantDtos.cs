@@ -44,8 +44,15 @@ public sealed record TenantDto(
     bool CanReadSensitive,
     DateOnly? DateOfBirth,
     string? PermanentAddress,
-    IdentityDocumentDto? IdentityDocument
+    IdentityDocumentDto? IdentityDocument,
+    IReadOnlyList<TenantAttachmentDto>? Attachments
 );
 
 /// <summary>Holds no personal data; the client loads the detail to show the profile.</summary>
 public sealed record TenantUpdatedDto(Guid Id, Guid PropertyId, uint Version);
+
+/// <summary>What a file is, never its content or where it is stored.</summary>
+public sealed record TenantAttachmentDto(string Side, string ContentType, long Size);
+
+/// <summary>An opened file. The reader disposes <see cref="Content"/>.</summary>
+public sealed record TenantAttachmentFileDto(Stream Content, string ContentType, long Size);

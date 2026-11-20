@@ -4,8 +4,11 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 using BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
 using BHMS_Backend.Application.Tenants.Commands.LinkTenant;
+using BHMS_Backend.Application.Tenants.Commands.RemoveTenantAttachment;
+using BHMS_Backend.Application.Tenants.Commands.SetTenantAttachment;
 using BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 using BHMS_Backend.Application.Tenants.Queries.GetTenant;
+using BHMS_Backend.Application.Tenants.Queries.GetTenantAttachment;
 using BHMS_Backend.Application.Tenants.Queries.SearchTenants;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +17,8 @@ namespace BHMS_Backend.Web.Endpoints;
 
 public sealed class Tenants : IEndpointGroup
 {
+    private const long AttachmentRequestLimit = 6 * 1024 * 1024;
+
     public static string? RoutePrefix => "/api/v1/properties/{propertyId:guid}/tenants";
 
     public static void Map(RouteGroupBuilder groupBuilder)
@@ -41,6 +46,19 @@ public sealed class Tenants : IEndpointGroup
         groupBuilder
             .MapPost(EndTenantLink, "/{tenantId:guid}/end-link")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPut(SetTenantAttachment, "/{tenantId:guid}/attachments/{side}")
+            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK)
+            // Bearer tokens, no cookies, so there is nothing for antiforgery to protect.
+            .DisableAntiforgery()
+            // A little over the 5 MB file limit, so a larger file is a 400 and a huge one never loads.
+            .WithMetadata(new RequestSizeLimitAttribute(AttachmentRequestLimit));
+        groupBuilder
+            .MapDelete(RemoveTenantAttachment, "/{tenantId:guid}/attachments/{side}")
+            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapGet(GetTenantAttachment, "/{tenantId:guid}/attachments/{side}")
+            .Produces(StatusCodes.Status200OK);
     }
 
     [EndpointSummary("Create Tenant")]
@@ -255,5 +273,88 @@ public sealed class Tenants : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Add or replace a Tenant file")]
+    [EndpointDescription(
+        "Add or replace the front or back file of the Tenant's identity document, as multipart form data with the Tenant version and the file. Requires contextual tenant.manage and tenant.sensitive.read, and only the Owner on a shared Tenant. At most 5 MB; JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC/HEIF and PDF are accepted, judged by the file's first bytes. A Tenant without an identity document returns 409 lifecycle_conflict and a stale version 409 concurrency_conflict. Replacing deletes the old file. Returns only id, propertyId and the new version."
+    )]
+    public static async Task<IResult> SetTenantAttachment(
+        Guid propertyId,
+        Guid tenantId,
+        string side,
+        [FromForm] IFormFile file,
+        [FromForm] uint version,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var content = file.OpenReadStream();
+        var result = await sender.Send(
+            new SetTenantAttachmentCommand(
+                propertyId,
+                tenantId,
+                side,
+                version,
+                content,
+                file.Length
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Remove a Tenant file")]
+    [EndpointDescription(
+        "Remove the front or back file and delete it from storage. Requires contextual tenant.manage and tenant.sensitive.read, the current version in the query string, and only the Owner on a shared Tenant. A side with no file returns 404. Returns only id, propertyId and the new version."
+    )]
+    public static async Task<IResult> RemoveTenantAttachment(
+        Guid propertyId,
+        Guid tenantId,
+        string side,
+        [FromQuery] uint version,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new RemoveTenantAttachmentCommand(propertyId, tenantId, side, version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Download a Tenant file")]
+    [EndpointDescription(
+        "Return the front or back file with the content type the server detected. Requires contextual tenant.read and tenant.sensitive.read. The file is never public and is never cached. A Tenant not readable here, or a side with no file, returns the same 404."
+    )]
+    public static async Task<IResult> GetTenantAttachment(
+        Guid propertyId,
+        Guid tenantId,
+        string side,
+        ISender sender,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetTenantAttachmentQuery(propertyId, tenantId, side),
+            cancellationToken
+        );
+        if (result.IsFailure)
+        {
+            return result.Error.ToHttpResult();
+        }
+        // Saved as a file, never rendered by the browser, and never sniffed into another type.
+        http.Response.Headers.ContentDisposition = "attachment";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+
+        return TypedResults.Stream(result.Value.Content, result.Value.ContentType);
     }
 }

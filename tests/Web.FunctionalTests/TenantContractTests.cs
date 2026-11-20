@@ -30,6 +30,7 @@ public sealed class TenantContractTests
                     Prefix + "/{tenantId}",
                     Prefix + "/{tenantId}/link",
                     Prefix + "/{tenantId}/end-link",
+                    Prefix + "/{tenantId}/attachments/{side}",
                     "/api/v1/tenants/search",
                 ],
                 ignoreOrder: true
@@ -56,6 +57,10 @@ public sealed class TenantContractTests
                 .Select(operation => operation.Key)
                 .ShouldBe(["post"]);
         }
+        paths[Prefix + "/{tenantId}/attachments/{side}"]!
+            .AsObject()
+            .Select(operation => operation.Key)
+            .ShouldBe(["get", "put", "delete"], ignoreOrder: true);
         var create = paths[Prefix]!["post"]!;
         create["responses"]!.AsObject().ContainsKey("429").ShouldBeTrue();
         create["responses"]!["201"]!["content"]!["application/json"]!["schema"]!["$ref"]!
@@ -77,6 +82,8 @@ public sealed class TenantContractTests
     [TestCase("PUT", "/0195f0a2-0000-7000-8000-000000000001")]
     [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/link")]
     [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/end-link")]
+    [TestCase("GET", "/0195f0a2-0000-7000-8000-000000000001/attachments/front")]
+    [TestCase("DELETE", "/0195f0a2-0000-7000-8000-000000000001/attachments/front")]
     public async Task EveryRouteShouldRequireAuthentication(string method, string suffix)
     {
         await using var factory = new ProblemDetailsWebApiFactory();
@@ -121,6 +128,7 @@ public sealed class TenantContractTests
             canRead,
             null,
             "Hà Nội",
+            null,
             null
         );
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(response, options));

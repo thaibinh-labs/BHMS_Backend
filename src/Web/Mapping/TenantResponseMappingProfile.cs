@@ -15,6 +15,7 @@ public sealed class TenantResponseMappingProfile : Profile
         CreateMap<PagedResult<TenantSummaryDto>, PageResponse<TenantSummaryResponse>>();
         CreateMap<EmergencyContactDto, EmergencyContactResponse>();
         CreateMap<IdentityDocumentDto, IdentityDocumentResponse>();
+        CreateMap<TenantAttachmentDto, TenantAttachmentResponse>();
         CreateMap<TenantDto, TenantResponse>();
     }
 }
