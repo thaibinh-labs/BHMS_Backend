@@ -34,6 +34,7 @@ public sealed class GetTenantQueryHandler(
         // Missing and not-readable Tenants share one 404.
         var tenant = await TenantReadAccess
             .Readable(context, request.PropertyId)
+            .Include(candidate => candidate.PropertyLinks)
             .SingleOrDefaultAsync(candidate => candidate.Id == request.TenantId, cancellationToken);
         if (tenant is null)
         {
@@ -51,6 +52,7 @@ public sealed class GetTenantQueryHandler(
                 tenant.Status.ToCanonicalValue(),
                 tenant.Version,
                 tenant.Created,
+                tenant.IsShared,
                 tenant.FullName,
                 tenant.Phone,
                 tenant.Email,

@@ -117,6 +117,12 @@
   <data name="UpdateTenant" xml:space="preserve">
     <value>Update tenant</value>
   </data>
+  <data name="LinkTenant" xml:space="preserve">
+    <value>Link tenant to property</value>
+  </data>
+  <data name="EndTenantLink" xml:space="preserve">
+    <value>End tenant link</value>
+  </data>
   <data name="ResourceTenant" xml:space="preserve">
     <value>Tenant</value>
   </data>

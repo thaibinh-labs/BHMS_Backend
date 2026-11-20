@@ -367,6 +367,24 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Link tenant to property.
+        /// </summary>
+        internal static string LinkTenant {
+            get {
+                return ResourceManager.GetString("LinkTenant", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to End tenant link.
+        /// </summary>
+        internal static string EndTenantLink {
+            get {
+                return ResourceManager.GetString("EndTenantLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Update room.
         /// </summary>
         internal static string UpdateRoom {

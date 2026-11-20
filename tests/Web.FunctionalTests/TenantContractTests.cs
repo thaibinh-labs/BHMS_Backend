@@ -23,7 +23,17 @@ public sealed class TenantContractTests
         paths
             .Select(pair => pair.Key)
             .Where(path => path.Contains("tenant", StringComparison.OrdinalIgnoreCase))
-            .ShouldBe([Prefix, Prefix + "/search", Prefix + "/{tenantId}"], ignoreOrder: true);
+            .ShouldBe(
+                [
+                    Prefix,
+                    Prefix + "/search",
+                    Prefix + "/{tenantId}",
+                    Prefix + "/{tenantId}/link",
+                    Prefix + "/{tenantId}/end-link",
+                    "/api/v1/tenants/search",
+                ],
+                ignoreOrder: true
+            );
         paths[Prefix]!.AsObject().Select(operation => operation.Key).ShouldBe(["post"]);
         paths[Prefix + "/search"]!.AsObject().Select(operation => operation.Key).ShouldBe(["post"]);
         paths[Prefix + "/{tenantId}"]!
@@ -35,6 +45,17 @@ public sealed class TenantContractTests
             .AsArray()
             .Select(parameter => parameter!["in"]!.GetValue<string>())
             .ShouldAllBe(location => location == "path");
+        paths["/api/v1/tenants/search"]!
+            .AsObject()
+            .Select(operation => operation.Key)
+            .ShouldBe(["post"]);
+        foreach (var action in new[] { "link", "end-link" })
+        {
+            paths[Prefix + "/{tenantId}/" + action]!
+                .AsObject()
+                .Select(operation => operation.Key)
+                .ShouldBe(["post"]);
+        }
         var create = paths[Prefix]!["post"]!;
         create["responses"]!.AsObject().ContainsKey("429").ShouldBeTrue();
         create["responses"]!["201"]!["content"]!["application/json"]!["schema"]!["$ref"]!
@@ -54,6 +75,8 @@ public sealed class TenantContractTests
     [TestCase("POST", "/search")]
     [TestCase("GET", "/0195f0a2-0000-7000-8000-000000000001")]
     [TestCase("PUT", "/0195f0a2-0000-7000-8000-000000000001")]
+    [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/link")]
+    [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/end-link")]
     public async Task EveryRouteShouldRequireAuthentication(string method, string suffix)
     {
         await using var factory = new ProblemDetailsWebApiFactory();
@@ -86,6 +109,7 @@ public sealed class TenantContractTests
             "active",
             1,
             DateTimeOffset.UnixEpoch,
+            false,
             "An",
             null,
             null,
@@ -107,5 +131,22 @@ public sealed class TenantContractTests
         {
             names.Contains(sensitive).ShouldBe(canRead, sensitive);
         }
+    }
+
+    [Test]
+    public async Task ScopeSearchShouldRequireAuthentication()
+    {
+        await using var factory = new ProblemDetailsWebApiFactory();
+        using var client = factory.CreateClient(
+            new() { BaseAddress = new Uri("https://localhost") }
+        );
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/tenants/search")
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        };
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 }

@@ -2,6 +2,8 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
+using BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
+using BHMS_Backend.Application.Tenants.Commands.LinkTenant;
 using BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 using BHMS_Backend.Application.Tenants.Queries.GetTenant;
 using BHMS_Backend.Application.Tenants.Queries.SearchTenants;
@@ -32,6 +34,12 @@ public sealed class Tenants : IEndpointGroup
             .Produces<TenantResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPut(UpdateTenant, "/{tenantId:guid}")
+            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(LinkTenant, "/{tenantId:guid}/link")
+            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(EndTenantLink, "/{tenantId:guid}/end-link")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
     }
 
@@ -198,6 +206,50 @@ public sealed class Tenants : IEndpointGroup
                 request.Version,
                 request.Reason
             ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Link Tenant")]
+    [EndpointDescription(
+        "Owner only: link an existing Tenant, found anywhere in the management scope, to the selected Property. Requires the current version; a stale version returns 409 concurrency_conflict and a Tenant already actively linked here returns 409 lifecycle_conflict. A Tenant linked before and since ended may be linked again. Returns only id, propertyId and the new version."
+    )]
+    public static async Task<IResult> LinkTenant(
+        Guid propertyId,
+        Guid tenantId,
+        [FromBody] LinkTenantRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new LinkTenantCommand(propertyId, tenantId, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("End Tenant link")]
+    [EndpointDescription(
+        "End the Tenant's active link at the selected Property. Requires contextual tenant.manage and the current version; the reason is optional. The last active link of a Tenant cannot be ended and returns 409 lifecycle_conflict. A Tenant without an active link here returns 404. Ending a link grants no read access and does not clear the shared flag. Returns only id, propertyId and the new version."
+    )]
+    public static async Task<IResult> EndTenantLink(
+        Guid propertyId,
+        Guid tenantId,
+        [FromBody] EndTenantLinkRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new EndTenantLinkCommand(propertyId, tenantId, request.Version, request.Reason),
             cancellationToken
         );
         return result.IsFailure

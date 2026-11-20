@@ -33,4 +33,13 @@
   <data name="LineBreaksNotAllowed" xml:space="preserve">
     <value>Giá trị không được chứa ký tự điều khiển hoặc xuống dòng.</value>
   </data>
+  <data name="SearchCriterionRequired" xml:space="preserve">
+    <value>Nhập tên, số điện thoại hoặc số giấy tờ để tìm trong toàn bộ phạm vi.</value>
+  </data>
+  <data name="TenantAlreadyLinked" xml:space="preserve">
+    <value>Người thuê đã được liên kết với khu trọ này.</value>
+  </data>
+  <data name="LastLinkCannotEnd" xml:space="preserve">
+    <value>Không thể kết thúc liên kết đang hoạt động cuối cùng của người thuê.</value>
+  </data>
 </root>

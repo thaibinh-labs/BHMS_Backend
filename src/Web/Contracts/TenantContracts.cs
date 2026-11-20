@@ -51,6 +51,15 @@ public sealed record UpdateTenantRequest(
     [property: JsonRequired] string Reason
 );
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record LinkTenantRequest([property: JsonRequired] uint Version);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record EndTenantLinkRequest(
+    [property: JsonRequired] uint Version,
+    string? Reason = null
+);
+
 /// <summary>Search criteria travel in the body so they stay out of URLs and access logs.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchTenantsRequest(
@@ -95,6 +104,7 @@ public sealed record TenantResponse(
     string Status,
     uint Version,
     DateTimeOffset CreatedAt,
+    bool Shared,
     string FullName,
     string? Phone,
     string? Email,
