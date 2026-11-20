@@ -7,6 +7,7 @@ using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Data.Interceptors;
 using BHMS_Backend.Infrastructure.Idempotency;
 using BHMS_Backend.Infrastructure.Identity;
+using BHMS_Backend.Infrastructure.Storage;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +74,13 @@ public static class DependencyInjection
         >();
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
+
+        // Health stays with PostgreSQL: a storage outage must not take the whole API out of rotation.
+        builder.AddAzureBlobServiceClient(
+            Services.Blobs,
+            settings => settings.DisableHealthChecks = true
+        );
+        builder.Services.AddSingleton<ITenantFileStore, BlobTenantFileStore>();
 
         builder
             .Services.AddOptions<IdempotencyOptions>()

@@ -15,10 +15,20 @@ var databaseServer = builder
     )
     .AddDatabase(Services.Database, Services.DatabaseName);
 
+// Tenant identity-document files: Azurite locally, an Azure Storage account when published.
+var blobs = builder
+    .AddAzureStorage(Services.Storage)
+    .RunAsEmulator(emulator =>
+        emulator.WithLifetime(ContainerLifetime.Persistent).WithDataVolume("bhms-azurite-data")
+    )
+    .AddBlobs(Services.Blobs);
+
 var web = builder
     .AddProject<Projects.Web>(Services.WebApi)
     .WithReference(databaseServer)
     .WaitFor(databaseServer)
+    .WithReference(blobs)
+    .WaitFor(blobs)
     .WithExternalHttpEndpoints()
     .WithAspNetCoreEnvironment()
     .WithUrlForEndpoint(

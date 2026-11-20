@@ -25,6 +25,8 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
                 SharedServices.DatabaseConnectionString,
                 "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=health-check-secret;Timeout=1;Command Timeout=1"
             )
+            // Never reached: these tests do not touch Tenant files.
+            .UseSetting(SharedServices.BlobsConnectionString, "UseDevelopmentStorage=true")
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
             .UseSetting("Cors:AllowedOrigins:1", ViteDevelopmentOrigin)
             .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty)

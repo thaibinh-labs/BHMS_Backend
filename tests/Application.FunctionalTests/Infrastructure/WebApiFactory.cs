@@ -16,6 +16,10 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
     {
         builder
             .UseSetting(SharedServices.DatabaseConnectionString, connectionString)
+            .UseSetting(
+                SharedServices.BlobsConnectionString,
+                FunctionalTestSetup.BlobsConnectionString
+            )
             // Local bootstrap secrets must not seed personal users into test fixtures.
             // Bootstrap tests supply their own explicit options.
             .UseSetting("Idempotency:DigestKeyId", "test-1")

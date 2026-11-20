@@ -6,6 +6,8 @@ public static class Services
 
     public const string DatabaseServer = "dbserver";
 
+    public const string Storage = "storage";
+
     /// <summary>
     /// PostgreSQL image for local and test containers. The major version must match the persistent
     /// development volume. A major upgrade is a deliberate migration, never a side effect of an Aspire
@@ -33,4 +35,13 @@ public static class Services
     /// </summary>
     public const string DatabaseConnectionStringEnvironmentVariable =
         "ConnectionStrings__" + Database;
+
+    /// <summary>Aspire blob resource name and connection-string name injected into consumers.</summary>
+    public const string Blobs = "blobs";
+
+    /// <summary>Canonical configuration path of the blob service connection.</summary>
+    public const string BlobsConnectionString = "ConnectionStrings:" + Blobs;
+
+    /// <summary>The one private container that holds Tenant identity-document files.</summary>
+    public const string TenantFilesContainer = "tenant-files";
 }
