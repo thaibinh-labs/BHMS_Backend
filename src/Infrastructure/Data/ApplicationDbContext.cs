@@ -59,6 +59,9 @@ public class ApplicationDbContext
     public void SetOriginalRoomVersion(Room room, uint version) =>
         Entry(room).Property(candidate => candidate.Version).OriginalValue = version;
 
+    public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
+        Entry(tenant).Property(candidate => candidate.Version).OriginalValue = version;
+
     public void ClearTracking() => ChangeTracker.Clear();
 
     public void SetOriginalFloorVersion(Floor floor, uint version)

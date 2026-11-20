@@ -190,6 +190,9 @@ public sealed class RoomAccessRaceTests : TestBase
         public void SetOriginalRoomVersion(Room room, uint version) =>
             inner.SetOriginalRoomVersion(room, version);
 
+        public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
+            inner.SetOriginalTenantVersion(tenant, version);
+
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);
