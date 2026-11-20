@@ -1,17 +1,18 @@
 using System.Text;
 
-namespace BHMS_Backend.Application.Tenants;
+namespace BHMS_Backend.Application.Common.Files;
 
 /// <summary>
-/// Identifies an identity-document file by its first bytes. The client's content type and file
-/// name are never trusted: the type returned here is the one stored and served.
+/// Identifies a supported image or PDF by its first bytes. The client's content type and file
+/// name are never trusted: the type returned here is the one stored and served. Which of these
+/// formats a module accepts is that module's decision.
 /// </summary>
-public static class TenantFileFormat
+public static class FileFormat
 {
     /// <summary>Enough bytes for every check below.</summary>
     public const int HeaderLength = 32;
 
-    // Byte arrays, because a "ÿ"u8 literal would be encoded as two UTF-8 bytes.
+    // Byte arrays, because a UTF-8 string literal would encode each high byte as two bytes.
     private static readonly byte[] s_jpeg = [0xFF, 0xD8, 0xFF];
     private static readonly byte[] s_png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 

@@ -7,13 +7,11 @@ using Microsoft.Extensions.Logging;
 namespace BHMS_Backend.Infrastructure.Storage;
 
 /// <summary>
-/// Tenant files in one private blob container. The container is created without public access on
+/// Uploaded files in one private container. The container is created without public access on
 /// first use, so a missing or empty emulator needs no manual setup.
 /// </summary>
-public sealed class BlobTenantFileStore(
-    BlobServiceClient service,
-    ILogger<BlobTenantFileStore> logger
-) : ITenantFileStore
+public sealed class BlobFileStore(BlobServiceClient service, ILogger<BlobFileStore> logger)
+    : IFileStore
 {
     private readonly SemaphoreSlim _creating = new(1, 1);
     private BlobContainerClient? _container;
@@ -77,7 +75,7 @@ public sealed class BlobTenantFileStore(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.TenantFileDeleteFailed(exception.GetType().Name);
+                logger.FileDeleteFailed(exception.GetType().Name);
             }
         }
     }
@@ -91,7 +89,7 @@ public sealed class BlobTenantFileStore(
         await _creating.WaitAsync(cancellationToken);
         try
         {
-            var container = service.GetBlobContainerClient(Services.TenantFilesContainer);
+            var container = service.GetBlobContainerClient(Services.FilesContainer);
             await container.CreateIfNotExistsAsync(
                 PublicAccessType.None,
                 cancellationToken: cancellationToken

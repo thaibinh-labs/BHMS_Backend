@@ -8,11 +8,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BHMS_Backend.Infrastructure.IntegrationTests.Storage;
 
 /// <summary>The file store against a real Azurite, started by the test app host.</summary>
-public sealed class BlobTenantFileStoreTests
+public sealed class BlobFileStoreTests
 {
     private DistributedApplication? _app;
     private BlobServiceClient _service = null!;
-    private BlobTenantFileStore _store = null!;
+    private BlobFileStore _store = null!;
 
     [OneTimeSetUp]
     public async Task StartAzurite()
@@ -33,7 +33,7 @@ public sealed class BlobTenantFileStoreTests
         await _app.ResourceNotifications.WaitForResourceHealthyAsync(Services.Blobs, cts.Token);
 
         _service = new BlobServiceClient((await _app.GetConnectionStringAsync(Services.Blobs))!);
-        _store = new BlobTenantFileStore(_service, NullLogger<BlobTenantFileStore>.Instance);
+        _store = new BlobFileStore(_service, NullLogger<BlobFileStore>.Instance);
     }
 
     [OneTimeTearDown]
@@ -90,7 +90,7 @@ public sealed class BlobTenantFileStoreTests
         await _store.SaveAsync($"t/{Guid.NewGuid():N}", Bytes("x"), "image/png");
 
         var access = await _service
-            .GetBlobContainerClient(Services.TenantFilesContainer)
+            .GetBlobContainerClient(Services.FilesContainer)
             .GetAccessPolicyAsync();
 
         access.Value.BlobPublicAccess.ShouldBe(PublicAccessType.None);

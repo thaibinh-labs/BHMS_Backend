@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.SetTenantAttachment;
 
 /// <summary>
 /// Adds or replaces the file of one side. <paramref name="Content"/> must be seekable and is read
-/// here, never trusted for its type: <see cref="TenantFileFormat"/> decides.
+/// here, never trusted for its type: <see cref="Common.Files.FileFormat"/> decides.
 /// </summary>
 [Authorize(Capabilities.TenantManage, AuthorizationScope.Property)]
 public sealed record SetTenantAttachmentCommand(

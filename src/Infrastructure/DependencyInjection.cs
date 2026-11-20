@@ -80,7 +80,7 @@ public static class DependencyInjection
             Services.Blobs,
             settings => settings.DisableHealthChecks = true
         );
-        builder.Services.AddSingleton<ITenantFileStore, BlobTenantFileStore>();
+        builder.Services.AddSingleton<IFileStore, BlobFileStore>();
 
         builder
             .Services.AddOptions<IdempotencyOptions>()

@@ -39,10 +39,11 @@ fallback. See [migration lifecycle](database-migrations.md) for schema changes a
 [Identity bootstrap](../integration/users/identity.md#one-time-owner-bootstrap) for explicit setup.
 Normal Development startup migrates; Production schema changes are a reviewed deployment step.
 
-## Blob storage for Tenant files
+## File storage
 
-Tenant identity-document files live in one private container, `tenant-files`, created on first use
-without public access. [Shared service names](../../src/Shared/Services.cs) define the Aspire resource
+Uploaded files live in one private container, `files`, created on first use without public
+access. Each module prefixes its keys (Tenant identity documents use `tenants/{id}/...`) and reaches
+the container only through `IFileStore`. [Shared service names](../../src/Shared/Services.cs) define the Aspire resource
 `storage`, its blob connection `blobs` and the path `ConnectionStrings:blobs`.
 
 - **Local:** `dotnet run --project src/AppHost` starts Azurite in a persistent container with the

@@ -1,10 +1,11 @@
 namespace BHMS_Backend.Application.Common.Interfaces;
 
 /// <summary>
-/// Private storage for Tenant identity-document files. Nothing here is public: bytes leave only
-/// through an API route after its permission check. Keys are chosen by the caller.
+/// Private storage for uploaded files. Nothing here is public: bytes leave only through an API
+/// route after its permission check. The caller chooses the key and should prefix it with its
+/// module, such as <c>tenants/{id}/...</c>, so modules never collide.
 /// </summary>
-public interface ITenantFileStore
+public interface IFileStore
 {
     /// <summary>Writes the file under the key, replacing any file already there.</summary>
     Task SaveAsync(

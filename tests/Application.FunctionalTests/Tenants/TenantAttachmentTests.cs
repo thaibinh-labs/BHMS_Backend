@@ -201,7 +201,7 @@ public sealed class TenantAttachmentTests : TestBase
         var row = await after.TenantAttachments.SingleAsync();
         row.ContentType.ShouldBe("image/jpeg");
         row.BlobKey.ShouldNotBe(oldKey);
-        var store = scopeAfter.ServiceProvider.GetRequiredService<ITenantFileStore>();
+        var store = scopeAfter.ServiceProvider.GetRequiredService<IFileStore>();
         (await store.OpenReadAsync(oldKey)).ShouldBeNull();
         (await store.OpenReadAsync(row.BlobKey)).ShouldNotBeNull();
     }
@@ -260,7 +260,7 @@ public sealed class TenantAttachmentTests : TestBase
         );
         await ProblemAsync(gone, HttpStatusCode.NotFound, "resource_not_found");
         using var scopeAfter = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var store = scopeAfter.ServiceProvider.GetRequiredService<ITenantFileStore>();
+        var store = scopeAfter.ServiceProvider.GetRequiredService<IFileStore>();
         (await store.OpenReadAsync(key)).ShouldBeNull();
         using var detail = await GetJsonAsync(setup.Manager, setup.Property.Id, setup.Tenant);
         detail
@@ -493,7 +493,7 @@ public sealed class TenantAttachmentTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         (await db.TenantAttachments.CountAsync()).ShouldBe(0);
-        var store = scope.ServiceProvider.GetRequiredService<ITenantFileStore>();
+        var store = scope.ServiceProvider.GetRequiredService<IFileStore>();
         foreach (var key in keys)
         {
             (await store.OpenReadAsync(key)).ShouldBeNull();
@@ -524,7 +524,7 @@ public sealed class TenantAttachmentTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         (await db.TenantAttachments.CountAsync()).ShouldBe(2);
-        var store = scope.ServiceProvider.GetRequiredService<ITenantFileStore>();
+        var store = scope.ServiceProvider.GetRequiredService<IFileStore>();
         foreach (var key in keys)
         {
             (await store.OpenReadAsync(key)).ShouldNotBeNull();

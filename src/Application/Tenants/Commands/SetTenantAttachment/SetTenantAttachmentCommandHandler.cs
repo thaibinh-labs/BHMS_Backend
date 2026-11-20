@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Files;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
@@ -14,7 +15,7 @@ public sealed class SetTenantAttachmentCommandHandler(
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
-    ITenantFileStore files,
+    IFileStore files,
     TimeProvider timeProvider,
     MutationExecutor mutations
 ) : IRequestHandler<SetTenantAttachmentCommand, Result<TenantUpdatedDto>>
@@ -30,14 +31,14 @@ public sealed class SetTenantAttachmentCommandHandler(
         }
 
         // The first bytes decide the type. The client's content type and name are ignored.
-        var header = new byte[TenantFileFormat.HeaderLength];
+        var header = new byte[FileFormat.HeaderLength];
         var read = await request.Content.ReadAtLeastAsync(
             header,
             header.Length,
             throwOnEndOfStream: false,
             cancellationToken
         );
-        if (TenantFileFormat.Detect(header.AsSpan(0, read)) is not { } contentType)
+        if (FileFormat.Detect(header.AsSpan(0, read)) is not { } contentType)
         {
             return Result<TenantUpdatedDto>.Failure(
                 ApplicationErrors.Validation(TenantFields.File, TenantMessages.FileTypeNotSupported)

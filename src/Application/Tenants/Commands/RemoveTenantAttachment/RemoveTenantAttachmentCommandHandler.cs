@@ -13,7 +13,7 @@ public sealed class RemoveTenantAttachmentCommandHandler(
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
-    ITenantFileStore files,
+    IFileStore files,
     TimeProvider timeProvider,
     MutationExecutor mutations
 ) : IRequestHandler<RemoveTenantAttachmentCommand, Result<TenantUpdatedDto>>

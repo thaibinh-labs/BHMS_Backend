@@ -35,7 +35,7 @@ internal static partial class InfrastructureLogMessages
     [LoggerMessage(
         EventId = 2004,
         Level = LogLevel.Warning,
-        Message = "A Tenant file could not be deleted and is now unreferenced. ExceptionType={ExceptionType}"
+        Message = "A stored file could not be deleted and is now unreferenced. ExceptionType={ExceptionType}"
     )]
-    internal static partial void TenantFileDeleteFailed(this ILogger logger, string exceptionType);
+    internal static partial void FileDeleteFailed(this ILogger logger, string exceptionType);
 }

@@ -14,7 +14,7 @@ public sealed class UpdateTenantCommandHandler(
     IAccessService accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
-    ITenantFileStore files,
+    IFileStore files,
     TimeProvider timeProvider,
     MutationExecutor mutations
 ) : IRequestHandler<UpdateTenantCommand, Result<TenantUpdatedDto>>

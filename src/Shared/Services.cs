@@ -42,6 +42,6 @@ public static class Services
     /// <summary>Canonical configuration path of the blob service connection.</summary>
     public const string BlobsConnectionString = "ConnectionStrings:" + Blobs;
 
-    /// <summary>The one private container that holds Tenant identity-document files.</summary>
-    public const string TenantFilesContainer = "tenant-files";
+    /// <summary>The one private container that holds every module's uploaded files.</summary>
+    public const string FilesContainer = "files";
 }

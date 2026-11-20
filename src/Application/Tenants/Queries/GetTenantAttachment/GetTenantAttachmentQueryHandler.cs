@@ -3,10 +3,8 @@ using BHMS_Backend.Application.Common.Results;
 
 namespace BHMS_Backend.Application.Tenants.Queries.GetTenantAttachment;
 
-public sealed class GetTenantAttachmentQueryHandler(
-    IApplicationDbContext context,
-    ITenantFileStore files
-) : IRequestHandler<GetTenantAttachmentQuery, Result<TenantAttachmentFileDto>>
+public sealed class GetTenantAttachmentQueryHandler(IApplicationDbContext context, IFileStore files)
+    : IRequestHandler<GetTenantAttachmentQuery, Result<TenantAttachmentFileDto>>
 {
     public async Task<Result<TenantAttachmentFileDto>> Handle(
         GetTenantAttachmentQuery request,
