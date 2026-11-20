@@ -261,8 +261,8 @@ the `attachments` member of the detail) needs `tenant.sensitive.read`. The Tenan
 the route Property, otherwise `404 resource_not_found`. Every attachment route needs `tenant.read`.
 
 **Add or replace:** `PUT /api/v1/properties/{propertyId}/tenants/{tenantId}/attachments/{side}` with
-`multipart/form-data` fields `version` (the Tenant version) and `file`. Replacing a side deletes the
-old file. Success is `200` with `{ "id", "propertyId", "version" }`. A stale version returns
+`?version=` (the Tenant version) and the file as the raw request body. Any `Content-Type` is
+accepted and ignored. Replacing a side deletes the old file. Success is `200` with `{ "id", "propertyId", "version" }`. A stale version returns
 `409 concurrency_conflict`.
 
 **Remove:** `DELETE /api/v1/properties/{propertyId}/tenants/{tenantId}/attachments/{side}?version=123`.

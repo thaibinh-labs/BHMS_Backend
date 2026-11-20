@@ -44,15 +44,14 @@ public sealed class TenantAttachmentTests : TestBase
         string clientContentType = "image/png"
     )
     {
-        using var form = new MultipartFormDataContent();
-        form.Add(new StringContent(version.ToString()), "version");
-        var file = new ByteArrayContent(bytes);
-        file.Headers.ContentType = new MediaTypeHeaderValue(clientContentType);
-        form.Add(file, "file", "scan.png");
-        using var request = new HttpRequestMessage(HttpMethod.Put, Path(propertyId, tenantId, side))
+        using var request = new HttpRequestMessage(
+            HttpMethod.Put,
+            $"{Path(propertyId, tenantId, side)}?version={version}"
+        )
         {
-            Content = form,
+            Content = new ByteArrayContent(bytes),
         };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue(clientContentType);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         return await FunctionalTestSetup.Client.SendAsync(request);

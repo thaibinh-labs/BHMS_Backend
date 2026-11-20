@@ -49,8 +49,6 @@ public sealed class Tenants : IEndpointGroup
         groupBuilder
             .MapPut(SetTenantAttachment, "/{tenantId:guid}/attachments/{side}")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK)
-            // Bearer tokens, no cookies, so there is nothing for antiforgery to protect.
-            .DisableAntiforgery()
             // A little over the 5 MB file limit, so a larger file is a 400 and a huge one never loads.
             .WithMetadata(new RequestSizeLimitAttribute(AttachmentRequestLimit));
         groupBuilder
@@ -277,20 +275,24 @@ public sealed class Tenants : IEndpointGroup
 
     [EndpointSummary("Add or replace a Tenant file")]
     [EndpointDescription(
-        "Add or replace the front or back file of the Tenant's identity document, as multipart form data with the Tenant version and the file. Requires contextual tenant.manage and tenant.sensitive.read, and only the Owner on a shared Tenant. At most 5 MB; JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC/HEIF and PDF are accepted, judged by the file's first bytes. A Tenant without an identity document returns 409 lifecycle_conflict and a stale version 409 concurrency_conflict. Replacing deletes the old file. Returns only id, propertyId and the new version."
+        "Add or replace the front or back file of the Tenant's identity document. The file is the raw request body, whatever its Content-Type, and the Tenant version is the version query parameter. Requires contextual tenant.manage and tenant.sensitive.read, and only the Owner on a shared Tenant. At most 5 MB; JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC/HEIF and PDF are accepted, judged by the file's first bytes. A Tenant without an identity document returns 409 lifecycle_conflict and a stale version 409 concurrency_conflict. Replacing deletes the old file. Returns only id, propertyId and the new version."
     )]
     public static async Task<IResult> SetTenantAttachment(
         Guid propertyId,
         Guid tenantId,
         string side,
-        [FromForm] IFormFile file,
-        [FromForm] uint version,
+        [FromQuery] uint version,
+        HttpContext http,
         ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        await using var content = file.OpenReadStream();
+        // Buffered so the content check can read the first bytes and then store the whole file.
+        // The request size limit bounds it, and its length is the file size.
+        await using var content = new MemoryStream();
+        await http.Request.Body.CopyToAsync(content, cancellationToken);
+        content.Position = 0;
         var result = await sender.Send(
             new SetTenantAttachmentCommand(
                 propertyId,
@@ -298,7 +300,7 @@ public sealed class Tenants : IEndpointGroup
                 side,
                 version,
                 content,
-                file.Length
+                content.Length
             ),
             cancellationToken
         );
