@@ -122,5 +122,32 @@ namespace BHMS_Backend.Application.Tenants.Messages {
                 return ResourceManager.GetString("PhoneInvalid", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a name, a phone number or a document number to search the whole scope.
+        /// </summary>
+        internal static string SearchCriterionRequired {
+            get {
+                return ResourceManager.GetString("SearchCriterionRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Tenant is already linked to this Property.
+        /// </summary>
+        internal static string TenantAlreadyLinked {
+            get {
+                return ResourceManager.GetString("TenantAlreadyLinked", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The last active link of a Tenant cannot be ended.
+        /// </summary>
+        internal static string LastLinkCannotEnd {
+            get {
+                return ResourceManager.GetString("LastLinkCannotEnd", resourceCulture);
+            }
+        }
     }
 }

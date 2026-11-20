@@ -23,7 +23,10 @@ public sealed class TenantContractTests
         paths
             .Select(pair => pair.Key)
             .Where(path => path.Contains("tenant", StringComparison.OrdinalIgnoreCase))
-            .ShouldBe([Prefix, Prefix + "/search", Prefix + "/{tenantId}"], ignoreOrder: true);
+            .ShouldBe(
+                [Prefix, Prefix + "/search", Prefix + "/{tenantId}", "/api/v1/tenants/search"],
+                ignoreOrder: true
+            );
         paths[Prefix]!.AsObject().Select(operation => operation.Key).ShouldBe(["post"]);
         paths[Prefix + "/search"]!.AsObject().Select(operation => operation.Key).ShouldBe(["post"]);
         paths[Prefix + "/{tenantId}"]!
@@ -35,6 +38,10 @@ public sealed class TenantContractTests
             .AsArray()
             .Select(parameter => parameter!["in"]!.GetValue<string>())
             .ShouldAllBe(location => location == "path");
+        paths["/api/v1/tenants/search"]!
+            .AsObject()
+            .Select(operation => operation.Key)
+            .ShouldBe(["post"]);
         var create = paths[Prefix]!["post"]!;
         create["responses"]!.AsObject().ContainsKey("429").ShouldBeTrue();
         create["responses"]!["201"]!["content"]!["application/json"]!["schema"]!["$ref"]!
@@ -107,5 +114,22 @@ public sealed class TenantContractTests
         {
             names.Contains(sensitive).ShouldBe(canRead, sensitive);
         }
+    }
+
+    [Test]
+    public async Task ScopeSearchShouldRequireAuthentication()
+    {
+        await using var factory = new ProblemDetailsWebApiFactory();
+        using var client = factory.CreateClient(
+            new() { BaseAddress = new Uri("https://localhost") }
+        );
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/tenants/search")
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        };
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 }

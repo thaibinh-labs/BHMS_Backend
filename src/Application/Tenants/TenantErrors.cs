@@ -12,4 +12,20 @@ internal static class TenantErrors
             TenantMessages.DuplicateDocumentNumber,
             AuditReasonCode.TenantDuplicateDocument
         );
+
+    internal static ApplicationError AlreadyLinked() =>
+        ApplicationErrors.Lifecycle(
+            TenantMessages.TenantAlreadyLinked,
+            AuditReasonCode.TenantAlreadyLinked
+        );
+
+    internal static ApplicationError LastLink() =>
+        ApplicationErrors.Lifecycle(
+            TenantMessages.LastLinkCannotEnd,
+            AuditReasonCode.TenantLastLink
+        );
+
+    /// <summary>A shared profile is the Owner's to change, whatever the staff's capabilities.</summary>
+    internal static ApplicationError OwnerOnly() =>
+        ApplicationErrors.Forbidden(AuditReasonCode.TenantOwnerOnly);
 }

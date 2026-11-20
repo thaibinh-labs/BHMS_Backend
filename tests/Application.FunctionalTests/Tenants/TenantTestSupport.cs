@@ -72,6 +72,9 @@ internal static class TenantTestSupport
             body
         );
 
+    public static Task<HttpResponseMessage> ScopeSearchAsync(string token, object body) =>
+        HierarchyTestSupport.SendAsync(token, HttpMethod.Post, "/api/v1/tenants/search", body);
+
     public static Task<HttpResponseMessage> SearchAsync(
         string token,
         Guid propertyId,

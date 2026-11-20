@@ -33,4 +33,13 @@
   <data name="LineBreaksNotAllowed" xml:space="preserve">
     <value>The value cannot contain control characters or line breaks.</value>
   </data>
+  <data name="SearchCriterionRequired" xml:space="preserve">
+    <value>Enter a name, a phone number or a document number to search the whole scope.</value>
+  </data>
+  <data name="TenantAlreadyLinked" xml:space="preserve">
+    <value>The Tenant is already linked to this Property.</value>
+  </data>
+  <data name="LastLinkCannotEnd" xml:space="preserve">
+    <value>The last active link of a Tenant cannot be ended.</value>
+  </data>
 </root>
