@@ -56,26 +56,75 @@ public sealed class Tenant : BaseAuditableEntity
     {
         ArgumentNullException.ThrowIfNull(profile);
         Validate(profile, identityDocument, BusinessCalendar.Today(now));
-        var phone = TenantText.Optional(profile.Phone);
-        var tenant = new Tenant
-        {
-            FullName = profile.FullName.Trim(),
-            NormalizedFullName = TenantText.NormalizeName(profile.FullName),
-            Phone = phone,
-            NormalizedPhone = phone is null ? null : TenantText.NormalizePhone(phone),
-            Email = TenantText.Optional(profile.Email),
-            Gender = profile.Gender,
-            DateOfBirth = profile.DateOfBirth,
-            PermanentAddress = TenantText.Optional(profile.PermanentAddress),
-            Occupation = TenantText.Optional(profile.Occupation),
-            WorkplaceOrSchool = TenantText.Optional(profile.WorkplaceOrSchool),
-            Note = TenantText.Optional(profile.Note),
-            EmergencyContact = emergencyContact,
-            IdentityDocument = identityDocument,
-            Status = TenantStatus.Active,
-        };
+        var tenant = new Tenant { Status = TenantStatus.Active };
+        tenant.Assign(profile, emergencyContact, identityDocument);
         tenant._propertyLinks.Add(TenantPropertyLink.Start(tenant.Id, propertyId, now));
         return tenant;
+    }
+
+    /// <summary>
+    /// Replaces every editable field with the validated input and returns the names of the fields
+    /// that changed, in <see cref="TenantFields.All"/> order. Nothing is written when none changed.
+    /// </summary>
+    public IReadOnlyList<string> UpdateProfile(
+        TenantProfile profile,
+        EmergencyContact? emergencyContact,
+        IdentityDocument? identityDocument,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        Validate(profile, identityDocument, BusinessCalendar.Today(now));
+        var next = new Tenant();
+        next.Assign(profile, emergencyContact, identityDocument);
+        var differs = new Dictionary<string, bool>
+        {
+            [TenantFields.FullName] = FullName != next.FullName,
+            [TenantFields.Phone] = Phone != next.Phone,
+            [TenantFields.Email] = Email != next.Email,
+            [TenantFields.Gender] = Gender != next.Gender,
+            [TenantFields.DateOfBirth] = DateOfBirth != next.DateOfBirth,
+            [TenantFields.PermanentAddress] = PermanentAddress != next.PermanentAddress,
+            [TenantFields.Occupation] = Occupation != next.Occupation,
+            [TenantFields.WorkplaceOrSchool] = WorkplaceOrSchool != next.WorkplaceOrSchool,
+            [TenantFields.Note] = Note != next.Note,
+            [TenantFields.EmergencyContact] = !EmergencyContact.IsSame(
+                EmergencyContact,
+                next.EmergencyContact
+            ),
+            [TenantFields.IdentityDocument] = !IdentityDocument.IsSame(
+                IdentityDocument,
+                next.IdentityDocument
+            ),
+        };
+        var changed = TenantFields.All.Where(field => differs[field]).ToList();
+        if (changed.Count > 0)
+        {
+            Assign(profile, emergencyContact, identityDocument);
+        }
+        return changed;
+    }
+
+    private void Assign(
+        TenantProfile profile,
+        EmergencyContact? emergencyContact,
+        IdentityDocument? identityDocument
+    )
+    {
+        var phone = TenantText.Optional(profile.Phone);
+        FullName = profile.FullName.Trim();
+        NormalizedFullName = TenantText.NormalizeName(profile.FullName);
+        Phone = phone;
+        NormalizedPhone = phone is null ? null : TenantText.NormalizePhone(phone);
+        Email = TenantText.Optional(profile.Email);
+        Gender = profile.Gender;
+        DateOfBirth = profile.DateOfBirth;
+        PermanentAddress = TenantText.Optional(profile.PermanentAddress);
+        Occupation = TenantText.Optional(profile.Occupation);
+        WorkplaceOrSchool = TenantText.Optional(profile.WorkplaceOrSchool);
+        Note = TenantText.Optional(profile.Note);
+        EmergencyContact = emergencyContact;
+        IdentityDocument = identityDocument;
     }
 
     /// <summary>Today is allowed; tomorrow is not.</summary>

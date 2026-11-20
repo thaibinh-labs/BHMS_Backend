@@ -50,4 +50,12 @@ public sealed class EmergencyContact
             Email = email,
         };
     }
+
+    public static bool IsSame(EmergencyContact? left, EmergencyContact? right) =>
+        left is null || right is null
+            ? left is null && right is null
+            : left.Name == right.Name
+                && left.Relationship == right.Relationship
+                && left.Phone == right.Phone
+                && left.Email == right.Email;
 }

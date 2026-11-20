@@ -44,6 +44,14 @@ public sealed class IdentityDocument
             IssuePlace = TenantText.Optional(issuePlace),
         };
     }
+
+    public static bool IsSame(IdentityDocument? left, IdentityDocument? right) =>
+        left is null || right is null
+            ? left is null && right is null
+            : left.Type == right.Type
+                && left.Number == right.Number
+                && left.IssueDate == right.IssueDate
+                && left.IssuePlace == right.IssuePlace;
 }
 
 public static class IdentityDocumentType
