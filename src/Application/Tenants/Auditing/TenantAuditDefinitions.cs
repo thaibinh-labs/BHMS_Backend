@@ -69,5 +69,25 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
-    public IEnumerable<AuditOperationDefinition> Definitions => [Create, Update];
+    public static AuditOperationDefinition Link { get; } =
+        new(
+            AuditAction.LinkTenant,
+            AuditResourceType.Tenant,
+            [],
+            requiredCapability: Capabilities.TenantManage,
+            requiresProperty: true
+        );
+
+    public static AuditOperationDefinition EndLink { get; } =
+        new(
+            AuditAction.EndTenantLink,
+            AuditResourceType.Tenant,
+            [],
+            businessReason: s_manage,
+            requiredCapability: Capabilities.TenantManage,
+            allowsReason: true,
+            requiresProperty: true
+        );
+
+    public IEnumerable<AuditOperationDefinition> Definitions => [Create, Update, Link, EndLink];
 }

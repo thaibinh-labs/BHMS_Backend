@@ -24,7 +24,14 @@ public sealed class TenantContractTests
             .Select(pair => pair.Key)
             .Where(path => path.Contains("tenant", StringComparison.OrdinalIgnoreCase))
             .ShouldBe(
-                [Prefix, Prefix + "/search", Prefix + "/{tenantId}", "/api/v1/tenants/search"],
+                [
+                    Prefix,
+                    Prefix + "/search",
+                    Prefix + "/{tenantId}",
+                    Prefix + "/{tenantId}/link",
+                    Prefix + "/{tenantId}/end-link",
+                    "/api/v1/tenants/search",
+                ],
                 ignoreOrder: true
             );
         paths[Prefix]!.AsObject().Select(operation => operation.Key).ShouldBe(["post"]);
@@ -42,6 +49,13 @@ public sealed class TenantContractTests
             .AsObject()
             .Select(operation => operation.Key)
             .ShouldBe(["post"]);
+        foreach (var action in new[] { "link", "end-link" })
+        {
+            paths[Prefix + "/{tenantId}/" + action]!
+                .AsObject()
+                .Select(operation => operation.Key)
+                .ShouldBe(["post"]);
+        }
         var create = paths[Prefix]!["post"]!;
         create["responses"]!.AsObject().ContainsKey("429").ShouldBeTrue();
         create["responses"]!["201"]!["content"]!["application/json"]!["schema"]!["$ref"]!
@@ -61,6 +75,8 @@ public sealed class TenantContractTests
     [TestCase("POST", "/search")]
     [TestCase("GET", "/0195f0a2-0000-7000-8000-000000000001")]
     [TestCase("PUT", "/0195f0a2-0000-7000-8000-000000000001")]
+    [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/link")]
+    [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/end-link")]
     public async Task EveryRouteShouldRequireAuthentication(string method, string suffix)
     {
         await using var factory = new ProblemDetailsWebApiFactory();

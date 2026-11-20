@@ -9,6 +9,8 @@ public static class AuditAction
 
     public const string CreateTenant = "tenant.create";
     public const string UpdateTenant = "tenant.update";
+    public const string LinkTenant = "tenant.link";
+    public const string EndTenantLink = "tenant.end_link";
 
     public const string ReplaceUserAccess = "access.user.replace";
 

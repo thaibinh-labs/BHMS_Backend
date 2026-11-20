@@ -62,6 +62,8 @@ public sealed class AuditVisibilityTests
             "Tenant",
             "ChangedFields,PreviousDocumentNumber"
         );
+        yield return Case(AuditAction.LinkTenant, "Tenant", "");
+        yield return Case(AuditAction.EndTenantLink, "Tenant", "");
         yield return Case(AuditAction.UpdateFloor, "Floor", "Name,DisplayOrder");
         yield return Case(AuditAction.DeactivateFloor, "Floor", "Status");
         yield return Case(AuditAction.ReactivateFloor, "Floor", "Status");
