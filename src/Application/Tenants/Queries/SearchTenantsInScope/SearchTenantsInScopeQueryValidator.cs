@@ -11,11 +11,13 @@ public sealed class SearchTenantsInScopeQueryValidator
     public SearchTenantsInScopeQueryValidator()
     {
         Include(new PageRequestValidator<SearchTenantsInScopeQuery>());
-        // At least one criterion, so the route can't list every Tenant in the scope.
+        // At least one criterion, so the route can't list every Tenant in the scope. Listing the
+        // Tenants not yet linked to one Property is the Owner's way to pick one, so it needs none.
         RuleFor(query => query.FullName)
             .Must(
                 (query, _) =>
-                    TenantText.Optional(query.FullName) is not null
+                    query.NotLinkedToPropertyId is not null
+                    || TenantText.Optional(query.FullName) is not null
                     || TenantText.Optional(query.Phone) is not null
                     || TenantText.Optional(query.DocumentNumber) is not null
             )

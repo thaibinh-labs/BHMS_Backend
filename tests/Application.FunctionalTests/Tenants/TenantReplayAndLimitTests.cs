@@ -161,7 +161,7 @@ public sealed class TenantReplayAndLimitTests : TestBase
     }
 
     [Test]
-    public async Task CreateAndDocumentSearchShouldBeLimitedPerUser()
+    public async Task CreateShouldBeLimitedPerUserAndSearchShouldNot()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-LIMIT");
@@ -187,23 +187,16 @@ public sealed class TenantReplayAndLimitTests : TestBase
         );
         otherUser.StatusCode.ShouldBe(HttpStatusCode.Created);
 
-        for (var index = 0; index < 10; index++)
+        // Searching, by document number too, is not limited; only creation is.
+        for (var index = 0; index < 12; index++)
         {
-            using var allowed = await SearchAsync(
+            using var search = await SearchAsync(
                 token,
                 property.Id,
                 new { documentNumber = $"D{index}" }
             );
-            allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
+            search.StatusCode.ShouldBe(HttpStatusCode.OK);
         }
-        using var limitedSearch = await SearchAsync(
-            token,
-            property.Id,
-            new { documentNumber = "D10" }
-        );
-        await ProblemAsync(limitedSearch, (HttpStatusCode)429, "http_error");
-        limitedSearch.Headers.Contains("Retry-After").ShouldBeTrue();
-        // Name and phone searches are not limited here.
         using var byName = await SearchAsync(token, property.Id, new { fullName = "N1" });
         byName.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await TestApp.CountAsync<BHMS_Backend.Domain.Tenants.Tenant>()).ShouldBe(21);

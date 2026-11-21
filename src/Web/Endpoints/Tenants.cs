@@ -32,8 +32,7 @@ public sealed class Tenants : IEndpointGroup
             .WithIdempotency(Capabilities.TenantManage, propertyScoped: true, required: true);
         groupBuilder
             .MapPost(SearchTenants, "/search")
-            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK);
         groupBuilder
             .MapGet(GetTenant, "/{tenantId:guid}")
             .Produces<TenantResponse>(StatusCodes.Status200OK);
@@ -122,16 +121,13 @@ public sealed class Tenants : IEndpointGroup
 
     [EndpointSummary("Search Tenants")]
     [EndpointDescription(
-        "Search Tenants readable at the selected Property (active preparation link there). Requires contextual tenant.read; documentNumber also needs tenant.sensitive.read. fullName is an accent- and case-insensitive contains match, phone a contains match on digits, documentNumber an exact match. Criteria combine with AND; none lists every readable Tenant. Scope applies before filters, totalCount and paging. Ordered by normalized name, then id; page defaults to 1 and pageSize to 20, at most 100. Searches with a documentNumber are limited to 10 per minute per user."
+        "Search Tenants readable at the selected Property (active preparation link there). Requires contextual tenant.read; documentNumber also needs tenant.sensitive.read. fullName is an accent- and case-insensitive contains match, phone a contains match on digits, documentNumber an exact match. Criteria combine with AND; none lists every readable Tenant. Scope applies before filters, totalCount and paging. Ordered by normalized name, then id; page defaults to 1 and pageSize to 20, at most 100."
     )]
     public static async Task<IResult> SearchTenants(
         Guid propertyId,
         [FromBody] SearchTenantsRequest request,
         ISender sender,
         IMapper mapper,
-        IUser user,
-        TenantRateLimitPolicy limits,
-        HttpContext http,
         CancellationToken cancellationToken
     )
     {
@@ -145,14 +141,6 @@ public sealed class Tenants : IEndpointGroup
             Page = request.Page,
             PageSize = request.PageSize,
         };
-        if (
-            query.SearchesByDocumentNumber
-            && user.Id is { } userId
-            && TenantRateLimitPolicy.Reject(limits.DocumentSearch, userId, http) is { } rejected
-        )
-        {
-            return rejected;
-        }
         var result = await sender.Send(query, cancellationToken);
         return result.IsFailure
             ? result.Error.ToHttpResult()
