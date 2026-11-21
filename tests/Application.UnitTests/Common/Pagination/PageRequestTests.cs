@@ -50,9 +50,8 @@ public sealed class PageRequestTests
         // This provider cannot execute EF async reads: validation must fail before reaching it.
         var query = new[] { 1 }.AsQueryable().OrderBy(value => value);
 
-        var exception = await query.ToPagedResultAsync(
-            new PageRequest(page, pageSize),
-            value => value
+        var exception = await query.ToPagedResultAsync(new PageRequest(page, pageSize), value =>
+            value
         );
 
         exception.IsFailure.ShouldBeTrue();

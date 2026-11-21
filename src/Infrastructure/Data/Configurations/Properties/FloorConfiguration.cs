@@ -10,25 +10,22 @@ internal sealed class FloorConfiguration : IEntityTypeConfiguration<Floor>
 {
     public void Configure(EntityTypeBuilder<Floor> builder)
     {
-        builder.ToTable(
-            "Floors",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_Floors_Status",
-                    $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
-                );
-                table.HasCheckConstraint(
-                    "CK_Floors_Code_NotBlank",
-                    "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
-                );
-                table.HasCheckConstraint("CK_Floors_Name_NotBlank", "length(btrim(\"Name\")) > 0");
-                table.HasCheckConstraint(
-                    "CK_Floors_DisplayOrder",
-                    "\"DisplayOrder\" IS NULL OR \"DisplayOrder\" >= 0"
-                );
-            }
-        );
+        builder.ToTable("Floors", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Floors_Status",
+                $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
+            );
+            table.HasCheckConstraint(
+                "CK_Floors_Code_NotBlank",
+                "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
+            );
+            table.HasCheckConstraint("CK_Floors_Name_NotBlank", "length(btrim(\"Name\")) > 0");
+            table.HasCheckConstraint(
+                "CK_Floors_DisplayOrder",
+                "\"DisplayOrder\" IS NULL OR \"DisplayOrder\" >= 0"
+            );
+        });
         builder.HasKey(floor => floor.Id);
         builder
             .HasAlternateKey(floor => new

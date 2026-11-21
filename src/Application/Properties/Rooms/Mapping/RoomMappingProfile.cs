@@ -8,17 +8,14 @@ public sealed class RoomMappingProfile : Profile
     public RoomMappingProfile()
     {
         CreateMap<Room, RoomDto>()
-            .ForCtorParam(
-                nameof(RoomDto.Code),
-                option => option.MapFrom(source => source.Code.Value)
+            .ForCtorParam(nameof(RoomDto.Code), option =>
+                option.MapFrom(source => source.Code.Value)
             )
-            .ForCtorParam(
-                nameof(RoomDto.CurrentRentalAmount),
-                option => option.MapFrom(source => source.CurrentRentalPrice.Amount)
+            .ForCtorParam(nameof(RoomDto.CurrentRentalAmount), option =>
+                option.MapFrom(source => source.CurrentRentalPrice.Amount)
             )
-            .ForCtorParam(
-                nameof(RoomDto.Status),
-                option => option.MapFrom(source => source.Status.ToCanonicalValue())
+            .ForCtorParam(nameof(RoomDto.Status), option =>
+                option.MapFrom(source => source.Status.ToCanonicalValue())
             );
     }
 }

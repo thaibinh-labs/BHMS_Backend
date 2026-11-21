@@ -90,10 +90,9 @@ public sealed class Tenant : BaseAuditableEntity
     /// <summary>Ends the active link at the Property. The last active link cannot be ended.</summary>
     public void EndLink(Guid propertyId, DateTimeOffset now)
     {
-        var link =
-            _propertyLinks.SingleOrDefault(candidate =>
-                candidate.PropertyId == propertyId && candidate.IsActive
-            ) ?? throw new InvalidOperationException("The Tenant has no active link there.");
+        var link = _propertyLinks.SingleOrDefault(candidate =>
+            candidate.PropertyId == propertyId && candidate.IsActive
+        ) ?? throw new InvalidOperationException("The Tenant has no active link there.");
         if (ActiveLinkCount == 1)
         {
             throw new InvalidOperationException("The last active link cannot be ended.");
@@ -136,8 +135,7 @@ public sealed class Tenant : BaseAuditableEntity
     /// <summary>Removes the file of a side. The caller removes the row and deletes the blob.</summary>
     public TenantAttachment RemoveAttachment(string side, DateTimeOffset now)
     {
-        var existing =
-            _attachments.SingleOrDefault(candidate => candidate.Side == side)
+        var existing = _attachments.SingleOrDefault(candidate => candidate.Side == side)
             ?? throw new InvalidOperationException("The side has no file.");
         _attachments.Remove(existing);
         LastModified = now;

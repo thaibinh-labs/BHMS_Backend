@@ -10,24 +10,18 @@ internal sealed class BuildingConfiguration : IEntityTypeConfiguration<Building>
 {
     public void Configure(EntityTypeBuilder<Building> builder)
     {
-        builder.ToTable(
-            "Buildings",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_Buildings_Status",
-                    $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
-                );
-                table.HasCheckConstraint(
-                    "CK_Buildings_Code_NotBlank",
-                    "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
-                );
-                table.HasCheckConstraint(
-                    "CK_Buildings_Name_NotBlank",
-                    "length(btrim(\"Name\")) > 0"
-                );
-            }
-        );
+        builder.ToTable("Buildings", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Buildings_Status",
+                $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
+            );
+            table.HasCheckConstraint(
+                "CK_Buildings_Code_NotBlank",
+                "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
+            );
+            table.HasCheckConstraint("CK_Buildings_Name_NotBlank", "length(btrim(\"Name\")) > 0");
+        });
         builder.HasKey(building => building.Id);
         builder
             .HasAlternateKey(building => new { building.PropertyId, building.Id })

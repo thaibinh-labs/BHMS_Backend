@@ -105,10 +105,8 @@ public partial class DatabaseConnectivityTests
         await context.Database.MigrateAsync();
         var migrations = context.Database.GetMigrations().ToArray();
         var migrator = AccessorExtensions.GetService<IMigrator>(context);
-        var authorizationIndex = Array.FindIndex(
-            migrations,
-            migration =>
-                migration.EndsWith("_PropertyRolesAndDelegatedAccess", StringComparison.Ordinal)
+        var authorizationIndex = Array.FindIndex(migrations, migration =>
+            migration.EndsWith("_PropertyRolesAndDelegatedAccess", StringComparison.Ordinal)
         );
         await migrator.MigrateAsync(migrations[authorizationIndex - 1]);
         (await context.Database.GetAppliedMigrationsAsync()).ShouldNotContain(

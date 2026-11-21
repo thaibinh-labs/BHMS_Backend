@@ -7,8 +7,8 @@ internal static class AspireExtensions
         {
             var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
             var isPublished = context.ExecutionContext.IsPublishMode;
-            context.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] =
-                environment ?? (isPublished ? "Production" : "Development");
+            context.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] = environment
+                ?? (isPublished ? "Production" : "Development");
 
             if (isPublished)
             {

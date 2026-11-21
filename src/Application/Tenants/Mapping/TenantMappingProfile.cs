@@ -9,9 +9,8 @@ public sealed class TenantMappingProfile : Profile
     public TenantMappingProfile()
     {
         CreateMap<Tenant, TenantSummaryDto>()
-            .ForCtorParam(
-                nameof(TenantSummaryDto.Status),
-                option => option.MapFrom(source => source.Status.ToCanonicalValue())
+            .ForCtorParam(nameof(TenantSummaryDto.Status), option =>
+                option.MapFrom(source => source.Status.ToCanonicalValue())
             );
         CreateMap<EmergencyContact, EmergencyContactDto>();
         CreateMap<IdentityDocument, IdentityDocumentDto>();

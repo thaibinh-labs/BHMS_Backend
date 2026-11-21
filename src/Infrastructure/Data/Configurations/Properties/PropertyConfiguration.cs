@@ -10,24 +10,18 @@ internal sealed class PropertyConfiguration : IEntityTypeConfiguration<Property>
 {
     public void Configure(EntityTypeBuilder<Property> builder)
     {
-        builder.ToTable(
-            "Properties",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_Properties_Status",
-                    $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
-                );
-                table.HasCheckConstraint(
-                    "CK_Properties_Code_NotBlank",
-                    "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
-                );
-                table.HasCheckConstraint(
-                    "CK_Properties_Name_NotBlank",
-                    "length(btrim(\"Name\")) > 0"
-                );
-            }
-        );
+        builder.ToTable("Properties", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Properties_Status",
+                $"\"Status\" IN ('{StatusValues.Active}', '{StatusValues.Inactive}')"
+            );
+            table.HasCheckConstraint(
+                "CK_Properties_Code_NotBlank",
+                "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
+            );
+            table.HasCheckConstraint("CK_Properties_Name_NotBlank", "length(btrim(\"Name\")) > 0");
+        });
 
         builder.HasKey(property => property.Id);
 

@@ -415,9 +415,8 @@ public sealed class AccessAdministration : IEndpointGroup
         var member = await accounts.GetAsync(userId, cancellationToken);
         var displayName = member?.DisplayName ?? userId.ToString("D");
         return TypedResults.Ok(
-            mapper.Map<MemberAccessResponse>(
-                result.Value,
-                options => options.Items[nameof(MemberAccessResponse.DisplayName)] = displayName
+            mapper.Map<MemberAccessResponse>(result.Value, options =>
+                options.Items[nameof(MemberAccessResponse.DisplayName)] = displayName
             )
         );
     }

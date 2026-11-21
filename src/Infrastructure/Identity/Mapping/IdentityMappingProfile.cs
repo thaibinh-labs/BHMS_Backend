@@ -8,16 +8,11 @@ public sealed class IdentityMappingProfile : Profile
     public IdentityMappingProfile()
     {
         CreateMap<ApplicationUser, UserAccountSnapshot>()
-            .ForCtorParam(
-                nameof(UserAccountSnapshot.LoginIdentifier),
-                option =>
-                    option.MapFrom(source =>
-                        source.UserName ?? source.Email ?? source.Id.ToString("D")
-                    )
+            .ForCtorParam(nameof(UserAccountSnapshot.LoginIdentifier), option =>
+                option.MapFrom(source => source.UserName ?? source.Email ?? source.Id.ToString("D"))
             )
-            .ForCtorParam(
-                nameof(UserAccountSnapshot.DisplayName),
-                option => option.MapFrom(ApplicationUserNames.Shown)
+            .ForCtorParam(nameof(UserAccountSnapshot.DisplayName), option =>
+                option.MapFrom(ApplicationUserNames.Shown)
             );
     }
 }

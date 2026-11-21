@@ -62,12 +62,11 @@ internal static class AccessTestSupport
             where assignment.UserId == userId
             select role
         ).ToArrayAsync();
-        var roleId =
-            roles
-                .FirstOrDefault(role =>
-                    role.Name == Roles.Manager || role.Name == Roles.CashierAccountant
-                )
-                ?.Id
+        var roleId = roles
+            .FirstOrDefault(role =>
+                role.Name == Roles.Manager || role.Name == Roles.CashierAccountant
+            )
+            ?.Id
             ?? await context
                 .Roles.Where(role => role.Name == Roles.Manager)
                 .Select(role => role.Id)

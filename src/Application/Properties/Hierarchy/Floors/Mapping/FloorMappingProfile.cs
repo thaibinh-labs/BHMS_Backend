@@ -8,13 +8,11 @@ public sealed class FloorMappingProfile : Profile
     public FloorMappingProfile()
     {
         CreateMap<Floor, FloorDto>()
-            .ForCtorParam(
-                nameof(FloorDto.Code),
-                option => option.MapFrom(source => source.Code.Value)
+            .ForCtorParam(nameof(FloorDto.Code), option =>
+                option.MapFrom(source => source.Code.Value)
             )
-            .ForCtorParam(
-                nameof(FloorDto.Status),
-                option => option.MapFrom(source => source.Status.ToCanonicalValue())
+            .ForCtorParam(nameof(FloorDto.Status), option =>
+                option.MapFrom(source => source.Status.ToCanonicalValue())
             );
     }
 }

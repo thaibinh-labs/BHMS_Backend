@@ -40,15 +40,12 @@ public sealed class TenantRateLimitPolicy : IDisposable
 
     private static PartitionedRateLimiter<Guid> PerUser(int permitLimit) =>
         PartitionedRateLimiter.Create<Guid, Guid>(userId =>
-            RateLimitPartition.GetFixedWindowLimiter(
-                userId,
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    AutoReplenishment = true,
-                    PermitLimit = permitLimit,
-                    QueueLimit = 0,
-                    Window = TimeSpan.FromMinutes(1),
-                }
-            )
+            RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = permitLimit,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(1),
+            })
         );
 }

@@ -8,20 +8,17 @@ internal sealed class TenantAttachmentConfiguration : IEntityTypeConfiguration<T
 {
     public void Configure(EntityTypeBuilder<TenantAttachment> builder)
     {
-        builder.ToTable(
-            "TenantAttachments",
-            table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_TenantAttachments_Side",
-                    $"\"Side\" IN ({string.Join(", ", AttachmentSide.All.Select(side => $"'{side}'"))})"
-                );
-                table.HasCheckConstraint(
-                    "CK_TenantAttachments_Size",
-                    $"\"Size\" BETWEEN 1 AND {TenantAttachment.MaxSize}"
-                );
-            }
-        );
+        builder.ToTable("TenantAttachments", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_TenantAttachments_Side",
+                $"\"Side\" IN ({string.Join(", ", AttachmentSide.All.Select(side => $"'{side}'"))})"
+            );
+            table.HasCheckConstraint(
+                "CK_TenantAttachments_Size",
+                $"\"Size\" BETWEEN 1 AND {TenantAttachment.MaxSize}"
+            );
+        });
         builder.HasKey(attachment => attachment.Id);
         builder.Property(attachment => attachment.Side).IsRequired().HasMaxLength(10);
         builder

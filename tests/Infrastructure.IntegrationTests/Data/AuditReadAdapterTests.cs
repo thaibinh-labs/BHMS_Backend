@@ -105,9 +105,8 @@ public partial class DatabaseConnectivityTests
             var migrator = context.GetService<IMigrator>();
             var migrations = context.Database.GetMigrations().ToArray();
             var previous = migrations[
-                Array.FindIndex(
-                    migrations,
-                    x => x.EndsWith("_AuditReadIndexes", StringComparison.Ordinal)
+                Array.FindIndex(migrations, x =>
+                    x.EndsWith("_AuditReadIndexes", StringComparison.Ordinal)
                 ) - 1
             ];
             await migrator.MigrateAsync(previous);

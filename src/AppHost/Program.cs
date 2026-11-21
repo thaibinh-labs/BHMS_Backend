@@ -31,13 +31,10 @@ var web = builder
     .WaitFor(blobs)
     .WithExternalHttpEndpoints()
     .WithAspNetCoreEnvironment()
-    .WithUrlForEndpoint(
-        "http",
-        url =>
-        {
-            url.DisplayText = "Scalar API Reference";
-            url.Url = "/scalar";
-        }
-    );
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "Scalar API Reference";
+        url.Url = "/scalar";
+    });
 
 builder.Build().Run();

@@ -36,9 +36,8 @@ public partial class DatabaseConnectivityTests
             await using (var context = new ApplicationDbContext(options))
             {
                 var migrations = context.Database.GetMigrations().ToArray();
-                var profileIndex = Array.FindIndex(
-                    migrations,
-                    item => item.EndsWith("_UserAccountProfile", StringComparison.Ordinal)
+                var profileIndex = Array.FindIndex(migrations, item =>
+                    item.EndsWith("_UserAccountProfile", StringComparison.Ordinal)
                 );
                 await context.GetService<IMigrator>().MigrateAsync(migrations[profileIndex - 1]);
                 foreach (

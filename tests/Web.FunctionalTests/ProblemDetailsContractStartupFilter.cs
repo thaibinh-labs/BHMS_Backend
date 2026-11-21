@@ -68,9 +68,8 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                             .ToHttpResult();
                     }
                 );
-                endpoints.MapPost(
-                    "/__tests/localization/binding",
-                    (CreateRoomRequest request) => Results.Ok(request)
+                endpoints.MapPost("/__tests/localization/binding", (CreateRoomRequest request) =>
+                    Results.Ok(request)
                 );
                 endpoints.MapMethods(
                     "/__tests/localization/status/{status:int}",
@@ -106,14 +105,11 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                         );
                     }
                 );
-                endpoints.MapGet(
-                    "/__tests/localization/existing",
-                    async (HttpContext context) =>
-                    {
-                        context.Response.StatusCode = 400;
-                        await context.Response.WriteAsync("existing response");
-                    }
-                );
+                endpoints.MapGet("/__tests/localization/existing", async (HttpContext context) =>
+                {
+                    context.Response.StatusCode = 400;
+                    await context.Response.WriteAsync("existing response");
+                });
                 foreach (
                     var path in new[]
                     {
@@ -127,53 +123,42 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                 )
                 {
                     var errorPath = path;
-                    endpoints.MapGet(
-                        $"/__tests/errors/{path}",
-                        () => ResultProblemDetailsTests.CreateError(errorPath).ToHttpResult()
+                    endpoints.MapGet($"/__tests/errors/{path}", () =>
+                        ResultProblemDetailsTests.CreateError(errorPath).ToHttpResult()
                     );
                 }
-                endpoints.MapGet(
-                    "/__tests/errors/unauthenticated",
-                    static () => Throw(new AuthenticationRequiredException())
+                endpoints.MapGet("/__tests/errors/unauthenticated", static () =>
+                    Throw(new AuthenticationRequiredException())
                 );
-                endpoints.MapGet(
-                    "/__tests/errors/foreign-unauthorized",
-                    static () => Throw(new UnauthorizedAccessException("file access denied"))
+                endpoints.MapGet("/__tests/errors/foreign-unauthorized", static () =>
+                    Throw(new UnauthorizedAccessException("file access denied"))
                 );
-                endpoints.MapGet(
-                    "/__tests/errors/payload-too-large",
-                    static () =>
-                        Throw(
-                            new BadHttpRequestException(
-                                "Request body too large.",
-                                StatusCodes.Status413PayloadTooLarge
-                            )
+                endpoints.MapGet("/__tests/errors/payload-too-large", static () =>
+                    Throw(
+                        new BadHttpRequestException(
+                            "Request body too large.",
+                            StatusCodes.Status413PayloadTooLarge
                         )
+                    )
                 );
-                endpoints.MapGet(
-                    "/__tests/results/{path}",
-                    static (string path) =>
-                        ResultProblemDetailsTests.CreateError(path).ToHttpResult()
+                endpoints.MapGet("/__tests/results/{path}", static (string path) =>
+                    ResultProblemDetailsTests.CreateError(path).ToHttpResult()
                 );
-                endpoints.MapGet(
-                    "/__tests/errors/unexpected",
-                    static () =>
-                        Throw(
-                            new InvalidOperationException(
-                                "Npgsql provider failed with password=do-not-leak and an internal stack trace."
-                            )
+                endpoints.MapGet("/__tests/errors/unexpected", static () =>
+                    Throw(
+                        new InvalidOperationException(
+                            "Npgsql provider failed with password=do-not-leak and an internal stack trace."
                         )
+                    )
                 );
                 endpoints.MapGet("/__tests/observability/failure", SendSensitiveRequest);
-                endpoints.MapGet(
-                    "/__tests/errors/binding",
-                    static () =>
-                        Throw(
-                            new BadHttpRequestException(
-                                "Submitted secret must not leak.",
-                                StatusCodes.Status400BadRequest
-                            )
+                endpoints.MapGet("/__tests/errors/binding", static () =>
+                    Throw(
+                        new BadHttpRequestException(
+                            "Submitted secret must not leak.",
+                            StatusCodes.Status400BadRequest
                         )
+                    )
                 );
             });
         };

@@ -15,77 +15,67 @@ public sealed class IdentityMessagePresentationTests
         string culture
     )
     {
-        WithCulture(
-            culture,
-            () =>
-            {
-                var error = IdentityOutcomeTranslator
-                    .Translate(
-                        IdentityResult.Failed(
-                            new IdentityError
-                            {
-                                Code = "PasswordMismatch",
-                                Description = "Incorrect password.",
-                            },
-                            new IdentityError
-                            {
-                                Code = "UnknownFailure",
-                                Description = "private provider text",
-                            },
-                            new IdentityError
-                            {
-                                Code = "UnknownFailure",
-                                Description = "other private text",
-                            }
-                        ),
-                        "credentials.initialPassword"
-                    )
-                    .Error;
+        WithCulture(culture, () =>
+        {
+            var error = IdentityOutcomeTranslator
+                .Translate(
+                    IdentityResult.Failed(
+                        new IdentityError
+                        {
+                            Code = "PasswordMismatch",
+                            Description = "Incorrect password.",
+                        },
+                        new IdentityError
+                        {
+                            Code = "UnknownFailure",
+                            Description = "private provider text",
+                        },
+                        new IdentityError
+                        {
+                            Code = "UnknownFailure",
+                            Description = "other private text",
+                        }
+                    ),
+                    "credentials.initialPassword"
+                )
+                .Error;
 
-                error.Kind.ShouldBe(ApplicationErrorKind.Validation);
-                error.FieldErrors.Keys.ShouldBe(
-                    ["currentPassword", "credentials.initialPassword"],
-                    ignoreOrder: true
-                );
-                error.FieldErrors["currentPassword"].ShouldBe(["Incorrect password."]);
-                error
-                    .FieldErrors["credentials.initialPassword"]
-                    .ShouldBe(["The supplied value is invalid.", "The supplied value is invalid."]);
-                error.DenialReasonCode.ShouldBe(AuditReasonCode.UserCredentialRejected);
-                error.SafeMessage.ShouldBeNull();
-                error.CurrentVersion.ShouldBeNull();
-            }
-        );
+            error.Kind.ShouldBe(ApplicationErrorKind.Validation);
+            error.FieldErrors.Keys.ShouldBe(
+                ["currentPassword", "credentials.initialPassword"],
+                ignoreOrder: true
+            );
+            error.FieldErrors["currentPassword"].ShouldBe(["Incorrect password."]);
+            error
+                .FieldErrors["credentials.initialPassword"]
+                .ShouldBe(["The supplied value is invalid.", "The supplied value is invalid."]);
+            error.DenialReasonCode.ShouldBe(AuditReasonCode.UserCredentialRejected);
+            error.SafeMessage.ShouldBeNull();
+            error.CurrentVersion.ShouldBeNull();
+        });
     }
 
     [TestCase("en")]
     public void UnknownRoleErrorsShouldRetainTheSafeNameFieldWithoutAuditMetadata(string culture)
     {
-        WithCulture(
-            culture,
-            () =>
+        WithCulture(culture, () =>
+        {
+            foreach (var code in new[] { "InvalidRoleName", "UnknownFailure" })
             {
-                foreach (var code in new[] { "InvalidRoleName", "UnknownFailure" })
-                {
-                    var error = RoleOutcomeTranslator
-                        .Translate(
-                            IdentityResult.Failed(
-                                new IdentityError
-                                {
-                                    Code = code,
-                                    Description = "private provider text",
-                                }
-                            )
+                var error = RoleOutcomeTranslator
+                    .Translate(
+                        IdentityResult.Failed(
+                            new IdentityError { Code = code, Description = "private provider text" }
                         )
-                        .Error;
-                    error.Kind.ShouldBe(ApplicationErrorKind.Validation);
-                    error.FieldErrors.Keys.ShouldBe(["name"]);
-                    error.FieldErrors["name"].ShouldBe(["The role name is invalid."]);
-                    error.DenialReasonCode.ShouldBeNull();
-                    error.CurrentVersion.ShouldBeNull();
-                }
+                    )
+                    .Error;
+                error.Kind.ShouldBe(ApplicationErrorKind.Validation);
+                error.FieldErrors.Keys.ShouldBe(["name"]);
+                error.FieldErrors["name"].ShouldBe(["The role name is invalid."]);
+                error.DenialReasonCode.ShouldBeNull();
+                error.CurrentVersion.ShouldBeNull();
             }
-        );
+        });
     }
 
     private static void WithCulture(string culture, Action assertions)

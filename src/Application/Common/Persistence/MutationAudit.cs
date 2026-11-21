@@ -44,8 +44,7 @@ public static class MutationAudit
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var audit =
-            attempt.AuditContext
+        var audit = attempt.AuditContext
             ?? throw new InvalidOperationException("Mutation audit context is missing.");
         return Task.FromResult<AuditEventDraft?>(
             AuditEventFactory.Denied(
