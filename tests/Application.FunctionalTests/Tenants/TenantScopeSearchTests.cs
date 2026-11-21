@@ -72,17 +72,59 @@ public sealed class TenantScopeSearchTests : TestBase
     }
 
     [Test]
-    public async Task EveryScopeSearchShouldCountAgainstTheDocumentSearchLimit()
+    public async Task ScopeSearchShouldNotBeRateLimited()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var ownerToken = await HierarchyTestSupport.TokenAsync(owner);
 
-        for (var index = 0; index < 10; index++)
+        for (var index = 0; index < 15; index++)
         {
-            using var allowed = await ScopeSearchAsync(ownerToken, new { fullName = $"N{index}" });
+            using var allowed = await ScopeSearchAsync(
+                ownerToken,
+                new { documentNumber = $"D{index}" }
+            );
             allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
         }
-        using var limited = await ScopeSearchAsync(ownerToken, new { fullName = "Over" });
-        await ProblemAsync(limited, (HttpStatusCode)429, "http_error");
+    }
+
+    [Test]
+    public async Task OwnerShouldListTheTenantsNotYetLinkedToAProperty()
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var first = await HierarchyTestSupport.AddPropertyAsync("TSC-L1");
+        var second = await HierarchyTestSupport.AddPropertyAsync("TSC-L2");
+        var managerA = await StaffAsync(owner, "tsc-l1@local", first, Roles.Manager);
+        var ownerToken = await HierarchyTestSupport.TokenAsync(owner);
+        var tenant = await CreateIdAsync(managerA, first.Id, new { fullName = "Lê Văn Cường" });
+
+        // No criterion is needed, and a Tenant linked only at the first Property is listed for the second.
+        using var forSecond = await ScopeSearchAsync(
+            ownerToken,
+            new { notLinkedToPropertyId = second.Id }
+        );
+        Names(JsonDocument.Parse(await forSecond.Content.ReadAsStringAsync()))
+            .ShouldContain("Lê Văn Cường");
+        using var forFirst = await ScopeSearchAsync(
+            ownerToken,
+            new { notLinkedToPropertyId = first.Id }
+        );
+        Names(JsonDocument.Parse(await forFirst.Content.ReadAsStringAsync()))
+            .ShouldNotContain("Lê Văn Cường");
+
+        // Once linked at the second Property, it drops out of that list.
+        using var detail = await GetJsonAsync(ownerToken, first.Id, tenant);
+        using var linked = await HierarchyTestSupport.SendAsync(
+            ownerToken,
+            HttpMethod.Post,
+            $"{Route(second.Id)}/{tenant:D}/link",
+            new { version = detail.RootElement.GetProperty("version").GetUInt32() }
+        );
+        linked.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var afterLink = await ScopeSearchAsync(
+            ownerToken,
+            new { notLinkedToPropertyId = second.Id }
+        );
+        Names(JsonDocument.Parse(await afterLink.Content.ReadAsStringAsync()))
+            .ShouldNotContain("Lê Văn Cường");
     }
 }

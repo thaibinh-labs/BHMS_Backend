@@ -11,5 +11,6 @@ namespace BHMS_Backend.Application.Tenants.Queries.SearchTenantsInScope;
 public sealed record SearchTenantsInScopeQuery(
     string? FullName = null,
     string? Phone = null,
-    string? DocumentNumber = null
+    string? DocumentNumber = null,
+    Guid? NotLinkedToPropertyId = null
 ) : PagedQuery<TenantSummaryDto>;

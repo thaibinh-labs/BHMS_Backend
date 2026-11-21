@@ -218,9 +218,11 @@ the same consistency boundary as the profile (DEC-076).
 **Scope search:** `POST /api/v1/tenants/search`, Owner only, `403 forbidden` for anyone else. The
 body and result are those of the Property search (`fullName`, `phone`, `documentNumber`, paging) and
 the search runs over the whole management scope instead of one Property. At least one criterion is
-required, otherwise `400 validation_failed`, so the route can't list every Tenant. Every request is
-counted against the document-number limit below. Items carry `id`, `fullName`, `phone`, `status`
-and `version`, nothing from Contract, Room or other Properties.
+required, otherwise `400 validation_failed`, so the route can't list every Tenant. The optional
+`notLinkedToPropertyId` narrows the search to the Tenants with no active link at that Property, so
+the Owner can list the people to link; with it, every criterion is optional. A Tenant whose link
+there ended is listed again. The search is not rate limited. Items carry `id`, `fullName`, `phone`,
+`status` and `version`, nothing from Contract, Room or other Properties.
 
 **Link:** `POST /api/v1/properties/{propertyId}/tenants/{tenantId}/link`, body `{ "version": 123 }`.
 Owner only. The Tenant is found anywhere in the scope; a missing one returns `404`. Success is
@@ -329,11 +331,11 @@ Per signed-in user, fixed one-minute windows, in memory:
 | Operation | Limit |
 | --- | --- |
 | Create | 20 per minute |
-| Search with a `documentNumber` | 10 per minute |
-| Owner scope search | 10 per minute, shared with the line above |
 
-Searches within one Property without a document number are not limited here. These limits hold only while the API runs
-as a single instance (DEC-082). Before running more than one replica, move them to a shared store.
+Creation is limited because a duplicate document number reveals that a hidden Tenant exists. Searches,
+by document number or by scope, are not limited here; a request limit for every endpoint is expected to
+come from a separate policy. The create limit holds only while the API runs as a single instance
+(DEC-082). Before running more than one replica, move it to a shared store.
 
 ## Frontend notes
 

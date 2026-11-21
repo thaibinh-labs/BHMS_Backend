@@ -34,6 +34,15 @@ public sealed class SearchTenantsInScopeQueryHandler(
         }
 
         var query = context.Tenants.AsNoTracking();
+        if (request.NotLinkedToPropertyId is { } linkProperty)
+        {
+            // Linkable here: no active link yet. A Tenant whose link ended may be linked again.
+            query = query.Where(tenant =>
+                !tenant.PropertyLinks.Any(link =>
+                    link.PropertyId == linkProperty && link.EndedAt == null
+                )
+            );
+        }
         if (TenantText.Optional(request.FullName) is { } fullName)
         {
             var name = TenantText.NormalizeName(fullName);

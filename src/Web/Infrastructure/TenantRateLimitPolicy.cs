@@ -4,15 +4,13 @@ using System.Threading.RateLimiting;
 namespace BHMS_Backend.Web.Infrastructure;
 
 /// <summary>
-/// Interim anti-enumeration limits per signed-in user (DEC-082), applied in the endpoint because a
-/// document-number search is only known after the body is bound.
+/// Interim anti-enumeration limit per signed-in user (DEC-082). A duplicate document number on
+/// create reveals that a hidden Tenant exists, so creation is the one operation limited here.
 /// shortcut: in-memory per instance, move to a shared store before running more than one replica
 /// </summary>
 public sealed class TenantRateLimitPolicy : IDisposable
 {
     public PartitionedRateLimiter<Guid> Create { get; } = PerUser(permitLimit: 20);
-
-    public PartitionedRateLimiter<Guid> DocumentSearch { get; } = PerUser(permitLimit: 10);
 
     /// <summary>Returns a 429 result with Retry-After, or null when a permit was granted.</summary>
     public static IResult? Reject(
@@ -38,7 +36,6 @@ public sealed class TenantRateLimitPolicy : IDisposable
     public void Dispose()
     {
         Create.Dispose();
-        DocumentSearch.Dispose();
     }
 
     private static PartitionedRateLimiter<Guid> PerUser(int permitLimit) =>

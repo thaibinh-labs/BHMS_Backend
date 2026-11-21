@@ -70,6 +70,17 @@ public sealed record SearchTenantsRequest(
     int PageSize = 20
 );
 
+/// <summary>The Owner's whole-scope search; a Property id narrows it to Tenants not linked there.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SearchTenantsInScopeRequest(
+    string? FullName = null,
+    string? Phone = null,
+    string? DocumentNumber = null,
+    Guid? NotLinkedToPropertyId = null,
+    int Page = 1,
+    int PageSize = 20
+);
+
 public sealed record TenantCreatedResponse(Guid Id, Guid PropertyId, uint Version);
 
 public sealed record TenantSummaryResponse(

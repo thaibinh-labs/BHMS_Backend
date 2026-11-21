@@ -1,5 +1,4 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Tenants.Queries.SearchTenantsInScope;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -17,33 +16,27 @@ public sealed class TenantScope : IEndpointGroup
         groupBuilder.AddEndpointFilter<NoStoreFilter>();
         groupBuilder
             .MapPost(SearchTenantsInScope, "/search")
-            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK);
     }
 
     [EndpointSummary("Search Tenants in the whole scope")]
     [EndpointDescription(
-        "Owner only: search every Tenant of the management scope, to link an existing one to a Property. At least one of fullName, phone and documentNumber is required. fullName is an accent- and case-insensitive contains match, phone a contains match on digits, documentNumber an exact match; criteria combine with AND. Ordered by normalized name, then id; page defaults to 1 and pageSize to 20, at most 100. Every request counts against the document-number limit of 10 per minute per user."
+        "Owner only: search every Tenant of the management scope, to link an existing one to a Property. At least one of fullName, phone and documentNumber is required, unless notLinkedToPropertyId is given: then the search lists the Tenants with no active link at that Property, so the Owner can pick one to link, and every criterion is optional. fullName is an accent- and case-insensitive contains match, phone a contains match on digits, documentNumber an exact match; criteria combine with AND. Ordered by normalized name, then id; page defaults to 1 and pageSize to 20, at most 100."
     )]
     public static async Task<IResult> SearchTenantsInScope(
-        [FromBody] SearchTenantsRequest request,
+        [FromBody] SearchTenantsInScopeRequest request,
         ISender sender,
         IMapper mapper,
-        IUser user,
-        TenantRateLimitPolicy limits,
-        HttpContext http,
         CancellationToken cancellationToken
     )
     {
-        if (
-            user.Id is { } userId
-            && TenantRateLimitPolicy.Reject(limits.DocumentSearch, userId, http) is { } rejected
-        )
-        {
-            return rejected;
-        }
         var result = await sender.Send(
-            new SearchTenantsInScopeQuery(request.FullName, request.Phone, request.DocumentNumber)
+            new SearchTenantsInScopeQuery(
+                request.FullName,
+                request.Phone,
+                request.DocumentNumber,
+                request.NotLinkedToPropertyId
+            )
             {
                 Page = request.Page,
                 PageSize = request.PageSize,
