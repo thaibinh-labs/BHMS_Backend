@@ -6,6 +6,7 @@ using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Contracts.Auditing;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
@@ -122,7 +123,19 @@ public sealed class AuditVisibilityTests
         catalog.Options.Actions.Select(option => option.Code).ShouldBe(actions);
         catalog
             .Options.ResourceTypes.Select(option => option.Code)
-            .ShouldBe(new[] { "Building", "Floor", "Property", "Role", "Room", "Tenant", "User" });
+            .ShouldBe(
+                new[]
+                {
+                    "Building",
+                    "Contract",
+                    "Floor",
+                    "Property",
+                    "Role",
+                    "Room",
+                    "Tenant",
+                    "User",
+                }
+            );
         catalog
             .Options.Outcomes.Select(option => option.Code)
             .ShouldBe(new[] { "Succeeded", "Denied" });
@@ -471,6 +484,7 @@ public sealed class AuditVisibilityTests
                 new FloorAuditDefinitions(),
                 new RoomAuditDefinitions(),
                 new TenantAuditDefinitions(),
+                new ContractAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],

@@ -132,4 +132,19 @@
   <data name="ResourceTenant" xml:space="preserve">
     <value>Tenant</value>
   </data>
+  <data name="CreateContract" xml:space="preserve">
+    <value>Create contract</value>
+  </data>
+  <data name="UpdateContract" xml:space="preserve">
+    <value>Update contract</value>
+  </data>
+  <data name="SubmitContract" xml:space="preserve">
+    <value>Submit contract for signature</value>
+  </data>
+  <data name="ReviseContract" xml:space="preserve">
+    <value>Return contract to draft</value>
+  </data>
+  <data name="ResourceContract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
 </root>

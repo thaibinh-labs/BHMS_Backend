@@ -1,0 +1,119 @@
+using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Properties;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace BHMS_Backend.Infrastructure.Data.Configurations.Contracts;
+
+internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
+{
+    public void Configure(EntityTypeBuilder<Contract> builder)
+    {
+        builder.ToTable(
+            "Contracts",
+            table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Contracts_Status",
+                    $"\"Status\" IN ({string.Join(", ", ContractStatusValues.All.Select(value => $"'{value}'"))})"
+                );
+                table.HasCheckConstraint("CK_Contracts_RentAmount", "\"RentAmount\" >= 0");
+                table.HasCheckConstraint(
+                    "CK_Contracts_AgreedDepositAmount",
+                    "\"AgreedDepositAmount\" IS NULL OR \"AgreedDepositAmount\" >= 0"
+                );
+                table.HasCheckConstraint(
+                    "CK_Contracts_BillingDay",
+                    $"\"BillingDay\" IS NULL OR \"BillingDay\" BETWEEN {ContractTerms.MinimumBillingDay} AND {ContractTerms.MaximumBillingDay}"
+                );
+                table.HasCheckConstraint(
+                    "CK_Contracts_ChargeStartBasis",
+                    $"\"ChargeStartBasis\" IS NULL OR \"ChargeStartBasis\" IN ({string.Join(", ", ChargeStartBasis.All.Select(value => $"'{value}'"))})"
+                );
+                table.HasCheckConstraint(
+                    "CK_Contracts_PlannedEndDate",
+                    "\"PlannedEndDate\" IS NULL OR \"PlannedEndDate\" >= \"StartDate\""
+                );
+                // Only a draft may lack these; submit and every later state need them.
+                table.HasCheckConstraint(
+                    "CK_Contracts_TermsComplete",
+                    "\"Status\" IN ('draft', 'cancelled') OR (\"BillingDay\" IS NOT NULL AND \"ChargeStartBasis\" IS NOT NULL AND \"AgreedDepositAmount\" IS NOT NULL)"
+                );
+                table.HasCheckConstraint("CK_Contracts_CodeSequence", "\"CodeSequence\" >= 1");
+            }
+        );
+        builder.HasKey(contract => contract.Id);
+        builder
+            .HasOne<Property>()
+            .WithMany()
+            .HasForeignKey(contract => contract.PropertyId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_Contracts_Properties_PropertyId");
+        builder
+            .HasOne<Room>()
+            .WithMany()
+            .HasForeignKey(contract => contract.RoomId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_Contracts_Rooms_RoomId");
+        builder
+            .Property(contract => contract.Code)
+            .HasMaxLength(Contract.CodeMaxLength)
+            .IsRequired();
+        builder
+            .Property(contract => contract.Status)
+            .HasConversion(
+                status => status.ToCanonicalValue(),
+                value => ContractStatusExtensions.FromCanonicalValue(value)
+            )
+            .HasMaxLength(32)
+            .IsRequired();
+        builder.Property(contract => contract.Version).IsRowVersion();
+        builder.Ignore(contract => contract.PrimaryHolder);
+        builder.OwnsOne(
+            contract => contract.Terms,
+            terms =>
+            {
+                terms.Property(value => value.RentAmount).HasColumnName("RentAmount");
+                terms.Property(value => value.BillingDay).HasColumnName("BillingDay");
+                terms
+                    .Property(value => value.ChargeStartBasis)
+                    .HasColumnName("ChargeStartBasis")
+                    .HasMaxLength(32);
+                terms
+                    .Property(value => value.AgreedDepositAmount)
+                    .HasColumnName("AgreedDepositAmount");
+                terms
+                    .Property(value => value.TextTerms)
+                    .HasColumnName("TextTerms")
+                    .HasMaxLength(ContractTerms.TextTermsMaxLength);
+                terms
+                    .Property(value => value.Note)
+                    .HasColumnName("Note")
+                    .HasMaxLength(ContractTerms.NoteMaxLength);
+            }
+        );
+        builder.Navigation(contract => contract.Terms).IsRequired();
+        builder
+            .HasMany(contract => contract.Members)
+            .WithOne()
+            .HasForeignKey(member => member.ContractId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_ContractMembers_Contracts_ContractId");
+        builder
+            .HasIndex(contract => contract.Code)
+            .IsUnique()
+            .HasDatabaseName(DatabaseConstraintNames.ContractCodeUnique);
+        builder
+            .HasIndex(contract => new { contract.PropertyId, contract.CodeSequence })
+            .IsUnique()
+            .HasDatabaseName("UX_Contracts_PropertyId_CodeSequence");
+        builder.HasIndex(contract => new
+        {
+            contract.PropertyId,
+            contract.Status,
+            contract.StartDate,
+        });
+        builder.HasIndex(contract => contract.RoomId);
+    }
+}

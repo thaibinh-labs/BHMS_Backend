@@ -7,6 +7,7 @@ using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
+using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
@@ -224,8 +225,20 @@ public sealed class HierarchyConcurrencyTests : TestBase
         public void SetOriginalRoomVersion(Room room, uint version) =>
             inner.SetOriginalRoomVersion(room, version);
 
+        public DbSet<Contract> Contracts => inner.Contracts;
+
+        public DbSet<ContractMember> ContractMembers => inner.ContractMembers;
+
         public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
             inner.SetOriginalTenantVersion(tenant, version);
+
+        public void SetOriginalContractVersion(Contract contract, uint version) =>
+            inner.SetOriginalContractVersion(contract, version);
+
+        public Task<int> NextContractSequenceAsync(
+            Guid propertyId,
+            CancellationToken cancellationToken
+        ) => inner.NextContractSequenceAsync(propertyId, cancellationToken);
 
         public void SetOriginalFloorVersion(Floor floor, uint version) =>
             inner.SetOriginalFloorVersion(floor, version);

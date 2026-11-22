@@ -5,6 +5,11 @@ public static class AuditReasonCode
     public const string RoomDuplicateCode = "room.duplicate_code";
     public const string RoomConcurrencyConflict = "room.concurrency_conflict";
     public const string RoomLifecycleConflict = "room.lifecycle_conflict";
+    public const string ContractConcurrencyConflict = "contract.concurrency_conflict";
+    public const string ContractLifecycleConflict = "contract.lifecycle_conflict";
+    public const string ContractRoomInactive = "contract.room_inactive";
+    public const string ContractHolderNotEligible = "contract.holder_not_eligible";
+    public const string ContractSubmitIncomplete = "contract.submit_incomplete";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
     public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";
     public const string TenantAlreadyLinked = "tenant.already_linked";

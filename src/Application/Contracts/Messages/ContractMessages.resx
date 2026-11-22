@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RoomInactive" xml:space="preserve">
+    <value>The Room is inactive and cannot be rented.</value>
+  </data>
+  <data name="HolderNotEligible" xml:space="preserve">
+    <value>The primary holder must be an active Tenant linked to this Property, with a phone or an email.</value>
+  </data>
+  <data name="ContractLifecycleConflict" xml:space="preserve">
+    <value>The Contract is not in a state that allows this change.</value>
+  </data>
+  <data name="SubmitIncomplete" xml:space="preserve">
+    <value>Complete the billing day, charge-start basis and agreed deposit before submitting.</value>
+  </data>
+  <data name="PlannedEndBeforeStart" xml:space="preserve">
+    <value>The planned end date cannot be before the start date.</value>
+  </data>
+  <data name="ChargeStartBasisInvalid" xml:space="preserve">
+    <value>Choose contract_start or actual_move_in.</value>
+  </data>
+</root>

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Identity;
@@ -115,8 +116,34 @@ internal static class HierarchyTestSupport
         public void SetOriginalRoomVersion(Room room, uint version) =>
             inner.SetOriginalRoomVersion(room, version);
 
+        public DbSet<Contract> Contracts
+        {
+            get
+            {
+                CheckRead();
+                return inner.Contracts;
+            }
+        }
+
+        public DbSet<ContractMember> ContractMembers
+        {
+            get
+            {
+                CheckRead();
+                return inner.ContractMembers;
+            }
+        }
+
         public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
             inner.SetOriginalTenantVersion(tenant, version);
+
+        public void SetOriginalContractVersion(Contract contract, uint version) =>
+            inner.SetOriginalContractVersion(contract, version);
+
+        public Task<int> NextContractSequenceAsync(
+            Guid propertyId,
+            CancellationToken cancellationToken
+        ) => inner.NextContractSequenceAsync(propertyId, cancellationToken);
 
         public void SetOriginalBuildingVersion(Building building, uint version) =>
             inner.SetOriginalBuildingVersion(building, version);

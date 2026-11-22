@@ -17,10 +17,129 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("CodeSequence")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PlannedEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Contracts_Code");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("PropertyId", "CodeSequence")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Contracts_PropertyId_CodeSequence");
+
+                    b.HasIndex("PropertyId", "Status", "StartDate");
+
+                    b.ToTable("Contracts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Contracts_AgreedDepositAmount", "\"AgreedDepositAmount\" IS NULL OR \"AgreedDepositAmount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Contracts_BillingDay", "\"BillingDay\" IS NULL OR \"BillingDay\" BETWEEN 1 AND 31");
+
+                            t.HasCheckConstraint("CK_Contracts_ChargeStartBasis", "\"ChargeStartBasis\" IS NULL OR \"ChargeStartBasis\" IN ('contract_start', 'actual_move_in')");
+
+                            t.HasCheckConstraint("CK_Contracts_CodeSequence", "\"CodeSequence\" >= 1");
+
+                            t.HasCheckConstraint("CK_Contracts_PlannedEndDate", "\"PlannedEndDate\" IS NULL OR \"PlannedEndDate\" >= \"StartDate\"");
+
+                            t.HasCheckConstraint("CK_Contracts_RentAmount", "\"RentAmount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Contracts_Status", "\"Status\" IN ('draft', 'pending_signature', 'active', 'ended', 'cancelled')");
+
+                            t.HasCheckConstraint("CK_Contracts_TermsComplete", "\"Status\" IN ('draft', 'cancelled') OR (\"BillingDay\" IS NOT NULL AND \"ChargeStartBasis\" IS NOT NULL AND \"AgreedDepositAmount\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ContractMembers_ContractId_Primary")
+                        .HasFilter("\"Role\" = 'primary_contract_holder'");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("ContractId", "TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ContractMembers_ContractId_TenantId");
+
+                    b.ToTable("ContractMembers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractMembers_Role", "\"Role\" IN ('primary_contract_holder', 'co_tenant')");
+                        });
+                });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
                 {
@@ -611,6 +730,22 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Data.ContractCodeCounter", b =>
+                {
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LastSequence")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PropertyId");
+
+                    b.ToTable("ContractCodeCounters", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractCodeCounters_LastSequence", "\"LastSequence\" >= 1");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Idempotency.IdempotencyRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1067,6 +1202,83 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Contracts_Properties_PropertyId");
+
+                    b.HasOne("BHMS_Backend.Domain.Properties.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Contracts_Rooms_RoomId");
+
+                    b.OwnsOne("BHMS_Backend.Domain.Contracts.ContractTerms", "Terms", b1 =>
+                        {
+                            b1.Property<Guid>("ContractId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<long?>("AgreedDepositAmount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("AgreedDepositAmount");
+
+                            b1.Property<int?>("BillingDay")
+                                .HasColumnType("integer")
+                                .HasColumnName("BillingDay");
+
+                            b1.Property<string>("ChargeStartBasis")
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("ChargeStartBasis");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("Note");
+
+                            b1.Property<long>("RentAmount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("RentAmount");
+
+                            b1.Property<string>("TextTerms")
+                                .HasMaxLength(10000)
+                                .HasColumnType("character varying(10000)")
+                                .HasColumnName("TextTerms");
+
+                            b1.HasKey("ContractId");
+
+                            b1.ToTable("Contracts");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ContractId");
+                        });
+
+                    b.Navigation("Terms")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractMember", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany("Members")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractMembers_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractMembers_Tenants_TenantId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
@@ -1267,6 +1479,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasConstraintName("FK_TenantPropertyLinks_Tenants_TenantId");
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Data.ContractCodeCounter", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractCodeCounters_Properties_PropertyId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.ApplicationRole", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
@@ -1379,6 +1601,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Tenants.Tenant", b =>

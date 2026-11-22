@@ -419,5 +419,50 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("UpdateUserProfile", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Create contract.
+        /// </summary>
+        internal static string CreateContract {
+            get {
+                return ResourceManager.GetString("CreateContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Update contract.
+        /// </summary>
+        internal static string UpdateContract {
+            get {
+                return ResourceManager.GetString("UpdateContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Submit contract for signature.
+        /// </summary>
+        internal static string SubmitContract {
+            get {
+                return ResourceManager.GetString("SubmitContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Return contract to draft.
+        /// </summary>
+        internal static string ReviseContract {
+            get {
+                return ResourceManager.GetString("ReviseContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Contract.
+        /// </summary>
+        internal static string ResourceContract {
+            get {
+                return ResourceManager.GetString("ResourceContract", resourceCulture);
+            }
+        }
     }
 }

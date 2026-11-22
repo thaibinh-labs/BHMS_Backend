@@ -14,6 +14,11 @@ public static class AuditAction
     public const string SetTenantAttachment = "tenant.attachment_set";
     public const string RemoveTenantAttachment = "tenant.attachment_remove";
 
+    public const string CreateContract = "contract.create";
+    public const string UpdateContract = "contract.update";
+    public const string SubmitContract = "contract.submit";
+    public const string ReviseContract = "contract.revise";
+
     public const string ReplaceUserAccess = "access.user.replace";
 
     public const string ReplacePropertyAccess = "access.property.replace";

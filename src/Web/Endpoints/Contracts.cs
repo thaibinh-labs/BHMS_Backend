@@ -1,0 +1,211 @@
+using AutoMapper;
+using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Contracts.Commands.CreateContract;
+using BHMS_Backend.Application.Contracts.Commands.ReviseContract;
+using BHMS_Backend.Application.Contracts.Commands.SubmitContract;
+using BHMS_Backend.Application.Contracts.Commands.UpdateContract;
+using BHMS_Backend.Application.Contracts.Queries.GetContract;
+using BHMS_Backend.Application.Contracts.Queries.SearchContracts;
+using BHMS_Backend.Web.Contracts;
+using Microsoft.AspNetCore.Mvc;
+
+namespace BHMS_Backend.Web.Endpoints;
+
+public sealed class Contracts : IEndpointGroup
+{
+    public static string? RoutePrefix => "/api/v1/properties/{propertyId:guid}/contracts";
+
+    public static void Map(RouteGroupBuilder groupBuilder)
+    {
+        // Responses carry participant data, so no cache may keep them.
+        groupBuilder.AddEndpointFilter<NoStoreFilter>();
+        groupBuilder
+            .MapPost(CreateContract)
+            .Produces<ContractCreatedResponse>(StatusCodes.Status201Created)
+            .WithIdempotency(Capabilities.ContractManage, propertyScoped: true, required: true);
+        groupBuilder
+            .MapPost(SearchContracts, "/search")
+            .Produces<PageResponse<ContractSummaryResponse>>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapGet(GetContract, "/{contractId:guid}")
+            .Produces<ContractResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPut(UpdateContract, "/{contractId:guid}")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(SubmitContract, "/{contractId:guid}/submit")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(ReviseContract, "/{contractId:guid}/revise")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+    }
+
+    [EndpointSummary("Create Contract draft")]
+    [EndpointDescription(
+        "Start a Contract draft for a Room of the selected Property. Requires contextual contract.manage. The Idempotency-Key header is required. The system generates the code (HD-<property code>-<number>) and returns it with the id and version. Required: roomId, startDate and primaryContractHolderTenantId, who must be an active Tenant linked to this Property with a phone or an email. A missing rentAmount copies the Room's current price; the Contract then keeps its own snapshot. The Room must not be inactive. A draft does not reserve the Room."
+    )]
+    public static async Task<IResult> CreateContract(
+        Guid propertyId,
+        [FromBody] CreateContractRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new CreateContractCommand(
+                propertyId,
+                request.RoomId,
+                request.StartDate,
+                request.PrimaryContractHolderTenantId,
+                request.PlannedEndDate,
+                request.RentAmount,
+                request.BillingDay,
+                request.ChargeStartBasis,
+                request.AgreedDepositAmount,
+                request.TextTerms,
+                request.Note
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Created(
+                $"/api/v1/properties/{propertyId:D}/contracts/{result.Value.Id:D}",
+                mapper.Map<ContractCreatedResponse>(result.Value)
+            );
+    }
+
+    [EndpointSummary("Search Contracts")]
+    [EndpointDescription(
+        "List Contracts of the selected Property. Requires contextual contract.read; holderName also needs contract.manage. code is a contains match, holderName an accent- and case-insensitive contains match, startFrom and startTo bound the start date. Criteria combine with AND. Scope applies before filters, totalCount and paging. Newest code first; page defaults to 1 and pageSize to 20, at most 100. holderName in the result is null without contract.manage; holderPhone is always shown."
+    )]
+    public static async Task<IResult> SearchContracts(
+        Guid propertyId,
+        [FromBody] SearchContractsRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new SearchContractsQuery(
+                propertyId,
+                request.Code,
+                request.RoomId,
+                request.Status,
+                request.HolderName,
+                request.StartFrom,
+                request.StartTo
+            )
+            {
+                Page = request.Page,
+                PageSize = request.PageSize,
+            },
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PageResponse<ContractSummaryResponse>>(result.Value));
+    }
+
+    [EndpointSummary("Get Contract")]
+    [EndpointDescription(
+        "Return a Contract of the selected Property. Requires contextual contract.read. The terms, the room, missingTerms (what a submit still needs) and the primary holder's phone are always returned. members is omitted (the key is absent) without contract.manage. A missing Contract and one of another Property return the same 404."
+    )]
+    public static async Task<IResult> GetContract(
+        Guid propertyId,
+        Guid contractId,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetContractQuery(propertyId, contractId),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractResponse>(result.Value));
+    }
+
+    [EndpointSummary("Update Contract draft")]
+    [EndpointDescription(
+        "Replace every editable field of a draft. Requires contextual contract.manage. Every member and the current version are required; null clears an optional value. A stale version returns 409 concurrency_conflict; a Contract that is not a draft returns 409 lifecycle_conflict. A change of room needs a Room of this Property that is not inactive. An update that changes nothing returns the unchanged version and writes no audit. Returns only id, code, status and version."
+    )]
+    public static async Task<IResult> UpdateContract(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] UpdateContractRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new UpdateContractCommand(
+                propertyId,
+                contractId,
+                request.RoomId,
+                request.StartDate,
+                request.PlannedEndDate,
+                request.RentAmount,
+                request.BillingDay,
+                request.ChargeStartBasis,
+                request.AgreedDepositAmount,
+                request.TextTerms,
+                request.Note,
+                request.Version
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Submit Contract for signature")]
+    [EndpointDescription(
+        "Move a draft to pending_signature. Requires contextual contract.manage and the current version. billingDay, chargeStartBasis and agreedDepositAmount must be set (zero is a valid deposit); otherwise 400 lists the missing fields. The Room and the primary holder are checked again. A Contract that is not a draft returns 409 lifecycle_conflict."
+    )]
+    public static async Task<IResult> SubmitContract(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] ContractVersionRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new SubmitContractCommand(propertyId, contractId, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Return Contract to draft")]
+    [EndpointDescription(
+        "Move a pending_signature Contract back to draft so its terms can be corrected. Requires contextual contract.manage and the current version. Any other status returns 409 lifecycle_conflict."
+    )]
+    public static async Task<IResult> ReviseContract(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] ContractVersionRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new ReviseContractCommand(propertyId, contractId, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+}
