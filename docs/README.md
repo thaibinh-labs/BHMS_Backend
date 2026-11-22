@@ -79,6 +79,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
 - [Stage 3 implementation plan](implementation/plans/stage-3-implementation-plan.md) — Tenant checkpoints; 3.1 authorized by DEC-082
 - [Tenant update, linking and attachments plan](implementation/plans/tenant-update-linking-attachments-plan.md) — three PRs authorized by DEC-083 and DEC-084
+- [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
 
