@@ -11,4 +11,6 @@ public static class ContractFields
     public const string File = "File";
     public const string SignedOn = "SignedOn";
     public const string MoveInDate = "MoveInDate";
+    public const string ActualEndDate = "ActualEndDate";
+    public const string RoomTarget = "RoomTarget";
 }

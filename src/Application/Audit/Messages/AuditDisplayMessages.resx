@@ -168,4 +168,10 @@
   <data name="ConfirmContractMoveIn" xml:space="preserve">
     <value>Confirm contract move-in</value>
   </data>
+  <data name="CancelContract" xml:space="preserve">
+    <value>Cancel contract</value>
+  </data>
+  <data name="CloseContract" xml:space="preserve">
+    <value>Close contract</value>
+  </data>
 </root>

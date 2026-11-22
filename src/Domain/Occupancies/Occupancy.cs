@@ -45,6 +45,40 @@ public sealed class Occupancy : BaseEntity
         StartDate = movedInOn;
     }
 
+    /// <summary>Closure of the Contract: an active stay ends, and a planned one never began.</summary>
+    internal void EndStay(DateOnly endsOn)
+    {
+        switch (Status)
+        {
+            case OccupancyStatus.Active:
+                if (endsOn < StartDate)
+                {
+                    throw new ArgumentException(
+                        "A stay cannot end before it starts.",
+                        nameof(endsOn)
+                    );
+                }
+                Status = OccupancyStatus.Ended;
+                EndDate = endsOn;
+                break;
+            case OccupancyStatus.Planned:
+                Status = OccupancyStatus.Cancelled;
+                break;
+            default:
+                throw new InvalidOperationException("Only a planned or active stay can end.");
+        }
+    }
+
+    /// <summary>The Contract was cancelled before anyone moved in.</summary>
+    internal void CancelStay()
+    {
+        if (Status != OccupancyStatus.Planned)
+        {
+            throw new InvalidOperationException("Only a planned stay can be cancelled.");
+        }
+        Status = OccupancyStatus.Cancelled;
+    }
+
     internal void Replan(DateOnly plannedStart)
     {
         if (Status != OccupancyStatus.Planned)

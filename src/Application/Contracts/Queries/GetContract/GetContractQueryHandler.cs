@@ -126,6 +126,11 @@ public sealed class GetContractQueryHandler(
                     )
                     .Select(stay => (DateOnly?)stay.StartDate)
                     .Min(),
+                contract.ActualEndDate,
+                contract.ClosureReason,
+                contract.ClosedAt,
+                contract.CancelReason,
+                contract.CancelledAt,
                 blockers,
                 new ContractTermsDto(
                     terms.RentAmount,

@@ -21,6 +21,7 @@ public static class AuditReasonCode
     public const string ContractRoomNotAvailable = "contract.room_not_available";
     public const string ContractDepositRequired = "contract.deposit_required";
     public const string ContractNoOccupants = "contract.no_occupants";
+    public const string ContractCancelBlockedByDeposit = "contract.cancel_blocked_by_deposit";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
     public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";

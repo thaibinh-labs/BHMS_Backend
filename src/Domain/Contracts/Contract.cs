@@ -33,6 +33,17 @@ public sealed class Contract : BaseAuditableEntity
 
     public Guid? SignedBy { get; private set; }
     public DateTimeOffset? SignedAt { get; private set; }
+
+    public string? CancelReason { get; private set; }
+    public DateTimeOffset? CancelledAt { get; private set; }
+    public Guid? CancelledBy { get; private set; }
+
+    /// <summary>The first day the Occupants are no longer there; set by administrative closure.</summary>
+    public DateOnly? ActualEndDate { get; private set; }
+
+    public string? ClosureReason { get; private set; }
+    public DateTimeOffset? ClosedAt { get; private set; }
+    public Guid? ClosedBy { get; private set; }
     public uint Version { get; private set; }
     public IReadOnlyCollection<ContractMember> Members => _members.AsReadOnly();
     public IReadOnlyCollection<Occupancy> Occupancies => _occupancies.AsReadOnly();
@@ -317,6 +328,91 @@ public sealed class Contract : BaseAuditableEntity
             return LifecycleTransitionOutcome.InvalidCurrentState;
         }
         BeginStays(movedInOn);
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    public const int ReasonMaxLength = 500;
+
+    public static bool IsValidReason(string? reason) =>
+        TextRules.IsRequired(reason, ReasonMaxLength);
+
+    /// <summary>
+    /// Cancels a draft or pending Contract with a reason (WF-CONTRACT-003). Its planned stays are
+    /// cancelled with it. The caller has checked that no deposit stands; the Room is not touched.
+    /// </summary>
+    public LifecycleTransitionOutcome Cancel(string reason, Guid actorId, DateTimeOffset now)
+    {
+        if (!IsValidReason(reason))
+        {
+            throw new ArgumentException("A meaningful reason is required.", nameof(reason));
+        }
+        if (Status is not (ContractStatus.Draft or ContractStatus.PendingSignature))
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        foreach (var occupancy in _occupancies.Where(o => o.Status == OccupancyStatus.Planned))
+        {
+            occupancy.CancelStay();
+        }
+        Status = ContractStatus.Cancelled;
+        CancelReason = reason.Trim();
+        CancelledAt = now;
+        CancelledBy = actorId;
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>
+    /// The latest day a stay began: the actual end date may not come before it (BR-CONTRACT-005).
+    /// Null when nobody moved in.
+    /// </summary>
+    public DateOnly? LatestMoveIn =>
+        _occupancies
+            .Where(occupancy => occupancy.Status == OccupancyStatus.Active)
+            .Select(occupancy => (DateOnly?)occupancy.StartDate)
+            .Max();
+
+    /// <summary>
+    /// Administrative closure of an active Contract (WF-CONTRACT-004): active stays end on the
+    /// actual end date, stays that never began are cancelled, and the Contract is ended. The caller
+    /// moves the Room and leaves the deposit held.
+    /// </summary>
+    public LifecycleTransitionOutcome Close(
+        DateOnly actualEndDate,
+        string reason,
+        Guid actorId,
+        DateOnly today,
+        DateTimeOffset now
+    )
+    {
+        if (!IsValidReason(reason))
+        {
+            throw new ArgumentException("A meaningful reason is required.", nameof(reason));
+        }
+        if (actualEndDate > today || actualEndDate < StartDate || actualEndDate < LatestMoveIn)
+        {
+            throw new ArgumentException(
+                "The end date is not after today and not before the start date or the move-in.",
+                nameof(actualEndDate)
+            );
+        }
+        if (Status != ContractStatus.Active)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        foreach (var occupancy in _occupancies)
+        {
+            if (occupancy.Status is OccupancyStatus.Active or OccupancyStatus.Planned)
+            {
+                occupancy.EndStay(actualEndDate);
+            }
+        }
+        Status = ContractStatus.Ended;
+        ActualEndDate = actualEndDate;
+        ClosureReason = reason.Trim();
+        ClosedAt = now;
+        ClosedBy = actorId;
         LastModified = now;
         return LifecycleTransitionOutcome.Succeeded;
     }

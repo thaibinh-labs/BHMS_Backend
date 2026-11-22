@@ -23,6 +23,8 @@ public static class AuditAction
     public const string VoidContractDeposit = "contract.deposit_void";
     public const string ActivateContract = "contract.activate";
     public const string ConfirmContractMoveIn = "contract.move_in_confirm";
+    public const string CancelContract = "contract.cancel";
+    public const string CloseContract = "contract.close";
     public const string AddContractAttachment = "contract.attachment_add";
     public const string RemoveContractAttachment = "contract.attachment_remove";
 

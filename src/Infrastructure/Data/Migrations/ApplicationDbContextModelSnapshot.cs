@@ -28,6 +28,29 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("ActualEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CancelledBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ClosureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -103,7 +126,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                             t.HasCheckConstraint("CK_Contracts_BillingDay", "\"BillingDay\" IS NULL OR \"BillingDay\" BETWEEN 1 AND 31");
 
+                            t.HasCheckConstraint("CK_Contracts_Cancelled", "(\"Status\" = 'cancelled' AND \"CancelReason\" IS NOT NULL AND length(btrim(\"CancelReason\")) > 0 AND \"CancelledAt\" IS NOT NULL AND \"CancelledBy\" IS NOT NULL) OR (\"Status\" <> 'cancelled' AND \"CancelReason\" IS NULL AND \"CancelledAt\" IS NULL AND \"CancelledBy\" IS NULL)");
+
                             t.HasCheckConstraint("CK_Contracts_ChargeStartBasis", "\"ChargeStartBasis\" IS NULL OR \"ChargeStartBasis\" IN ('contract_start', 'actual_move_in')");
+
+                            t.HasCheckConstraint("CK_Contracts_Closed", "(\"Status\" = 'ended' AND \"ActualEndDate\" IS NOT NULL AND \"ActualEndDate\" >= \"StartDate\" AND \"ClosureReason\" IS NOT NULL AND length(btrim(\"ClosureReason\")) > 0 AND \"ClosedAt\" IS NOT NULL AND \"ClosedBy\" IS NOT NULL) OR (\"Status\" <> 'ended' AND \"ActualEndDate\" IS NULL AND \"ClosureReason\" IS NULL AND \"ClosedAt\" IS NULL AND \"ClosedBy\" IS NULL)");
 
                             t.HasCheckConstraint("CK_Contracts_CodeSequence", "\"CodeSequence\" >= 1");
 

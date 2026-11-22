@@ -126,6 +126,18 @@ internal static class ContractErrors
     internal static ApplicationError MoveInDateInvalid() =>
         ApplicationErrors.Validation(ContractFields.MoveInDate, ContractMessages.MoveInDateInvalid);
 
+    internal static ApplicationError CancelBlockedByDeposit() =>
+        ApplicationErrors.Lifecycle(
+            ContractMessages.CancelBlockedByDeposit,
+            AuditReasonCode.ContractCancelBlockedByDeposit
+        );
+
+    internal static ApplicationError EndDateInvalid() =>
+        ApplicationErrors.Validation(ContractFields.ActualEndDate, ContractMessages.EndDateInvalid);
+
+    internal static ApplicationError RoomTargetInvalid() =>
+        ApplicationErrors.Validation(ContractFields.RoomTarget, ContractMessages.RoomTargetInvalid);
+
     internal static ApplicationError SubmitIncomplete(IEnumerable<string> missingFields) =>
         ApplicationErrors.Validation(
             missingFields.ToDictionary(

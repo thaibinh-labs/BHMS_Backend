@@ -162,6 +162,22 @@ public sealed class ContractAttachmentTests : TestBase
                 .GetProperty(nameof(Contract.SignedAt))!
                 .SetValue(contract, DateTimeOffset.UtcNow);
         }
+        // The database also ties a closed or cancelled Contract to its reason, actor and time.
+        static void Set(Contract contract, string name, object? value) =>
+            typeof(Contract).GetProperty(name)!.SetValue(contract, value);
+        if (status == ContractStatus.Ended)
+        {
+            Set(contract, nameof(Contract.ActualEndDate), contract.StartDate);
+            Set(contract, nameof(Contract.ClosureReason), "Hết thuê");
+            Set(contract, nameof(Contract.ClosedAt), DateTimeOffset.UtcNow);
+            Set(contract, nameof(Contract.ClosedBy), Guid.NewGuid());
+        }
+        if (status == ContractStatus.Cancelled)
+        {
+            Set(contract, nameof(Contract.CancelReason), "Hủy");
+            Set(contract, nameof(Contract.CancelledAt), DateTimeOffset.UtcNow);
+            Set(contract, nameof(Contract.CancelledBy), Guid.NewGuid());
+        }
         await db.SaveChangesAsync();
     }
 

@@ -86,6 +86,22 @@ public sealed record ConfirmMoveInRequest(
     [property: JsonRequired] uint Version
 );
 
+/// <summary>Cancel a draft or pending Contract; a deposit that stands must be voided first.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CancelContractRequest(
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
+
+/// <summary>Close an active Contract. roomTarget is available, or inactive when they had moved in.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CloseContractRequest(
+    [property: JsonRequired] DateOnly ActualEndDate,
+    [property: JsonRequired] string RoomTarget,
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
+
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ContractVersionRequest([property: JsonRequired] uint Version);
 
@@ -211,6 +227,11 @@ public sealed record ContractResponse(
     DateOnly? SignedOn,
     DateTimeOffset? SignedAt,
     DateOnly? MovedInOn,
+    DateOnly? ActualEndDate,
+    string? ClosureReason,
+    DateTimeOffset? ClosedAt,
+    string? CancelReason,
+    DateTimeOffset? CancelledAt,
     IReadOnlyList<string> ActivationBlockers,
     ContractTermsResponse Terms,
     bool TermsLocked,

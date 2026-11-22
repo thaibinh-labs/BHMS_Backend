@@ -2,6 +2,8 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Commands.ActivateContract;
 using BHMS_Backend.Application.Contracts.Commands.AddContractAttachment;
+using BHMS_Backend.Application.Contracts.Commands.CancelContract;
+using BHMS_Backend.Application.Contracts.Commands.CloseContract;
 using BHMS_Backend.Application.Contracts.Commands.ConfirmMoveIn;
 using BHMS_Backend.Application.Contracts.Commands.CreateContract;
 using BHMS_Backend.Application.Contracts.Commands.RecordDeposit;
@@ -58,6 +60,12 @@ public sealed class Contracts : IEndpointGroup
             .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(ConfirmMoveIn, "/{contractId:guid}/move-in")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(CancelContract, "/{contractId:guid}/cancel")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(CloseContract, "/{contractId:guid}/close")
             .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(AddContractAttachment, "/{contractId:guid}/attachments")
@@ -337,6 +345,57 @@ public sealed class Contracts : IEndpointGroup
     {
         var result = await sender.Send(
             new ConfirmMoveInCommand(propertyId, contractId, request.MoveInDate, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Cancel Contract")]
+    [EndpointDescription(
+        "Cancel a draft or pending_signature Contract with a reason. Requires contextual contract.manage and the current version. The Room is not touched, and the planned Occupancies are cancelled. A deposit that is not voided blocks it with 409 lifecycle_conflict: void the deposit first. An active Contract cannot be cancelled and returns 409 lifecycle_conflict; close it instead. The Contract stays for lookup with its reason, actor and time."
+    )]
+    public static async Task<IResult> CancelContract(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] CancelContractRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new CancelContractCommand(propertyId, contractId, request.Reason, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Close Contract")]
+    [EndpointDescription(
+        "Administratively close an active Contract. Requires contextual contract.manage, the current version, a reason, actualEndDate and roomTarget. actualEndDate is the first day the Occupants are no longer there: not after today, not before the start date and not before the move-in; the move-in day itself is allowed. Active Occupancies become ended on that day; planned ones become cancelled, so closing a Contract nobody moved into creates no stay. roomTarget is available, or inactive only when the Occupants had moved in (the Room is occupied); otherwise 400 validation_failed on RoomTarget. The held deposit stays held and is never refunded or deducted here, and no Debt is read or changed. Everything commits together or not at all. A Contract that is not active returns 409 lifecycle_conflict."
+    )]
+    public static async Task<IResult> CloseContract(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] CloseContractRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new CloseContractCommand(
+                propertyId,
+                contractId,
+                request.ActualEndDate,
+                request.RoomTarget,
+                request.Reason,
+                request.Version
+            ),
             cancellationToken
         );
         return result.IsFailure

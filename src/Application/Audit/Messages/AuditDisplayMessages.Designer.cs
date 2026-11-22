@@ -527,5 +527,23 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("ConfirmContractMoveIn", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel contract.
+        /// </summary>
+        internal static string CancelContract {
+            get {
+                return ResourceManager.GetString("CancelContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Close contract.
+        /// </summary>
+        internal static string CloseContract {
+            get {
+                return ResourceManager.GetString("CloseContract", resourceCulture);
+            }
+        }
     }
 }

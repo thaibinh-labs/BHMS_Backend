@@ -96,4 +96,13 @@
   <data name="MoveInNotPending" xml:space="preserve">
     <value>Hợp đồng này không có đợt dọn vào đang chờ.</value>
   </data>
+  <data name="CancelBlockedByDeposit" xml:space="preserve">
+    <value>Hợp đồng này đã có tiền cọc. Hãy hủy khoản cọc trước rồi mới hủy hợp đồng.</value>
+  </data>
+  <data name="EndDateInvalid" xml:space="preserve">
+    <value>Ngày kết thúc không được sau hôm nay, trước ngày bắt đầu hoặc trước ngày dọn vào.</value>
+  </data>
+  <data name="RoomTargetInvalid" xml:space="preserve">
+    <value>Chọn available, hoặc inactive khi người ở đã dọn vào.</value>
+  </data>
 </root>

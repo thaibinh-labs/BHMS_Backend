@@ -119,6 +119,44 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
+    /// <summary>Where the Room goes after closure: available or inactive.</summary>
+    public static AuditField<string?> RoomTarget { get; } =
+        new(
+            "RoomTarget",
+            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.ContractRead),
+            value => value,
+            value => value is null || ContractRoomTarget.IsValid(value),
+            ContractRoomTarget.All
+        );
+
+    public static AuditOperationDefinition Cancel { get; } =
+        new(
+            AuditAction.CancelContract,
+            AuditResourceType.Contract,
+            [],
+            businessReason: AuditVisibilityRequirement.OwnerOrAnyCapability(
+                Capabilities.ContractManage,
+                Capabilities.ContractRead
+            ),
+            requiredCapability: Capabilities.ContractManage,
+            requiresReason: true,
+            requiresProperty: true
+        );
+
+    public static AuditOperationDefinition Close { get; } =
+        new(
+            AuditAction.CloseContract,
+            AuditResourceType.Contract,
+            [RoomTarget],
+            businessReason: AuditVisibilityRequirement.OwnerOrAnyCapability(
+                Capabilities.ContractManage,
+                Capabilities.ContractRead
+            ),
+            requiredCapability: Capabilities.ContractManage,
+            requiresReason: true,
+            requiresProperty: true
+        );
+
     public static AuditOperationDefinition AddAttachment { get; } =
         new(
             AuditAction.AddContractAttachment,
@@ -148,6 +186,8 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             VoidDeposit,
             Activate,
             ConfirmMoveIn,
+            Cancel,
+            Close,
             AddAttachment,
             RemoveAttachment,
         ];

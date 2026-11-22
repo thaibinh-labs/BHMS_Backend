@@ -96,4 +96,13 @@
   <data name="MoveInNotPending" xml:space="preserve">
     <value>There is no pending move-in for this Contract.</value>
   </data>
+  <data name="CancelBlockedByDeposit" xml:space="preserve">
+    <value>This Contract has a deposit. Void it first, then cancel.</value>
+  </data>
+  <data name="EndDateInvalid" xml:space="preserve">
+    <value>The end date cannot be after today, before the start date or before the move-in.</value>
+  </data>
+  <data name="RoomTargetInvalid" xml:space="preserve">
+    <value>Choose available, or inactive when the Occupants had moved in.</value>
+  </data>
 </root>

@@ -6,11 +6,11 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) section 14; DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
-| Last reviewed | 2026-11-22 (slices A to E, draft, participants, deposit, files, activation and move-in, implemented) |
+| Last reviewed | 2026-11-22 (slices A to F, the whole Contract lifecycle, implemented) |
 
 Covers the Contract draft: create, update, participants, submit, revise, search and detail, and
-the deposit: record, void and the Property list, and the Contract files. Activation and move-in
-are covered below. Cancel and closure are a later slice and have no routes yet.
+the deposit: record, void and the Property list, and the Contract files. Activation, move-in,
+cancel and administrative closure complete the lifecycle.
 Errors follow the [Problem Details contract](../api-error-contract.md); paging follows
 [pagination](../pagination.md).
 
@@ -34,7 +34,7 @@ All routes use contextual capabilities at the route Property ([DEC-074](../acces
 
 | Route | Needs |
 | --- | --- |
-| Create, update, save participants, submit, revise, activate, confirm move-in | `contract.manage` |
+| Create, update, save participants, submit, revise, activate, confirm move-in, cancel, close | `contract.manage` |
 | Record or void a deposit | `deposit.record` (Owner, Manager and Cashier) |
 | Deposit list | `contract.read` |
 | Add or remove a file | `contract.manage` |
@@ -71,6 +71,8 @@ resource_not_found` answers a missing Contract and one of another Property.
 | `DELETE /{contractId}/attachments/{attachmentId}` | Remove a file | `200`, the removed file |
 | `POST /{contractId}/activate` | Sign and activate | `200`, same body as update |
 | `POST /{contractId}/move-in` | Confirm the actual move-in | `200`, same body as update |
+| `POST /{contractId}/cancel` | Cancel a draft or pending Contract | `200`, same body as update |
+| `POST /{contractId}/close` | Administrative closure of an active Contract | `200`, same body as update |
 | `POST /{contractId}/submit` | `draft` to `pending_signature` | `200`, same body as update |
 | `POST /{contractId}/revise` | `pending_signature` to `draft` | `200`, same body as update |
 
@@ -269,6 +271,55 @@ Contract, its deposit, the Occupancies and the Room, or none of them (BR-CONTRAC
 - The day follows the same rules as above, and each stay is checked against other stays again
   from that day (`409 lifecycle_conflict`).
 
+### Cancel
+
+`POST /{contractId}/cancel`, body `{ "reason": "...", "version": 7 }`, needs `contract.manage`
+(WF-CONTRACT-003, BR-CONTRACT-023 to 025).
+
+- Only a `draft` or `pending_signature` Contract. An `active` one returns `409 lifecycle_conflict`:
+  it is closed, never cancelled (BR-CONTRACT-021). `ended` and `cancelled` also return `409`.
+- The reason is required, one line, at most 500 characters (`400 validation_failed` otherwise). A
+  stale `version` is `409 concurrency_conflict`.
+- **A deposit that is not voided blocks it** with `409 lifecycle_conflict`: there is no refund
+  workflow in P1, so void the deposit first and then cancel (BR-CONTRACT-024, DEC-086).
+- The Room is not touched, because a draft never reserved it. Planned Occupancies become
+  `cancelled`. The Contract stays for lookup with `cancelReason` and `cancelledAt`; the actor is in
+  the audit event, whose business reason is the reason.
+- Once the Contract is `cancelled`, its participants are free again: a Tenant's Property link can be
+  ended (see the [Tenant contract](../tenants/tenant-contract.md)), and a planned stay no longer
+  blocks another Contract. The names stay visible in the Contract.
+
+### Closure
+
+`POST /{contractId}/close` ends an `active` Contract administratively (WF-CONTRACT-004). It needs
+`contract.manage`.
+
+```json
+{ "actualEndDate": "2027-03-10", "roomTarget": "available", "reason": "Hết thuê", "version": 8 }
+```
+
+- **actualEndDate** is the first day the Occupants are no longer there. Not after today, not before
+  `startDate`, not before the move-in day (`400 validation_failed` on `ActualEndDate`). The move-in
+  day itself is allowed: a stay that ends the day it began is zero-length and valid.
+- **roomTarget:** `available`, or `inactive` when the Occupants had moved in (the Room is
+  `occupied`). `inactive` for a Room that is `pending_move_in` is `400 validation_failed` on
+  `RoomTarget`; close to `available` and deactivate the Room on its own. Anything else is also
+  `400`.
+- **reason** is required, as in cancel. A stale `version` is `409 concurrency_conflict`; a
+  Contract that is not `active` is `409 lifecycle_conflict`.
+- **Effects, all in one transaction:** the Contract becomes `ended` with `actualEndDate`,
+  `closureReason` and `closedAt`. Active Occupancies become `ended` on `actualEndDate`. Planned
+  ones become `cancelled`, so closing a Contract nobody moved into (the Room is `pending_move_in`)
+  creates no stay and returns the Room to `available` (AC-MG03-008). The Room goes to the target.
+- **Money is untouched:** the `held` deposit stays `held`, never refunded, deducted or turned into a
+  Payment (BR-CONTRACT-028). Debt does not exist yet in this release, so closure neither reads nor
+  changes it; a later stage adds the outstanding Debt to the closure screen without blocking it
+  (BR-CONTRACT-027). The deposit list still shows the `held` record afterwards.
+- An `ended` Contract is frozen: terms, participants and the deposit cannot change, and files are
+  read-only. It stays readable.
+- A Tenant that left on day D may enter another Contract the same day: the stays `[start, D)` and
+  `[D, ...)` do not overlap, while a start before D does (AC-MG02-015).
+
 ### Files
 
 A Contract holds scans or photos of the signed paper (DEC-086, section 14.5).
@@ -315,9 +366,12 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
 
 `id`, `propertyId`, `code`, `status`, `version`, `createdAt`, `roomId`, `roomCode`, `startDate`,
 `plannedEndDate`, `roomStatus`, `roomCapacity`, `occupantCount`, `signedOn`, `signedAt`,
-`movedInOn`, `activationBlockers`, `terms`, `termsLocked`, `deposits`,
+`movedInOn`, `actualEndDate`, `closureReason`, `closedAt`, `cancelReason`, `cancelledAt`,
+`activationBlockers`, `terms`, `termsLocked`, `deposits`,
 `attachments`, `missingTerms`, `primaryHolderPhone` and, with `contract.manage`, `members` and `occupants`.
 
+- `actualEndDate`, `closureReason`, `closedAt`: set once the Contract is `ended`.
+  `cancelReason`, `cancelledAt`: set once it is `cancelled`. Null otherwise.
 - `signedOn`, `signedAt`: the signed confirmation; null before activation. `movedInOn` is the day
   the Occupants moved in, null until they do.
 - `activationBlockers`: the codes above that stop a `pending_signature` Contract from activating,
@@ -346,7 +400,8 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
 
 Create, update, save participants, deposit record, deposit void, submit and revise each write one audit event on success with the actor, time and
 Property. Update lists the names of the changed fields (`ChangedFields`), never values, amounts or
-participant data. A deposit record lists only the method (`Method`), never the amount or the
+participant data. Cancel and close carry their reason as the business reason; close also lists the
+Room target (`RoomTarget`). A deposit record lists only the method (`Method`), never the amount or the
 reference. A void carries its reason as the business reason. A denied or failed attempt is audited
 separately.
 
@@ -354,10 +409,12 @@ separately.
 | --- | --- |
 | `contract.create`, `contract.update`, `contract.participants_save`, `contract.submit`, `contract.revise` | `Contract` |
 | `contract.activate`, `contract.move_in_confirm` | `Contract` |
+| `contract.cancel`, `contract.close` | `Contract` |
 | `contract.deposit_record`, `contract.deposit_void` | `Contract` |
 | `contract.attachment_add`, `contract.attachment_remove` | `Contract` |
 
 ## Not in this slice
 
-Cancel, closure, and the ServicePolicyReference (Stage 5, DEC-086). The Room's current occupant
-count and the Contract history on the Room and Tenant are a later slice.
+The ServicePolicyReference (Stage 5, DEC-086). The Room's current occupant count and the Contract
+history on the Room and the Tenant are a later slice. Outstanding Debt on the closure screen
+arrives with the Debt stage.

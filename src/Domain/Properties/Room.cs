@@ -157,6 +157,34 @@ public sealed class Room : BaseAuditableEntity
         return LifecycleTransitionOutcome.Succeeded;
     }
 
+    /// <summary>
+    /// A Contract ended or was closed: the Room is no longer held and can be rented again. From
+    /// pending move-in (nobody arrived) or occupied.
+    /// </summary>
+    public LifecycleTransitionOutcome ReleaseAfterContract()
+    {
+        if (Status is not (RoomStatus.PendingMoveIn or RoomStatus.Occupied))
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = RoomStatus.Available;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>
+    /// Closure with the intent to stop renting: only an occupied Room goes straight to inactive.
+    /// A Room nobody moved into is released first and deactivated on its own.
+    /// </summary>
+    public LifecycleTransitionOutcome ReleaseAndStopRenting()
+    {
+        if (Status != RoomStatus.Occupied)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = RoomStatus.Inactive;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
     public LifecycleTransitionOutcome Deactivate()
     {
         if (Status != RoomStatus.Available)

@@ -311,5 +311,32 @@ namespace BHMS_Backend.Application.Contracts.Messages {
                 return ResourceManager.GetString("MoveInNotPending", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This Contract has a deposit. Void it first, then cancel..
+        /// </summary>
+        internal static string CancelBlockedByDeposit {
+            get {
+                return ResourceManager.GetString("CancelBlockedByDeposit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The end date cannot be after today, before the start date or before the move-in..
+        /// </summary>
+        internal static string EndDateInvalid {
+            get {
+                return ResourceManager.GetString("EndDateInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Choose available, or inactive when the Occupants had moved in..
+        /// </summary>
+        internal static string RoomTargetInvalid {
+            get {
+                return ResourceManager.GetString("RoomTargetInvalid", resourceCulture);
+            }
+        }
     }
 }

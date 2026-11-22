@@ -41,6 +41,16 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
                     "\"Status\" IN ('draft', 'cancelled') OR (\"BillingDay\" IS NOT NULL AND \"ChargeStartBasis\" IS NOT NULL AND \"AgreedDepositAmount\" IS NOT NULL)"
                 );
                 table.HasCheckConstraint("CK_Contracts_CodeSequence", "\"CodeSequence\" >= 1");
+                // A cancelled Contract keeps who, when and why; no other Contract has them.
+                table.HasCheckConstraint(
+                    "CK_Contracts_Cancelled",
+                    "(\"Status\" = 'cancelled' AND \"CancelReason\" IS NOT NULL AND length(btrim(\"CancelReason\")) > 0 AND \"CancelledAt\" IS NOT NULL AND \"CancelledBy\" IS NOT NULL) OR (\"Status\" <> 'cancelled' AND \"CancelReason\" IS NULL AND \"CancelledAt\" IS NULL AND \"CancelledBy\" IS NULL)"
+                );
+                // A closed Contract keeps its actual end date, reason, actor and time.
+                table.HasCheckConstraint(
+                    "CK_Contracts_Closed",
+                    "(\"Status\" = 'ended' AND \"ActualEndDate\" IS NOT NULL AND \"ActualEndDate\" >= \"StartDate\" AND \"ClosureReason\" IS NOT NULL AND length(btrim(\"ClosureReason\")) > 0 AND \"ClosedAt\" IS NOT NULL AND \"ClosedBy\" IS NOT NULL) OR (\"Status\" <> 'ended' AND \"ActualEndDate\" IS NULL AND \"ClosureReason\" IS NULL AND \"ClosedAt\" IS NULL AND \"ClosedBy\" IS NULL)"
+                );
                 // The signed confirmation exists from activation on, and only then.
                 table.HasCheckConstraint(
                     "CK_Contracts_Signed",
@@ -74,6 +84,8 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             .HasMaxLength(32)
             .IsRequired();
         builder.Property(contract => contract.Version).IsRowVersion();
+        builder.Property(contract => contract.CancelReason).HasMaxLength(Contract.ReasonMaxLength);
+        builder.Property(contract => contract.ClosureReason).HasMaxLength(Contract.ReasonMaxLength);
         builder.Ignore(contract => contract.PrimaryHolder);
         builder.OwnsOne(
             contract => contract.Terms,
