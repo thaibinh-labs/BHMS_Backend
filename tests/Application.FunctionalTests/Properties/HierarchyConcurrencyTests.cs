@@ -8,6 +8,7 @@ using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBui
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
@@ -228,6 +229,8 @@ public sealed class HierarchyConcurrencyTests : TestBase
         public DbSet<Contract> Contracts => inner.Contracts;
 
         public DbSet<ContractMember> ContractMembers => inner.ContractMembers;
+
+        public DbSet<Occupancy> Occupancies => inner.Occupancies;
 
         public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
             inner.SetOriginalTenantVersion(tenant, version);

@@ -10,6 +10,10 @@ public static class AuditReasonCode
     public const string ContractRoomInactive = "contract.room_inactive";
     public const string ContractHolderNotEligible = "contract.holder_not_eligible";
     public const string ContractSubmitIncomplete = "contract.submit_incomplete";
+    public const string ContractParticipantNotEligible = "contract.participant_not_eligible";
+    public const string ContractCapacityExceeded = "contract.capacity_exceeded";
+    public const string ContractStayOverlap = "contract.stay_overlap";
+    public const string TenantInUse = "tenant.in_use";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
     public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";
     public const string TenantAlreadyLinked = "tenant.already_linked";

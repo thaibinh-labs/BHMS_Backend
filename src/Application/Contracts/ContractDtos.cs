@@ -50,8 +50,16 @@ public sealed record ContractMemberDto(
     bool IsPrimary
 );
 
+public sealed record ContractOccupantDto(
+    Guid TenantId,
+    string FullName,
+    string Status,
+    DateOnly StartDate,
+    DateOnly? EndDate
+);
+
 /// <summary>
-/// Members are null unless the caller has contract.manage (<see cref="CanReadParticipants"/>);
+/// Members and Occupants are null unless the caller has contract.manage (<see cref="CanReadParticipants"/>);
 /// Web then omits them. The primary holder's phone is always there.
 /// </summary>
 public sealed record ContractDto(
@@ -65,9 +73,12 @@ public sealed record ContractDto(
     string RoomCode,
     DateOnly StartDate,
     DateOnly? PlannedEndDate,
+    int RoomCapacity,
+    int OccupantCount,
     ContractTermsDto Terms,
     IReadOnlyList<string> MissingTerms,
     bool CanReadParticipants,
     string? PrimaryHolderPhone,
-    IReadOnlyList<ContractMemberDto>? Members
+    IReadOnlyList<ContractMemberDto>? Members,
+    IReadOnlyList<ContractOccupantDto>? Occupants
 );

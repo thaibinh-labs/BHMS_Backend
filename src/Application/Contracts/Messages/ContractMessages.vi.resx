@@ -30,4 +30,22 @@
   <data name="ChargeStartBasisInvalid" xml:space="preserve">
     <value>Chọn contract_start hoặc actual_move_in.</value>
   </data>
+  <data name="ParticipantNotEligible" xml:space="preserve">
+    <value>Mỗi người tham gia phải là Tenant đang hoạt động và đã liên kết với Property này.</value>
+  </data>
+  <data name="CapacityExceeded" xml:space="preserve">
+    <value>Số người ở vượt sức chứa của phòng là {0}.</value>
+  </data>
+  <data name="StayOverlap" xml:space="preserve">
+    <value>Một người tham gia đã có kỳ ở chồng lấn. Hợp đồng xung đột: {0}.</value>
+  </data>
+  <data name="StayOverlapElsewhere" xml:space="preserve">
+    <value>Một người tham gia đã có kỳ ở chồng lấn.</value>
+  </data>
+  <data name="OccupantStartBeforeContract" xml:space="preserve">
+    <value>Kỳ ở không được bắt đầu trước ngày bắt đầu hợp đồng.</value>
+  </data>
+  <data name="ParticipantsRepeated" xml:space="preserve">
+    <value>Một Tenant chỉ xuất hiện một lần trong danh sách thành viên và một lần trong danh sách người ở.</value>
+  </data>
 </root>

@@ -58,5 +58,15 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
-    public IEnumerable<AuditOperationDefinition> Definitions => [Create, Update, Submit, Revise];
+    public static AuditOperationDefinition SaveParticipants { get; } =
+        new(
+            AuditAction.SaveContractParticipants,
+            AuditResourceType.Contract,
+            [],
+            requiredCapability: Capabilities.ContractManage,
+            requiresProperty: true
+        );
+
+    public IEnumerable<AuditOperationDefinition> Definitions =>
+        [Create, Update, Submit, Revise, SaveParticipants];
 }

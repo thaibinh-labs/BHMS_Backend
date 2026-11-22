@@ -1,4 +1,5 @@
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 
@@ -23,6 +24,8 @@ public interface IApplicationDbContext
     DbSet<Contract> Contracts { get; }
 
     DbSet<ContractMember> ContractMembers { get; }
+
+    DbSet<Occupancy> Occupancies { get; }
 
     void SetOriginalRoomVersion(Room room, uint version);
 

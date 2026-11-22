@@ -147,4 +147,7 @@
   <data name="ResourceContract" xml:space="preserve">
     <value>Contract</value>
   </data>
+  <data name="SaveContractParticipants" xml:space="preserve">
+    <value>Save contract participants</value>
+  </data>
 </root>

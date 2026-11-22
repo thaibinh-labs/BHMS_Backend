@@ -185,5 +185,14 @@ namespace BHMS_Backend.Application.Tenants.Messages {
                 return ResourceManager.GetString("IdentityDocumentRequired", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Tenant is a participant of a draft, pending or active Contract at this Property..
+        /// </summary>
+        internal static string TenantInUse {
+            get {
+                return ResourceManager.GetString("TenantInUse", resourceCulture);
+            }
+        }
     }
 }

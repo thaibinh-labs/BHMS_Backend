@@ -18,6 +18,7 @@ public static class AuditAction
     public const string UpdateContract = "contract.update";
     public const string SubmitContract = "contract.submit";
     public const string ReviseContract = "contract.revise";
+    public const string SaveContractParticipants = "contract.participants_save";
 
     public const string ReplaceUserAccess = "access.user.replace";
 

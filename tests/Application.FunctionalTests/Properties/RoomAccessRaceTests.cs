@@ -7,6 +7,7 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
@@ -196,6 +197,8 @@ public sealed class RoomAccessRaceTests : TestBase
         public DbSet<Contract> Contracts => inner.Contracts;
 
         public DbSet<ContractMember> ContractMembers => inner.ContractMembers;
+
+        public DbSet<Occupancy> Occupancies => inner.Occupancies;
 
         public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
             inner.SetOriginalTenantVersion(tenant, version);

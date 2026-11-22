@@ -2,6 +2,7 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Commands.CreateContract;
 using BHMS_Backend.Application.Contracts.Commands.ReviseContract;
+using BHMS_Backend.Application.Contracts.Commands.SaveContractParticipants;
 using BHMS_Backend.Application.Contracts.Commands.SubmitContract;
 using BHMS_Backend.Application.Contracts.Commands.UpdateContract;
 using BHMS_Backend.Application.Contracts.Queries.GetContract;
@@ -31,6 +32,9 @@ public sealed class Contracts : IEndpointGroup
             .Produces<ContractResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPut(UpdateContract, "/{contractId:guid}")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPut(SaveContractParticipants, "/{contractId:guid}/participants")
             .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(SubmitContract, "/{contractId:guid}/submit")
@@ -156,6 +160,40 @@ public sealed class Contracts : IEndpointGroup
                 request.AgreedDepositAmount,
                 request.TextTerms,
                 request.Note,
+                request.Version
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Save Contract participants")]
+    [EndpointDescription(
+        "Replace the members and the plan of initial Occupants of a draft. Requires contextual contract.manage. Every member and the current version are required. primaryContractHolderTenantId is the one holder; coTenantIds are the other members; occupants are the people who will live in the Room and may differ from the members. Every participant must be an active Tenant with an active link at this Property, and the holder needs a phone or an email; otherwise 400 validation_failed names the field. occupants may not exceed the Room capacity. A participant with another stay that overlaps in time returns 409 lifecycle_conflict, naming the Contract when it is at this Property. plannedStartDate defaults to the Contract start date and may not be before it. A stale version returns 409 concurrency_conflict; a Contract that is not a draft returns 409 lifecycle_conflict. A save that changes nothing returns the unchanged version and writes no audit."
+    )]
+    public static async Task<IResult> SaveContractParticipants(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] SaveContractParticipantsRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new SaveContractParticipantsCommand(
+                propertyId,
+                contractId,
+                request.PrimaryContractHolderTenantId,
+                request.CoTenantIds,
+                request
+                    .Occupants.Select(occupant => new OccupantInput(
+                        occupant.TenantId,
+                        occupant.PlannedStartDate
+                    ))
+                    .ToList(),
                 request.Version
             ),
             cancellationToken

@@ -1,3 +1,4 @@
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Domain.Contracts;
@@ -11,6 +12,7 @@ public sealed class Contract : BaseAuditableEntity
     public const int CodeMaxLength = 64;
 
     private readonly List<ContractMember> _members = [];
+    private readonly List<Occupancy> _occupancies = [];
 
     private Contract() { }
 
@@ -27,6 +29,7 @@ public sealed class Contract : BaseAuditableEntity
     public ContractTerms Terms { get; private set; } = null!;
     public uint Version { get; private set; }
     public IReadOnlyCollection<ContractMember> Members => _members.AsReadOnly();
+    public IReadOnlyCollection<Occupancy> Occupancies => _occupancies.AsReadOnly();
 
     public ContractMember? PrimaryHolder => _members.SingleOrDefault(member => member.IsPrimary);
 
@@ -133,6 +136,114 @@ public sealed class Contract : BaseAuditableEntity
         return LifecycleTransitionOutcome.Succeeded;
     }
 
+    /// <summary>
+    /// Replaces the member list and the plan of initial Occupants while the Contract is a draft.
+    /// Members and Occupants that stay keep their rows. The caller adds and removes the rows named
+    /// in <paramref name="changes"/> in the context. Eligibility, capacity and overlap are the
+    /// caller's checks, because they need other aggregates.
+    /// </summary>
+    public LifecycleTransitionOutcome ReplaceParticipants(
+        Guid primaryHolderTenantId,
+        IReadOnlyCollection<Guid> coTenantIds,
+        IReadOnlyCollection<PlannedOccupant> occupants,
+        DateTimeOffset now,
+        out ParticipantChanges changes
+    )
+    {
+        ArgumentNullException.ThrowIfNull(coTenantIds);
+        ArgumentNullException.ThrowIfNull(occupants);
+        var wanted = new Dictionary<Guid, string>
+        {
+            [primaryHolderTenantId] = ContractMemberRole.PrimaryContractHolder,
+        };
+        foreach (var tenantId in coTenantIds)
+        {
+            if (!wanted.TryAdd(tenantId, ContractMemberRole.CoTenant))
+            {
+                throw new ArgumentException(
+                    "A Tenant appears once in the members.",
+                    nameof(coTenantIds)
+                );
+            }
+        }
+        if (wanted.ContainsKey(Guid.Empty))
+        {
+            throw new ArgumentException("A Tenant is required.", nameof(coTenantIds));
+        }
+        var plan = new Dictionary<Guid, DateOnly>();
+        foreach (var occupant in occupants)
+        {
+            var start = occupant.PlannedStartDate ?? StartDate;
+            if (occupant.TenantId == Guid.Empty || !plan.TryAdd(occupant.TenantId, start))
+            {
+                throw new ArgumentException(
+                    "A Tenant appears once in the Occupants.",
+                    nameof(occupants)
+                );
+            }
+            if (start < StartDate)
+            {
+                throw new ArgumentException(
+                    "A stay cannot start before the Contract start date.",
+                    nameof(occupants)
+                );
+            }
+        }
+        changes = ParticipantChanges.None;
+        if (Status != ContractStatus.Draft)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+
+        var removedMembers = _members
+            .Where(member => !wanted.ContainsKey(member.TenantId))
+            .ToList();
+        var removedOccupancies = _occupancies
+            .Where(occupancy => !plan.ContainsKey(occupancy.TenantId))
+            .ToList();
+        var changed = removedMembers.Count > 0 || removedOccupancies.Count > 0;
+        _members.RemoveAll(removedMembers.Contains);
+        _occupancies.RemoveAll(removedOccupancies.Contains);
+        foreach (var member in _members.Where(member => member.Role != wanted[member.TenantId]))
+        {
+            member.ChangeRole(wanted[member.TenantId]);
+            changed = true;
+        }
+        var addedMembers = wanted
+            .Where(entry => _members.All(member => member.TenantId != entry.Key))
+            .Select(entry => ContractMember.Create(Id, entry.Key, entry.Value))
+            .ToList();
+        _members.AddRange(addedMembers);
+        foreach (
+            var occupancy in _occupancies.Where(occupancy =>
+                occupancy.StartDate != plan[occupancy.TenantId]
+            )
+        )
+        {
+            occupancy.Replan(plan[occupancy.TenantId]);
+            changed = true;
+        }
+        var addedOccupancies = plan.Where(entry =>
+                _occupancies.All(occupancy => occupancy.TenantId != entry.Key)
+            )
+            .Select(entry => Occupancy.Plan(Id, entry.Key, entry.Value))
+            .ToList();
+        _occupancies.AddRange(addedOccupancies);
+        changed |= addedMembers.Count > 0 || addedOccupancies.Count > 0;
+        if (changed)
+        {
+            LastModified = now;
+        }
+        changes = new ParticipantChanges(
+            changed,
+            addedMembers,
+            removedMembers,
+            addedOccupancies,
+            removedOccupancies
+        );
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
     /// <summary>A planned end may equal the start; it may not come before it (BR-CONTRACT-004).</summary>
     public static bool IsValidDates(DateOnly startDate, DateOnly? plannedEndDate) =>
         plannedEndDate is null || plannedEndDate >= startDate;
@@ -147,4 +258,19 @@ public sealed class Contract : BaseAuditableEntity
             );
         }
     }
+}
+
+/// <summary>One initial Occupant. A missing start means the Contract start date.</summary>
+public sealed record PlannedOccupant(Guid TenantId, DateOnly? PlannedStartDate = null);
+
+/// <summary>What a participant replace did, so the caller can add and remove the rows.</summary>
+public sealed record ParticipantChanges(
+    bool Changed,
+    IReadOnlyList<ContractMember> AddedMembers,
+    IReadOnlyList<ContractMember> RemovedMembers,
+    IReadOnlyList<Occupancy> AddedOccupancies,
+    IReadOnlyList<Occupancy> RemovedOccupancies
+)
+{
+    public static ParticipantChanges None { get; } = new(false, [], [], [], []);
 }

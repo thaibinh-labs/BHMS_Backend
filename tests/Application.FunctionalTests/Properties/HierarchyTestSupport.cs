@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Identity;
@@ -131,6 +132,15 @@ internal static class HierarchyTestSupport
             {
                 CheckRead();
                 return inner.ContractMembers;
+            }
+        }
+
+        public DbSet<Occupancy> Occupancies
+        {
+            get
+            {
+                CheckRead();
+                return inner.Occupancies;
             }
         }
 

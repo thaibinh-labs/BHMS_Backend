@@ -101,6 +101,12 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_ContractMembers_Contracts_ContractId");
         builder
+            .HasMany(contract => contract.Occupancies)
+            .WithOne()
+            .HasForeignKey(occupancy => occupancy.ContractId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_Occupancies_Contracts_ContractId");
+        builder
             .HasIndex(contract => contract.Code)
             .IsUnique()
             .HasDatabaseName(DatabaseConstraintNames.ContractCodeUnique);

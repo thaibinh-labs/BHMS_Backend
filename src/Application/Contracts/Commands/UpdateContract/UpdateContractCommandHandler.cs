@@ -97,6 +97,13 @@ public sealed class UpdateContractCommandHandler(
                 {
                     return Result<Contract>.Failure(room.Error);
                 }
+                // The planned Occupants must fit the new Room.
+                if (contract.Occupancies.Count > room.Value.Capacity)
+                {
+                    return Result<Contract>.Failure(
+                        ContractErrors.CapacityExceeded(room.Value.Capacity)
+                    );
+                }
             }
 
             var terms = ContractTerms.Create(

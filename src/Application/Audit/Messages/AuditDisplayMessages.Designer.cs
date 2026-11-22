@@ -464,5 +464,14 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("ResourceContract", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Save contract participants.
+        /// </summary>
+        internal static string SaveContractParticipants {
+            get {
+                return ResourceManager.GetString("SaveContractParticipants", resourceCulture);
+            }
+        }
     }
 }

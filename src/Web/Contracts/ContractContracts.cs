@@ -33,6 +33,21 @@ public sealed record UpdateContractRequest(
 );
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record OccupantRequest(
+    [property: JsonRequired] Guid TenantId,
+    DateOnly? PlannedStartDate = null
+);
+
+/// <summary>A full replace of the members and the plan of initial Occupants of a draft.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SaveContractParticipantsRequest(
+    [property: JsonRequired] Guid PrimaryContractHolderTenantId,
+    [property: JsonRequired] IReadOnlyList<Guid> CoTenantIds,
+    [property: JsonRequired] IReadOnlyList<OccupantRequest> Occupants,
+    [property: JsonRequired] uint Version
+);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ContractVersionRequest([property: JsonRequired] uint Version);
 
 /// <summary>Criteria travel in the body so a holder name stays out of URLs and access logs.</summary>
@@ -92,8 +107,16 @@ public sealed record ContractMemberResponse(
     bool IsPrimary
 );
 
+public sealed record ContractOccupantResponse(
+    Guid TenantId,
+    string FullName,
+    string Status,
+    DateOnly StartDate,
+    DateOnly? EndDate
+);
+
 /// <summary>
-/// <c>members</c> is omitted (the key is absent) without contract.manage, so a Cashier sees the
+/// <c>members</c> and <c>occupants</c> are omitted (the key is absent) without contract.manage, so a Cashier sees the
 /// terms and the holder's phone only. <c>missingTerms</c> lists what a submit still needs.
 /// </summary>
 public sealed record ContractResponse(
@@ -107,11 +130,14 @@ public sealed record ContractResponse(
     string RoomCode,
     DateOnly StartDate,
     DateOnly? PlannedEndDate,
+    int RoomCapacity,
+    int OccupantCount,
     ContractTermsResponse Terms,
     IReadOnlyList<string> MissingTerms,
     [property: JsonIgnore] bool CanReadParticipants,
     string? PrimaryHolderPhone,
-    [property: SensitiveField] IReadOnlyList<ContractMemberResponse>? Members
+    [property: SensitiveField] IReadOnlyList<ContractMemberResponse>? Members,
+    [property: SensitiveField] IReadOnlyList<ContractOccupantResponse>? Occupants
 ) : ISensitiveFieldHolder
 {
     bool ISensitiveFieldHolder.CanReadSensitive => CanReadParticipants;

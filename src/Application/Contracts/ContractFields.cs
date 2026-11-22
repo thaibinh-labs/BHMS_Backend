@@ -4,4 +4,6 @@ namespace BHMS_Backend.Application.Contracts;
 public static class ContractFields
 {
     public const string PrimaryContractHolder = "PrimaryContractHolderTenantId";
+    public const string CoTenants = "CoTenantIds";
+    public const string Occupants = "Occupants";
 }

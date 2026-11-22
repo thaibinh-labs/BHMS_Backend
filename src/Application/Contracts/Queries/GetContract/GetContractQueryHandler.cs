@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Contracts.Queries.GetContract;
@@ -35,6 +36,7 @@ public sealed class GetContractQueryHandler(
         var contract = await context
             .Contracts.AsNoTracking()
             .Include(candidate => candidate.Members)
+            .Include(candidate => candidate.Occupancies)
             .SingleOrDefaultAsync(
                 candidate =>
                     candidate.Id == request.ContractId
@@ -47,12 +49,16 @@ public sealed class GetContractQueryHandler(
                 ApplicationErrors.NotFound(ResourceNames.Contract, request.ContractId)
             );
         }
-        var roomCode = await context
+        var room = await context
             .Rooms.AsNoTracking()
-            .Where(room => room.Id == contract.RoomId)
-            .Select(room => room.Code.Value)
+            .Where(candidate => candidate.Id == contract.RoomId)
+            .Select(candidate => new { Code = candidate.Code.Value, candidate.Capacity })
             .SingleAsync(cancellationToken);
-        var tenantIds = contract.Members.Select(member => member.TenantId).ToList();
+        var tenantIds = contract
+            .Members.Select(member => member.TenantId)
+            .Concat(contract.Occupancies.Select(occupancy => occupancy.TenantId))
+            .Distinct()
+            .ToList();
         var tenants = await context
             .Tenants.AsNoTracking()
             .Where(tenant => tenantIds.Contains(tenant.Id))
@@ -78,9 +84,13 @@ public sealed class GetContractQueryHandler(
                 contract.Version,
                 contract.Created,
                 contract.RoomId,
-                roomCode,
+                room.Code,
                 contract.StartDate,
                 contract.PlannedEndDate,
+                room.Capacity,
+                contract.Occupancies.Count(occupancy =>
+                    occupancy.Status != OccupancyStatus.Cancelled
+                ),
                 new ContractTermsDto(
                     terms.RentAmount,
                     CurrencyCodes.Vnd,
@@ -105,6 +115,18 @@ public sealed class GetContractQueryHandler(
                             tenants[member.TenantId].Email,
                             member.Role,
                             member.IsPrimary
+                        ))
+                        .ToList()
+                    : null,
+                canReadParticipants
+                    ? contract
+                        .Occupancies.OrderBy(occupancy => tenants[occupancy.TenantId].FullName)
+                        .Select(occupancy => new ContractOccupantDto(
+                            occupancy.TenantId,
+                            tenants[occupancy.TenantId].FullName,
+                            occupancy.Status.ToCanonicalValue(),
+                            occupancy.StartDate,
+                            occupancy.EndDate
                         ))
                         .ToList()
                     : null

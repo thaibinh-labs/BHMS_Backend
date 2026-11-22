@@ -21,6 +21,15 @@ public sealed class ContractMember : BaseEntity
 
     public bool IsPrimary => Role == ContractMemberRole.PrimaryContractHolder;
 
+    internal void ChangeRole(string role)
+    {
+        if (!ContractMemberRole.IsValid(role))
+        {
+            throw new ArgumentException("A valid member role is required.", nameof(role));
+        }
+        Role = role;
+    }
+
     internal static ContractMember Create(Guid contractId, Guid tenantId, string role)
     {
         if (tenantId == Guid.Empty)

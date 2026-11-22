@@ -58,6 +58,7 @@ internal static class ContractMutationAccess
     {
         var contract = await context
             .Contracts.Include(candidate => candidate.Members)
+            .Include(candidate => candidate.Occupancies)
             .SingleOrDefaultAsync(
                 candidate => candidate.Id == contractId && candidate.PropertyId == propertyId,
                 token

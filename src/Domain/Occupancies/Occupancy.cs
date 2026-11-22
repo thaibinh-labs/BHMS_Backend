@@ -1,0 +1,67 @@
+namespace BHMS_Backend.Domain.Occupancies;
+
+/// <summary>
+/// One Tenant's stay under one Contract. The Room is the Contract's Room, never copied here.
+/// Dates are business dates in Asia/Ho_Chi_Minh and the range is half open, <c>[start, end)</c>:
+/// <c>end</c> is the first day the Tenant is no longer there, and no end means still there.
+/// </summary>
+public sealed class Occupancy : BaseEntity
+{
+    private Occupancy() { }
+
+    public Guid ContractId { get; private set; }
+    public Guid TenantId { get; private set; }
+    public OccupancyStatus Status { get; private set; }
+
+    /// <summary>The planned start while planned, the actual move-in once active.</summary>
+    public DateOnly StartDate { get; private set; }
+
+    public DateOnly? EndDate { get; private set; }
+
+    /// <summary>A planned stay for an initial Occupant. Its end is unknown, so it is open.</summary>
+    internal static Occupancy Plan(Guid contractId, Guid tenantId, DateOnly plannedStart)
+    {
+        if (tenantId == Guid.Empty)
+        {
+            throw new ArgumentException("A Tenant is required.", nameof(tenantId));
+        }
+        return new Occupancy
+        {
+            ContractId = contractId,
+            TenantId = tenantId,
+            Status = OccupancyStatus.Planned,
+            StartDate = plannedStart,
+        };
+    }
+
+    internal void Replan(DateOnly plannedStart)
+    {
+        if (Status != OccupancyStatus.Planned)
+        {
+            throw new InvalidOperationException("Only a planned stay can be replanned.");
+        }
+        StartDate = plannedStart;
+    }
+
+    /// <summary>
+    /// Two ranges overlap when each start is before the other's end. A range whose start equals
+    /// its end is empty and overlaps nothing (DEC-086). A missing end is unbounded.
+    /// </summary>
+    public static bool Overlaps(
+        DateOnly firstStart,
+        DateOnly? firstEnd,
+        DateOnly secondStart,
+        DateOnly? secondEnd
+    )
+    {
+        if (firstEnd is { } a && a <= firstStart || secondEnd is { } b && b <= secondStart)
+        {
+            return false;
+        }
+        return (secondEnd is null || firstStart < secondEnd)
+            && (firstEnd is null || secondStart < firstEnd);
+    }
+
+    public bool OverlapsWith(DateOnly start, DateOnly? end) =>
+        Status != OccupancyStatus.Cancelled && Overlaps(StartDate, EndDate, start, end);
+}

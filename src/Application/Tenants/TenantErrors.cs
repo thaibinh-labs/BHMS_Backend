@@ -29,6 +29,9 @@ internal static class TenantErrors
     internal static ApplicationError OwnerOnly() =>
         ApplicationErrors.Forbidden(AuditReasonCode.TenantOwnerOnly);
 
+    internal static ApplicationError InUse() =>
+        ApplicationErrors.Lifecycle(TenantMessages.TenantInUse, AuditReasonCode.TenantInUse);
+
     internal static ApplicationError NoIdentityDocument() =>
         ApplicationErrors.Lifecycle(
             TenantMessages.IdentityDocumentRequired,

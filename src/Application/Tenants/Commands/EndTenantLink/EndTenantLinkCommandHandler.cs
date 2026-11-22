@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
@@ -100,6 +101,27 @@ public sealed class EndTenantLinkCommandHandler(
             if (tenant.ActiveLinkCount == 1)
             {
                 return Result<Tenant>.Failure(TenantErrors.LastLink());
+            }
+
+            // A participant of an unfinished or running Contract here keeps the link (DEC-086).
+            var inUse = await context
+                .Contracts.AsNoTracking()
+                .Where(contract =>
+                    contract.PropertyId == request.PropertyId
+                    && (
+                        contract.Status == ContractStatus.Draft
+                        || contract.Status == ContractStatus.PendingSignature
+                        || contract.Status == ContractStatus.Active
+                    )
+                    && (
+                        contract.Members.Any(member => member.TenantId == tenant.Id)
+                        || contract.Occupancies.Any(occupancy => occupancy.TenantId == tenant.Id)
+                    )
+                )
+                .AnyAsync(token);
+            if (inUse)
+            {
+                return Result<Tenant>.Failure(TenantErrors.InUse());
             }
 
             tenant.EndLink(request.PropertyId, timeProvider.GetUtcNow());

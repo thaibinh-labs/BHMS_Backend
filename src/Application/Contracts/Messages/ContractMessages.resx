@@ -30,4 +30,22 @@
   <data name="ChargeStartBasisInvalid" xml:space="preserve">
     <value>Choose contract_start or actual_move_in.</value>
   </data>
+  <data name="ParticipantNotEligible" xml:space="preserve">
+    <value>Each participant must be an active Tenant linked to this Property.</value>
+  </data>
+  <data name="CapacityExceeded" xml:space="preserve">
+    <value>The Occupants exceed the Room capacity of {0}.</value>
+  </data>
+  <data name="StayOverlap" xml:space="preserve">
+    <value>A participant already has an overlapping stay. Conflicting Contract: {0}.</value>
+  </data>
+  <data name="StayOverlapElsewhere" xml:space="preserve">
+    <value>A participant already has an overlapping stay.</value>
+  </data>
+  <data name="OccupantStartBeforeContract" xml:space="preserve">
+    <value>A stay cannot start before the Contract start date.</value>
+  </data>
+  <data name="ParticipantsRepeated" xml:space="preserve">
+    <value>A Tenant can appear only once among the members and once among the Occupants.</value>
+  </data>
 </root>

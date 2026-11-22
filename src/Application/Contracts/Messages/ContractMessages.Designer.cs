@@ -113,5 +113,59 @@ namespace BHMS_Backend.Application.Contracts.Messages {
                 return ResourceManager.GetString("SubmitIncomplete", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Each participant must be an active Tenant linked to this Property..
+        /// </summary>
+        internal static string ParticipantNotEligible {
+            get {
+                return ResourceManager.GetString("ParticipantNotEligible", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Occupants exceed the Room capacity of {0}..
+        /// </summary>
+        internal static string CapacityExceeded {
+            get {
+                return ResourceManager.GetString("CapacityExceeded", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A participant already has an overlapping stay. Conflicting Contract: {0}..
+        /// </summary>
+        internal static string StayOverlap {
+            get {
+                return ResourceManager.GetString("StayOverlap", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A participant already has an overlapping stay..
+        /// </summary>
+        internal static string StayOverlapElsewhere {
+            get {
+                return ResourceManager.GetString("StayOverlapElsewhere", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A stay cannot start before the Contract start date..
+        /// </summary>
+        internal static string OccupantStartBeforeContract {
+            get {
+                return ResourceManager.GetString("OccupantStartBeforeContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A Tenant can appear only once among the members and once among the Occupants..
+        /// </summary>
+        internal static string ParticipantsRepeated {
+            get {
+                return ResourceManager.GetString("ParticipantsRepeated", resourceCulture);
+            }
+        }
     }
 }

@@ -3,6 +3,7 @@ using System.Reflection;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Auditing;
@@ -62,6 +63,8 @@ public class ApplicationDbContext
     public DbSet<Contract> Contracts => Set<Contract>();
 
     public DbSet<ContractMember> ContractMembers => Set<ContractMember>();
+
+    public DbSet<Occupancy> Occupancies => Set<Occupancy>();
 
     internal DbSet<ContractCodeCounter> ContractCodeCounters => Set<ContractCodeCounter>();
 

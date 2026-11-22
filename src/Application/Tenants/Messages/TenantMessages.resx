@@ -54,4 +54,7 @@
   <data name="IdentityDocumentRequired" xml:space="preserve">
     <value>Add an identity document before attaching files.</value>
   </data>
+  <data name="TenantInUse" xml:space="preserve">
+    <value>The Tenant is a participant of a draft, pending or active Contract at this Property.</value>
+  </data>
 </root>

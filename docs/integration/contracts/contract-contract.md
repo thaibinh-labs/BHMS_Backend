@@ -6,9 +6,9 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) section 14; DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
-| Last reviewed | 2026-11-22 (slice A, Contract draft, implemented) |
+| Last reviewed | 2026-11-22 (slices A and B, draft and participants, implemented) |
 
-Covers the Contract draft: create, update, submit, revise, search and detail. Participants,
+Covers the Contract draft: create, update, participants, submit, revise, search and detail.
 Deposit, files, activation, move-in, cancel and closure are later slices and have no routes yet.
 Errors follow the [Problem Details contract](../api-error-contract.md); paging follows
 [pagination](../pagination.md).
@@ -16,7 +16,7 @@ Errors follow the [Problem Details contract](../api-error-contract.md); paging f
 ## Concepts
 
 - **Contract:** one agreement to rent one Room, with its own lifecycle and terms. Status is
-  `draft`, `pending_signature`, `active`, `ended` or `cancelled`. Slice A creates and moves only
+  `draft`, `pending_signature`, `active`, `ended` or `cancelled`. Slices A and B create and move only
   `draft` and `pending_signature`.
 - **A draft does not reserve the Room.** Several unfinished Contracts can name the same Room
   (BR-CONTRACT-015). Only activation, in a later slice, moves the Room.
@@ -33,15 +33,15 @@ All routes use contextual capabilities at the route Property ([DEC-074](../acces
 
 | Route | Needs |
 | --- | --- |
-| Create, update, submit, revise | `contract.manage` |
+| Create, update, save participants, submit, revise | `contract.manage` |
 | Search, detail | `contract.read` |
 | Search by `holderName` | `contract.read` and `contract.manage` |
 
 A Cashier holds `contract.read` but not `contract.manage` (DEC-086). The Cashier's view is split by
 that capability, not by `tenant.read`, which the Cashier also holds:
 
-- Detail omits the `members` key. The terms, the Room, `missingTerms` and `primaryHolderPhone`
-  stay.
+- Detail omits the `members` and `occupants` keys. The terms, the Room, `roomCapacity`,
+  `occupantCount`, `missingTerms` and `primaryHolderPhone` stay.
 - Search returns `holderName: null`. `holderPhone` is shown.
 - Search with `holderName` returns `403 forbidden`.
 
@@ -57,6 +57,7 @@ resource_not_found` answers a missing Contract and one of another Property.
 | `POST /search` | List and filter | `200`, page of summaries |
 | `GET /{contractId}` | Detail | `200` |
 | `PUT /{contractId}` | Replace the draft's editable fields | `200`, `{id, propertyId, code, status, version}` |
+| `PUT /{contractId}/participants` | Replace the members and the plan of initial Occupants | `200`, same body as update |
 | `POST /{contractId}/submit` | `draft` to `pending_signature` | `200`, same body as update |
 | `POST /{contractId}/revise` | `pending_signature` to `draft` | `200`, same body as update |
 
@@ -94,8 +95,50 @@ value. Only a `draft` can change.
 | --- | --- |
 | Stale `version` | `409 concurrency_conflict` |
 | Not a `draft` | `409 lifecycle_conflict` |
-| Room changed | The new Room is checked as in create |
+| Room changed | The new Room is checked as in create, and the planned Occupants must fit its capacity (`400 validation_failed` on `Occupants`) |
 | Nothing differs | `200` with the unchanged `version`, and no audit event |
+
+### Participants
+
+`PUT /{contractId}/participants` is a full replace while the Contract is a `draft`; every member
+and `version` are required.
+
+```json
+{
+  "primaryContractHolderTenantId": "guid",
+  "coTenantIds": ["guid"],
+  "occupants": [{ "tenantId": "guid", "plannedStartDate": "2026-12-01" }],
+  "version": 3
+}
+```
+
+- **Members** are the primary holder (exactly one) and any number of `co_tenant`s. A member is not
+  necessarily an Occupant, and an Occupant is not necessarily a member (BR-OCC-006), so the holder
+  can pay without living there.
+- **Occupants** are the people who will live in the Room. A missing `plannedStartDate` means the
+  Contract start date; an earlier one is `400 validation_failed`. Each Occupant becomes a
+  `planned` Occupancy with an open end.
+- Every participant must be an `active` Tenant with an active link at this Property; the holder
+  also needs a phone or an email. Anything else is `400 validation_failed` on
+  `PrimaryContractHolderTenantId`, `CoTenantIds` or `Occupants`, with the same message whether the
+  Tenant is missing, inactive, unlinked or elsewhere.
+- A Tenant appears once among the members and once among the Occupants; the holder is not repeated
+  in `coTenantIds`. A repeat is `400 validation_failed`.
+- The Occupants may not exceed the Room capacity: `400 validation_failed` on `Occupants`. The same
+  check runs again at activation, because the capacity can change in between.
+- A participant with another stay that is not `cancelled` and overlaps in time (BR-OCC-012,
+  half-open `[start, end)`; a missing end is open) returns `409 lifecycle_conflict`. The message
+  names the conflicting Contract code when that Contract is at this Property, and says nothing
+  more when it is elsewhere. A planned stay has an open end, so a Tenant planned in one unfinished
+  Contract is blocked from another until the first is cancelled or the Tenant is removed.
+- A stale `version` returns `409 concurrency_conflict`; a Contract that is not a `draft` returns
+  `409 lifecycle_conflict`. A save that changes nothing returns the unchanged `version` and writes
+  no audit event.
+- Moving the primary role to another member in one save is allowed. The Contract version, not a
+  database index, keeps two saves from both succeeding.
+- While a Tenant is a participant of a `draft`, `pending_signature` or `active` Contract at the
+  Property, its link there cannot be ended (see the
+  [Tenant contract](../tenants/tenant-contract.md)).
 
 ### Submit and revise
 
@@ -131,28 +174,34 @@ Each item: `id`, `code`, `roomId`, `roomCode`, `status`, `startDate`, `plannedEn
 ### Detail
 
 `id`, `propertyId`, `code`, `status`, `version`, `createdAt`, `roomId`, `roomCode`, `startDate`,
-`plannedEndDate`, `terms`, `missingTerms`, `primaryHolderPhone` and, with `contract.manage`,
-`members`.
+`plannedEndDate`, `roomCapacity`, `occupantCount`, `terms`, `missingTerms`, `primaryHolderPhone`
+and, with `contract.manage`, `members` and `occupants`.
 
 - `terms`: `rentAmount`, `currency` (`VND`), `billingCycle` (`monthly`), `billingDay`,
   `chargeStartBasis`, `agreedDepositAmount`, `textTerms`, `note`.
 - `missingTerms` lists what a submit still needs, in the order `BillingDay`, `ChargeStartBasis`,
   `AgreedDepositAmount`. It is empty when the terms are complete. A client can show it as a
   checklist before it offers Submit.
-- `members`: `tenantId`, `fullName`, `phone`, `email`, `role`, `isPrimary`. Slice A has the primary
-  holder only (`primary_contract_holder`). Sensitive Tenant fields are never part of it.
+- `members`: `tenantId`, `fullName`, `phone`, `email`, `role` (`primary_contract_holder` or
+  `co_tenant`), `isPrimary`, the primary holder first. Sensitive Tenant fields are never part of it.
+- `occupants`: `tenantId`, `fullName`, `status` (`planned`, `active`, `ended`, `cancelled`),
+  `startDate`, `endDate`.
+- `occupantCount` counts Occupancies that are not `cancelled`. It is the number to compare with
+  `roomCapacity` while planning. Once Occupants live there, the Room's current occupant count is
+  the count of `active` ones (BR-OCC-014).
 
 ## Audit
 
-Create, update, submit and revise each write one audit event on success with the actor, time and
+Create, update, save participants, submit and revise each write one audit event on success with the actor, time and
 Property. Update lists the names of the changed fields (`ChangedFields`), never values, amounts or
 participant data. A denied or failed attempt is audited separately.
 
 | Action | Resource |
 | --- | --- |
-| `contract.create`, `contract.update`, `contract.submit`, `contract.revise` | `Contract` |
+| `contract.create`, `contract.update`, `contract.participants_save`, `contract.submit`, `contract.revise` | `Contract` |
 
 ## Not in this slice
 
-Participants beyond the primary holder, Deposit, files, signed confirmation and activation,
-move-in, cancel, closure, and the ServicePolicyReference (Stage 5, DEC-086).
+Deposit, files, signed confirmation and activation, move-in, cancel, closure, and the
+ServicePolicyReference (Stage 5, DEC-086). Participants can be planned but not yet moved in:
+Occupancies stay `planned` until move-in is confirmed.

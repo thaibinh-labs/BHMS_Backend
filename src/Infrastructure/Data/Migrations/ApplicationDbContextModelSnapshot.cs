@@ -124,11 +124,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContractId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ContractMembers_ContractId_Primary")
-                        .HasFilter("\"Role\" = 'primary_contract_holder'");
-
                     b.HasIndex("TenantId");
 
                     b.HasIndex("ContractId", "TenantId")
@@ -138,6 +133,47 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.ToTable("ContractMembers", null, t =>
                         {
                             t.HasCheckConstraint("CK_ContractMembers_Role", "\"Role\" IN ('primary_contract_holder', 'co_tenant')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Occupancies.Occupancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId", "TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Occupancies_ContractId_TenantId");
+
+                    b.HasIndex("TenantId", "Status");
+
+                    b.ToTable("Occupancies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Occupancies_EndByStatus", "(\"Status\" IN ('planned', 'active') AND \"EndDate\" IS NULL) OR \"Status\" = 'cancelled' OR (\"Status\" = 'ended' AND \"EndDate\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Occupancies_Period", "\"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
+
+                            t.HasCheckConstraint("CK_Occupancies_Status", "\"Status\" IN ('planned', 'active', 'ended', 'cancelled')");
                         });
                 });
 
@@ -1279,6 +1315,23 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasConstraintName("FK_ContractMembers_Tenants_TenantId");
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Occupancies.Occupancy", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany("Occupancies")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Occupancies_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Occupancies_Tenants_TenantId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
@@ -1606,6 +1659,8 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
                 {
                     b.Navigation("Members");
+
+                    b.Navigation("Occupancies");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Tenants.Tenant", b =>

@@ -31,12 +31,9 @@ internal sealed class ContractMemberConfiguration : IEntityTypeConfiguration<Con
             .HasIndex(member => new { member.ContractId, member.TenantId })
             .IsUnique()
             .HasDatabaseName("UX_ContractMembers_ContractId_TenantId");
-        // Exactly one primary holder per Contract (BR-OCC-001).
-        builder
-            .HasIndex(member => member.ContractId)
-            .IsUnique()
-            .HasFilter("\"Role\" = 'primary_contract_holder'")
-            .HasDatabaseName("UX_ContractMembers_ContractId_Primary");
+        // Exactly one primary holder is a Contract rule, not an index: moving the role from one
+        // member to another in one save would trip a unique index. Every participant change
+        // touches the Contract row, so its version serializes two changes.
         builder.HasIndex(member => member.TenantId);
     }
 }

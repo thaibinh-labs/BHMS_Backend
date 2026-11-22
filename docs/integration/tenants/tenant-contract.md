@@ -234,7 +234,10 @@ the old link stays as history. One `tenant.link` audit holds the Tenant id and t
 **Unlink:** `POST /api/v1/properties/{propertyId}/tenants/{tenantId}/end-link`, body
 `{ "version": 123, "reason": "optional" }`. The Owner, or a caller with `tenant.manage` at the route
 Property. The Tenant must be actively linked there, otherwise `404 resource_not_found`. The last
-active link of a Tenant can't be ended: `409 lifecycle_conflict`. Success is `200` with
+active link of a Tenant can't be ended: `409 lifecycle_conflict`. A Tenant that is a member or an
+Occupant of a `draft`, `pending_signature` or `active` Contract at the route Property keeps its
+link the same way, until it is removed from that Contract or the Contract is `ended` or
+`cancelled` (DEC-086). Success is `200` with
 `{ "id", "propertyId", "version" }`. A caller without access to a Tenant elsewhere learns nothing
 about it. The reason is optional, at most 500 code points, and goes to the `tenant.end_link` audit.
 The ended link grants no read access (see Readable Tenant) and does not clear the shared flag.
