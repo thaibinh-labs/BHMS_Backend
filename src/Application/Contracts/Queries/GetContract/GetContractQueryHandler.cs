@@ -76,6 +76,12 @@ public sealed class GetContractQueryHandler(
             .OrderBy(deposit => deposit.Created)
             .ThenBy(deposit => deposit.Id)
             .ToListAsync(cancellationToken);
+        var attachments = await context
+            .ContractAttachments.AsNoTracking()
+            .Where(attachment => attachment.ContractId == contract.Id)
+            .OrderBy(attachment => attachment.UploadedAt)
+            .ThenBy(attachment => attachment.Id)
+            .ToListAsync(cancellationToken);
         var canReadParticipants = access.Value.EffectiveCapabilities.Contains(
             Capabilities.ContractManage
         );
@@ -119,6 +125,14 @@ public sealed class GetContractQueryHandler(
                         deposit.VoidReason,
                         deposit.VoidedAt,
                         deposit.Created
+                    ))
+                    .ToList(),
+                attachments
+                    .Select(attachment => new ContractAttachmentDto(
+                        attachment.Id,
+                        attachment.ContentType,
+                        attachment.Size,
+                        attachment.UploadedAt
                     ))
                     .ToList(),
                 terms.MissingForSubmit(),

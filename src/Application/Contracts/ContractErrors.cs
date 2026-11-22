@@ -2,6 +2,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Contracts.Messages;
+using BHMS_Backend.Domain.Contracts;
 
 namespace BHMS_Backend.Application.Contracts;
 
@@ -82,6 +83,21 @@ internal static class ContractErrors
         ApplicationErrors.Validation(
             fields.ToDictionary(field => field, _ => new[] { ContractMessages.FieldLocked }),
             AuditReasonCode.ContractFieldLocked
+        );
+
+    internal static ApplicationError FileEmpty() =>
+        ApplicationErrors.Validation(ContractFields.File, ContractMessages.FileEmpty);
+
+    internal static ApplicationError FileTooLarge() =>
+        ApplicationErrors.Validation(ContractFields.File, ContractMessages.FileTooLarge);
+
+    internal static ApplicationError FileTypeNotSupported() =>
+        ApplicationErrors.Validation(ContractFields.File, ContractMessages.FileTypeNotSupported);
+
+    internal static ApplicationError TooManyFiles() =>
+        ApplicationErrors.Lifecycle(
+            MessageText.Format(ContractMessages.TooManyFiles, ContractAttachment.MaxPerContract),
+            AuditReasonCode.ContractTooManyFiles
         );
 
     internal static ApplicationError SubmitIncomplete(IEnumerable<string> missingFields) =>

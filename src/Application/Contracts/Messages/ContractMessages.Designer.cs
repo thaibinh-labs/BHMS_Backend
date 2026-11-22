@@ -221,5 +221,41 @@ namespace BHMS_Backend.Application.Contracts.Messages {
                 return ResourceManager.GetString("FieldLocked", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The file is empty..
+        /// </summary>
+        internal static string FileEmpty {
+            get {
+                return ResourceManager.GetString("FileEmpty", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The file is larger than 10 MB..
+        /// </summary>
+        internal static string FileTooLarge {
+            get {
+                return ResourceManager.GetString("FileTooLarge", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use a JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF file..
+        /// </summary>
+        internal static string FileTypeNotSupported {
+            get {
+                return ResourceManager.GetString("FileTypeNotSupported", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A Contract holds at most {0} files. Remove one first..
+        /// </summary>
+        internal static string TooManyFiles {
+            get {
+                return ResourceManager.GetString("TooManyFiles", resourceCulture);
+            }
+        }
     }
 }

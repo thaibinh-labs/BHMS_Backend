@@ -8,4 +8,5 @@ public static class ContractFields
     public const string Occupants = "Occupants";
     public const string Participants = "Participants";
     public const string DepositAmount = "Amount";
+    public const string File = "File";
 }

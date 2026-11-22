@@ -63,6 +63,17 @@ public sealed record ContractDepositDto(
     DateTimeOffset RecordedAt
 );
 
+/// <summary>What a file is, never its content or where it is stored.</summary>
+public sealed record ContractAttachmentDto(
+    Guid Id,
+    string ContentType,
+    long Size,
+    DateTimeOffset UploadedAt
+);
+
+/// <summary>An opened file. The reader disposes <see cref="Content"/>.</summary>
+public sealed record ContractAttachmentFileDto(Stream Content, string ContentType, long Size);
+
 /// <summary>Holds no personal data, so the idempotency receipt holds none (DEC-079).</summary>
 public sealed record DepositRecordedDto(Guid Id, Guid ContractId, string Status);
 
@@ -110,6 +121,7 @@ public sealed record ContractDto(
     ContractTermsDto Terms,
     bool TermsLocked,
     IReadOnlyList<ContractDepositDto> Deposits,
+    IReadOnlyList<ContractAttachmentDto> Attachments,
     IReadOnlyList<string> MissingTerms,
     bool CanReadParticipants,
     string? PrimaryHolderPhone,

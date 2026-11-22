@@ -66,4 +66,16 @@
   <data name="FieldLocked" xml:space="preserve">
     <value>Trường này bị khóa sau khi ghi nhận tiền cọc. Hãy hủy khoản cọc trước.</value>
   </data>
+  <data name="FileEmpty" xml:space="preserve">
+    <value>Tệp trống.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>Tệp lớn hơn 10 MB.</value>
+  </data>
+  <data name="FileTypeNotSupported" xml:space="preserve">
+    <value>Dùng tệp JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC hoặc PDF.</value>
+  </data>
+  <data name="TooManyFiles" xml:space="preserve">
+    <value>Một hợp đồng chỉ có tối đa {0} tệp. Hãy gỡ bớt một tệp trước.</value>
+  </data>
 </root>

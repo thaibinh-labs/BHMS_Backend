@@ -66,4 +66,16 @@
   <data name="FieldLocked" xml:space="preserve">
     <value>This field is locked after a deposit is recorded. Void the deposit first.</value>
   </data>
+  <data name="FileEmpty" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>The file is larger than 10 MB.</value>
+  </data>
+  <data name="FileTypeNotSupported" xml:space="preserve">
+    <value>Use a JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF file.</value>
+  </data>
+  <data name="TooManyFiles" xml:space="preserve">
+    <value>A Contract holds at most {0} files. Remove one first.</value>
+  </data>
 </root>

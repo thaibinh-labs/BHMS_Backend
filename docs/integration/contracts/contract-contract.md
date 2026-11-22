@@ -6,11 +6,11 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) section 14; DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
-| Last reviewed | 2026-11-22 (slices A to C, draft, participants and deposit, implemented) |
+| Last reviewed | 2026-11-22 (slices A to D, draft, participants, deposit and files, implemented) |
 
 Covers the Contract draft: create, update, participants, submit, revise, search and detail, and
-the deposit: record, void and the Property list. Files, activation, move-in, cancel and closure are
-later slices and have no routes yet.
+the deposit: record, void and the Property list, and the Contract files. Activation, move-in,
+cancel and closure are later slices and have no routes yet.
 Errors follow the [Problem Details contract](../api-error-contract.md); paging follows
 [pagination](../pagination.md).
 
@@ -37,6 +37,8 @@ All routes use contextual capabilities at the route Property ([DEC-074](../acces
 | Create, update, save participants, submit, revise | `contract.manage` |
 | Record or void a deposit | `deposit.record` (Owner, Manager and Cashier) |
 | Deposit list | `contract.read` |
+| Add or remove a file | `contract.manage` |
+| Download a file | `contract.read` |
 | Search, detail | `contract.read` |
 | Search by `holderName` | `contract.read` and `contract.manage` |
 
@@ -44,7 +46,8 @@ A Cashier holds `contract.read` but not `contract.manage` (DEC-086). The Cashier
 that capability, not by `tenant.read`, which the Cashier also holds:
 
 - Detail omits the `members` and `occupants` keys. The terms, the Room, `roomCapacity`,
-  `occupantCount`, `termsLocked`, `deposits`, `missingTerms` and `primaryHolderPhone` stay.
+  `occupantCount`, `termsLocked`, `deposits`, `attachments`, `missingTerms` and
+  `primaryHolderPhone` stay.
 - Search returns `holderName: null`. `holderPhone` is shown.
 - Search with `holderName` returns `403 forbidden`.
 
@@ -63,6 +66,9 @@ resource_not_found` answers a missing Contract and one of another Property.
 | `PUT /{contractId}/participants` | Replace the members and the plan of initial Occupants | `200`, same body as update |
 | `POST /{contractId}/deposits` | Record the deposit actually collected | `201`, `{id, contractId, status}` |
 | `POST /{contractId}/deposits/{depositId}/void` | Void a wrongly recorded deposit | `200`, same body |
+| `POST /{contractId}/attachments` | Add a file (the bytes are the body) | `201`, `{id, contentType, size, uploadedAt}` |
+| `GET /{contractId}/attachments/{attachmentId}` | Download a file | `200`, the bytes |
+| `DELETE /{contractId}/attachments/{attachmentId}` | Remove a file | `200`, the removed file |
 | `POST /{contractId}/submit` | `draft` to `pending_signature` | `200`, same body as update |
 | `POST /{contractId}/revise` | `pending_signature` to `draft` | `200`, same body as update |
 
@@ -209,6 +215,31 @@ code first, then id.
 Each item: `id`, `code`, `roomId`, `roomCode`, `status`, `startDate`, `plannedEndDate`,
 `rentAmount`, `holderName`, `holderPhone`, `version`.
 
+### Files
+
+A Contract holds scans or photos of the signed paper (DEC-086, section 14.5).
+
+- **Limits:** at most 5 files per Contract, each at most 10 MB. A sixth file returns `409
+  lifecycle_conflict`; remove one first. An empty or larger file returns `400 validation_failed`
+  on `File`.
+- **Type:** an image or a PDF, decided from the first bytes, never from the client's content type or
+  file name: JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF. Anything else is `400 validation_failed`
+  on `File`. There is no virus scanning.
+- **Upload:** `POST /{contractId}/attachments` with the bytes as the request body. The request is
+  capped a little above 10 MB.
+- **Storage:** private. The bytes leave only through the download route after the permission
+  check, saved as a file (`Content-Disposition: attachment`, `nosniff`) and never cached. The file
+  name is not kept, so the list shows type, size and upload time only.
+- **Status:** files can be added or removed while the Contract is a `draft`, `pending_signature`
+  or `active` (BR-CONTRACT-013). An `ended` or `cancelled` Contract is read-only for files and
+  answers `409 lifecycle_conflict`; reading still works.
+- **Capabilities:** `contract.manage` writes. `contract.read` reads, a Cashier included, so a
+  Cashier can open the scans.
+- **Errors:** a Contract of another Property, a file that is not this Contract's and a missing file
+  return the same `404 resource_not_found`.
+- A file does not change the Contract `version`, so adding a scan never makes an open edit form
+  stale. Two uploads racing for the last slot cannot both succeed.
+
 ### Deposit list
 
 `POST /api/v1/properties/{propertyId}/deposits/search` needs `contract.read`, which a Cashier has.
@@ -230,7 +261,7 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
 
 `id`, `propertyId`, `code`, `status`, `version`, `createdAt`, `roomId`, `roomCode`, `startDate`,
 `plannedEndDate`, `roomCapacity`, `occupantCount`, `terms`, `termsLocked`, `deposits`,
-`missingTerms`, `primaryHolderPhone` and, with `contract.manage`, `members` and `occupants`.
+`attachments`, `missingTerms`, `primaryHolderPhone` and, with `contract.manage`, `members` and `occupants`.
 
 - `terms`: `rentAmount`, `currency` (`VND`), `billingCycle` (`monthly`), `billingDay`,
   `chargeStartBasis`, `agreedDepositAmount`, `textTerms`, `note`.
@@ -242,6 +273,8 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
 - `deposits`: every deposit of the Contract, voided ones included, oldest first: `id`, `amount`,
   `collectedOn`, `method`, `reference`, `status`, `voidReason`, `voidedAt`, `recordedAt`. Every
   reader sees it, a Cashier included.
+- `attachments`: every file, oldest first: `id`, `contentType`, `size`, `uploadedAt`. Every
+  reader sees the list.
 - `occupants`: `tenantId`, `fullName`, `status` (`planned`, `active`, `ended`, `cancelled`),
   `startDate`, `endDate`.
 - `occupantCount` counts Occupancies that are not `cancelled`. It is the number to compare with
@@ -260,9 +293,9 @@ separately.
 | --- | --- |
 | `contract.create`, `contract.update`, `contract.participants_save`, `contract.submit`, `contract.revise` | `Contract` |
 | `contract.deposit_record`, `contract.deposit_void` | `Contract` |
+| `contract.attachment_add`, `contract.attachment_remove` | `Contract` |
 
 ## Not in this slice
 
-Files, signed confirmation and activation (a deposit becomes `held` there), move-in, cancel,
-closure, and the ServicePolicyReference (Stage 5, DEC-086). Participants can be planned but not
+Signed confirmation and activation (a deposit becomes `held` there), move-in, cancel, closure, and the ServicePolicyReference (Stage 5, DEC-086). Participants can be planned but not
 yet moved in: Occupancies stay `planned` until move-in is confirmed.

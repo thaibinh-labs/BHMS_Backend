@@ -132,6 +132,13 @@ public sealed record ContractMemberResponse(
     bool IsPrimary
 );
 
+public sealed record ContractAttachmentResponse(
+    Guid Id,
+    string ContentType,
+    long Size,
+    DateTimeOffset UploadedAt
+);
+
 public sealed record DepositRecordedResponse(Guid Id, Guid ContractId, string Status);
 
 public sealed record ContractDepositResponse(
@@ -189,6 +196,7 @@ public sealed record ContractResponse(
     ContractTermsResponse Terms,
     bool TermsLocked,
     IReadOnlyList<ContractDepositResponse> Deposits,
+    IReadOnlyList<ContractAttachmentResponse> Attachments,
     IReadOnlyList<string> MissingTerms,
     [property: JsonIgnore] bool CanReadParticipants,
     string? PrimaryHolderPhone,

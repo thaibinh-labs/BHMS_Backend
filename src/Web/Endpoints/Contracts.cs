@@ -1,13 +1,16 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Contracts.Commands.AddContractAttachment;
 using BHMS_Backend.Application.Contracts.Commands.CreateContract;
 using BHMS_Backend.Application.Contracts.Commands.RecordDeposit;
+using BHMS_Backend.Application.Contracts.Commands.RemoveContractAttachment;
 using BHMS_Backend.Application.Contracts.Commands.ReviseContract;
 using BHMS_Backend.Application.Contracts.Commands.SaveContractParticipants;
 using BHMS_Backend.Application.Contracts.Commands.SubmitContract;
 using BHMS_Backend.Application.Contracts.Commands.UpdateContract;
 using BHMS_Backend.Application.Contracts.Commands.VoidDeposit;
 using BHMS_Backend.Application.Contracts.Queries.GetContract;
+using BHMS_Backend.Application.Contracts.Queries.GetContractAttachment;
 using BHMS_Backend.Application.Contracts.Queries.SearchContracts;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +19,9 @@ namespace BHMS_Backend.Web.Endpoints;
 
 public sealed class Contracts : IEndpointGroup
 {
+    // A little over the 10 MB file limit, so a larger file is a 400 and a huge one never loads.
+    private const long AttachmentRequestLimit = 11 * 1024 * 1024;
+
     public static string? RoutePrefix => "/api/v1/properties/{propertyId:guid}/contracts";
 
     public static void Map(RouteGroupBuilder groupBuilder)
@@ -45,6 +51,19 @@ public sealed class Contracts : IEndpointGroup
         groupBuilder
             .MapPost(VoidDeposit, "/{contractId:guid}/deposits/{depositId:guid}/void")
             .Produces<DepositRecordedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(AddContractAttachment, "/{contractId:guid}/attachments")
+            .Produces<ContractAttachmentResponse>(StatusCodes.Status201Created)
+            .WithMetadata(new RequestSizeLimitAttribute(AttachmentRequestLimit));
+        groupBuilder
+            .MapDelete(
+                RemoveContractAttachment,
+                "/{contractId:guid}/attachments/{attachmentId:guid}"
+            )
+            .Produces<ContractAttachmentResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapGet(GetContractAttachment, "/{contractId:guid}/attachments/{attachmentId:guid}")
+            .Produces(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(SubmitContract, "/{contractId:guid}/submit")
             .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
@@ -265,6 +284,86 @@ public sealed class Contracts : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<DepositRecordedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Add a Contract file")]
+    [EndpointDescription(
+        "Add one image or PDF to a Contract; send the bytes as the request body. Requires contextual contract.manage. The type is detected from the first bytes and the client content type is ignored: JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF, otherwise 400. At most 10 MB; an empty or larger file returns 400. A Contract holds at most 5 files: a sixth returns 409 lifecycle_conflict. Allowed while the Contract is a draft, pending_signature or active; an ended or cancelled Contract returns 409 lifecycle_conflict. The file is private and is never named in the audit. Returns id, contentType, size and uploadedAt."
+    )]
+    public static async Task<IResult> AddContractAttachment(
+        Guid propertyId,
+        Guid contractId,
+        HttpContext http,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        // Buffered so the content check can read the first bytes and then store the whole file.
+        // The request size limit bounds it, and its length is the file size.
+        await using var content = new MemoryStream();
+        await http.Request.Body.CopyToAsync(content, cancellationToken);
+        content.Position = 0;
+        var result = await sender.Send(
+            new AddContractAttachmentCommand(propertyId, contractId, content, content.Length),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Created(
+                $"/api/v1/properties/{propertyId:D}/contracts/{contractId:D}/attachments/{result.Value.Id:D}",
+                mapper.Map<ContractAttachmentResponse>(result.Value)
+            );
+    }
+
+    [EndpointSummary("Remove a Contract file")]
+    [EndpointDescription(
+        "Remove one file and delete it from storage. Requires contextual contract.manage. Allowed while the Contract is a draft, pending_signature or active; an ended or cancelled Contract returns 409 lifecycle_conflict. A file that is not this Contract's returns 404."
+    )]
+    public static async Task<IResult> RemoveContractAttachment(
+        Guid propertyId,
+        Guid contractId,
+        Guid attachmentId,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new RemoveContractAttachmentCommand(propertyId, contractId, attachmentId),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractAttachmentResponse>(result.Value));
+    }
+
+    [EndpointSummary("Download a Contract file")]
+    [EndpointDescription(
+        "Return one file with the content type the server detected. Requires contextual contract.read. The file is never public and is never cached. A Contract of another Property, a file that is not this Contract's and a missing file return the same 404."
+    )]
+    public static async Task<IResult> GetContractAttachment(
+        Guid propertyId,
+        Guid contractId,
+        Guid attachmentId,
+        ISender sender,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetContractAttachmentQuery(propertyId, contractId, attachmentId),
+            cancellationToken
+        );
+        if (result.IsFailure)
+        {
+            return result.Error.ToHttpResult();
+        }
+        // Saved as a file, never rendered by the browser, and never sniffed into another type.
+        http.Response.Headers.ContentDisposition = "attachment";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+
+        return TypedResults.Stream(result.Value.Content, result.Value.ContentType);
     }
 
     [EndpointSummary("Submit Contract for signature")]

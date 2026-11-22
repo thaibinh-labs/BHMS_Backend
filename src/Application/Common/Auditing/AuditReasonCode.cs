@@ -17,6 +17,7 @@ public static class AuditReasonCode
     public const string ContractDepositAmountMismatch = "contract.deposit_amount_mismatch";
     public const string ContractDepositExists = "contract.deposit_exists";
     public const string ContractFieldLocked = "contract.field_locked";
+    public const string ContractTooManyFiles = "contract.too_many_files";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
     public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";

@@ -101,6 +101,34 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
+    public static AuditOperationDefinition AddAttachment { get; } =
+        new(
+            AuditAction.AddContractAttachment,
+            AuditResourceType.Contract,
+            [],
+            requiredCapability: Capabilities.ContractManage,
+            requiresProperty: true
+        );
+
+    public static AuditOperationDefinition RemoveAttachment { get; } =
+        new(
+            AuditAction.RemoveContractAttachment,
+            AuditResourceType.Contract,
+            [],
+            requiredCapability: Capabilities.ContractManage,
+            requiresProperty: true
+        );
+
     public IEnumerable<AuditOperationDefinition> Definitions =>
-        [Create, Update, Submit, Revise, SaveParticipants, RecordDeposit, VoidDeposit];
+        [
+            Create,
+            Update,
+            Submit,
+            Revise,
+            SaveParticipants,
+            RecordDeposit,
+            VoidDeposit,
+            AddAttachment,
+            RemoveAttachment,
+        ];
 }

@@ -105,6 +105,41 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BlobKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId", "UploadedAt");
+
+                    b.ToTable("ContractAttachments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractAttachments_Size", "\"Size\" BETWEEN 1 AND 10485760");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractDeposit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1370,6 +1405,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.Navigation("Terms")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractAttachment", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractAttachments_Contracts_ContractId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractDeposit", b =>

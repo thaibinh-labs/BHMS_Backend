@@ -491,5 +491,23 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("VoidContractDeposit", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Add contract file.
+        /// </summary>
+        internal static string AddContractAttachment {
+            get {
+                return ResourceManager.GetString("AddContractAttachment", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Remove contract file.
+        /// </summary>
+        internal static string RemoveContractAttachment {
+            get {
+                return ResourceManager.GetString("RemoveContractAttachment", resourceCulture);
+            }
+        }
     }
 }

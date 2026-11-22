@@ -9,6 +9,7 @@ public static class ResourceNames
     public const string Tenant = "Tenant";
     public const string Contract = "Contract";
     public const string Deposit = "Deposit";
+    public const string ContractAttachment = "ContractAttachment";
     public const string TenantAttachment = "TenantAttachment";
     public const string User = "User";
     public const string Role = "Role";

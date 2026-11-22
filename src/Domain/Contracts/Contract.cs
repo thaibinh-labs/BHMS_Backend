@@ -244,6 +244,13 @@ public sealed class Contract : BaseAuditableEntity
         return LifecycleTransitionOutcome.Succeeded;
     }
 
+    /// <summary>
+    /// Files may be added, replaced or removed while the Contract is a draft, pending or active
+    /// (BR-CONTRACT-013); an ended or cancelled Contract is read-only.
+    /// </summary>
+    public bool AllowsFileChanges =>
+        Status is ContractStatus.Draft or ContractStatus.PendingSignature or ContractStatus.Active;
+
     /// <summary>A planned end may equal the start; it may not come before it (BR-CONTRACT-004).</summary>
     public static bool IsValidDates(DateOnly startDate, DateOnly? plannedEndDate) =>
         plannedEndDate is null || plannedEndDate >= startDate;
