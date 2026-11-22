@@ -48,4 +48,22 @@
   <data name="ParticipantsRepeated" xml:space="preserve">
     <value>A Tenant can appear only once among the members and once among the Occupants.</value>
   </data>
+  <data name="DepositNotRequired" xml:space="preserve">
+    <value>This Contract has no agreed deposit to collect.</value>
+  </data>
+  <data name="DepositAmountMismatch" xml:space="preserve">
+    <value>The amount must equal the agreed deposit of {0}.</value>
+  </data>
+  <data name="DepositExists" xml:space="preserve">
+    <value>This Contract already has a deposit. Void it first to record another.</value>
+  </data>
+  <data name="DepositReferenceRequired" xml:space="preserve">
+    <value>A bank transfer needs its transaction reference.</value>
+  </data>
+  <data name="DateAfterToday" xml:space="preserve">
+    <value>The date cannot be after today.</value>
+  </data>
+  <data name="FieldLocked" xml:space="preserve">
+    <value>This field is locked after a deposit is recorded. Void the deposit first.</value>
+  </data>
 </root>

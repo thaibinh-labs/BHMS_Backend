@@ -6,10 +6,11 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) section 14; DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
-| Last reviewed | 2026-11-22 (slices A and B, draft and participants, implemented) |
+| Last reviewed | 2026-11-22 (slices A to C, draft, participants and deposit, implemented) |
 
-Covers the Contract draft: create, update, participants, submit, revise, search and detail.
-Deposit, files, activation, move-in, cancel and closure are later slices and have no routes yet.
+Covers the Contract draft: create, update, participants, submit, revise, search and detail, and
+the deposit: record, void and the Property list. Files, activation, move-in, cancel and closure are
+later slices and have no routes yet.
 Errors follow the [Problem Details contract](../api-error-contract.md); paging follows
 [pagination](../pagination.md).
 
@@ -34,6 +35,8 @@ All routes use contextual capabilities at the route Property ([DEC-074](../acces
 | Route | Needs |
 | --- | --- |
 | Create, update, save participants, submit, revise | `contract.manage` |
+| Record or void a deposit | `deposit.record` (Owner, Manager and Cashier) |
+| Deposit list | `contract.read` |
 | Search, detail | `contract.read` |
 | Search by `holderName` | `contract.read` and `contract.manage` |
 
@@ -41,7 +44,7 @@ A Cashier holds `contract.read` but not `contract.manage` (DEC-086). The Cashier
 that capability, not by `tenant.read`, which the Cashier also holds:
 
 - Detail omits the `members` and `occupants` keys. The terms, the Room, `roomCapacity`,
-  `occupantCount`, `missingTerms` and `primaryHolderPhone` stay.
+  `occupantCount`, `termsLocked`, `deposits`, `missingTerms` and `primaryHolderPhone` stay.
 - Search returns `holderName: null`. `holderPhone` is shown.
 - Search with `holderName` returns `403 forbidden`.
 
@@ -58,6 +61,8 @@ resource_not_found` answers a missing Contract and one of another Property.
 | `GET /{contractId}` | Detail | `200` |
 | `PUT /{contractId}` | Replace the draft's editable fields | `200`, `{id, propertyId, code, status, version}` |
 | `PUT /{contractId}/participants` | Replace the members and the plan of initial Occupants | `200`, same body as update |
+| `POST /{contractId}/deposits` | Record the deposit actually collected | `201`, `{id, contractId, status}` |
+| `POST /{contractId}/deposits/{depositId}/void` | Void a wrongly recorded deposit | `200`, same body |
 | `POST /{contractId}/submit` | `draft` to `pending_signature` | `200`, same body as update |
 | `POST /{contractId}/revise` | `pending_signature` to `draft` | `200`, same body as update |
 
@@ -140,6 +145,39 @@ and `version` are required.
   Property, its link there cannot be ended (see the
   [Tenant contract](../tenants/tenant-contract.md)).
 
+### Deposit
+
+A deposit is the money actually collected. It belongs to the Contract, is not a Payment, is never
+revenue and never offsets a Debt (BR-DEPOSIT-009). It is separate from the agreed deposit, which
+is a term.
+
+**Record:** `POST /{contractId}/deposits` needs `deposit.record`, so a Cashier can record it.
+`Idempotency-Key` is required (DEC-079, DEC-080). The Contract must be a `draft` or
+`pending_signature`; any other status is `409 lifecycle_conflict`.
+
+| Field | Rule |
+| --- | --- |
+| amount | Required, VND. Must equal the agreed deposit exactly. A partial or excess amount is `400 validation_failed` on `Amount`. A Contract whose agreed deposit is zero or still unset returns `409 lifecycle_conflict`, because there is nothing to collect |
+| collectedOn | Required `YYYY-MM-DD`; not after today in Asia/Ho_Chi_Minh |
+| method | Required, `cash` or `bank_transfer` |
+| reference | Required for `bank_transfer` (the transaction reference), optional for `cash` (a receipt number); at most 200 characters |
+
+- A Contract can have one deposit that is not voided. A second one returns `409
+  duplicate_resource`, including when two requests race; one wins and the rest are refused.
+- Status starts `collected`. Activation, in a later slice, moves it to `held`.
+- **Lock:** while a deposit that is not voided stands, update refuses a change of `roomId`,
+  `rentAmount` or `agreedDepositAmount`, and the participants route refuses a change. Both return
+  `400 validation_failed` naming the locked fields (`RoomId`, `RentAmount`, `AgreedDepositAmount`
+  or `Participants`). Saving the same values is not a change and is not refused. Other fields stay
+  editable. Detail shows `termsLocked`.
+
+**Void:** `POST /{contractId}/deposits/{depositId}/void`, body `{ "reason": "..." }`, needs
+`deposit.record`. The reason is required, one line, at most 500 characters. Allowed only while the
+Contract is a `draft` or `pending_signature` and the deposit is `collected`; otherwise `409
+lifecycle_conflict`. An unknown deposit of this Contract is `404 resource_not_found`. The record
+stays with its reason, actor and time, no longer counts as the Contract's deposit, and lifts the
+lock, so a corrected deposit can be recorded (AC-MG03-007). After activation a void is refused.
+
 ### Submit and revise
 
 Both take `{version}`.
@@ -171,11 +209,28 @@ code first, then id.
 Each item: `id`, `code`, `roomId`, `roomCode`, `status`, `startDate`, `plannedEndDate`,
 `rentAmount`, `holderName`, `holderPhone`, `version`.
 
+### Deposit list
+
+`POST /api/v1/properties/{propertyId}/deposits/search` needs `contract.read`, which a Cashier has.
+Voided records are included and marked.
+
+| Field | Rule |
+| --- | --- |
+| contractId, roomId | Exact |
+| status | `collected`, `held` or `voided` |
+| method | `cash` or `bank_transfer` |
+| collectedFrom, collectedTo | Inclusive bounds on `collectedOn`; `collectedTo` is not before `collectedFrom` |
+| page, pageSize | Default 1 and 20, at most 100 |
+
+Criteria combine with AND. Scope applies before filters, `totalCount` and paging. Order is newest
+`collectedOn` first. Each item: `id`, `contractId`, `contractCode`, `roomId`, `roomCode`, `amount`,
+`collectedOn`, `method`, `reference`, `status`, `voidReason`, `recordedAt`.
+
 ### Detail
 
 `id`, `propertyId`, `code`, `status`, `version`, `createdAt`, `roomId`, `roomCode`, `startDate`,
-`plannedEndDate`, `roomCapacity`, `occupantCount`, `terms`, `missingTerms`, `primaryHolderPhone`
-and, with `contract.manage`, `members` and `occupants`.
+`plannedEndDate`, `roomCapacity`, `occupantCount`, `terms`, `termsLocked`, `deposits`,
+`missingTerms`, `primaryHolderPhone` and, with `contract.manage`, `members` and `occupants`.
 
 - `terms`: `rentAmount`, `currency` (`VND`), `billingCycle` (`monthly`), `billingDay`,
   `chargeStartBasis`, `agreedDepositAmount`, `textTerms`, `note`.
@@ -184,6 +239,9 @@ and, with `contract.manage`, `members` and `occupants`.
   checklist before it offers Submit.
 - `members`: `tenantId`, `fullName`, `phone`, `email`, `role` (`primary_contract_holder` or
   `co_tenant`), `isPrimary`, the primary holder first. Sensitive Tenant fields are never part of it.
+- `deposits`: every deposit of the Contract, voided ones included, oldest first: `id`, `amount`,
+  `collectedOn`, `method`, `reference`, `status`, `voidReason`, `voidedAt`, `recordedAt`. Every
+  reader sees it, a Cashier included.
 - `occupants`: `tenantId`, `fullName`, `status` (`planned`, `active`, `ended`, `cancelled`),
   `startDate`, `endDate`.
 - `occupantCount` counts Occupancies that are not `cancelled`. It is the number to compare with
@@ -192,16 +250,19 @@ and, with `contract.manage`, `members` and `occupants`.
 
 ## Audit
 
-Create, update, save participants, submit and revise each write one audit event on success with the actor, time and
+Create, update, save participants, deposit record, deposit void, submit and revise each write one audit event on success with the actor, time and
 Property. Update lists the names of the changed fields (`ChangedFields`), never values, amounts or
-participant data. A denied or failed attempt is audited separately.
+participant data. A deposit record lists only the method (`Method`), never the amount or the
+reference. A void carries its reason as the business reason. A denied or failed attempt is audited
+separately.
 
 | Action | Resource |
 | --- | --- |
 | `contract.create`, `contract.update`, `contract.participants_save`, `contract.submit`, `contract.revise` | `Contract` |
+| `contract.deposit_record`, `contract.deposit_void` | `Contract` |
 
 ## Not in this slice
 
-Deposit, files, signed confirmation and activation, move-in, cancel, closure, and the
-ServicePolicyReference (Stage 5, DEC-086). Participants can be planned but not yet moved in:
-Occupancies stay `planned` until move-in is confirmed.
+Files, signed confirmation and activation (a deposit becomes `held` there), move-in, cancel,
+closure, and the ServicePolicyReference (Stage 5, DEC-086). Participants can be planned but not
+yet moved in: Occupancies stay `planned` until move-in is confirmed.

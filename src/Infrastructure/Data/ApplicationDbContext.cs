@@ -64,6 +64,8 @@ public class ApplicationDbContext
 
     public DbSet<ContractMember> ContractMembers => Set<ContractMember>();
 
+    public DbSet<ContractDeposit> ContractDeposits => Set<ContractDeposit>();
+
     public DbSet<Occupancy> Occupancies => Set<Occupancy>();
 
     internal DbSet<ContractCodeCounter> ContractCodeCounters => Set<ContractCodeCounter>();

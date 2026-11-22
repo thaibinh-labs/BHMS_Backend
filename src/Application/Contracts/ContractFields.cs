@@ -6,4 +6,6 @@ public static class ContractFields
     public const string PrimaryContractHolder = "PrimaryContractHolderTenantId";
     public const string CoTenants = "CoTenantIds";
     public const string Occupants = "Occupants";
+    public const string Participants = "Participants";
+    public const string DepositAmount = "Amount";
 }

@@ -48,4 +48,22 @@
   <data name="ParticipantsRepeated" xml:space="preserve">
     <value>Một Tenant chỉ xuất hiện một lần trong danh sách thành viên và một lần trong danh sách người ở.</value>
   </data>
+  <data name="DepositNotRequired" xml:space="preserve">
+    <value>Hợp đồng này không có tiền cọc thỏa thuận để thu.</value>
+  </data>
+  <data name="DepositAmountMismatch" xml:space="preserve">
+    <value>Số tiền phải bằng tiền cọc thỏa thuận là {0}.</value>
+  </data>
+  <data name="DepositExists" xml:space="preserve">
+    <value>Hợp đồng này đã có tiền cọc. Hãy hủy khoản cọc đó trước khi ghi khoản khác.</value>
+  </data>
+  <data name="DepositReferenceRequired" xml:space="preserve">
+    <value>Chuyển khoản cần có mã giao dịch.</value>
+  </data>
+  <data name="DateAfterToday" xml:space="preserve">
+    <value>Ngày không được sau hôm nay.</value>
+  </data>
+  <data name="FieldLocked" xml:space="preserve">
+    <value>Trường này bị khóa sau khi ghi nhận tiền cọc. Hãy hủy khoản cọc trước.</value>
+  </data>
 </root>

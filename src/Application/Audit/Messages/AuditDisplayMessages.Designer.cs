@@ -473,5 +473,23 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("SaveContractParticipants", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Record contract deposit.
+        /// </summary>
+        internal static string RecordContractDeposit {
+            get {
+                return ResourceManager.GetString("RecordContractDeposit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Void contract deposit.
+        /// </summary>
+        internal static string VoidContractDeposit {
+            get {
+                return ResourceManager.GetString("VoidContractDeposit", resourceCulture);
+            }
+        }
     }
 }

@@ -130,6 +130,15 @@ public sealed class SaveContractParticipantsCommandHandler(
                 // Nothing differs: keep the version and write no audit.
                 return Result<Contract>.Success(contract);
             }
+            // The participants are locked once a deposit stands (BR-CONTRACT-012). Only a change
+            // is refused; the tracked edits are dropped before the failure is returned.
+            if (await ContractMutationAccess.HasLiveDepositAsync(context, contract.Id, token))
+            {
+                context.ClearTracking();
+                return Result<Contract>.Failure(
+                    ContractErrors.FieldsLocked([ContractFields.Participants])
+                );
+            }
             context.ContractMembers.AddRange(changes.AddedMembers);
             context.ContractMembers.RemoveRange(changes.RemovedMembers);
             context.Occupancies.AddRange(changes.AddedOccupancies);

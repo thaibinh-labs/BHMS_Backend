@@ -70,6 +70,12 @@ public sealed class GetContractQueryHandler(
                 tenant.Email,
             })
             .ToDictionaryAsync(tenant => tenant.Id, cancellationToken);
+        var deposits = await context
+            .ContractDeposits.AsNoTracking()
+            .Where(deposit => deposit.ContractId == contract.Id)
+            .OrderBy(deposit => deposit.Created)
+            .ThenBy(deposit => deposit.Id)
+            .ToListAsync(cancellationToken);
         var canReadParticipants = access.Value.EffectiveCapabilities.Contains(
             Capabilities.ContractManage
         );
@@ -101,6 +107,20 @@ public sealed class GetContractQueryHandler(
                     terms.TextTerms,
                     terms.Note
                 ),
+                deposits.Any(deposit => deposit.Status != DepositStatus.Voided),
+                deposits
+                    .Select(deposit => new ContractDepositDto(
+                        deposit.Id,
+                        deposit.Amount,
+                        deposit.CollectedOn,
+                        deposit.Method,
+                        deposit.Reference,
+                        deposit.Status.ToCanonicalValue(),
+                        deposit.VoidReason,
+                        deposit.VoidedAt,
+                        deposit.Created
+                    ))
+                    .ToList(),
                 terms.MissingForSubmit(),
                 canReadParticipants,
                 holder?.Phone,

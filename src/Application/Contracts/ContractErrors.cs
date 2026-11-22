@@ -57,6 +57,33 @@ internal static class ContractErrors
             AuditReasonCode.ContractStayOverlap
         );
 
+    internal static ApplicationError DepositNotRequired() =>
+        ApplicationErrors.Lifecycle(
+            ContractMessages.DepositNotRequired,
+            AuditReasonCode.ContractDepositNotRequired
+        );
+
+    internal static ApplicationError DepositAmountMismatch(long agreed) =>
+        ApplicationErrors.Validation(
+            ContractFields.DepositAmount,
+            MessageText.Format(ContractMessages.DepositAmountMismatch, agreed),
+            AuditReasonCode.ContractDepositAmountMismatch
+        );
+
+    /// <summary>One live deposit per Contract; the unique index decides a race.</summary>
+    internal static ApplicationError DepositExists() =>
+        ApplicationErrors.Duplicate(
+            ContractMessages.DepositExists,
+            AuditReasonCode.ContractDepositExists
+        );
+
+    /// <summary>Names each locked field, so the client can mark them (BR-CONTRACT-012).</summary>
+    internal static ApplicationError FieldsLocked(IEnumerable<string> fields) =>
+        ApplicationErrors.Validation(
+            fields.ToDictionary(field => field, _ => new[] { ContractMessages.FieldLocked }),
+            AuditReasonCode.ContractFieldLocked
+        );
+
     internal static ApplicationError SubmitIncomplete(IEnumerable<string> missingFields) =>
         ApplicationErrors.Validation(
             missingFields.ToDictionary(

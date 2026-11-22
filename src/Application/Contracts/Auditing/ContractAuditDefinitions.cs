@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Contracts;
 
 namespace BHMS_Backend.Application.Contracts.Auditing;
 
@@ -67,6 +68,39 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
+    /// <summary>How the money came in: cash or bank transfer. Never the amount or the reference.</summary>
+    public static AuditField<string?> DepositMethodField { get; } =
+        new(
+            "Method",
+            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.ContractRead),
+            value => value,
+            value => value is null || DepositMethod.IsValid(value),
+            DepositMethod.All
+        );
+
+    public static AuditOperationDefinition RecordDeposit { get; } =
+        new(
+            AuditAction.RecordContractDeposit,
+            AuditResourceType.Contract,
+            [DepositMethodField],
+            requiredCapability: Capabilities.DepositRecord,
+            requiresProperty: true
+        );
+
+    public static AuditOperationDefinition VoidDeposit { get; } =
+        new(
+            AuditAction.VoidContractDeposit,
+            AuditResourceType.Contract,
+            [],
+            businessReason: AuditVisibilityRequirement.OwnerOrAnyCapability(
+                Capabilities.DepositRecord,
+                Capabilities.ContractRead
+            ),
+            requiredCapability: Capabilities.DepositRecord,
+            requiresReason: true,
+            requiresProperty: true
+        );
+
     public IEnumerable<AuditOperationDefinition> Definitions =>
-        [Create, Update, Submit, Revise, SaveParticipants];
+        [Create, Update, Submit, Revise, SaveParticipants, RecordDeposit, VoidDeposit];
 }

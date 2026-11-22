@@ -150,4 +150,10 @@
   <data name="SaveContractParticipants" xml:space="preserve">
     <value>Save contract participants</value>
   </data>
+  <data name="RecordContractDeposit" xml:space="preserve">
+    <value>Record contract deposit</value>
+  </data>
+  <data name="VoidContractDeposit" xml:space="preserve">
+    <value>Void contract deposit</value>
+  </data>
 </root>

@@ -1,10 +1,12 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Commands.CreateContract;
+using BHMS_Backend.Application.Contracts.Commands.RecordDeposit;
 using BHMS_Backend.Application.Contracts.Commands.ReviseContract;
 using BHMS_Backend.Application.Contracts.Commands.SaveContractParticipants;
 using BHMS_Backend.Application.Contracts.Commands.SubmitContract;
 using BHMS_Backend.Application.Contracts.Commands.UpdateContract;
+using BHMS_Backend.Application.Contracts.Commands.VoidDeposit;
 using BHMS_Backend.Application.Contracts.Queries.GetContract;
 using BHMS_Backend.Application.Contracts.Queries.SearchContracts;
 using BHMS_Backend.Web.Contracts;
@@ -36,6 +38,13 @@ public sealed class Contracts : IEndpointGroup
         groupBuilder
             .MapPut(SaveContractParticipants, "/{contractId:guid}/participants")
             .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(RecordDeposit, "/{contractId:guid}/deposits")
+            .Produces<DepositRecordedResponse>(StatusCodes.Status201Created)
+            .WithIdempotency(Capabilities.DepositRecord, propertyScoped: true, required: true);
+        groupBuilder
+            .MapPost(VoidDeposit, "/{contractId:guid}/deposits/{depositId:guid}/void")
+            .Produces<DepositRecordedResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(SubmitContract, "/{contractId:guid}/submit")
             .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
@@ -201,6 +210,61 @@ public sealed class Contracts : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Record Contract deposit")]
+    [EndpointDescription(
+        "Record the deposit actually collected for a draft or pending_signature Contract. Requires contextual deposit.record, so a Cashier can record it. The Idempotency-Key header is required. amount must equal the agreed deposit exactly (a partial or excess amount returns 400 validation_failed on Amount); a Contract whose agreed deposit is zero or unset returns 409 lifecycle_conflict. collectedOn may not be in the future. method is cash or bank_transfer; a bank transfer needs reference, cash may carry a receipt number. A Contract already holding a deposit that is not voided returns 409 duplicate_resource. Recording a deposit locks rent, agreed deposit, Room and participants until it is voided. This is not a Payment and not revenue."
+    )]
+    public static async Task<IResult> RecordDeposit(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] RecordDepositRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new RecordDepositCommand(
+                propertyId,
+                contractId,
+                request.Amount,
+                request.CollectedOn,
+                request.Method,
+                request.Reference
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Created(
+                $"/api/v1/properties/{propertyId:D}/contracts/{contractId:D}",
+                mapper.Map<DepositRecordedResponse>(result.Value)
+            );
+    }
+
+    [EndpointSummary("Void Contract deposit")]
+    [EndpointDescription(
+        "Cancel a deposit that was recorded wrongly. Requires contextual deposit.record and a meaningful reason. Allowed only while the Contract is a draft or pending_signature and the deposit is collected; otherwise 409 lifecycle_conflict. The record stays with its reason, actor and time, and no longer counts as the Contract's deposit, so a new one can be recorded and the locked fields open again. After activation a void is refused."
+    )]
+    public static async Task<IResult> VoidDeposit(
+        Guid propertyId,
+        Guid contractId,
+        Guid depositId,
+        [FromBody] VoidDepositRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new VoidDepositCommand(propertyId, contractId, depositId, request.Reason),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<DepositRecordedResponse>(result.Value));
     }
 
     [EndpointSummary("Submit Contract for signature")]

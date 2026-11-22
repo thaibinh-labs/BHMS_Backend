@@ -105,6 +105,80 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractDeposit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("CollectedOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VoidedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ContractDeposits_ContractId_Open")
+                        .HasFilter("\"Status\" <> 'voided'");
+
+                    b.HasIndex("Status", "CollectedOn");
+
+                    b.ToTable("ContractDeposits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractDeposits_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_ContractDeposits_BankReference", "\"Method\" <> 'bank_transfer' OR (\"Reference\" IS NOT NULL AND length(btrim(\"Reference\")) > 0)");
+
+                            t.HasCheckConstraint("CK_ContractDeposits_Method", "\"Method\" IN ('cash', 'bank_transfer')");
+
+                            t.HasCheckConstraint("CK_ContractDeposits_Status", "\"Status\" IN ('collected', 'held', 'voided')");
+
+                            t.HasCheckConstraint("CK_ContractDeposits_Void", "(\"Status\" = 'voided' AND \"VoidReason\" IS NOT NULL AND length(btrim(\"VoidReason\")) > 0 AND \"VoidedAt\" IS NOT NULL AND \"VoidedBy\" IS NOT NULL) OR (\"Status\" <> 'voided' AND \"VoidReason\" IS NULL AND \"VoidedAt\" IS NULL AND \"VoidedBy\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractMember", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1296,6 +1370,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.Navigation("Terms")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractDeposit", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractDeposits_Contracts_ContractId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.ContractMember", b =>

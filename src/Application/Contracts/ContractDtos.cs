@@ -50,6 +50,38 @@ public sealed record ContractMemberDto(
     bool IsPrimary
 );
 
+/// <summary>The money collected for a Contract; the reference is shown to every reader.</summary>
+public sealed record ContractDepositDto(
+    Guid Id,
+    long Amount,
+    DateOnly CollectedOn,
+    string Method,
+    string? Reference,
+    string Status,
+    string? VoidReason,
+    DateTimeOffset? VoidedAt,
+    DateTimeOffset RecordedAt
+);
+
+/// <summary>Holds no personal data, so the idempotency receipt holds none (DEC-079).</summary>
+public sealed record DepositRecordedDto(Guid Id, Guid ContractId, string Status);
+
+/// <summary>One deposit in the Property list, with the Contract and Room it belongs to.</summary>
+public sealed record DepositSummaryDto(
+    Guid Id,
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    long Amount,
+    DateOnly CollectedOn,
+    string Method,
+    string? Reference,
+    string Status,
+    string? VoidReason,
+    DateTimeOffset RecordedAt
+);
+
 public sealed record ContractOccupantDto(
     Guid TenantId,
     string FullName,
@@ -76,6 +108,8 @@ public sealed record ContractDto(
     int RoomCapacity,
     int OccupantCount,
     ContractTermsDto Terms,
+    bool TermsLocked,
+    IReadOnlyList<ContractDepositDto> Deposits,
     IReadOnlyList<string> MissingTerms,
     bool CanReadParticipants,
     string? PrimaryHolderPhone,

@@ -15,6 +15,10 @@ public sealed class ContractResponseMappingProfile : Profile
         CreateMap<PagedResult<ContractSummaryDto>, PageResponse<ContractSummaryResponse>>();
         CreateMap<ContractTermsDto, ContractTermsResponse>();
         CreateMap<ContractMemberDto, ContractMemberResponse>();
+        CreateMap<DepositRecordedDto, DepositRecordedResponse>();
+        CreateMap<ContractDepositDto, ContractDepositResponse>();
+        CreateMap<DepositSummaryDto, DepositSummaryResponse>();
+        CreateMap<PagedResult<DepositSummaryDto>, PageResponse<DepositSummaryResponse>>();
         CreateMap<ContractOccupantDto, ContractOccupantResponse>();
         CreateMap<ContractDto, ContractResponse>();
     }

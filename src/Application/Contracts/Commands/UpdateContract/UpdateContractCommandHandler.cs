@@ -106,6 +106,28 @@ public sealed class UpdateContractCommandHandler(
                 }
             }
 
+            // Rent, agreed deposit and Room are locked once a deposit stands (BR-CONTRACT-012).
+            if (await ContractMutationAccess.HasLiveDepositAsync(context, contract.Id, token))
+            {
+                var locked = new List<string>();
+                if (request.RoomId != contract.RoomId)
+                {
+                    locked.Add(nameof(request.RoomId));
+                }
+                if (request.RentAmount != contract.Terms.RentAmount)
+                {
+                    locked.Add(nameof(request.RentAmount));
+                }
+                if (request.AgreedDepositAmount != contract.Terms.AgreedDepositAmount)
+                {
+                    locked.Add(nameof(request.AgreedDepositAmount));
+                }
+                if (locked.Count > 0)
+                {
+                    return Result<Contract>.Failure(ContractErrors.FieldsLocked(locked));
+                }
+            }
+
             var terms = ContractTerms.Create(
                 request.RentAmount,
                 request.BillingDay,

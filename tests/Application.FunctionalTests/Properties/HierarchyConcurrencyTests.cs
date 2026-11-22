@@ -230,6 +230,8 @@ public sealed class HierarchyConcurrencyTests : TestBase
 
         public DbSet<ContractMember> ContractMembers => inner.ContractMembers;
 
+        public DbSet<ContractDeposit> ContractDeposits => inner.ContractDeposits;
+
         public DbSet<Occupancy> Occupancies => inner.Occupancies;
 
         public void SetOriginalTenantVersion(Tenant tenant, uint version) =>

@@ -47,6 +47,31 @@ public sealed record SaveContractParticipantsRequest(
     [property: JsonRequired] uint Version
 );
 
+/// <summary>Reference is required for a bank transfer and optional for cash.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RecordDepositRequest(
+    [property: JsonRequired] long Amount,
+    [property: JsonRequired] DateOnly CollectedOn,
+    [property: JsonRequired] string Method,
+    string? Reference = null
+);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VoidDepositRequest([property: JsonRequired] string Reason);
+
+/// <summary>Criteria for the Property deposit list; the Property comes from the route.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SearchDepositsRequest(
+    Guid? ContractId = null,
+    Guid? RoomId = null,
+    string? Status = null,
+    string? Method = null,
+    DateOnly? CollectedFrom = null,
+    DateOnly? CollectedTo = null,
+    int Page = 1,
+    int PageSize = 20
+);
+
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ContractVersionRequest([property: JsonRequired] uint Version);
 
@@ -107,6 +132,35 @@ public sealed record ContractMemberResponse(
     bool IsPrimary
 );
 
+public sealed record DepositRecordedResponse(Guid Id, Guid ContractId, string Status);
+
+public sealed record ContractDepositResponse(
+    Guid Id,
+    long Amount,
+    DateOnly CollectedOn,
+    string Method,
+    string? Reference,
+    string Status,
+    string? VoidReason,
+    DateTimeOffset? VoidedAt,
+    DateTimeOffset RecordedAt
+);
+
+public sealed record DepositSummaryResponse(
+    Guid Id,
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    long Amount,
+    DateOnly CollectedOn,
+    string Method,
+    string? Reference,
+    string Status,
+    string? VoidReason,
+    DateTimeOffset RecordedAt
+);
+
 public sealed record ContractOccupantResponse(
     Guid TenantId,
     string FullName,
@@ -133,6 +187,8 @@ public sealed record ContractResponse(
     int RoomCapacity,
     int OccupantCount,
     ContractTermsResponse Terms,
+    bool TermsLocked,
+    IReadOnlyList<ContractDepositResponse> Deposits,
     IReadOnlyList<string> MissingTerms,
     [property: JsonIgnore] bool CanReadParticipants,
     string? PrimaryHolderPhone,

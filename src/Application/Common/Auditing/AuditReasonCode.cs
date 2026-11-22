@@ -13,6 +13,10 @@ public static class AuditReasonCode
     public const string ContractParticipantNotEligible = "contract.participant_not_eligible";
     public const string ContractCapacityExceeded = "contract.capacity_exceeded";
     public const string ContractStayOverlap = "contract.stay_overlap";
+    public const string ContractDepositNotRequired = "contract.deposit_not_required";
+    public const string ContractDepositAmountMismatch = "contract.deposit_amount_mismatch";
+    public const string ContractDepositExists = "contract.deposit_exists";
+    public const string ContractFieldLocked = "contract.field_locked";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
     public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";

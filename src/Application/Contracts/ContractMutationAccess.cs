@@ -53,16 +53,19 @@ internal static class ContractMutationAccess
         IApplicationDbContext context,
         Guid propertyId,
         Guid contractId,
-        CancellationToken token
+        CancellationToken token,
+        bool withParticipants = true
     )
     {
-        var contract = await context
-            .Contracts.Include(candidate => candidate.Members)
-            .Include(candidate => candidate.Occupancies)
-            .SingleOrDefaultAsync(
-                candidate => candidate.Id == contractId && candidate.PropertyId == propertyId,
-                token
-            );
+        var query = withParticipants
+            ? context
+                .Contracts.Include(candidate => candidate.Members)
+                .Include(candidate => candidate.Occupancies)
+            : context.Contracts.AsQueryable();
+        var contract = await query.SingleOrDefaultAsync(
+            candidate => candidate.Id == contractId && candidate.PropertyId == propertyId,
+            token
+        );
         return contract is null
             ? Result<Contract>.Failure(
                 ApplicationErrors.NotFound(
@@ -73,6 +76,17 @@ internal static class ContractMutationAccess
             )
             : Result<Contract>.Success(contract);
     }
+
+    /// <summary>A deposit that is not voided locks rent, agreed deposit, Room and participants.</summary>
+    internal static Task<bool> HasLiveDepositAsync(
+        IApplicationDbContext context,
+        Guid contractId,
+        CancellationToken token
+    ) =>
+        context.ContractDeposits.AnyAsync(
+            deposit => deposit.ContractId == contractId && deposit.Status != DepositStatus.Voided,
+            token
+        );
 
     /// <summary>The Room must be in the Property and not inactive (BR-CONTRACT-002).</summary>
     internal static async Task<Result<Room>> LoadRentableRoomAsync(

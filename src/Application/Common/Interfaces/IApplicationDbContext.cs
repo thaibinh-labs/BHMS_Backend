@@ -25,6 +25,8 @@ public interface IApplicationDbContext
 
     DbSet<ContractMember> ContractMembers { get; }
 
+    DbSet<ContractDeposit> ContractDeposits { get; }
+
     DbSet<Occupancy> Occupancies { get; }
 
     void SetOriginalRoomVersion(Room room, uint version);

@@ -167,5 +167,59 @@ namespace BHMS_Backend.Application.Contracts.Messages {
                 return ResourceManager.GetString("ParticipantsRepeated", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This Contract has no agreed deposit to collect..
+        /// </summary>
+        internal static string DepositNotRequired {
+            get {
+                return ResourceManager.GetString("DepositNotRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The amount must equal the agreed deposit of {0}..
+        /// </summary>
+        internal static string DepositAmountMismatch {
+            get {
+                return ResourceManager.GetString("DepositAmountMismatch", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This Contract already has a deposit. Void it first to record another..
+        /// </summary>
+        internal static string DepositExists {
+            get {
+                return ResourceManager.GetString("DepositExists", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A bank transfer needs its transaction reference..
+        /// </summary>
+        internal static string DepositReferenceRequired {
+            get {
+                return ResourceManager.GetString("DepositReferenceRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The date cannot be after today..
+        /// </summary>
+        internal static string DateAfterToday {
+            get {
+                return ResourceManager.GetString("DateAfterToday", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This field is locked after a deposit is recorded. Void the deposit first..
+        /// </summary>
+        internal static string FieldLocked {
+            get {
+                return ResourceManager.GetString("FieldLocked", resourceCulture);
+            }
+        }
     }
 }

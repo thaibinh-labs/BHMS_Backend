@@ -135,6 +135,15 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<ContractDeposit> ContractDeposits
+        {
+            get
+            {
+                CheckRead();
+                return inner.ContractDeposits;
+            }
+        }
+
         public DbSet<Occupancy> Occupancies
         {
             get
