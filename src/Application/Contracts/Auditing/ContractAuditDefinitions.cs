@@ -125,8 +125,7 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             "RoomTarget",
             AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.ContractRead),
             value => value,
-            value => value is null || ContractRoomTarget.IsValid(value),
-            ContractRoomTarget.All
+            value => value is null || Contract.IsValidRoomTarget(value)
         );
 
     public static AuditOperationDefinition Cancel { get; } =

@@ -1,3 +1,4 @@
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Tenants;
@@ -16,7 +17,7 @@ internal sealed class OccupancyConfiguration : IEntityTypeConfiguration<Occupanc
             {
                 table.HasCheckConstraint(
                     "CK_Occupancies_Status",
-                    $"\"Status\" IN ({string.Join(", ", OccupancyStatusValues.All.Select(value => $"'{value}'"))})"
+                    $"\"Status\" IN ('{OccupancyStatusValues.Planned}', '{StatusValues.Active}', '{OccupancyStatusValues.Ended}', '{OccupancyStatusValues.Cancelled}')"
                 );
                 // A zero-length stay (end equals start) is valid; an end before the start is not.
                 table.HasCheckConstraint(
@@ -45,7 +46,7 @@ internal sealed class OccupancyConfiguration : IEntityTypeConfiguration<Occupanc
             .HasForeignKey(occupancy => occupancy.TenantId)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_Occupancies_Tenants_TenantId");
-        // One stay per Tenant and Contract (BR-OCC-009); replans keep the row.
+        // One stay per Tenant and Contract; replans keep the row.
         builder
             .HasIndex(occupancy => new { occupancy.ContractId, occupancy.TenantId })
             .IsUnique()

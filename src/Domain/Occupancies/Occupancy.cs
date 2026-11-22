@@ -90,7 +90,7 @@ public sealed class Occupancy : BaseEntity
 
     /// <summary>
     /// Two ranges overlap when each start is before the other's end. A range whose start equals
-    /// its end is empty and overlaps nothing (DEC-086). A missing end is unbounded.
+    /// its end is empty and overlaps nothing. A missing end is unbounded.
     /// </summary>
     public static bool Overlaps(
         DateOnly firstStart,

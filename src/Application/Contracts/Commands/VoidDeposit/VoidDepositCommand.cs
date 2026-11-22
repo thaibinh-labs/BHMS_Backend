@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.VoidDeposit;
 
 /// <summary>
 /// Cancels a deposit that was recorded wrongly, while the Contract is a draft or pending. The
-/// record stays with its reason. After activation a void is refused (BR-DEPOSIT-008).
+/// record stays with its reason. After activation a void is refused.
 /// </summary>
 [Authorize(Capabilities.DepositRecord, AuthorizationScope.Property)]
 public sealed record VoidDepositCommand(

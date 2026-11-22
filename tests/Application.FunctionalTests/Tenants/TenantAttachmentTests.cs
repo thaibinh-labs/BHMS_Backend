@@ -14,7 +14,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Tenants;
 
-/// <summary>Identity-document attachments, DEC-083 and DEC-084.</summary>
 public sealed class TenantAttachmentTests : TestBase
 {
     private static readonly byte[] s_png =

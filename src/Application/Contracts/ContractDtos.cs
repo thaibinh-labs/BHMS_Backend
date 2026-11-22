@@ -1,6 +1,6 @@
 namespace BHMS_Backend.Application.Contracts;
 
-/// <summary>Holds no personal data, so the idempotency receipt holds none (DEC-079).</summary>
+/// <summary>Holds no personal data, so the idempotency receipt holds none.</summary>
 public sealed record ContractCreatedDto(Guid Id, Guid PropertyId, string Code, uint Version);
 
 /// <summary>What a change returns; the client loads the detail for the rest.</summary>
@@ -14,7 +14,7 @@ public sealed record ContractUpdatedDto(
 
 /// <summary>
 /// One row of the list. The holder name is null unless the caller has contract.manage; the phone
-/// is shown to every reader (DEC-086).
+/// is shown to every reader.
 /// </summary>
 public sealed record ContractSummaryDto(
     Guid Id,
@@ -74,7 +74,7 @@ public sealed record ContractAttachmentDto(
 /// <summary>An opened file. The reader disposes <see cref="Content"/>.</summary>
 public sealed record ContractAttachmentFileDto(Stream Content, string ContentType, long Size);
 
-/// <summary>Holds no personal data, so the idempotency receipt holds none (DEC-079).</summary>
+/// <summary>Holds no personal data, so the idempotency receipt holds none.</summary>
 public sealed record DepositRecordedDto(Guid Id, Guid ContractId, string Status);
 
 /// <summary>One deposit in the Property list, with the Contract and Room it belongs to.</summary>

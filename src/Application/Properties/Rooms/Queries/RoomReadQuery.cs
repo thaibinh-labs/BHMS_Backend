@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Queries;
@@ -10,6 +11,9 @@ internal sealed class RoomReadRow
     public required Property Property { get; init; }
     public Building? Building { get; init; }
     public Floor? Floor { get; init; }
+
+    /// <summary>Active Occupancies under Contracts of this Room.</summary>
+    public int CurrentOccupantCount { get; init; }
 }
 
 internal static class RoomReadQuery
@@ -39,6 +43,13 @@ internal static class RoomReadQuery
                 Property = property,
                 Building = building,
                 Floor = floor,
+                // Counted here, with the same rule the capacity check uses: only active stays.
+                CurrentOccupantCount = context.Occupancies.Count(occupancy =>
+                    occupancy.Status == OccupancyStatus.Active
+                    && context.Contracts.Any(contract =>
+                        contract.Id == occupancy.ContractId && contract.RoomId == room.Id
+                    )
+                ),
             };
     }
 }

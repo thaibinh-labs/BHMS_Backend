@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.AddContractAttachment;
 
 /// <summary>
 /// Adds one file to a Contract. <paramref name="Content"/> must be seekable and is read here, never
-/// trusted for its type: the first bytes decide it. A Contract holds at most five files of 10 MB.
+/// trusted for its type: the first bytes decide it.
 /// </summary>
 [Authorize(Capabilities.ContractManage, AuthorizationScope.Property)]
 public sealed record AddContractAttachmentCommand(

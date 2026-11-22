@@ -5,7 +5,7 @@ using BHMS_Backend.Application.Contracts.Auditing;
 
 namespace BHMS_Backend.Application.Contracts.Commands.ReviseContract;
 
-/// <summary>Pending signature back to draft, to correct the terms (BR-CONTRACT-011).</summary>
+/// <summary>Pending signature back to draft, to correct the terms.</summary>
 [Authorize(Capabilities.ContractManage, AuthorizationScope.Property)]
 public sealed record ReviseContractCommand(Guid PropertyId, Guid ContractId, uint Version)
     : IRequest<Result<ContractUpdatedDto>>,

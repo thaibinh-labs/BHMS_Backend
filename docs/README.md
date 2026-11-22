@@ -83,6 +83,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
+- [Stage 4 traceability](implementation/traceability/stage-4-traceability.md) — Contract and Deposit slices A to G mapped to acceptance criteria and tests.
 
 ## Evidence
 

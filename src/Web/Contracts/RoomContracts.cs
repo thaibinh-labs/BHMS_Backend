@@ -60,5 +60,5 @@ public sealed record RoomReadResponse(
     string? BuildingName,
     string? FloorCode,
     string? FloorName,
-    int? CurrentOccupantCount
+    int CurrentOccupantCount
 );

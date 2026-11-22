@@ -97,7 +97,6 @@ public sealed class UpdateContractCommandHandler(
                 {
                     return Result<Contract>.Failure(room.Error);
                 }
-                // The planned Occupants must fit the new Room.
                 if (contract.Occupancies.Count > room.Value.Capacity)
                 {
                     return Result<Contract>.Failure(
@@ -106,7 +105,7 @@ public sealed class UpdateContractCommandHandler(
                 }
             }
 
-            // Rent, agreed deposit and Room are locked once a deposit stands (BR-CONTRACT-012).
+            // Rent, agreed deposit and Room are locked once a deposit stands.
             if (await ContractMutationAccess.HasLiveDepositAsync(context, contract.Id, token))
             {
                 var locked = new List<string>();

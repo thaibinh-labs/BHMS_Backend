@@ -5,7 +5,7 @@ namespace BHMS_Backend.Domain.Contracts;
 
 /// <summary>
 /// One agreement to rent one Room, with its own lifecycle and terms. A draft or pending Contract
-/// never reserves the Room (BR-CONTRACT-015); only activation moves the Room.
+/// never reserves the Room; only activation moves the Room.
 /// </summary>
 public sealed class Contract : BaseAuditableEntity
 {
@@ -141,7 +141,7 @@ public sealed class Contract : BaseAuditableEntity
         return LifecycleTransitionOutcome.Succeeded;
     }
 
-    /// <summary>Pending signature back to draft, to revise (BR-CONTRACT-011).</summary>
+    /// <summary>Pending signature back to draft, to revise.</summary>
     public LifecycleTransitionOutcome Revise(DateTimeOffset now)
     {
         if (Status != ContractStatus.PendingSignature)
@@ -263,7 +263,7 @@ public sealed class Contract : BaseAuditableEntity
 
     /// <summary>
     /// Files may be added, replaced or removed while the Contract is a draft, pending or active
-    /// (BR-CONTRACT-013); an ended or cancelled Contract is read-only.
+    /// Contract; an ended or cancelled Contract is read-only.
     /// </summary>
     public bool AllowsFileChanges =>
         Status is ContractStatus.Draft or ContractStatus.PendingSignature or ContractStatus.Active;
@@ -311,7 +311,7 @@ public sealed class Contract : BaseAuditableEntity
 
     /// <summary>
     /// The move-in of an active Contract whose Occupants had not arrived: one act for all of
-    /// them, from one actual date (DEC-086).
+    /// them, from one actual date.
     /// </summary>
     public LifecycleTransitionOutcome ConfirmMoveIn(
         DateOnly movedInOn,
@@ -334,11 +334,16 @@ public sealed class Contract : BaseAuditableEntity
 
     public const int ReasonMaxLength = 500;
 
+    /// <summary>Closure frees the Room for renting, or takes it out of renting.</summary>
+    public static bool IsValidRoomTarget(string? value) =>
+        RoomStatusExtensions.TryFromCanonicalValue(value, out var target)
+        && target is RoomStatus.Available or RoomStatus.Inactive;
+
     public static bool IsValidReason(string? reason) =>
         TextRules.IsRequired(reason, ReasonMaxLength);
 
     /// <summary>
-    /// Cancels a draft or pending Contract with a reason (WF-CONTRACT-003). Its planned stays are
+    /// Cancels a draft or pending Contract with a reason. Its planned stays are
     /// cancelled with it. The caller has checked that no deposit stands; the Room is not touched.
     /// </summary>
     public LifecycleTransitionOutcome Cancel(string reason, Guid actorId, DateTimeOffset now)
@@ -364,7 +369,7 @@ public sealed class Contract : BaseAuditableEntity
     }
 
     /// <summary>
-    /// The latest day a stay began: the actual end date may not come before it (BR-CONTRACT-005).
+    /// The latest day a stay began: the actual end date may not come before it.
     /// Null when nobody moved in.
     /// </summary>
     public DateOnly? LatestMoveIn =>
@@ -374,7 +379,7 @@ public sealed class Contract : BaseAuditableEntity
             .Max();
 
     /// <summary>
-    /// Administrative closure of an active Contract (WF-CONTRACT-004): active stays end on the
+    /// Administrative closure of an active Contract: active stays end on the
     /// actual end date, stays that never began are cancelled, and the Contract is ended. The caller
     /// moves the Room and leaves the deposit held.
     /// </summary>
@@ -437,7 +442,7 @@ public sealed class Contract : BaseAuditableEntity
         }
     }
 
-    /// <summary>A planned end may equal the start; it may not come before it (BR-CONTRACT-004).</summary>
+    /// <summary>A planned end may equal the start; it may not come before it.</summary>
     public static bool IsValidDates(DateOnly startDate, DateOnly? plannedEndDate) =>
         plannedEndDate is null || plannedEndDate >= startDate;
 

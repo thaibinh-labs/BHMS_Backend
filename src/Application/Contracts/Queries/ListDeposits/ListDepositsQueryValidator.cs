@@ -19,7 +19,9 @@ public sealed class ListDepositsQueryValidator : AbstractValidator<ListDepositsQ
             .Must(value => value != Guid.Empty)
             .WithMessage(_ => CommonMessages.IdentifierInvalid);
         RuleFor(query => query.Status)
-            .Must(value => value is null || DepositStatusValues.All.Contains(value))
+            .Must(value =>
+                value is null || DepositStatusExtensions.TryFromCanonicalValue(value, out _)
+            )
             .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(query => query.Method)
             .Must(value => value is null || DepositMethod.IsValid(value))

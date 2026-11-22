@@ -15,12 +15,8 @@ public static class ContractStatusValues
 {
     public const string Draft = "draft";
     public const string PendingSignature = "pending_signature";
-    public const string Active = StatusValues.Active;
     public const string Ended = "ended";
     public const string Cancelled = "cancelled";
-
-    public static IReadOnlyList<string> All { get; } =
-    [Draft, PendingSignature, Active, Ended, Cancelled];
 }
 
 public static class ContractStatusExtensions
@@ -30,7 +26,7 @@ public static class ContractStatusExtensions
         {
             ContractStatus.Draft => ContractStatusValues.Draft,
             ContractStatus.PendingSignature => ContractStatusValues.PendingSignature,
-            ContractStatus.Active => ContractStatusValues.Active,
+            ContractStatus.Active => StatusValues.Active,
             ContractStatus.Ended => ContractStatusValues.Ended,
             ContractStatus.Cancelled => ContractStatusValues.Cancelled,
             _ => throw new ArgumentOutOfRangeException(nameof(status)),
@@ -51,7 +47,7 @@ public static class ContractStatusExtensions
             case ContractStatusValues.PendingSignature:
                 status = ContractStatus.PendingSignature;
                 return true;
-            case ContractStatusValues.Active:
+            case StatusValues.Active:
                 status = ContractStatus.Active;
                 return true;
             case ContractStatusValues.Ended:

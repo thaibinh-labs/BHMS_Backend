@@ -15,7 +15,7 @@ internal sealed class ContractDepositConfiguration : IEntityTypeConfiguration<Co
             {
                 table.HasCheckConstraint(
                     "CK_ContractDeposits_Status",
-                    $"\"Status\" IN ({string.Join(", ", DepositStatusValues.All.Select(value => $"'{value}'"))})"
+                    $"\"Status\" IN ('{DepositStatusValues.Collected}', '{DepositStatusValues.Held}', '{DepositStatusValues.Voided}')"
                 );
                 table.HasCheckConstraint(
                     "CK_ContractDeposits_Method",
@@ -55,7 +55,7 @@ internal sealed class ContractDepositConfiguration : IEntityTypeConfiguration<Co
             )
             .HasMaxLength(16)
             .IsRequired();
-        // At most one deposit that is not voided per Contract (REQ-DEPOSIT-003).
+        // At most one deposit that is not voided per Contract.
         builder
             .HasIndex(deposit => deposit.ContractId)
             .IsUnique()

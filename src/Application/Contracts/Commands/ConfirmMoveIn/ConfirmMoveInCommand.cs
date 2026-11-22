@@ -7,8 +7,8 @@ namespace BHMS_Backend.Application.Contracts.Commands.ConfirmMoveIn;
 
 /// <summary>
 /// Confirms the actual move-in of an active Contract that was activated before anyone arrived:
-/// every planned stay starts on <see cref="MoveInDate"/> and the Room becomes occupied. P1 moves
-/// everyone in as one act (DEC-086).
+/// every planned stay starts on <see cref="MoveInDate"/> and the Room becomes occupied. Everyone
+/// moves in as one act.
 /// </summary>
 [Authorize(Capabilities.ContractManage, AuthorizationScope.Property)]
 public sealed record ConfirmMoveInCommand(

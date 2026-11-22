@@ -16,7 +16,7 @@ internal static class ContractParticipantRules
 
     /// <summary>
     /// Members and Occupants are active Tenants linked at the Property, and the primary holder can
-    /// be reached (BR-OCC-004). A missing, inactive, unlinked or elsewhere Tenant is one answer.
+    /// be reached. A missing, inactive, unlinked or elsewhere Tenant is one answer.
     /// </summary>
     internal static async Task<Result> CheckEligibilityAsync(
         IApplicationDbContext context,
@@ -60,7 +60,7 @@ internal static class ContractParticipantRules
 
     /// <summary>
     /// A stay may not overlap another stay of the same Tenant under any other Contract that is not
-    /// cancelled (BR-OCC-012). Names the Contract only when it is at the same Property.
+    /// cancelled. Names the Contract only when it is at the same Property.
     /// </summary>
     internal static async Task<Result> CheckOverlapAsync(
         IApplicationDbContext context,

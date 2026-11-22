@@ -82,16 +82,16 @@ public sealed class SearchContractsQueryHandler(
             var name = TenantText.NormalizeName(request.HolderName);
             rows = rows.Where(row => row.NormalizedFullName.Contains(name));
         }
-        var page = await rows.OrderByDescending(row => row.Contract.CodeSequence)
+        return await rows.OrderByDescending(row => row.Contract.CodeSequence)
             .ThenBy(row => row.Contract.Id)
             .ToPagedResultAsync(
                 request,
-                row => new ContractSummaryRow(
+                row => new ContractSummaryDto(
                     row.Contract.Id,
                     row.Contract.Code,
                     row.Contract.RoomId,
                     row.RoomCode,
-                    row.Contract.Status,
+                    row.Contract.Status.ToCanonicalValue(),
                     row.Contract.StartDate,
                     row.Contract.PlannedEndDate,
                     row.Contract.Terms.RentAmount,
@@ -101,43 +101,5 @@ public sealed class SearchContractsQueryHandler(
                 ),
                 cancellationToken
             );
-        return page.IsFailure
-            ? Result<PagedResult<ContractSummaryDto>>.Failure(page.Error)
-            : Result<PagedResult<ContractSummaryDto>>.Success(
-                new PagedResult<ContractSummaryDto>(
-                    page.Value.Items.Select(row => new ContractSummaryDto(
-                            row.Id,
-                            row.Code,
-                            row.RoomId,
-                            row.RoomCode,
-                            row.Status.ToCanonicalValue(),
-                            row.StartDate,
-                            row.PlannedEndDate,
-                            row.RentAmount,
-                            row.HolderName,
-                            row.HolderPhone,
-                            row.Version
-                        ))
-                        .ToList(),
-                    page.Value.TotalCount,
-                    page.Value.Page,
-                    page.Value.PageSize
-                )
-            );
     }
-
-    /// <summary>The stored enum travels to memory first; EF cannot run the canonical mapping.</summary>
-    private sealed record ContractSummaryRow(
-        Guid Id,
-        string Code,
-        Guid RoomId,
-        string RoomCode,
-        ContractStatus Status,
-        DateOnly StartDate,
-        DateOnly? PlannedEndDate,
-        long RentAmount,
-        string? HolderName,
-        string? HolderPhone,
-        uint Version
-    );
 }

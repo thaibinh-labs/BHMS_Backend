@@ -23,6 +23,8 @@ public static class AuditReasonCode
     public const string ContractNoOccupants = "contract.no_occupants";
     public const string ContractCancelBlockedByDeposit = "contract.cancel_blocked_by_deposit";
     public const string TenantInUse = "tenant.in_use";
+    public const string TenantHasActiveRole = "tenant.has_active_role";
+    public const string TenantPrimaryContact = "tenant.primary_contact";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
     public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";
     public const string TenantAlreadyLinked = "tenant.already_linked";

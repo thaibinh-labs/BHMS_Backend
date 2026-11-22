@@ -6,7 +6,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Tenants;
 
-/// <summary>Owner scope search, DEC-083.</summary>
 public sealed class TenantScopeSearchTests : TestBase
 {
     [Test]

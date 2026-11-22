@@ -5,7 +5,7 @@ namespace BHMS_Backend.Application.Contracts.Queries.SearchContracts;
 
 /// <summary>
 /// Contracts of the route Property. Searching by holder name needs contract.manage, because the
-/// name is participant data a Cashier does not see (DEC-086). The name is never logged.
+/// name is participant data a Cashier does not see. The name is never logged.
 /// </summary>
 [Authorize(Capabilities.ContractRead, AuthorizationScope.Property)]
 public sealed record SearchContractsQuery(

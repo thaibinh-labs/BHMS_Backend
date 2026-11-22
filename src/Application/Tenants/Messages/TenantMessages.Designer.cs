@@ -194,5 +194,23 @@ namespace BHMS_Backend.Application.Tenants.Messages {
                 return ResourceManager.GetString("TenantInUse", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Tenant is a member of an active Contract or lives in a Room now..
+        /// </summary>
+        internal static string TenantHasActiveRole {
+            get {
+                return ResourceManager.GetString("TenantHasActiveRole", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The primary holder of a Contract needs a phone or an email..
+        /// </summary>
+        internal static string PrimaryContactRequired {
+            get {
+                return ResourceManager.GetString("PrimaryContactRequired", resourceCulture);
+            }
+        }
     }
 }

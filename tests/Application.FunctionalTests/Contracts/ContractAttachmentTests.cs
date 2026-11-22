@@ -15,7 +15,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Contracts;
 
-/// <summary>Slice D: up to five private files of 10 MB per Contract (DEC-086, section 14.5).</summary>
 public sealed class ContractAttachmentTests : TestBase
 {
     private static readonly byte[] s_png =

@@ -12,7 +12,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Contracts;
 
-/// <summary>Slice B: members, planned Occupants, capacity, overlap and the Tenant link guard.</summary>
 public sealed class ContractParticipantTests : TestBase
 {
     private static string Route(Guid propertyId) => $"/api/v1/properties/{propertyId:D}/contracts";
@@ -542,7 +541,6 @@ public sealed class ContractParticipantTests : TestBase
     [Test]
     public async Task ATenantInAnUnfinishedContractShouldKeepItsLinkUntilRemoved()
     {
-        // AC-MG02-016, the draft half. The cancelled half belongs to the cancel slice.
         var setup = await ArrangeAsync("PAR-LINK");
         var otherProperty = await HierarchyTestSupport.AddPropertyAsync("PAR-LINK2");
         var roommate = await NewTenantAsync(setup.Manager, setup.Property.Id, "Trần Thị Bình");

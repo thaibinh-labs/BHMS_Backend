@@ -84,9 +84,9 @@ public sealed class ContractDepositTests
     [Test]
     public void StatusValuesShouldRoundTrip()
     {
-        foreach (var value in DepositStatusValues.All)
+        foreach (var status in Enum.GetValues<DepositStatus>())
         {
-            DepositStatusExtensions.FromCanonicalValue(value).ToCanonicalValue().ShouldBe(value);
+            DepositStatusExtensions.FromCanonicalValue(status.ToCanonicalValue()).ShouldBe(status);
         }
         Should.Throw<ArgumentException>(() => DepositStatusExtensions.FromCanonicalValue("paid"));
     }

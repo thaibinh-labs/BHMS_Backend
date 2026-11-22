@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             {
                 table.HasCheckConstraint(
                     "CK_Contracts_Status",
-                    $"\"Status\" IN ({string.Join(", ", ContractStatusValues.All.Select(value => $"'{value}'"))})"
+                    $"\"Status\" IN ('{ContractStatusValues.Draft}', '{ContractStatusValues.PendingSignature}', '{StatusValues.Active}', '{ContractStatusValues.Ended}', '{ContractStatusValues.Cancelled}')"
                 );
                 table.HasCheckConstraint("CK_Contracts_RentAmount", "\"RentAmount\" >= 0");
                 table.HasCheckConstraint(
@@ -138,7 +139,7 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             contract.StartDate,
         });
         builder.HasIndex(contract => contract.RoomId);
-        // One active Contract per Room (BR-CONTRACT-017). With the expected-status check on the
+        // One active Contract per Room. With the expected-status check on the
         // Room, this index decides a race between two activations.
         builder
             .HasIndex(contract => contract.RoomId)

@@ -12,7 +12,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Contracts;
 
-/// <summary>Slice A: create, update, submit, revise, search and detail of a Contract draft (AC-MG03-001).</summary>
 public sealed class ContractDraftTests : TestBase
 {
     private static string Route(Guid propertyId) => $"/api/v1/properties/{propertyId:D}/contracts";

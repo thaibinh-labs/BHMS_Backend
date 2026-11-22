@@ -80,12 +80,12 @@ public sealed class CancelContractCommandHandler(
                     AuditReasonCode.ContractConcurrencyConflict
                 );
             }
-            // An active Contract is closed, never cancelled (BR-CONTRACT-021).
+            // An active Contract is closed, never cancelled.
             if (contract.Status is not (ContractStatus.Draft or ContractStatus.PendingSignature))
             {
                 return Result<Contract>.Failure(ContractErrors.Lifecycle());
             }
-            // Money was taken: there is no refund workflow in P1, so the deposit goes first.
+            // Money was taken: there is no refund workflow, so the deposit goes first.
             if (await ContractMutationAccess.HasLiveDepositAsync(context, contract.Id, token))
             {
                 return Result<Contract>.Failure(ContractErrors.CancelBlockedByDeposit());

@@ -100,7 +100,8 @@ public sealed class CloseContractCommandHandler(
                 token
             );
             // The Room is released only from a state this Contract put it in.
-            var stopRenting = request.RoomTarget == ContractRoomTarget.Inactive;
+            var stopRenting =
+                RoomStatusExtensions.FromCanonicalValue(request.RoomTarget) == RoomStatus.Inactive;
             if (stopRenting && room.Status != RoomStatus.Occupied)
             {
                 return Result<Contract>.Failure(ContractErrors.RoomTargetInvalid());

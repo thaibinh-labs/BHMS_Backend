@@ -78,7 +78,7 @@ internal static class ContractErrors
             AuditReasonCode.ContractDepositExists
         );
 
-    /// <summary>Names each locked field, so the client can mark them (BR-CONTRACT-012).</summary>
+    /// <summary>Names each locked field, so the client can mark them.</summary>
     internal static ApplicationError FieldsLocked(IEnumerable<string> fields) =>
         ApplicationErrors.Validation(
             fields.ToDictionary(field => field, _ => new[] { ContractMessages.FieldLocked }),

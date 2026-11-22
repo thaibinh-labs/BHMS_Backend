@@ -31,7 +31,6 @@ public sealed class ContractTerms
         string? note
     )
     {
-        // Money checks the amount and the VND-only rule.
         _ = Money.Create(rentAmount);
         if (agreedDepositAmount is { } deposit)
         {

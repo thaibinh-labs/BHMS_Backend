@@ -113,7 +113,6 @@ public sealed class ContractClosureTests
     [Test]
     public void ClosingAContractNobodyMovedIntoShouldCancelTheStaysAndMakeNoFakeOne()
     {
-        // AC-MG03-008.
         var contract = Active(null);
 
         contract.Close(s_start, "Không dọn vào", Guid.NewGuid(), s_today, s_now);

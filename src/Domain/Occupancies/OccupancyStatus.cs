@@ -13,11 +13,8 @@ public enum OccupancyStatus
 public static class OccupancyStatusValues
 {
     public const string Planned = "planned";
-    public const string Active = StatusValues.Active;
     public const string Ended = "ended";
     public const string Cancelled = "cancelled";
-
-    public static IReadOnlyList<string> All { get; } = [Planned, Active, Ended, Cancelled];
 }
 
 public static class OccupancyStatusExtensions
@@ -26,7 +23,7 @@ public static class OccupancyStatusExtensions
         status switch
         {
             OccupancyStatus.Planned => OccupancyStatusValues.Planned,
-            OccupancyStatus.Active => OccupancyStatusValues.Active,
+            OccupancyStatus.Active => StatusValues.Active,
             OccupancyStatus.Ended => OccupancyStatusValues.Ended,
             OccupancyStatus.Cancelled => OccupancyStatusValues.Cancelled,
             _ => throw new ArgumentOutOfRangeException(nameof(status)),
@@ -36,7 +33,7 @@ public static class OccupancyStatusExtensions
         value switch
         {
             OccupancyStatusValues.Planned => OccupancyStatus.Planned,
-            OccupancyStatusValues.Active => OccupancyStatus.Active,
+            StatusValues.Active => OccupancyStatus.Active,
             OccupancyStatusValues.Ended => OccupancyStatus.Ended,
             OccupancyStatusValues.Cancelled => OccupancyStatus.Cancelled,
             _ => throw new ArgumentException("Unknown Occupancy status.", nameof(value)),

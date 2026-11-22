@@ -18,7 +18,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Contracts;
 
-/// <summary>Slice E: sign and activate, move-in and the one-active-Contract-per-Room race (AC-MG03-002 to 004, AC-E2E-002).</summary>
 public sealed class ContractActivationTests : TestBase
 {
     private const long Agreed = 3_000_000;
@@ -230,7 +229,6 @@ public sealed class ContractActivationTests : TestBase
     [Test]
     public async Task ActivationWithoutMoveInShouldHoldTheDepositAndWaitForTheRoom()
     {
-        // AC-MG03-004, the first half.
         var setup = await ArrangeAsync("ACT-WAIT");
         var pending = await PendingAsync(setup);
 
@@ -276,7 +274,6 @@ public sealed class ContractActivationTests : TestBase
     [Test]
     public async Task ActivationWithMoveInShouldOccupyTheRoomAndStartEveryStay()
     {
-        // AC-MG03-004, the second half.
         var setup = await ArrangeAsync("ACT-NOW");
         var pending = await PendingAsync(setup);
         var moveIn = s_start.AddDays(3);
@@ -567,7 +564,6 @@ public sealed class ContractActivationTests : TestBase
     [Test]
     public async Task TwoContractsActivatedTogetherShouldLeaveExactlyOneWinner()
     {
-        // AC-MG03-002 and AC-E2E-002.
         var setup = await ArrangeAsync("ACT-RACE");
         var first = await PendingAsync(setup, holderName: "Người Một", roommateName: "Người Hai");
         var second = await PendingAsync(setup, holderName: "Người Ba", roommateName: "Người Bốn");
@@ -616,7 +612,7 @@ public sealed class ContractActivationTests : TestBase
     [Test]
     public async Task AFailureAfterTheWritesShouldLeaveEveryEntityUntouched()
     {
-        // BR-CONTRACT-022: the Contract, deposit, stays and Room commit together or not at all.
+        // The Contract, deposit, stays and Room commit together or not at all.
         var setup = await ArrangeAsync("ACT-ATOM");
         var pending = await PendingAsync(setup);
         // The handler runs as the current test user, so make it a manager of this Property.

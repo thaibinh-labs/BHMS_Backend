@@ -2,13 +2,17 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
+using BHMS_Backend.Application.Tenants.Commands.DeactivateTenant;
 using BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
 using BHMS_Backend.Application.Tenants.Commands.LinkTenant;
+using BHMS_Backend.Application.Tenants.Commands.ReactivateTenant;
 using BHMS_Backend.Application.Tenants.Commands.RemoveTenantAttachment;
 using BHMS_Backend.Application.Tenants.Commands.SetTenantAttachment;
 using BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 using BHMS_Backend.Application.Tenants.Queries.GetTenant;
 using BHMS_Backend.Application.Tenants.Queries.GetTenantAttachment;
+using BHMS_Backend.Application.Tenants.Queries.GetTenantContractRoles;
+using BHMS_Backend.Application.Tenants.Queries.GetTenantOccupancies;
 using BHMS_Backend.Application.Tenants.Queries.SearchTenants;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +49,18 @@ public sealed class Tenants : IEndpointGroup
         groupBuilder
             .MapPost(EndTenantLink, "/{tenantId:guid}/end-link")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(DeactivateTenant, "/{tenantId:guid}/deactivate")
+            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(ReactivateTenant, "/{tenantId:guid}/reactivate")
+            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapGet(GetTenantContractRoles, "/{tenantId:guid}/contract-roles")
+            .Produces<IReadOnlyList<TenantContractRoleResponse>>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapGet(GetTenantOccupancies, "/{tenantId:guid}/occupancies")
+            .Produces<IReadOnlyList<TenantOccupancyResponse>>(StatusCodes.Status200OK);
         groupBuilder
             .MapPut(SetTenantAttachment, "/{tenantId:guid}/attachments/{side}")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK)
@@ -295,6 +311,92 @@ public sealed class Tenants : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Deactivate Tenant")]
+    [EndpointDescription(
+        "Deactivate a Tenant readable at the selected Property so it can no longer be chosen for new work. Requires contextual tenant.manage, the current version and a reason, and only the Owner on a shared Tenant. A Tenant that is a member of an active Contract, or has a current stay, anywhere returns 409 lifecycle_conflict; a member of a draft or pending Contract is not blocked. The profile, links and history stay. Deactivating an inactive Tenant changes nothing and writes no audit. A stale version returns 409 concurrency_conflict. Returns only id, propertyId and version."
+    )]
+    public static async Task<IResult> DeactivateTenant(
+        Guid propertyId,
+        Guid tenantId,
+        [FromBody] TenantStatusRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new DeactivateTenantCommand(propertyId, tenantId, request.Reason, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Reactivate Tenant")]
+    [EndpointDescription(
+        "Reactivate an inactive Tenant readable at the selected Property. Requires contextual tenant.manage, the current version and a reason, and only the Owner on a shared Tenant. Reactivating an active Tenant changes nothing and writes no audit. A stale version returns 409 concurrency_conflict. Returns only id, propertyId and version."
+    )]
+    public static async Task<IResult> ReactivateTenant(
+        Guid propertyId,
+        Guid tenantId,
+        [FromBody] TenantStatusRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new ReactivateTenantCommand(propertyId, tenantId, request.Reason, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Get Tenant Contract roles")]
+    [EndpointDescription(
+        "List the Contract roles of a Tenant readable at the selected Property, current and past, newest start first: contract code and status, the role (primary_contract_holder or co_tenant), the Room and the dates. Only Contracts of this Property. Requires contextual tenant.read and contract.read. A separate read from the profile, so the profile loads even if this fails. A Tenant not readable here returns 404."
+    )]
+    public static async Task<IResult> GetTenantContractRoles(
+        Guid propertyId,
+        Guid tenantId,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetTenantContractRolesQuery(propertyId, tenantId),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<IReadOnlyList<TenantContractRoleResponse>>(result.Value));
+    }
+
+    [EndpointSummary("Get Tenant Occupancy history")]
+    [EndpointDescription(
+        "List the stays of a Tenant readable at the selected Property, newest start first: planned, active, ended and cancelled, with the Contract, the Room and the dates. endDate is the first day the Tenant is no longer there. Only Contracts of this Property. Requires contextual tenant.read and contract.read. A separate read from the profile. A Tenant not readable here returns 404."
+    )]
+    public static async Task<IResult> GetTenantOccupancies(
+        Guid propertyId,
+        Guid tenantId,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetTenantOccupanciesQuery(propertyId, tenantId),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<IReadOnlyList<TenantOccupancyResponse>>(result.Value));
     }
 
     [EndpointSummary("Remove a Tenant file")]

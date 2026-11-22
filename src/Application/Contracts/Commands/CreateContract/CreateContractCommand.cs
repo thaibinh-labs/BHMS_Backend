@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.CreateContract;
 
 /// <summary>
 /// Starts a draft. A missing <see cref="RentAmount"/> copies the Room's current price; the draft
-/// then keeps its own snapshot (REQ-CONTRACT-004).
+/// then keeps its own snapshot.
 /// </summary>
 [Authorize(Capabilities.ContractManage, AuthorizationScope.Property)]
 public sealed record CreateContractCommand(

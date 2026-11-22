@@ -22,7 +22,7 @@ public sealed class CloseContractCommandValidator : AbstractValidator<CloseContr
             .Must(date => date <= BusinessCalendar.Today(timeProvider.GetUtcNow()))
             .WithMessage(_ => ContractMessages.EndDateInvalid);
         RuleFor(command => command.RoomTarget)
-            .Must(ContractRoomTarget.IsValid)
+            .Must(Contract.IsValidRoomTarget)
             .WithMessage(_ => ContractMessages.RoomTargetInvalid);
         RuleFor(command => command.Reason)
             .Must(value => !string.IsNullOrWhiteSpace(value))

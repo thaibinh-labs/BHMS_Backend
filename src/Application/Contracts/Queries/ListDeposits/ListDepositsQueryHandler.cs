@@ -54,12 +54,12 @@ public sealed class ListDepositsQueryHandler(IApplicationDbContext context)
                 contract.RoomId,
                 RoomCode = room.Code.Value,
             };
-        var page = await rows.OrderByDescending(row => row.Deposit.CollectedOn)
+        return await rows.OrderByDescending(row => row.Deposit.CollectedOn)
             .ThenByDescending(row => row.Deposit.Created)
             .ThenBy(row => row.Deposit.Id)
             .ToPagedResultAsync(
                 request,
-                row => new DepositRow(
+                row => new DepositSummaryDto(
                     row.Deposit.Id,
                     row.Deposit.ContractId,
                     row.ContractCode,
@@ -69,51 +69,11 @@ public sealed class ListDepositsQueryHandler(IApplicationDbContext context)
                     row.Deposit.CollectedOn,
                     row.Deposit.Method,
                     row.Deposit.Reference,
-                    row.Deposit.Status,
+                    row.Deposit.Status.ToCanonicalValue(),
                     row.Deposit.VoidReason,
                     row.Deposit.Created
                 ),
                 cancellationToken
             );
-        return page.IsFailure
-            ? Result<PagedResult<DepositSummaryDto>>.Failure(page.Error)
-            : Result<PagedResult<DepositSummaryDto>>.Success(
-                new PagedResult<DepositSummaryDto>(
-                    page.Value.Items.Select(row => new DepositSummaryDto(
-                            row.Id,
-                            row.ContractId,
-                            row.ContractCode,
-                            row.RoomId,
-                            row.RoomCode,
-                            row.Amount,
-                            row.CollectedOn,
-                            row.Method,
-                            row.Reference,
-                            row.Status.ToCanonicalValue(),
-                            row.VoidReason,
-                            row.RecordedAt
-                        ))
-                        .ToList(),
-                    page.Value.TotalCount,
-                    page.Value.Page,
-                    page.Value.PageSize
-                )
-            );
     }
-
-    /// <summary>The stored enum travels to memory first; EF cannot run the canonical mapping.</summary>
-    private sealed record DepositRow(
-        Guid Id,
-        Guid ContractId,
-        string ContractCode,
-        Guid RoomId,
-        string RoomCode,
-        long Amount,
-        DateOnly CollectedOn,
-        string Method,
-        string? Reference,
-        DepositStatus Status,
-        string? VoidReason,
-        DateTimeOffset RecordedAt
-    );
 }

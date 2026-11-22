@@ -26,7 +26,6 @@ internal sealed class ContractMemberConfiguration : IEntityTypeConfiguration<Con
             .HasForeignKey(member => member.TenantId)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_ContractMembers_Tenants_TenantId");
-        // A Tenant holds one role per Contract.
         builder
             .HasIndex(member => new { member.ContractId, member.TenantId })
             .IsUnique()

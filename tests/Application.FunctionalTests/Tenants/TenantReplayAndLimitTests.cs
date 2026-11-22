@@ -18,13 +18,11 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Tenants;
 
-/// <summary>Checkpoint 3.1: AC-MG02-010, AC-MG02-014, rate limits and log privacy.</summary>
 public sealed class TenantReplayAndLimitTests : TestBase
 {
     [Test]
     public async Task SameKeyAndBodyShouldCreateOnceEvenWhenSentConcurrently()
     {
-        // AC-MG02-010
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-IDEM");
         var token = await StaffAsync(owner, "ten-idem@local", property, Roles.Manager);
@@ -77,7 +75,7 @@ public sealed class TenantReplayAndLimitTests : TestBase
     [Test]
     public async Task AuditFailureShouldRollBackTheTenantAndItsLink()
     {
-        // AC-MG02-010: a failed audit leaves nothing behind.
+        // A failed audit leaves nothing behind.
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-ROLLBACK");
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
@@ -113,7 +111,6 @@ public sealed class TenantReplayAndLimitTests : TestBase
     [Test]
     public async Task ExpiredOrRevokedReplayShouldNeverCreateAgain()
     {
-        // AC-MG02-014
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-EXP");
         var other = await HierarchyTestSupport.AddPropertyAsync("TEN-EXP-OTHER");

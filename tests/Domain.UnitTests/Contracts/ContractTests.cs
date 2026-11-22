@@ -114,9 +114,9 @@ public sealed class ContractTests
     [Test]
     public void StatusValuesShouldRoundTrip()
     {
-        foreach (var value in ContractStatusValues.All)
+        foreach (var status in Enum.GetValues<ContractStatus>())
         {
-            ContractStatusExtensions.FromCanonicalValue(value).ToCanonicalValue().ShouldBe(value);
+            ContractStatusExtensions.FromCanonicalValue(status.ToCanonicalValue()).ShouldBe(status);
         }
         ContractStatusExtensions.TryFromCanonicalValue("open", out _).ShouldBeFalse();
     }

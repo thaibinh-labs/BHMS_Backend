@@ -545,5 +545,23 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("CloseContract", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Deactivate tenant.
+        /// </summary>
+        internal static string DeactivateTenant {
+            get {
+                return ResourceManager.GetString("DeactivateTenant", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Reactivate tenant.
+        /// </summary>
+        internal static string ReactivateTenant {
+            get {
+                return ResourceManager.GetString("ReactivateTenant", resourceCulture);
+            }
+        }
     }
 }

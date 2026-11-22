@@ -13,7 +13,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Tenants;
 
-/// <summary>Checkpoint 3.1: AC-MG02-001, 007, 009, 012, 013 and search scope.</summary>
 public sealed class TenantProfileTests : TestBase
 {
     private static readonly object s_fullProfile = new
@@ -46,7 +45,6 @@ public sealed class TenantProfileTests : TestBase
     [Test]
     public async Task MinimalTenantShouldBeCreatedActiveAndFoundByAccentFreeName()
     {
-        // AC-MG02-001
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-MIN");
         var manager = await StaffAsync(owner, "ten-min@local", property, Roles.Manager);
@@ -169,7 +167,6 @@ public sealed class TenantProfileTests : TestBase
     [Test]
     public async Task SensitiveWritesAndDocumentSearchShouldBeRejectedAndReadsShouldOmitHiddenKeys()
     {
-        // AC-MG02-009
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-SENS");
         var manager = await StaffAsync(owner, "ten-sens-manager@local", property, Roles.Manager);
@@ -235,7 +232,6 @@ public sealed class TenantProfileTests : TestBase
     [Test]
     public async Task HiddenDuplicateDocumentShouldBeRejectedWithoutAHint()
     {
-        // AC-MG02-007
         var owner = await TestApp.RunAsOwnerAsync();
         var first = await HierarchyTestSupport.AddPropertyAsync("TEN-DUP-A");
         var second = await HierarchyTestSupport.AddPropertyAsync("TEN-DUP-B");
@@ -286,7 +282,6 @@ public sealed class TenantProfileTests : TestBase
     [Test]
     public async Task OnlyAnActiveLinkAtTheRoutePropertyShouldGrantReads()
     {
-        // AC-MG02-013
         var owner = await TestApp.RunAsOwnerAsync();
         var ownerToken = await HierarchyTestSupport.TokenAsync(owner);
         var first = await HierarchyTestSupport.AddPropertyAsync("TEN-READ-A");
@@ -404,7 +399,6 @@ public sealed class TenantProfileTests : TestBase
     [Test]
     public async Task FieldRulesShouldBehaveConsistently()
     {
-        // AC-MG02-012
         var owner = await TestApp.RunAsOwnerAsync();
         var token = await HierarchyTestSupport.TokenAsync(owner);
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-RULES");

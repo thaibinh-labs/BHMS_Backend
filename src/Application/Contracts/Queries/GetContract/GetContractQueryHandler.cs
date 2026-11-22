@@ -1,7 +1,7 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
@@ -11,7 +11,8 @@ namespace BHMS_Backend.Application.Contracts.Queries.GetContract;
 public sealed class GetContractQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService
+    IAccessService accessService,
+    IMapper mapper
 ) : IRequestHandler<GetContractQuery, Result<ContractDto>>
 {
     public async Task<Result<ContractDto>> Handle(
@@ -80,7 +81,6 @@ public sealed class GetContractQueryHandler(
             .OrderBy(attachment => attachment.UploadedAt)
             .ThenBy(attachment => attachment.Id)
             .ToListAsync(cancellationToken);
-        // What stops a pending Contract from activating, from the same rules activation uses.
         var blockers =
             contract.Status == ContractStatus.PendingSignature
                 ? (
@@ -132,38 +132,10 @@ public sealed class GetContractQueryHandler(
                 contract.CancelReason,
                 contract.CancelledAt,
                 blockers,
-                new ContractTermsDto(
-                    terms.RentAmount,
-                    CurrencyCodes.Vnd,
-                    BillingCycle,
-                    terms.BillingDay,
-                    terms.ChargeStartBasis,
-                    terms.AgreedDepositAmount,
-                    terms.TextTerms,
-                    terms.Note
-                ),
+                mapper.Map<ContractTermsDto>(terms),
                 deposits.Any(deposit => deposit.Status != DepositStatus.Voided),
-                deposits
-                    .Select(deposit => new ContractDepositDto(
-                        deposit.Id,
-                        deposit.Amount,
-                        deposit.CollectedOn,
-                        deposit.Method,
-                        deposit.Reference,
-                        deposit.Status.ToCanonicalValue(),
-                        deposit.VoidReason,
-                        deposit.VoidedAt,
-                        deposit.Created
-                    ))
-                    .ToList(),
-                attachments
-                    .Select(attachment => new ContractAttachmentDto(
-                        attachment.Id,
-                        attachment.ContentType,
-                        attachment.Size,
-                        attachment.UploadedAt
-                    ))
-                    .ToList(),
+                mapper.Map<List<ContractDepositDto>>(deposits),
+                mapper.Map<List<ContractAttachmentDto>>(attachments),
                 terms.MissingForSubmit(),
                 canReadParticipants,
                 holder?.Phone,
@@ -196,7 +168,4 @@ public sealed class GetContractQueryHandler(
             )
         );
     }
-
-    /// <summary>P1 bills monthly only (section 4.2 of the specification).</summary>
-    private const string BillingCycle = "monthly";
 }

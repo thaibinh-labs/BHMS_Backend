@@ -103,7 +103,7 @@ public sealed class EndTenantLinkCommandHandler(
                 return Result<Tenant>.Failure(TenantErrors.LastLink());
             }
 
-            // A participant of an unfinished or running Contract here keeps the link (DEC-086).
+            // A participant of an unfinished or running Contract here keeps the link.
             var inUse = await context
                 .Contracts.AsNoTracking()
                 .Where(contract =>

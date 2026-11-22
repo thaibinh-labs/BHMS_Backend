@@ -16,7 +16,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Contracts;
 
-/// <summary>Slice F: cancel before activation and administrative closure (AC-MG03-005, 006, 008, AC-MG02-006, 015, 016).</summary>
 public sealed class ContractClosureTests : TestBase
 {
     private static Task<HttpResponseMessage> CancelAsync(
@@ -60,7 +59,6 @@ public sealed class ContractClosureTests : TestBase
     [Test]
     public async Task CancelShouldKeepADraftWithItsReasonCancelItsStaysAndLeaveTheRoomAlone()
     {
-        // AC-MG03-005, the cancellable half.
         var setup = await ArrangeAsync("CAN-DRAFT");
         var draft = await DraftAsync(setup, withDeposit: false);
         var version = await CurrentVersionAsync(setup.Manager, setup, draft.ContractId);
@@ -117,7 +115,6 @@ public sealed class ContractClosureTests : TestBase
     [Test]
     public async Task ADepositShouldBlockCancelUntilItIsVoidedAndThenTheTenantLinkCanEnd()
     {
-        // AC-MG03-005 with the deposit rule, and AC-MG02-016, the cancelled half.
         var setup = await ArrangeAsync("CAN-DEP");
         var other = await HierarchyTestSupport.AddPropertyAsync("CAN-DEP2");
         var holder = await CreateIdAsync(
@@ -217,7 +214,6 @@ public sealed class ContractClosureTests : TestBase
     [Test]
     public async Task AnActiveContractShouldNotBeCancelledOrEditedOnlyClosed()
     {
-        // AC-MG03-005, the active half.
         var setup = await ArrangeAsync("CAN-ACT");
         var active = await ActiveAsync(setup, await PendingAsync(setup));
 
@@ -253,7 +249,6 @@ public sealed class ContractClosureTests : TestBase
     [Test]
     public async Task ClosureShouldEndTheStaysFreeTheRoomAndKeepTheDepositHeld()
     {
-        // AC-MG03-006, the deposit and Occupancy half.
         var setup = await ArrangeAsync("CLO-OK");
         var moveIn = Start.AddDays(3);
         var active = await ActiveAsync(setup, await PendingAsync(setup), moveIn);
@@ -341,7 +336,6 @@ public sealed class ContractClosureTests : TestBase
     [Test]
     public async Task ClosingAContractNobodyMovedIntoShouldCancelTheStaysAndCreateNone()
     {
-        // AC-MG03-008.
         var setup = await ArrangeAsync("CLO-NONE");
         var active = await ActiveAsync(setup, await PendingAsync(setup));
         (await RoomStatusAsync(setup.RoomId)).ShouldBe("pending_move_in");
@@ -474,7 +468,7 @@ public sealed class ContractClosureTests : TestBase
     [Test]
     public async Task ATenantMayEnterAnotherContractOnTheDayItLeavesButNotBefore()
     {
-        // AC-MG02-015: end = D and start = D do not overlap; an earlier start does.
+        // End = D and start = D do not overlap; an earlier start does.
         var setup = await ArrangeAsync("CLO-HAND");
         var first = await PendingAsync(setup);
         var active = await ActiveAsync(setup, first, Start);

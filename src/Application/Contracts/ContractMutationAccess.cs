@@ -88,7 +88,7 @@ internal static class ContractMutationAccess
             token
         );
 
-    /// <summary>The Room must be in the Property and not inactive (BR-CONTRACT-002).</summary>
+    /// <summary>The Room must be in the Property and not inactive.</summary>
     internal static async Task<Result<Room>> LoadRentableRoomAsync(
         IApplicationDbContext context,
         Guid propertyId,
@@ -119,7 +119,7 @@ internal static class ContractMutationAccess
 
     /// <summary>
     /// The primary holder is an active Tenant with an active link at the Property and a way to be
-    /// reached (BR-OCC-004, DEC-086).
+    /// reached.
     /// </summary>
     internal static async Task<Result> CheckHolderAsync(
         IApplicationDbContext context,

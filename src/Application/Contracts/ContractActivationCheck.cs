@@ -5,7 +5,7 @@ using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Contracts;
 
-/// <summary>What stops a pending Contract from being activated, as stable codes (REQ-CONTRACT-009).</summary>
+/// <summary>What stops a pending Contract from being activated, as stable codes.</summary>
 public static class ActivationBlockers
 {
     public const string RoomNotAvailable = "room_not_available";
@@ -35,7 +35,6 @@ internal static class ContractActivationCheck
     )
     {
         var blockers = new List<Blocker>();
-        // Only a Room that is available can be taken; a Room another Contract holds is not.
         if (room.Status != RoomStatus.Available)
         {
             blockers.Add(

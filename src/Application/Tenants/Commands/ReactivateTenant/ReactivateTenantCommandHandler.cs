@@ -1,0 +1,122 @@
+using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Properties;
+using BHMS_Backend.Domain.Tenants;
+
+namespace BHMS_Backend.Application.Tenants.Commands.ReactivateTenant;
+
+public sealed class ReactivateTenantCommandHandler(
+    IApplicationDbContext context,
+    IUser currentUser,
+    IAccessService accessService,
+    IAuditService auditService,
+    TimeProvider timeProvider,
+    MutationExecutor mutations
+) : IRequestHandler<ReactivateTenantCommand, Result<TenantUpdatedDto>>
+{
+    public Task<Result<TenantUpdatedDto>> Handle(
+        ReactivateTenantCommand request,
+        CancellationToken cancellationToken
+    )
+    {
+        if (currentUser.Id is not { } actorId)
+        {
+            return Task.FromResult(
+                Result<TenantUpdatedDto>.Failure(ApplicationErrors.Unauthenticated())
+            );
+        }
+        var execution = new MutationExecution<Tenant, Result<TenantUpdatedDto>>(
+            MutationProfile.Properties,
+            MutateAsync,
+            tenant =>
+                Result<TenantUpdatedDto>.Success(
+                    new TenantUpdatedDto(tenant.Id, request.PropertyId, tenant.Version)
+                )
+        )
+        {
+            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
+        };
+        return mutations.ExecuteAsync(execution, cancellationToken);
+
+        async Task<Result<Tenant>> MutateAsync(MutationAttempt attempt, CancellationToken token)
+        {
+            MutationAudit.Capture(
+                attempt,
+                request,
+                new AuditActorSnapshot(AuditActorKind.User, actorId, [], []),
+                request.TenantId,
+                request.PropertyId
+            );
+            var access = await accessService.GetPropertyAccessAsync(
+                actorId,
+                request.PropertyId,
+                token
+            );
+            if (access.IsFailure)
+            {
+                return Result<Tenant>.Failure(access.Error);
+            }
+            attempt.AuditContext = attempt.AuditContext! with
+            {
+                Actor = access.Value.ToAuditActor(actorId),
+            };
+            if (!access.Value.EffectiveCapabilities.Contains(Capabilities.TenantManage))
+            {
+                return Result<Tenant>.Failure(
+                    ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
+                );
+            }
+
+            var tenant = await context
+                .Tenants.Include(candidate => candidate.PropertyLinks)
+                .SingleOrDefaultAsync(
+                    candidate =>
+                        candidate.Id == request.TenantId
+                        && candidate.PropertyLinks.Any(link =>
+                            link.PropertyId == request.PropertyId && link.EndedAt == null
+                        ),
+                    token
+                );
+            if (tenant is null)
+            {
+                return Result<Tenant>.Failure(
+                    ApplicationErrors.NotFound(
+                        ResourceNames.Tenant,
+                        request.TenantId,
+                        AuditReasonCode.TargetNotFound
+                    )
+                );
+            }
+            if (tenant.IsShared && !access.Value.HasGlobalAccess)
+            {
+                return Result<Tenant>.Failure(TenantErrors.OwnerOnly());
+            }
+            if (tenant.Version != request.Version)
+            {
+                return attempt.RejectStaleRevision<Tenant>(
+                    AuditReasonCode.TenantConcurrencyConflict
+                );
+            }
+            if (tenant.Reactivate(timeProvider.GetUtcNow()) != LifecycleTransitionOutcome.Succeeded)
+            {
+                // Already active: no second effect and no second audit.
+                return Result<Tenant>.Success(tenant);
+            }
+            context.SetOriginalTenantVersion(tenant, request.Version);
+            auditService.StageSucceeded(
+                AuditEventFactory.Succeeded(
+                    request.AuditOperation,
+                    attempt.AuditContext.Actor,
+                    tenant.Id,
+                    request.PropertyId,
+                    [],
+                    businessReason: request.Reason.Trim()
+                )
+            );
+            return Result<Tenant>.Success(tenant);
+        }
+    }
+}

@@ -4,7 +4,7 @@ using System.Threading.RateLimiting;
 namespace BHMS_Backend.Web.Infrastructure;
 
 /// <summary>
-/// Interim anti-enumeration limit per signed-in user (DEC-082). A duplicate document number on
+/// Interim anti-enumeration limit per signed-in user. A duplicate document number on
 /// create reveals that a hidden Tenant exists, so creation is the one operation limited here.
 /// shortcut: in-memory per instance, move to a shared store before running more than one replica
 /// </summary>

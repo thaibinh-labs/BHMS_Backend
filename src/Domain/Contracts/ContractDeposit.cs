@@ -14,8 +14,6 @@ public static class DepositStatusValues
     public const string Collected = "collected";
     public const string Held = "held";
     public const string Voided = "voided";
-
-    public static IReadOnlyList<string> All { get; } = [Collected, Held, Voided];
 }
 
 public static class DepositStatusExtensions
@@ -37,6 +35,25 @@ public static class DepositStatusExtensions
             DepositStatusValues.Voided => DepositStatus.Voided,
             _ => throw new ArgumentException("Unknown Deposit status.", nameof(value)),
         };
+
+    public static bool TryFromCanonicalValue(string? value, out DepositStatus status)
+    {
+        switch (value)
+        {
+            case DepositStatusValues.Collected:
+                status = DepositStatus.Collected;
+                return true;
+            case DepositStatusValues.Held:
+                status = DepositStatus.Held;
+                return true;
+            case DepositStatusValues.Voided:
+                status = DepositStatus.Voided;
+                return true;
+            default:
+                status = default;
+                return false;
+        }
+    }
 }
 
 public static class DepositMethod
@@ -51,7 +68,7 @@ public static class DepositMethod
 
 /// <summary>
 /// The money actually collected as a Contract deposit. It belongs to the Contract, is not a
-/// Payment, is never revenue and never offsets a Debt (BR-DEPOSIT-009). It moves
+/// Payment, is never revenue and never offsets a Debt. It moves
 /// <c>collected</c> to <c>held</c> at activation, or <c>collected</c> to <c>voided</c> before it.
 /// </summary>
 public sealed class ContractDeposit : BaseAuditableEntity
@@ -87,7 +104,6 @@ public sealed class ContractDeposit : BaseAuditableEntity
         {
             throw new ArgumentException("A Contract is required.", nameof(contractId));
         }
-        // A deposit of nothing is not a deposit (BR-DEPOSIT-001).
         ArgumentOutOfRangeException.ThrowIfLessThan(amount, 1);
         _ = Money.Create(amount);
         if (collectedOn > today)

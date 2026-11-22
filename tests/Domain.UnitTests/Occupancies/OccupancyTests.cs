@@ -11,7 +11,7 @@ public sealed class OccupancyTests
     [Test]
     public void LeavingAndEnteringOnTheSameDayShouldNotOverlap()
     {
-        // AC-MG02-015: A leaves on D (end = D), B enters on D (start = D).
+        // A leaves on D (end = D), B enters on D (start = D).
         Occupancy.Overlaps(s_d.AddDays(-30), s_d, s_d, null).ShouldBeFalse();
         Occupancy.Overlaps(s_d, null, s_d.AddDays(-30), s_d).ShouldBeFalse();
     }

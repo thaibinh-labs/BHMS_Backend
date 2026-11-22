@@ -12,7 +12,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Contracts;
 
-/// <summary>Slice C: record and void a deposit, the term lock and the Property list (AC-MG03-003, AC-MG03-007).</summary>
 public sealed class ContractDepositTests : TestBase
 {
     private const long Agreed = 3_000_000;
@@ -485,7 +484,6 @@ public sealed class ContractDepositTests : TestBase
     [Test]
     public async Task VoidShouldKeepTheRecordFreeTheTermsAndAllowTheCorrectDeposit()
     {
-        // AC-MG03-007, the part before activation.
         var setup = await ArrangeAsync("DEP-VOID");
         var wrong = await RecordOkAsync(setup.Cashier, setup.Property.Id, setup.ContractId);
 

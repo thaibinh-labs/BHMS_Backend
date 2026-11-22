@@ -75,7 +75,7 @@ public sealed class VoidDepositCommandHandler(
             {
                 return Result<ContractDeposit>.Failure(loaded.Error);
             }
-            // Only before activation: a held deposit is never voided (BR-DEPOSIT-008).
+            // Only before activation: a held deposit is never voided.
             if (
                 loaded.Value.Status is not (ContractStatus.Draft or ContractStatus.PendingSignature)
             )

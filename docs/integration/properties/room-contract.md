@@ -82,8 +82,12 @@ Flat POST and item routes are removed, without compatibility aliases. Consumers 
 Property in the route; frontend context checks never replace authoritative backend authorization.
 Reads do not append denial audits. The read response contains every RoomResponse field plus
 `propertyCode`, `propertyName`, nullable `buildingCode`, `buildingName`, `floorCode`, `floorName`,
-and nullable `currentOccupantCount`. Count remains null because Occupancy does not exist yet;
-Occupants/Contracts/Meters collections are absent and unavailable, not authoritative empty lists.
+and `currentOccupantCount`. The count is a number every time: the Occupancies with status `active`
+under Contracts of this Room, never edited by hand and never taken from the Contract members
+(BR-OCC-014). Planned, ended and cancelled stays are not counted, so a Room with a Contract waiting
+for move-in counts 0. The Contract history of a Room is the Contract search with `roomId`
+([Contract API contract](../contracts/contract-contract.md)); Meters collections are absent and
+unavailable, not authoritative empty lists.
 
 List filters: buildingId, floorId, typeLabel, status, search, availableOnly, independentOnly, page and
 pageSize. Apply capability-aware scope before all filters/counts/pages. Location IDs filter

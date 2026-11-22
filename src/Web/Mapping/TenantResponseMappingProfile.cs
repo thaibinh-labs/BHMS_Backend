@@ -17,5 +17,7 @@ public sealed class TenantResponseMappingProfile : Profile
         CreateMap<IdentityDocumentDto, IdentityDocumentResponse>();
         CreateMap<TenantAttachmentDto, TenantAttachmentResponse>();
         CreateMap<TenantDto, TenantResponse>();
+        CreateMap<TenantContractRoleDto, TenantContractRoleResponse>();
+        CreateMap<TenantOccupancyDto, TenantOccupancyResponse>();
     }
 }
