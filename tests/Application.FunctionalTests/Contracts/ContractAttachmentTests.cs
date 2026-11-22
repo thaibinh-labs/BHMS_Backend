@@ -149,6 +149,19 @@ public sealed class ContractAttachmentTests : TestBase
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var contract = await db.Contracts.SingleAsync(row => row.Id == contractId);
         typeof(Contract).GetProperty(nameof(Contract.Status))!.SetValue(contract, status);
+        if (status is ContractStatus.Active or ContractStatus.Ended)
+        {
+            // The database refuses an active Contract without its signed confirmation.
+            typeof(Contract)
+                .GetProperty(nameof(Contract.SignedOn))!
+                .SetValue(contract, contract.StartDate);
+            typeof(Contract)
+                .GetProperty(nameof(Contract.SignedBy))!
+                .SetValue(contract, Guid.NewGuid());
+            typeof(Contract)
+                .GetProperty(nameof(Contract.SignedAt))!
+                .SetValue(contract, DateTimeOffset.UtcNow);
+        }
         await db.SaveChangesAsync();
     }
 

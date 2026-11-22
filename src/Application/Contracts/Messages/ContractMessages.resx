@@ -78,4 +78,22 @@
   <data name="TooManyFiles" xml:space="preserve">
     <value>A Contract holds at most {0} files. Remove one first.</value>
   </data>
+  <data name="RoomNotAvailable" xml:space="preserve">
+    <value>The Room is not available: another Contract holds it, or it is inactive.</value>
+  </data>
+  <data name="DepositRequired" xml:space="preserve">
+    <value>Record the agreed deposit before activating.</value>
+  </data>
+  <data name="NoOccupants" xml:space="preserve">
+    <value>Plan at least one Occupant before activating.</value>
+  </data>
+  <data name="SignedDateInvalid" xml:space="preserve">
+    <value>The signed date cannot be after today or before the Contract start date.</value>
+  </data>
+  <data name="MoveInDateInvalid" xml:space="preserve">
+    <value>The move-in date cannot be after today or before the Contract start date.</value>
+  </data>
+  <data name="MoveInNotPending" xml:space="preserve">
+    <value>There is no pending move-in for this Contract.</value>
+  </data>
 </root>

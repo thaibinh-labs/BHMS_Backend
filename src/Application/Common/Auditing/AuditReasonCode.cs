@@ -18,6 +18,9 @@ public static class AuditReasonCode
     public const string ContractDepositExists = "contract.deposit_exists";
     public const string ContractFieldLocked = "contract.field_locked";
     public const string ContractTooManyFiles = "contract.too_many_files";
+    public const string ContractRoomNotAvailable = "contract.room_not_available";
+    public const string ContractDepositRequired = "contract.deposit_required";
+    public const string ContractNoOccupants = "contract.no_occupants";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantDuplicateDocument = "tenant.duplicate_document";
     public const string TenantConcurrencyConflict = "tenant.concurrency_conflict";

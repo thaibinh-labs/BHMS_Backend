@@ -24,6 +24,8 @@ internal static class AuditDisplayLabels
             AuditAction.SaveContractParticipants => AuditDisplayMessages.SaveContractParticipants,
             AuditAction.RecordContractDeposit => AuditDisplayMessages.RecordContractDeposit,
             AuditAction.VoidContractDeposit => AuditDisplayMessages.VoidContractDeposit,
+            AuditAction.ActivateContract => AuditDisplayMessages.ActivateContract,
+            AuditAction.ConfirmContractMoveIn => AuditDisplayMessages.ConfirmContractMoveIn,
             AuditAction.AddContractAttachment => AuditDisplayMessages.AddContractAttachment,
             AuditAction.RemoveContractAttachment => AuditDisplayMessages.RemoveContractAttachment,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,

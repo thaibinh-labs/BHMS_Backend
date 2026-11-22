@@ -27,6 +27,12 @@ public sealed class Contract : BaseAuditableEntity
     public DateOnly StartDate { get; private set; }
     public DateOnly? PlannedEndDate { get; private set; }
     public ContractTerms Terms { get; private set; } = null!;
+
+    /// <summary>The date the paper was signed, entered by the actor at activation.</summary>
+    public DateOnly? SignedOn { get; private set; }
+
+    public Guid? SignedBy { get; private set; }
+    public DateTimeOffset? SignedAt { get; private set; }
     public uint Version { get; private set; }
     public IReadOnlyCollection<ContractMember> Members => _members.AsReadOnly();
     public IReadOnlyCollection<Occupancy> Occupancies => _occupancies.AsReadOnly();
@@ -250,6 +256,90 @@ public sealed class Contract : BaseAuditableEntity
     /// </summary>
     public bool AllowsFileChanges =>
         Status is ContractStatus.Draft or ContractStatus.PendingSignature or ContractStatus.Active;
+
+    /// <summary>
+    /// Pending signature to active, with the signed confirmation. With a move-in date every
+    /// planned stay begins that day too; without one the stays stay planned. The caller has checked
+    /// the Room, the deposit and the participants, and moves the Room and the deposit itself.
+    /// </summary>
+    public LifecycleTransitionOutcome Activate(
+        DateOnly signedOn,
+        Guid actorId,
+        DateOnly? movedInOn,
+        DateOnly today,
+        DateTimeOffset now
+    )
+    {
+        if (signedOn > today || signedOn < StartDate)
+        {
+            throw new ArgumentException(
+                "The signed date is not after today and not before the start date.",
+                nameof(signedOn)
+            );
+        }
+        ValidateMoveIn(movedInOn, today);
+        if (Status != ContractStatus.PendingSignature)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        if (_occupancies.Count == 0)
+        {
+            throw new InvalidOperationException("An Occupant is needed to activate.");
+        }
+        Status = ContractStatus.Active;
+        SignedOn = signedOn;
+        SignedBy = actorId;
+        SignedAt = now;
+        LastModified = now;
+        if (movedInOn is { } day)
+        {
+            BeginStays(day);
+        }
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>
+    /// The move-in of an active Contract whose Occupants had not arrived: one act for all of
+    /// them, from one actual date (DEC-086).
+    /// </summary>
+    public LifecycleTransitionOutcome ConfirmMoveIn(
+        DateOnly movedInOn,
+        DateOnly today,
+        DateTimeOffset now
+    )
+    {
+        ValidateMoveIn(movedInOn, today);
+        if (
+            Status != ContractStatus.Active
+            || !_occupancies.Any(occupancy => occupancy.Status == OccupancyStatus.Planned)
+        )
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        BeginStays(movedInOn);
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    private void BeginStays(DateOnly movedInOn)
+    {
+        foreach (var occupancy in _occupancies.Where(o => o.Status == OccupancyStatus.Planned))
+        {
+            occupancy.BeginStay(movedInOn);
+        }
+    }
+
+    /// <summary>The actual move-in is not in the future and not before the Contract start.</summary>
+    private void ValidateMoveIn(DateOnly? movedInOn, DateOnly today)
+    {
+        if (movedInOn is { } day && (day > today || day < StartDate))
+        {
+            throw new ArgumentException(
+                "The move-in date is not after today and not before the start date.",
+                nameof(movedInOn)
+            );
+        }
+    }
 
     /// <summary>A planned end may equal the start; it may not come before it (BR-CONTRACT-004).</summary>
     public static bool IsValidDates(DateOnly startDate, DateOnly? plannedEndDate) =>

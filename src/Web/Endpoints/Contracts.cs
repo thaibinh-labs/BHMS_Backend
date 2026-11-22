@@ -1,6 +1,8 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Contracts.Commands.ActivateContract;
 using BHMS_Backend.Application.Contracts.Commands.AddContractAttachment;
+using BHMS_Backend.Application.Contracts.Commands.ConfirmMoveIn;
 using BHMS_Backend.Application.Contracts.Commands.CreateContract;
 using BHMS_Backend.Application.Contracts.Commands.RecordDeposit;
 using BHMS_Backend.Application.Contracts.Commands.RemoveContractAttachment;
@@ -51,6 +53,12 @@ public sealed class Contracts : IEndpointGroup
         groupBuilder
             .MapPost(VoidDeposit, "/{contractId:guid}/deposits/{depositId:guid}/void")
             .Produces<DepositRecordedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(ActivateContract, "/{contractId:guid}/activate")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(ConfirmMoveIn, "/{contractId:guid}/move-in")
+            .Produces<ContractUpdatedResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(AddContractAttachment, "/{contractId:guid}/attachments")
             .Produces<ContractAttachmentResponse>(StatusCodes.Status201Created)
@@ -284,6 +292,56 @@ public sealed class Contracts : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<DepositRecordedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Sign and activate Contract")]
+    [EndpointDescription(
+        "Activate a pending_signature Contract in one transaction. Requires contextual contract.manage, the current version and signedOn, the date the paper was signed (not after today and not before the start date); the actor and server time are recorded with it. The deposit becomes held, and the Room and Occupancies change with the Contract or not at all. With moveInDate (not after today, not before the start date) everyone moves in now: Occupancies become active from that day and the Room becomes occupied. Without it the Occupancies stay planned and the Room becomes pending_move_in; confirm later with the move-in route. Activation needs an available Room, at least one planned Occupant, eligible participants within the Room capacity with no overlapping stay, and, when the agreed deposit is above zero, a collected deposit of that amount. The detail lists what is missing in activationBlockers. A Room held by another Contract, including a race between two activations, returns 409 lifecycle_conflict or 409 concurrency_conflict for the loser. A stale version returns 409 concurrency_conflict."
+    )]
+    public static async Task<IResult> ActivateContract(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] ActivateContractRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new ActivateContractCommand(
+                propertyId,
+                contractId,
+                request.SignedOn,
+                request.MoveInDate,
+                request.Version
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Confirm Contract move-in")]
+    [EndpointDescription(
+        "Confirm the actual move-in of an active Contract whose Room is pending_move_in. Requires contextual contract.manage, the current version and moveInDate (not after today, not before the start date). Every planned Occupancy becomes active from that day in one act and the Room becomes occupied. Moving in only some Occupants is not supported. A Contract with nothing to move in returns 409 lifecycle_conflict; a stay that now overlaps another returns 409 lifecycle_conflict."
+    )]
+    public static async Task<IResult> ConfirmMoveIn(
+        Guid propertyId,
+        Guid contractId,
+        [FromBody] ConfirmMoveInRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new ConfirmMoveInCommand(propertyId, contractId, request.MoveInDate, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<ContractUpdatedResponse>(result.Value));
     }
 
     [EndpointSummary("Add a Contract file")]

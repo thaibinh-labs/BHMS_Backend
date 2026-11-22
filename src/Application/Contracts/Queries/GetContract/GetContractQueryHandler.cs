@@ -51,9 +51,7 @@ public sealed class GetContractQueryHandler(
         }
         var room = await context
             .Rooms.AsNoTracking()
-            .Where(candidate => candidate.Id == contract.RoomId)
-            .Select(candidate => new { Code = candidate.Code.Value, candidate.Capacity })
-            .SingleAsync(cancellationToken);
+            .SingleAsync(candidate => candidate.Id == contract.RoomId, cancellationToken);
         var tenantIds = contract
             .Members.Select(member => member.TenantId)
             .Concat(contract.Occupancies.Select(occupancy => occupancy.TenantId))
@@ -82,6 +80,22 @@ public sealed class GetContractQueryHandler(
             .OrderBy(attachment => attachment.UploadedAt)
             .ThenBy(attachment => attachment.Id)
             .ToListAsync(cancellationToken);
+        // What stops a pending Contract from activating, from the same rules activation uses.
+        var blockers =
+            contract.Status == ContractStatus.PendingSignature
+                ? (
+                    await ContractActivationCheck.EvaluateAsync(
+                        context,
+                        contract,
+                        room,
+                        deposits.FirstOrDefault(deposit => deposit.Status != DepositStatus.Voided),
+                        null,
+                        cancellationToken
+                    )
+                )
+                    .Select(blocker => blocker.Code)
+                    .ToList()
+                : [];
         var canReadParticipants = access.Value.EffectiveCapabilities.Contains(
             Capabilities.ContractManage
         );
@@ -96,13 +110,23 @@ public sealed class GetContractQueryHandler(
                 contract.Version,
                 contract.Created,
                 contract.RoomId,
-                room.Code,
+                room.Code.Value,
                 contract.StartDate,
                 contract.PlannedEndDate,
+                room.Status.ToCanonicalValue(),
                 room.Capacity,
                 contract.Occupancies.Count(occupancy =>
                     occupancy.Status != OccupancyStatus.Cancelled
                 ),
+                contract.SignedOn,
+                contract.SignedAt,
+                contract
+                    .Occupancies.Where(stay =>
+                        stay.Status is OccupancyStatus.Active or OccupancyStatus.Ended
+                    )
+                    .Select(stay => (DateOnly?)stay.StartDate)
+                    .Min(),
+                blockers,
                 new ContractTermsDto(
                     terms.RentAmount,
                     CurrencyCodes.Vnd,

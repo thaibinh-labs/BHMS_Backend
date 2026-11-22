@@ -257,5 +257,59 @@ namespace BHMS_Backend.Application.Contracts.Messages {
                 return ResourceManager.GetString("TooManyFiles", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Room is not available: another Contract holds it, or it is inactive..
+        /// </summary>
+        internal static string RoomNotAvailable {
+            get {
+                return ResourceManager.GetString("RoomNotAvailable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Record the agreed deposit before activating..
+        /// </summary>
+        internal static string DepositRequired {
+            get {
+                return ResourceManager.GetString("DepositRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Plan at least one Occupant before activating..
+        /// </summary>
+        internal static string NoOccupants {
+            get {
+                return ResourceManager.GetString("NoOccupants", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The signed date cannot be after today or before the Contract start date..
+        /// </summary>
+        internal static string SignedDateInvalid {
+            get {
+                return ResourceManager.GetString("SignedDateInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The move-in date cannot be after today or before the Contract start date..
+        /// </summary>
+        internal static string MoveInDateInvalid {
+            get {
+                return ResourceManager.GetString("MoveInDateInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no pending move-in for this Contract..
+        /// </summary>
+        internal static string MoveInNotPending {
+            get {
+                return ResourceManager.GetString("MoveInNotPending", resourceCulture);
+            }
+        }
     }
 }

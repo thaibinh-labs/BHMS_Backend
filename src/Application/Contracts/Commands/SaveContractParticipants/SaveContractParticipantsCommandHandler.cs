@@ -95,7 +95,14 @@ public sealed class SaveContractParticipantsCommandHandler(
                 return Result<Contract>.Failure(ContractErrors.OccupantStartBeforeContract());
             }
 
-            var eligibility = await CheckTenantsAsync(token);
+            var eligibility = await ContractParticipantRules.CheckEligibilityAsync(
+                context,
+                request.PropertyId,
+                request.PrimaryContractHolderTenantId,
+                request.CoTenantIds,
+                request.Occupants.Select(occupant => occupant.TenantId).ToList(),
+                token
+            );
             if (eligibility.IsFailure)
             {
                 return Result<Contract>.Failure(eligibility.Error);
@@ -107,7 +114,18 @@ public sealed class SaveContractParticipantsCommandHandler(
             {
                 return Result<Contract>.Failure(ContractErrors.CapacityExceeded(room.Capacity));
             }
-            var overlap = await FindOverlapAsync(contract, token);
+            var overlap = await ContractParticipantRules.CheckOverlapAsync(
+                context,
+                request.PropertyId,
+                contract.Id,
+                request
+                    .Occupants.Select(occupant => new ContractParticipantRules.Stay(
+                        occupant.TenantId,
+                        occupant.PlannedStartDate ?? contract.StartDate
+                    ))
+                    .ToList(),
+                token
+            );
             if (overlap.IsFailure)
             {
                 return Result<Contract>.Failure(overlap.Error);
@@ -154,84 +172,6 @@ public sealed class SaveContractParticipantsCommandHandler(
                 )
             );
             return Result<Contract>.Success(contract);
-        }
-
-        // Members and Occupants are active Tenants linked here; the primary holder can be reached.
-        async Task<Result> CheckTenantsAsync(CancellationToken token)
-        {
-            var ids = request
-                .CoTenantIds.Concat(request.Occupants.Select(occupant => occupant.TenantId))
-                .Append(request.PrimaryContractHolderTenantId)
-                .Distinct()
-                .ToList();
-            var eligible = await context
-                .Tenants.AsNoTracking()
-                .Where(tenant =>
-                    ids.Contains(tenant.Id)
-                    && tenant.Status == TenantStatus.Active
-                    && context.TenantPropertyLinks.Any(link =>
-                        link.TenantId == tenant.Id
-                        && link.PropertyId == request.PropertyId
-                        && link.EndedAt == null
-                    )
-                )
-                .Select(tenant => new
-                {
-                    tenant.Id,
-                    HasContact = tenant.NormalizedPhone != null || tenant.Email != null,
-                })
-                .ToDictionaryAsync(tenant => tenant.Id, token);
-            if (
-                !eligible.TryGetValue(request.PrimaryContractHolderTenantId, out var holder)
-                || !holder.HasContact
-            )
-            {
-                return Result.Failure(ContractErrors.HolderNotEligible());
-            }
-            if (request.CoTenantIds.Any(id => !eligible.ContainsKey(id)))
-            {
-                return Result.Failure(
-                    ContractErrors.ParticipantNotEligible(ContractFields.CoTenants)
-                );
-            }
-            return request.Occupants.Any(occupant => !eligible.ContainsKey(occupant.TenantId))
-                ? Result.Failure(ContractErrors.ParticipantNotEligible(ContractFields.Occupants))
-                : Result.Success();
-        }
-
-        // Stays of the same Tenant under any other Contract that is not cancelled (BR-OCC-012).
-        async Task<Result> FindOverlapAsync(Contract contract, CancellationToken token)
-        {
-            var tenantIds = request.Occupants.Select(occupant => occupant.TenantId).ToList();
-            var others = await context
-                .Occupancies.AsNoTracking()
-                .Where(occupancy =>
-                    tenantIds.Contains(occupancy.TenantId)
-                    && occupancy.ContractId != contract.Id
-                    && occupancy.Status != OccupancyStatus.Cancelled
-                )
-                .ToListAsync(token);
-            foreach (var occupant in request.Occupants)
-            {
-                var start = occupant.PlannedStartDate ?? contract.StartDate;
-                var conflict = others.FirstOrDefault(other =>
-                    other.TenantId == occupant.TenantId && other.OverlapsWith(start, null)
-                );
-                if (conflict is null)
-                {
-                    continue;
-                }
-                var code = await context
-                    .Contracts.AsNoTracking()
-                    .Where(candidate =>
-                        candidate.Id == conflict.ContractId
-                        && candidate.PropertyId == request.PropertyId
-                    )
-                    .Select(candidate => candidate.Code)
-                    .SingleOrDefaultAsync(token);
-                return Result.Failure(ContractErrors.StayOverlap(code));
-            }
-            return Result.Success();
         }
     }
 }

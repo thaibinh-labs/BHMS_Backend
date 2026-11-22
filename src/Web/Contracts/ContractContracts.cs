@@ -72,6 +72,20 @@ public sealed record SearchDepositsRequest(
     int PageSize = 20
 );
 
+/// <summary>Sign and activate. A moveInDate moves everyone in now; without it the Room waits.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ActivateContractRequest(
+    [property: JsonRequired] DateOnly SignedOn,
+    [property: JsonRequired] uint Version,
+    DateOnly? MoveInDate = null
+);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ConfirmMoveInRequest(
+    [property: JsonRequired] DateOnly MoveInDate,
+    [property: JsonRequired] uint Version
+);
+
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ContractVersionRequest([property: JsonRequired] uint Version);
 
@@ -191,8 +205,13 @@ public sealed record ContractResponse(
     string RoomCode,
     DateOnly StartDate,
     DateOnly? PlannedEndDate,
+    string RoomStatus,
     int RoomCapacity,
     int OccupantCount,
+    DateOnly? SignedOn,
+    DateTimeOffset? SignedAt,
+    DateOnly? MovedInOn,
+    IReadOnlyList<string> ActivationBlockers,
     ContractTermsResponse Terms,
     bool TermsLocked,
     IReadOnlyList<ContractDepositResponse> Deposits,

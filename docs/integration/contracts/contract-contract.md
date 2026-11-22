@@ -6,19 +6,19 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) section 14; DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
-| Last reviewed | 2026-11-22 (slices A to D, draft, participants, deposit and files, implemented) |
+| Last reviewed | 2026-11-22 (slices A to E, draft, participants, deposit, files, activation and move-in, implemented) |
 
 Covers the Contract draft: create, update, participants, submit, revise, search and detail, and
-the deposit: record, void and the Property list, and the Contract files. Activation, move-in,
-cancel and closure are later slices and have no routes yet.
+the deposit: record, void and the Property list, and the Contract files. Activation and move-in
+are covered below. Cancel and closure are a later slice and have no routes yet.
 Errors follow the [Problem Details contract](../api-error-contract.md); paging follows
 [pagination](../pagination.md).
 
 ## Concepts
 
 - **Contract:** one agreement to rent one Room, with its own lifecycle and terms. Status is
-  `draft`, `pending_signature`, `active`, `ended` or `cancelled`. Slices A and B create and move only
-  `draft` and `pending_signature`.
+  `draft`, `pending_signature`, `active`, `ended` or `cancelled`. Draft, submit and revise move between
+  `draft` and `pending_signature`; activation moves to `active`.
 - **A draft does not reserve the Room.** Several unfinished Contracts can name the same Room
   (BR-CONTRACT-015). Only activation, in a later slice, moves the Room.
 - **Terms snapshot:** the rent is copied from the Room's current price when the draft is created,
@@ -34,7 +34,7 @@ All routes use contextual capabilities at the route Property ([DEC-074](../acces
 
 | Route | Needs |
 | --- | --- |
-| Create, update, save participants, submit, revise | `contract.manage` |
+| Create, update, save participants, submit, revise, activate, confirm move-in | `contract.manage` |
 | Record or void a deposit | `deposit.record` (Owner, Manager and Cashier) |
 | Deposit list | `contract.read` |
 | Add or remove a file | `contract.manage` |
@@ -69,6 +69,8 @@ resource_not_found` answers a missing Contract and one of another Property.
 | `POST /{contractId}/attachments` | Add a file (the bytes are the body) | `201`, `{id, contentType, size, uploadedAt}` |
 | `GET /{contractId}/attachments/{attachmentId}` | Download a file | `200`, the bytes |
 | `DELETE /{contractId}/attachments/{attachmentId}` | Remove a file | `200`, the removed file |
+| `POST /{contractId}/activate` | Sign and activate | `200`, same body as update |
+| `POST /{contractId}/move-in` | Confirm the actual move-in | `200`, same body as update |
 | `POST /{contractId}/submit` | `draft` to `pending_signature` | `200`, same body as update |
 | `POST /{contractId}/revise` | `pending_signature` to `draft` | `200`, same body as update |
 
@@ -215,6 +217,58 @@ code first, then id.
 Each item: `id`, `code`, `roomId`, `roomCode`, `status`, `startDate`, `plannedEndDate`,
 `rentAmount`, `holderName`, `holderPhone`, `version`.
 
+### Activation and move-in
+
+`POST /{contractId}/activate` signs and activates a `pending_signature` Contract (WF-CONTRACT-002).
+It needs `contract.manage`, the current `version` and `signedOn`. One transaction changes the
+Contract, its deposit, the Occupancies and the Room, or none of them (BR-CONTRACT-022).
+
+```json
+{ "signedOn": "2026-12-01", "moveInDate": null, "version": 5 }
+```
+
+- **Signed confirmation:** `signedOn` is the date on the paper. It may not be after today in
+  Asia/Ho_Chi_Minh nor before the Contract `startDate` (`400 validation_failed` on `SignedOn`). The
+  actor and server time are recorded with it.
+- **Without `moveInDate`:** the Contract becomes `active`, the deposit `held`, the Room
+  `pending_move_in`, and every Occupancy stays `planned`.
+- **With `moveInDate`:** everyone moves in now. The Room becomes `occupied` and every Occupancy
+  `active`, starting on that day, whatever planned start it had. The day may not be after today nor
+  before `startDate` (`400 validation_failed` on `MoveInDate`). The day itself is allowed.
+- **Preconditions,** all rechecked inside the transaction (REQ-CONTRACT-009). The first one that
+  fails answers; the detail lists them all (below).
+
+| Blocker code | Meaning | Answer |
+| --- | --- | --- |
+| `room_not_available` | The Room is not `available`: another Contract holds it, it is waiting for move-in, or it is `inactive` | `409 lifecycle_conflict` |
+| `deposit_required` | The agreed deposit is above zero and there is no `collected` deposit of exactly that amount | `409 lifecycle_conflict` |
+| `no_occupants` | No Occupant is planned | `400 validation_failed` on `Occupants` |
+| `participant_not_eligible` | A participant is no longer an active Tenant linked here, or the holder has no contact | `400 validation_failed` |
+| `capacity_exceeded` | More Occupants than the Room capacity | `400 validation_failed` on `Occupants` |
+| `stay_overlap` | A stay would overlap another stay of the same Tenant, from the move-in day if given | `409 lifecycle_conflict` |
+
+- A stale `version` returns `409 concurrency_conflict`; a Contract that is not
+  `pending_signature` returns `409 lifecycle_conflict`.
+- **One active Contract per Room.** Two Contracts for one Room can both be pending (a draft does not
+  reserve the Room). If both are activated at once, exactly one succeeds. The other changes nothing,
+  keeps its deposit `collected` and its stays `planned`, and gets `409` (`lifecycle_conflict` when
+  it sees the Room already taken, `concurrency_conflict` when it lost the race itself). Two layers
+  guard this: the expected Room status and a unique index on active Contracts per Room.
+- **After activation** the terms, Room, participants and deposit are locked: update and
+  participants return `409 lifecycle_conflict`, and a deposit can no longer be voided
+  (BR-CONTRACT-013, BR-DEPOSIT-008). Files may still change.
+
+`POST /{contractId}/move-in` confirms the arrival for a Contract activated without it. Body
+`{ "moveInDate": "2026-12-04", "version": 6 }`, `contract.manage`.
+
+- Needs an `active` Contract with `planned` Occupancies and a Room that is `pending_move_in`;
+  anything else is `409 lifecycle_conflict`.
+- Every planned Occupancy becomes `active` from `moveInDate` and the Room becomes `occupied`, in one
+  act. Moving in some Occupants only is not supported in P1 (DEC-086); remove the people who are
+  not coming from the plan before activation.
+- The day follows the same rules as above, and each stay is checked against other stays again
+  from that day (`409 lifecycle_conflict`).
+
 ### Files
 
 A Contract holds scans or photos of the signed paper (DEC-086, section 14.5).
@@ -260,9 +314,16 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
 ### Detail
 
 `id`, `propertyId`, `code`, `status`, `version`, `createdAt`, `roomId`, `roomCode`, `startDate`,
-`plannedEndDate`, `roomCapacity`, `occupantCount`, `terms`, `termsLocked`, `deposits`,
+`plannedEndDate`, `roomStatus`, `roomCapacity`, `occupantCount`, `signedOn`, `signedAt`,
+`movedInOn`, `activationBlockers`, `terms`, `termsLocked`, `deposits`,
 `attachments`, `missingTerms`, `primaryHolderPhone` and, with `contract.manage`, `members` and `occupants`.
 
+- `signedOn`, `signedAt`: the signed confirmation; null before activation. `movedInOn` is the day
+  the Occupants moved in, null until they do.
+- `activationBlockers`: the codes above that stop a `pending_signature` Contract from activating,
+  in the order of the table; empty when it can, and empty for any other status. A client can show
+  them as a checklist before it offers the action. Every reader sees them, a Cashier included.
+- `roomStatus`: the Room's current status, so a screen can show "waiting for move-in".
 - `terms`: `rentAmount`, `currency` (`VND`), `billingCycle` (`monthly`), `billingDay`,
   `chargeStartBasis`, `agreedDepositAmount`, `textTerms`, `note`.
 - `missingTerms` lists what a submit still needs, in the order `BillingDay`, `ChargeStartBasis`,
@@ -292,10 +353,11 @@ separately.
 | Action | Resource |
 | --- | --- |
 | `contract.create`, `contract.update`, `contract.participants_save`, `contract.submit`, `contract.revise` | `Contract` |
+| `contract.activate`, `contract.move_in_confirm` | `Contract` |
 | `contract.deposit_record`, `contract.deposit_void` | `Contract` |
 | `contract.attachment_add`, `contract.attachment_remove` | `Contract` |
 
 ## Not in this slice
 
-Signed confirmation and activation (a deposit becomes `held` there), move-in, cancel, closure, and the ServicePolicyReference (Stage 5, DEC-086). Participants can be planned but not
-yet moved in: Occupancies stay `planned` until move-in is confirmed.
+Cancel, closure, and the ServicePolicyReference (Stage 5, DEC-086). The Room's current occupant
+count and the Contract history on the Room and Tenant are a later slice.

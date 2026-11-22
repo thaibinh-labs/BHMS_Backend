@@ -34,6 +34,17 @@ public sealed class Occupancy : BaseEntity
         };
     }
 
+    /// <summary>The Tenant moved in: a planned stay becomes active from the actual date.</summary>
+    internal void BeginStay(DateOnly movedInOn)
+    {
+        if (Status != OccupancyStatus.Planned)
+        {
+            throw new InvalidOperationException("Only a planned stay can begin.");
+        }
+        Status = OccupancyStatus.Active;
+        StartDate = movedInOn;
+    }
+
     internal void Replan(DateOnly plannedStart)
     {
         if (Status != OccupancyStatus.Planned)

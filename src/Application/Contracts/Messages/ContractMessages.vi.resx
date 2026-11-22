@@ -78,4 +78,22 @@
   <data name="TooManyFiles" xml:space="preserve">
     <value>Một hợp đồng chỉ có tối đa {0} tệp. Hãy gỡ bớt một tệp trước.</value>
   </data>
+  <data name="RoomNotAvailable" xml:space="preserve">
+    <value>Phòng không còn trống: hợp đồng khác đang giữ phòng hoặc phòng đã ngừng hoạt động.</value>
+  </data>
+  <data name="DepositRequired" xml:space="preserve">
+    <value>Hãy ghi nhận tiền cọc thỏa thuận trước khi kích hoạt.</value>
+  </data>
+  <data name="NoOccupants" xml:space="preserve">
+    <value>Hãy lên kế hoạch ít nhất một người ở trước khi kích hoạt.</value>
+  </data>
+  <data name="SignedDateInvalid" xml:space="preserve">
+    <value>Ngày ký không được sau hôm nay hoặc trước ngày bắt đầu hợp đồng.</value>
+  </data>
+  <data name="MoveInDateInvalid" xml:space="preserve">
+    <value>Ngày dọn vào không được sau hôm nay hoặc trước ngày bắt đầu hợp đồng.</value>
+  </data>
+  <data name="MoveInNotPending" xml:space="preserve">
+    <value>Hợp đồng này không có đợt dọn vào đang chờ.</value>
+  </data>
 </root>

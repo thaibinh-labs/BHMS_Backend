@@ -100,6 +100,32 @@ internal static class ContractErrors
             AuditReasonCode.ContractTooManyFiles
         );
 
+    /// <summary>The Room is held by another Contract or is inactive; one answer for both.</summary>
+    internal static ApplicationError RoomNotAvailable() =>
+        ApplicationErrors.Lifecycle(
+            ContractMessages.RoomNotAvailable,
+            AuditReasonCode.ContractRoomNotAvailable
+        );
+
+    internal static ApplicationError DepositRequired() =>
+        ApplicationErrors.Lifecycle(
+            ContractMessages.DepositRequired,
+            AuditReasonCode.ContractDepositRequired
+        );
+
+    internal static ApplicationError NoOccupants() =>
+        ApplicationErrors.Validation(
+            ContractFields.Occupants,
+            ContractMessages.NoOccupants,
+            AuditReasonCode.ContractNoOccupants
+        );
+
+    internal static ApplicationError SignedDateInvalid() =>
+        ApplicationErrors.Validation(ContractFields.SignedOn, ContractMessages.SignedDateInvalid);
+
+    internal static ApplicationError MoveInDateInvalid() =>
+        ApplicationErrors.Validation(ContractFields.MoveInDate, ContractMessages.MoveInDateInvalid);
+
     internal static ApplicationError SubmitIncomplete(IEnumerable<string> missingFields) =>
         ApplicationErrors.Validation(
             missingFields.ToDictionary(

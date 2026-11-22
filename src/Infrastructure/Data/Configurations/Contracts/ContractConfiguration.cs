@@ -41,6 +41,11 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
                     "\"Status\" IN ('draft', 'cancelled') OR (\"BillingDay\" IS NOT NULL AND \"ChargeStartBasis\" IS NOT NULL AND \"AgreedDepositAmount\" IS NOT NULL)"
                 );
                 table.HasCheckConstraint("CK_Contracts_CodeSequence", "\"CodeSequence\" >= 1");
+                // The signed confirmation exists from activation on, and only then.
+                table.HasCheckConstraint(
+                    "CK_Contracts_Signed",
+                    "(\"Status\" IN ('active', 'ended') AND \"SignedOn\" IS NOT NULL AND \"SignedBy\" IS NOT NULL AND \"SignedAt\" IS NOT NULL) OR (\"Status\" IN ('draft', 'pending_signature', 'cancelled') AND \"SignedOn\" IS NULL AND \"SignedBy\" IS NULL AND \"SignedAt\" IS NULL)"
+                );
             }
         );
         builder.HasKey(contract => contract.Id);
@@ -121,5 +126,12 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             contract.StartDate,
         });
         builder.HasIndex(contract => contract.RoomId);
+        // One active Contract per Room (BR-CONTRACT-017). With the expected-status check on the
+        // Room, this index decides a race between two activations.
+        builder
+            .HasIndex(contract => contract.RoomId)
+            .IsUnique()
+            .HasFilter("\"Status\" = 'active'")
+            .HasDatabaseName(DatabaseConstraintNames.ContractOneActivePerRoom);
     }
 }

@@ -162,4 +162,10 @@
   <data name="RemoveContractAttachment" xml:space="preserve">
     <value>Remove contract file</value>
   </data>
+  <data name="ActivateContract" xml:space="preserve">
+    <value>Sign and activate contract</value>
+  </data>
+  <data name="ConfirmContractMoveIn" xml:space="preserve">
+    <value>Confirm contract move-in</value>
+  </data>
 </root>

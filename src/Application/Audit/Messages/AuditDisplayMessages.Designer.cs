@@ -509,5 +509,23 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("RemoveContractAttachment", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sign and activate contract.
+        /// </summary>
+        internal static string ActivateContract {
+            get {
+                return ResourceManager.GetString("ActivateContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm contract move-in.
+        /// </summary>
+        internal static string ConfirmContractMoveIn {
+            get {
+                return ResourceManager.GetString("ConfirmContractMoveIn", resourceCulture);
+            }
+        }
     }
 }

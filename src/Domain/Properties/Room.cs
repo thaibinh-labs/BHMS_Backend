@@ -129,6 +129,34 @@ public sealed class Room : BaseAuditableEntity
         area is null
         || (area > 0 && area <= MaximumArea && decimal.Round(area.Value, AreaScale) == area);
 
+    /// <summary>
+    /// A Contract was activated before anyone moved in. Only an available Room can be taken;
+    /// the Contract orchestration calls this, never a client route.
+    /// </summary>
+    public LifecycleTransitionOutcome BeginMoveIn()
+    {
+        if (Status != RoomStatus.Available)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = RoomStatus.PendingMoveIn;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>
+    /// The Occupants moved in: from available when activation and move-in happen together, or
+    /// from pending move-in when the Contract confirms it later.
+    /// </summary>
+    public LifecycleTransitionOutcome ConfirmOccupied()
+    {
+        if (Status is not (RoomStatus.Available or RoomStatus.PendingMoveIn))
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = RoomStatus.Occupied;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
     public LifecycleTransitionOutcome Deactivate()
     {
         if (Status != RoomStatus.Available)

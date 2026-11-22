@@ -143,6 +143,18 @@ public sealed class ContractDeposit : BaseAuditableEntity
         return LifecycleTransitionOutcome.Succeeded;
     }
 
+    /// <summary>Activation keeps the deposit: it is held until a later settlement.</summary>
+    public LifecycleTransitionOutcome Hold(DateTimeOffset now)
+    {
+        if (Status != DepositStatus.Collected)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = DepositStatus.Held;
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
     public static bool IsValidVoidReason(string? reason) =>
         TextRules.IsRequired(reason, VoidReasonMaxLength);
 }

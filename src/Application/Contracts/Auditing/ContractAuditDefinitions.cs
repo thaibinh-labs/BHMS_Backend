@@ -101,6 +101,24 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
+    public static AuditOperationDefinition Activate { get; } =
+        new(
+            AuditAction.ActivateContract,
+            AuditResourceType.Contract,
+            [],
+            requiredCapability: Capabilities.ContractManage,
+            requiresProperty: true
+        );
+
+    public static AuditOperationDefinition ConfirmMoveIn { get; } =
+        new(
+            AuditAction.ConfirmContractMoveIn,
+            AuditResourceType.Contract,
+            [],
+            requiredCapability: Capabilities.ContractManage,
+            requiresProperty: true
+        );
+
     public static AuditOperationDefinition AddAttachment { get; } =
         new(
             AuditAction.AddContractAttachment,
@@ -128,6 +146,8 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             SaveParticipants,
             RecordDeposit,
             VoidDeposit,
+            Activate,
+            ConfirmMoveIn,
             AddAttachment,
             RemoveAttachment,
         ];

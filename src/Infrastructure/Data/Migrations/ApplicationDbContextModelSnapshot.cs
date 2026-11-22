@@ -57,6 +57,15 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<Guid>("RoomId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SignedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("SignedOn")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
 
@@ -77,7 +86,10 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Contracts_Code");
 
-                    b.HasIndex("RoomId");
+                    b.HasIndex("RoomId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Contracts_RoomId_Active")
+                        .HasFilter("\"Status\" = 'active'");
 
                     b.HasIndex("PropertyId", "CodeSequence")
                         .IsUnique()
@@ -98,6 +110,8 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                             t.HasCheckConstraint("CK_Contracts_PlannedEndDate", "\"PlannedEndDate\" IS NULL OR \"PlannedEndDate\" >= \"StartDate\"");
 
                             t.HasCheckConstraint("CK_Contracts_RentAmount", "\"RentAmount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Contracts_Signed", "(\"Status\" IN ('active', 'ended') AND \"SignedOn\" IS NOT NULL AND \"SignedBy\" IS NOT NULL AND \"SignedAt\" IS NOT NULL) OR (\"Status\" IN ('draft', 'pending_signature', 'cancelled') AND \"SignedOn\" IS NULL AND \"SignedBy\" IS NULL AND \"SignedAt\" IS NULL)");
 
                             t.HasCheckConstraint("CK_Contracts_Status", "\"Status\" IN ('draft', 'pending_signature', 'active', 'ended', 'cancelled')");
 
