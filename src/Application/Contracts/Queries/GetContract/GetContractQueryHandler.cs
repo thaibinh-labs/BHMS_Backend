@@ -81,21 +81,20 @@ public sealed class GetContractQueryHandler(
             .OrderBy(attachment => attachment.UploadedAt)
             .ThenBy(attachment => attachment.Id)
             .ToListAsync(cancellationToken);
-        var blockers =
-            contract.Status == ContractStatus.PendingSignature
-                ? (
-                    await ContractActivationCheck.EvaluateAsync(
-                        context,
-                        contract,
-                        room,
-                        deposits.FirstOrDefault(deposit => deposit.Status != DepositStatus.Voided),
-                        null,
-                        cancellationToken
-                    )
+        var blockers = contract.Status is ContractStatus.Draft or ContractStatus.PendingSignature
+            ? (
+                await ContractActivationCheck.EvaluateAsync(
+                    context,
+                    contract,
+                    room,
+                    deposits.FirstOrDefault(deposit => deposit.Status != DepositStatus.Voided),
+                    null,
+                    cancellationToken
                 )
-                    .Select(blocker => blocker.Code)
-                    .ToList()
-                : [];
+            )
+                .Select(blocker => blocker.Code)
+                .ToList()
+            : [];
         var canReadParticipants = access.Value.EffectiveCapabilities.Contains(
             Capabilities.ContractManage
         );

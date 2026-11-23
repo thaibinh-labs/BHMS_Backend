@@ -410,6 +410,29 @@ public sealed class ContractActivationTests : TestBase
     }
 
     [Test]
+    public async Task ADraftShouldListTheSameBlockersSoTheEditorCanShowThemBeforeSubmit()
+    {
+        var setup = await ArrangeAsync("ACT-DRAFT");
+        var pending = await PendingAsync(setup, withDeposit: false, withOccupants: false);
+        using var revised = await SendAsync(
+            setup.Manager,
+            HttpMethod.Post,
+            setup,
+            $"/{pending.ContractId:D}/revise",
+            new { version = pending.Version }
+        );
+        revised.StatusCode.ShouldBe(HttpStatusCode.OK, await revised.Content.ReadAsStringAsync());
+
+        using var detail = await DetailAsync(setup.Manager, setup, pending.ContractId);
+        detail.RootElement.GetProperty("status").GetString().ShouldBe("draft");
+        detail
+            .RootElement.GetProperty("activationBlockers")
+            .EnumerateArray()
+            .Select(item => item.GetString())
+            .ShouldBe(["deposit_required", "no_occupants"]);
+    }
+
+    [Test]
     public async Task ActivationShouldRefuseAMissingOccupantWithAFieldError()
     {
         var setup = await ArrangeAsync("ACT-OCC");

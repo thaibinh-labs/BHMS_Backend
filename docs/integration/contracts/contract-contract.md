@@ -374,9 +374,11 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
   `cancelReason`, `cancelledAt`: set once it is `cancelled`. Null otherwise.
 - `signedOn`, `signedAt`: the signed confirmation; null before activation. `movedInOn` is the day
   the Occupants moved in, null until they do.
-- `activationBlockers`: the codes above that stop a `pending_signature` Contract from activating,
-  in the order of the table; empty when it can, and empty for any other status. A client can show
-  them as a checklist before it offers the action. Every reader sees them, a Cashier included.
+- `activationBlockers`: the codes above that stop a `draft` or `pending_signature` Contract from
+  activating, in the order of the table; empty when it can, and empty for any other status. A draft
+  lists them too, so an editor can show what is still open before the Contract is submitted. A
+  client can show them as a checklist before it offers the action. Every reader sees them, a
+  Cashier included.
 - `roomStatus`: the Room's current status, so a screen can show "waiting for move-in".
 - `terms`: `rentAmount`, `currency` (`VND`), `billingCycle` (`monthly`), `billingDay`,
   `chargeStartBasis`, `agreedDepositAmount`, `textTerms`, `note`.
