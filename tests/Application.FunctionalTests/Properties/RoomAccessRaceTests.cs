@@ -210,11 +210,6 @@ public sealed class RoomAccessRaceTests : TestBase
         public void SetOriginalContractVersion(Contract contract, uint version) =>
             inner.SetOriginalContractVersion(contract, version);
 
-        public Task<int> NextContractSequenceAsync(
-            Guid propertyId,
-            CancellationToken cancellationToken
-        ) => inner.NextContractSequenceAsync(propertyId, cancellationToken);
-
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);

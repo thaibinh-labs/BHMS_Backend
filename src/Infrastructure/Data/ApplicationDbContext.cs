@@ -70,7 +70,8 @@ public class ApplicationDbContext
 
     public DbSet<Occupancy> Occupancies => Set<Occupancy>();
 
-    internal DbSet<ContractCodeCounter> ContractCodeCounters => Set<ContractCodeCounter>();
+    internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
+        Set<PropertySequenceCounter>();
 
     public void SetOriginalRoomVersion(Room room, uint version) =>
         Entry(room).Property(candidate => candidate.Version).OriginalValue = version;
@@ -80,27 +81,6 @@ public class ApplicationDbContext
 
     public void SetOriginalContractVersion(Contract contract, uint version) =>
         Entry(contract).Property(candidate => candidate.Version).OriginalValue = version;
-
-    public async Task<int> NextContractSequenceAsync(
-        Guid propertyId,
-        CancellationToken cancellationToken
-    )
-    {
-        // One atomic upsert: the first call inserts 1, later calls add 1, and the row lock holds
-        // until commit. Interpolation turns the id into a parameter.
-        var next = await Database
-            .SqlQuery<int>(
-                $"""
-                INSERT INTO "ContractCodeCounters" ("PropertyId", "LastSequence")
-                VALUES ({propertyId}, 1)
-                ON CONFLICT ("PropertyId") DO UPDATE
-                SET "LastSequence" = "ContractCodeCounters"."LastSequence" + 1
-                RETURNING "LastSequence" AS "Value"
-                """
-            )
-            .ToListAsync(cancellationToken);
-        return next.Single();
-    }
 
     public void ClearTracking() => ChangeTracker.Clear();
 

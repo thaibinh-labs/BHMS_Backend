@@ -916,19 +916,23 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("BHMS_Backend.Infrastructure.Data.ContractCodeCounter", b =>
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Data.PropertySequenceCounter", b =>
                 {
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Resource")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<int>("LastSequence")
                         .HasColumnType("integer");
 
-                    b.HasKey("PropertyId");
+                    b.HasKey("PropertyId", "Resource");
 
-                    b.ToTable("ContractCodeCounters", null, t =>
+                    b.ToTable("PropertySequences", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ContractCodeCounters_LastSequence", "\"LastSequence\" >= 1");
+                            t.HasCheckConstraint("CK_PropertySequences_LastSequence", "\"LastSequence\" >= 1");
                         });
                 });
 
@@ -1702,14 +1706,14 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasConstraintName("FK_TenantPropertyLinks_Tenants_TenantId");
                 });
 
-            modelBuilder.Entity("BHMS_Backend.Infrastructure.Data.ContractCodeCounter", b =>
+            modelBuilder.Entity("BHMS_Backend.Infrastructure.Data.PropertySequenceCounter", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
                         .WithMany()
                         .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("FK_ContractCodeCounters_Properties_PropertyId");
+                        .HasConstraintName("FK_PropertySequences_Properties_PropertyId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.ApplicationRole", b =>

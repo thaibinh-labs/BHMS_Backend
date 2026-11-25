@@ -43,12 +43,6 @@ public interface IApplicationDbContext
 
     void SetOriginalPropertyVersion(Property property, uint version);
 
-    /// <summary>
-    /// Hands out the next Contract sequence of a Property. The counter row stays locked until the
-    /// transaction ends, so two creators never share a number.
-    /// </summary>
-    Task<int> NextContractSequenceAsync(Guid propertyId, CancellationToken cancellationToken);
-
     Task<IApplicationTransaction> BeginSerializableTransactionAsync(
         CancellationToken cancellationToken = default
     );
