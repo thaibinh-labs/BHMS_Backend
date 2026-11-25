@@ -74,6 +74,16 @@ public sealed class Tenants : IEndpointGroup
             .Produces(StatusCodes.Status200OK);
     }
 
+    internal static EmergencyContactInput? ToInput(EmergencyContactRequest? contact) =>
+        contact is null
+            ? null
+            : new(contact.Name, contact.Relationship, contact.Phone, contact.Email);
+
+    internal static IdentityDocumentInput? ToInput(IdentityDocumentRequest? document) =>
+        document is null
+            ? null
+            : new(document.Type, document.Number, document.IssueDate, document.IssuePlace);
+
     [EndpointSummary("Create Tenant")]
     [EndpointDescription(
         "Create a Tenant with an active preparation link at the selected Property. Requires contextual tenant.manage, plus tenant.sensitive.read when dateOfBirth, permanentAddress or identityDocument is set; a sensitive value without it returns 403 and is never dropped. The Idempotency-Key header is required. Only fullName is required. A duplicate identity document number returns 409 duplicate_resource without naming the existing Tenant. Returns only id, propertyId and version; load the detail route for the profile. Limited to 20 per minute per user."
@@ -108,22 +118,8 @@ public sealed class Tenants : IEndpointGroup
                 request.Occupation,
                 request.WorkplaceOrSchool,
                 request.Note,
-                request.EmergencyContact is { } contact
-                    ? new EmergencyContactInput(
-                        contact.Name,
-                        contact.Relationship,
-                        contact.Phone,
-                        contact.Email
-                    )
-                    : null,
-                request.IdentityDocument is { } document
-                    ? new IdentityDocumentInput(
-                        document.Type,
-                        document.Number,
-                        document.IssueDate,
-                        document.IssuePlace
-                    )
-                    : null
+                ToInput(request.EmergencyContact),
+                ToInput(request.IdentityDocument)
             ),
             cancellationToken
         );
@@ -207,22 +203,8 @@ public sealed class Tenants : IEndpointGroup
                 request.Occupation,
                 request.WorkplaceOrSchool,
                 request.Note,
-                request.EmergencyContact is { } contact
-                    ? new EmergencyContactInput(
-                        contact.Name,
-                        contact.Relationship,
-                        contact.Phone,
-                        contact.Email
-                    )
-                    : null,
-                request.IdentityDocument is { } document
-                    ? new IdentityDocumentInput(
-                        document.Type,
-                        document.Number,
-                        document.IssueDate,
-                        document.IssuePlace
-                    )
-                    : null,
+                ToInput(request.EmergencyContact),
+                ToInput(request.IdentityDocument),
                 request.Version,
                 request.Reason
             ),
