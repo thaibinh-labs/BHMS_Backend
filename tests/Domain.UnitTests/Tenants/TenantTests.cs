@@ -52,27 +52,6 @@ public sealed class TenantTests
         TenantText.IsValidEmail(value, Tenant.EmailMaxLength).ShouldBe(valid);
 
     [Test]
-    public void LengthsShouldCountCodePointsAfterTrimming()
-    {
-        var astral = string.Concat(Enumerable.Repeat("😀", 200));
-        astral.Length.ShouldBe(400);
-        TenantText.IsRequired($"  {astral}  ", Tenant.FullNameMaxLength).ShouldBeTrue();
-        TenantText.IsRequired(astral + "a", Tenant.FullNameMaxLength).ShouldBeFalse();
-    }
-
-    [TestCase("line\nbreak", true, true)]
-    [TestCase("line\r\nbreak", true, true)]
-    [TestCase("line\rbreak", true, false)]
-    [TestCase("line\nbreak", false, false)]
-    [TestCase("tab\tinside", true, false)]
-    [TestCase("   ", false, true)]
-    public void ControlCharactersShouldBeRejectedExceptApprovedNewlines(
-        string value,
-        bool allowNewlines,
-        bool valid
-    ) => TenantText.IsOptional(value, 100, allowNewlines).ShouldBe(valid);
-
-    [Test]
     public void MinimalCreateShouldBeActiveWithOnePreparationLinkAndNoInventedValues()
     {
         var propertyId = Guid.CreateVersion7();

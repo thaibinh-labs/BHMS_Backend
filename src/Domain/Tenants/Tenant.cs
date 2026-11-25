@@ -202,18 +202,18 @@ public sealed class Tenant : BaseAuditableEntity
         IdentityDocument? identityDocument
     )
     {
-        var phone = TenantText.Optional(profile.Phone);
+        var phone = TextRules.Optional(profile.Phone);
         FullName = profile.FullName.Trim();
         NormalizedFullName = TenantText.NormalizeName(profile.FullName);
         Phone = phone;
         NormalizedPhone = phone is null ? null : TenantText.NormalizePhone(phone);
-        Email = TenantText.Optional(profile.Email);
+        Email = TextRules.Optional(profile.Email);
         Gender = profile.Gender;
         DateOfBirth = profile.DateOfBirth;
-        PermanentAddress = TenantText.Optional(profile.PermanentAddress);
-        Occupation = TenantText.Optional(profile.Occupation);
-        WorkplaceOrSchool = TenantText.Optional(profile.WorkplaceOrSchool);
-        Note = TenantText.Optional(profile.Note);
+        PermanentAddress = TextRules.Optional(profile.PermanentAddress);
+        Occupation = TextRules.Optional(profile.Occupation);
+        WorkplaceOrSchool = TextRules.Optional(profile.WorkplaceOrSchool);
+        Note = TextRules.Optional(profile.Note);
         EmergencyContact = emergencyContact;
         IdentityDocument = identityDocument;
     }
@@ -230,19 +230,19 @@ public sealed class Tenant : BaseAuditableEntity
         DateOnly today
     )
     {
-        if (!TenantText.IsRequired(profile.FullName, FullNameMaxLength))
+        if (!TextRules.IsRequired(profile.FullName, FullNameMaxLength))
         {
             throw new ArgumentException("A valid full name is required.", nameof(profile));
         }
         if (
-            TenantText.Optional(profile.Phone) is { } phone
+            TextRules.Optional(profile.Phone) is { } phone
             && !TenantText.IsValidPhone(phone, PhoneMaxLength)
         )
         {
             throw new ArgumentException("The phone is invalid.", nameof(profile));
         }
         if (
-            TenantText.Optional(profile.Email) is { } email
+            TextRules.Optional(profile.Email) is { } email
             && !TenantText.IsValidEmail(email, EmailMaxLength)
         )
         {
@@ -253,10 +253,10 @@ public sealed class Tenant : BaseAuditableEntity
             throw new ArgumentException("The gender is invalid.", nameof(profile));
         }
         if (
-            !TenantText.IsOptional(profile.PermanentAddress, PermanentAddressMaxLength, true)
-            || !TenantText.IsOptional(profile.Occupation, OccupationMaxLength)
-            || !TenantText.IsOptional(profile.WorkplaceOrSchool, WorkplaceOrSchoolMaxLength)
-            || !TenantText.IsOptional(profile.Note, NoteMaxLength, true)
+            !TextRules.IsOptional(profile.PermanentAddress, PermanentAddressMaxLength, true)
+            || !TextRules.IsOptional(profile.Occupation, OccupationMaxLength)
+            || !TextRules.IsOptional(profile.WorkplaceOrSchool, WorkplaceOrSchoolMaxLength)
+            || !TextRules.IsOptional(profile.Note, NoteMaxLength, true)
         )
         {
             throw new ArgumentException("A profile text field is invalid.", nameof(profile));

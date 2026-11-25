@@ -1,6 +1,7 @@
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Tenants.Messages;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Queries.SearchTenants;
@@ -14,16 +15,16 @@ public sealed class SearchTenantsQueryValidator : AbstractValidator<SearchTenant
             .NotEmpty()
             .WithMessage(_ => CommonMessages.IdentifierInvalid);
         RuleFor(query => query.FullName)
-            .Must(value => TenantText.IsOptional(value, Tenant.FullNameMaxLength))
+            .Must(value => TextRules.IsOptional(value, Tenant.FullNameMaxLength))
             .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(query => query.Phone)
             .Must(value =>
-                TenantText.Optional(value) is null
+                TextRules.Optional(value) is null
                 || TenantText.IsValidPhone(value, Tenant.PhoneMaxLength)
             )
             .WithMessage(_ => TenantMessages.PhoneInvalid);
         RuleFor(query => query.DocumentNumber)
-            .Must(value => TenantText.IsOptional(value, IdentityDocument.NumberMaxLength))
+            .Must(value => TextRules.IsOptional(value, IdentityDocument.NumberMaxLength))
             .WithMessage(_ => CommonMessages.ValueInvalid);
     }
 }

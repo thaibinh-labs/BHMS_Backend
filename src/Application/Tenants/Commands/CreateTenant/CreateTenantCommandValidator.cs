@@ -20,7 +20,7 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
             .WithMessage(_ => CommonMessages.ValueRequired)
             .Must(value => Fits(value, Tenant.FullNameMaxLength))
             .WithMessage(_ => TextTooLong(Tenant.FullNameMaxLength))
-            .Must(value => TenantText.IsOptional(value, int.MaxValue))
+            .Must(value => TextRules.IsOptional(value, int.MaxValue))
             .WithMessage(_ => TenantMessages.LineBreaksNotAllowed);
         RuleFor(command => command.Phone)
             .Must(value => IsOptionalPhone(value))
@@ -47,13 +47,13 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
                     .WithMessage(_ => CommonMessages.ValueRequired)
                     .Must(value => Fits(value, EmergencyContact.NameMaxLength))
                     .WithMessage(_ => TextTooLong(EmergencyContact.NameMaxLength))
-                    .Must(value => TenantText.IsOptional(value, int.MaxValue))
+                    .Must(value => TextRules.IsOptional(value, int.MaxValue))
                     .WithMessage(_ => TenantMessages.LineBreaksNotAllowed);
                 contact
                     .RuleFor(value => value!.Relationship)
                     .Must(value => Fits(value, EmergencyContact.RelationshipMaxLength))
                     .WithMessage(_ => TextTooLong(EmergencyContact.RelationshipMaxLength))
-                    .Must(value => TenantText.IsOptional(value, int.MaxValue))
+                    .Must(value => TextRules.IsOptional(value, int.MaxValue))
                     .WithMessage(_ => TenantMessages.LineBreaksNotAllowed);
                 contact
                     .RuleFor(value => value!.Phone)
@@ -61,8 +61,8 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
                     .WithMessage(_ => TenantMessages.PhoneInvalid)
                     .Must(
                         (value, phone) =>
-                            TenantText.Optional(phone) is not null
-                            || TenantText.Optional(value!.Email) is not null
+                            TextRules.Optional(phone) is not null
+                            || TextRules.Optional(value!.Email) is not null
                     )
                     .WithMessage(_ => TenantMessages.ContactMethodRequired);
                 contact
@@ -84,13 +84,13 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
                     .WithMessage(_ => CommonMessages.ValueRequired)
                     .Must(value => Fits(value, IdentityDocument.NumberMaxLength))
                     .WithMessage(_ => TextTooLong(IdentityDocument.NumberMaxLength))
-                    .Must(value => TenantText.IsOptional(value, int.MaxValue))
+                    .Must(value => TextRules.IsOptional(value, int.MaxValue))
                     .WithMessage(_ => TenantMessages.LineBreaksNotAllowed);
                 document
                     .RuleFor(value => value!.IssuePlace)
                     .Must(value => Fits(value, IdentityDocument.IssuePlaceMaxLength))
                     .WithMessage(_ => TextTooLong(IdentityDocument.IssuePlaceMaxLength))
-                    .Must(value => TenantText.IsOptional(value, int.MaxValue))
+                    .Must(value => TextRules.IsOptional(value, int.MaxValue))
                     .WithMessage(_ => TenantMessages.LineBreaksNotAllowed);
                 document
                     .RuleFor(value => value!.IssueDate)
@@ -112,7 +112,7 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
         RuleFor(field)
             .Must(value => Fits(value, maxLength))
             .WithMessage(_ => TextTooLong(maxLength))
-            .Must(value => TenantText.IsOptional(value, int.MaxValue, allowNewlines))
+            .Must(value => TextRules.IsOptional(value, int.MaxValue, allowNewlines))
             .WithMessage(_ => TenantMessages.LineBreaksNotAllowed);
 
     private static bool Fits(string? value, int maxLength) =>
@@ -122,8 +122,8 @@ public sealed class CreateTenantCommandValidator : AbstractValidator<CreateTenan
         MessageText.Format(CommonMessages.TextTooLong, maxLength);
 
     private static bool IsOptionalPhone(string? value) =>
-        TenantText.Optional(value) is null || TenantText.IsValidPhone(value, Tenant.PhoneMaxLength);
+        TextRules.Optional(value) is null || TenantText.IsValidPhone(value, Tenant.PhoneMaxLength);
 
     private static bool IsOptionalEmail(string? value) =>
-        TenantText.Optional(value) is null || TenantText.IsValidEmail(value, Tenant.EmailMaxLength);
+        TextRules.Optional(value) is null || TenantText.IsValidEmail(value, Tenant.EmailMaxLength);
 }

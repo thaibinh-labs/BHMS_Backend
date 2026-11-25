@@ -26,7 +26,7 @@ public sealed class SearchContractsQueryValidator : AbstractValidator<SearchCont
             )
             .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(query => query.HolderName)
-            .Must(value => TenantText.IsOptional(value, Tenant.FullNameMaxLength))
+            .Must(value => TextRules.IsOptional(value, Tenant.FullNameMaxLength))
             .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(query => query.StartTo)
             .Must((query, to) => query.StartFrom is null || to is null || to >= query.StartFrom)
