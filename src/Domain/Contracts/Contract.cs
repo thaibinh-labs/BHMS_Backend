@@ -281,7 +281,7 @@ public sealed class Contract : BaseAuditableEntity
         DateTimeOffset now
     )
     {
-        if (signedOn > today || signedOn < StartDate)
+        if (!DateRules.IsBetween(signedOn, StartDate, today))
         {
             throw new ArgumentException(
                 "The signed date is not after today and not before the start date.",
@@ -395,7 +395,10 @@ public sealed class Contract : BaseAuditableEntity
         {
             throw new ArgumentException("A meaningful reason is required.", nameof(reason));
         }
-        if (actualEndDate > today || actualEndDate < StartDate || actualEndDate < LatestMoveIn)
+        if (
+            !DateRules.IsBetween(actualEndDate, StartDate, today)
+            || !DateRules.IsNotBefore(actualEndDate, LatestMoveIn)
+        )
         {
             throw new ArgumentException(
                 "The end date is not after today and not before the start date or the move-in.",
@@ -433,7 +436,7 @@ public sealed class Contract : BaseAuditableEntity
     /// <summary>The actual move-in is not in the future and not before the Contract start.</summary>
     private void ValidateMoveIn(DateOnly? movedInOn, DateOnly today)
     {
-        if (movedInOn is { } day && (day > today || day < StartDate))
+        if (movedInOn is { } day && !DateRules.IsBetween(day, StartDate, today))
         {
             throw new ArgumentException(
                 "The move-in date is not after today and not before the start date.",
@@ -442,13 +445,9 @@ public sealed class Contract : BaseAuditableEntity
         }
     }
 
-    /// <summary>A planned end may equal the start; it may not come before it.</summary>
-    public static bool IsValidDates(DateOnly startDate, DateOnly? plannedEndDate) =>
-        plannedEndDate is null || plannedEndDate >= startDate;
-
     private static void ValidateDates(DateOnly startDate, DateOnly? plannedEndDate)
     {
-        if (!IsValidDates(startDate, plannedEndDate))
+        if (!DateRules.IsNotBefore(plannedEndDate, startDate))
         {
             throw new ArgumentException(
                 "The planned end date cannot be before the start date.",

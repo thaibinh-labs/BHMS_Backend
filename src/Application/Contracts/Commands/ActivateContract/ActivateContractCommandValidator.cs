@@ -20,10 +20,10 @@ public sealed class ActivateContractCommandValidator : AbstractValidator<Activat
             .GreaterThan(0u)
             .WithMessage(_ => MessageText.Format(CommonMessages.MinimumValue, 1));
         RuleFor(command => command.SignedOn)
-            .Must(date => date <= Today())
+            .Must(date => DateRules.IsNotInFuture(date, Today()))
             .WithMessage(_ => ContractMessages.SignedDateInvalid);
         RuleFor(command => command.MoveInDate)
-            .Must(date => date is null || date <= Today())
+            .Must(date => DateRules.IsNotInFuture(date, Today()))
             .WithMessage(_ => ContractMessages.MoveInDateInvalid);
     }
 }

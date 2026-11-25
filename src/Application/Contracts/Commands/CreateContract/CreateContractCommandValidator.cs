@@ -1,6 +1,6 @@
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Contracts.Messages;
-using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Common;
 
 namespace BHMS_Backend.Application.Contracts.Commands.CreateContract;
 
@@ -18,7 +18,7 @@ public sealed class CreateContractCommandValidator : AbstractValidator<CreateCon
             .NotEmpty()
             .WithMessage(_ => CommonMessages.IdentifierInvalid);
         RuleFor(command => command.PlannedEndDate)
-            .Must((command, end) => Contract.IsValidDates(command.StartDate, end))
+            .Must((command, end) => DateRules.IsNotBefore(end, command.StartDate))
             .WithMessage(_ => ContractMessages.PlannedEndBeforeStart);
         ContractTermRules.Apply(
             this,

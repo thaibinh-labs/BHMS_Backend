@@ -106,7 +106,7 @@ public sealed class ContractDeposit : BaseAuditableEntity
         }
         ArgumentOutOfRangeException.ThrowIfLessThan(amount, 1);
         _ = Money.Create(amount);
-        if (collectedOn > today)
+        if (!DateRules.IsNotInFuture(collectedOn, today))
         {
             throw new ArgumentException(
                 "The collection date cannot be in the future.",

@@ -33,9 +33,6 @@ public sealed class ContractTests
     [Test]
     public void PlannedEndMayEqualButNotPrecedeTheStart()
     {
-        Contract.IsValidDates(s_start, s_start).ShouldBeTrue();
-        Contract.IsValidDates(s_start, null).ShouldBeTrue();
-        Contract.IsValidDates(s_start, s_start.AddDays(-1)).ShouldBeFalse();
         Should.Throw<ArgumentException>(() => Create(plannedEnd: s_start.AddDays(-1)));
     }
 

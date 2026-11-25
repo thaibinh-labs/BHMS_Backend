@@ -87,8 +87,8 @@ public sealed class CloseContractCommandHandler(
                 return Result<Contract>.Failure(ContractErrors.Lifecycle());
             }
             if (
-                request.ActualEndDate < contract.StartDate
-                || request.ActualEndDate < contract.LatestMoveIn
+                !DateRules.IsNotBefore(request.ActualEndDate, contract.StartDate)
+                || !DateRules.IsNotBefore(request.ActualEndDate, contract.LatestMoveIn)
             )
             {
                 return Result<Contract>.Failure(ContractErrors.EndDateInvalid());
