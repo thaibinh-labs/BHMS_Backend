@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RoomInactive" xml:space="preserve">
+    <value>The Room is inactive and cannot be rented.</value>
+  </data>
+  <data name="HolderNotEligible" xml:space="preserve">
+    <value>The primary holder must be an active Tenant linked to this Property, with a phone or an email.</value>
+  </data>
+  <data name="ContractLifecycleConflict" xml:space="preserve">
+    <value>The Contract is not in a state that allows this change.</value>
+  </data>
+  <data name="SubmitIncomplete" xml:space="preserve">
+    <value>Complete the billing day, charge-start basis and agreed deposit before submitting.</value>
+  </data>
+  <data name="PlannedEndBeforeStart" xml:space="preserve">
+    <value>The planned end date cannot be before the start date.</value>
+  </data>
+  <data name="ChargeStartBasisInvalid" xml:space="preserve">
+    <value>Choose contract_start or actual_move_in.</value>
+  </data>
+  <data name="ParticipantNotEligible" xml:space="preserve">
+    <value>Each participant must be an active Tenant linked to this Property.</value>
+  </data>
+  <data name="CapacityExceeded" xml:space="preserve">
+    <value>The Occupants exceed the Room capacity of {0}.</value>
+  </data>
+  <data name="StayOverlap" xml:space="preserve">
+    <value>A participant already has an overlapping stay. Conflicting Contract: {0}.</value>
+  </data>
+  <data name="StayOverlapElsewhere" xml:space="preserve">
+    <value>A participant already has an overlapping stay.</value>
+  </data>
+  <data name="OccupantStartBeforeContract" xml:space="preserve">
+    <value>A stay cannot start before the Contract start date.</value>
+  </data>
+  <data name="ParticipantsRepeated" xml:space="preserve">
+    <value>A Tenant can appear only once among the members and once among the Occupants.</value>
+  </data>
+  <data name="DepositNotRequired" xml:space="preserve">
+    <value>This Contract has no agreed deposit to collect.</value>
+  </data>
+  <data name="DepositAmountMismatch" xml:space="preserve">
+    <value>The amount must equal the agreed deposit of {0}.</value>
+  </data>
+  <data name="DepositExists" xml:space="preserve">
+    <value>This Contract already has a deposit. Void it first to record another.</value>
+  </data>
+  <data name="DepositReferenceRequired" xml:space="preserve">
+    <value>A bank transfer needs its transaction reference.</value>
+  </data>
+  <data name="DateAfterToday" xml:space="preserve">
+    <value>The date cannot be after today.</value>
+  </data>
+  <data name="FieldLocked" xml:space="preserve">
+    <value>This field is locked after a deposit is recorded. Void the deposit first.</value>
+  </data>
+  <data name="FileEmpty" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>The file is larger than 10 MB.</value>
+  </data>
+  <data name="FileTypeNotSupported" xml:space="preserve">
+    <value>Use a JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF file.</value>
+  </data>
+  <data name="TooManyFiles" xml:space="preserve">
+    <value>A Contract holds at most {0} files. Remove one first.</value>
+  </data>
+  <data name="RoomNotAvailable" xml:space="preserve">
+    <value>The Room is not available: another Contract holds it, or it is inactive.</value>
+  </data>
+  <data name="DepositRequired" xml:space="preserve">
+    <value>Record the agreed deposit before activating.</value>
+  </data>
+  <data name="NoOccupants" xml:space="preserve">
+    <value>Plan at least one Occupant before activating.</value>
+  </data>
+  <data name="SignedDateInvalid" xml:space="preserve">
+    <value>The signed date cannot be after today or before the Contract start date.</value>
+  </data>
+  <data name="MoveInDateInvalid" xml:space="preserve">
+    <value>The move-in date cannot be after today or before the Contract start date.</value>
+  </data>
+  <data name="MoveInNotPending" xml:space="preserve">
+    <value>There is no pending move-in for this Contract.</value>
+  </data>
+  <data name="CancelBlockedByDeposit" xml:space="preserve">
+    <value>This Contract has a deposit. Void it first, then cancel.</value>
+  </data>
+  <data name="EndDateInvalid" xml:space="preserve">
+    <value>The end date cannot be after today, before the start date or before the move-in.</value>
+  </data>
+  <data name="RoomTargetInvalid" xml:space="preserve">
+    <value>Choose available, or inactive when the Occupants had moved in.</value>
+  </data>
+</root>

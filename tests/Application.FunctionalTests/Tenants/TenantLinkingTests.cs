@@ -10,7 +10,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Tenants;
 
-/// <summary>Owner-mediated linking, DEC-075, DEC-083 and DEC-084.</summary>
 public sealed class TenantLinkingTests : TestBase
 {
     private static Task<HttpResponseMessage> LinkAsync(

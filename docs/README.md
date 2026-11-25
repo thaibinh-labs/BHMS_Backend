@@ -57,6 +57,7 @@ Shared and module-specific consumer contracts.
 - [Property hierarchy API contract](integration/properties/hierarchy-contract.md) — `integration/properties`
 - [Room API contract](integration/properties/room-contract.md) — scoped CRUD/lifecycle, availability and parent protection.
 - [Tenant API contract](integration/tenants/tenant-contract.md) — checkpoint 3.1 create, search and detail in Property context.
+- [Contract API contract](integration/contracts/contract-contract.md) — Stage 4 slice A: Contract draft create, update, submit, revise, search and detail.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 
@@ -79,8 +80,10 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Backend implementation strategy](implementation/plans/backend-implementation-strategy.md) — `implementation/plans`
 - [Stage 3 implementation plan](implementation/plans/stage-3-implementation-plan.md) — Tenant checkpoints; 3.1 authorized by DEC-082
 - [Tenant update, linking and attachments plan](implementation/plans/tenant-update-linking-attachments-plan.md) — three PRs authorized by DEC-083 and DEC-084
+- [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
+- [Stage 4 traceability](implementation/traceability/stage-4-traceability.md) — Contract and Deposit slices A to G mapped to acceptance criteria and tests.
 
 ## Evidence
 

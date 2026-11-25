@@ -54,4 +54,13 @@
   <data name="IdentityDocumentRequired" xml:space="preserve">
     <value>Hãy thêm giấy tờ tùy thân trước khi đính kèm tệp.</value>
   </data>
+  <data name="TenantInUse" xml:space="preserve">
+    <value>Tenant đang là người tham gia của một hợp đồng nháp, chờ ký hoặc đang hiệu lực tại Property này.</value>
+  </data>
+  <data name="TenantHasActiveRole" xml:space="preserve">
+    <value>Tenant đang là thành viên của hợp đồng đang hiệu lực hoặc đang ở trong một phòng.</value>
+  </data>
+  <data name="PrimaryContactRequired" xml:space="preserve">
+    <value>Người đứng tên chính của hợp đồng cần có số điện thoại hoặc email.</value>
+  </data>
 </root>

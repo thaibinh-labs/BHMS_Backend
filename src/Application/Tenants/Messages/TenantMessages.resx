@@ -54,4 +54,13 @@
   <data name="IdentityDocumentRequired" xml:space="preserve">
     <value>Add an identity document before attaching files.</value>
   </data>
+  <data name="TenantInUse" xml:space="preserve">
+    <value>The Tenant is a participant of a draft, pending or active Contract at this Property.</value>
+  </data>
+  <data name="TenantHasActiveRole" xml:space="preserve">
+    <value>The Tenant is a member of an active Contract or lives in a Room now.</value>
+  </data>
+  <data name="PrimaryContactRequired" xml:space="preserve">
+    <value>The primary holder of a Contract needs a phone or an email.</value>
+  </data>
 </root>

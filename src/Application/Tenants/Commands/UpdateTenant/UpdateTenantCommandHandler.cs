@@ -128,6 +128,21 @@ public sealed class UpdateTenantCommandHandler(
                 );
             }
 
+            // The primary holder of an unfinished or running Contract keeps a phone or an email,
+            // wherever that Contract is.
+            if (
+                TenantText.Optional(request.Phone) is null
+                && TenantText.Optional(request.Email) is null
+                && await TenantContractGuards.IsPrimaryHolderOfOpenContractAsync(
+                    context,
+                    tenant.Id,
+                    token
+                )
+            )
+            {
+                return Result<Tenant>.Failure(TenantErrors.PrimaryContactRequired());
+            }
+
             // Without tenant.sensitive.read the client never saw these values, so null means keep.
             var canWriteSensitive = capabilities.Contains(Capabilities.TenantSensitiveRead);
             var before = TenantProfileAuditSnapshot.Capture(tenant);

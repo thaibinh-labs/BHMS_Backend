@@ -11,7 +11,6 @@ using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
 namespace BHMS_Backend.Application.FunctionalTests.Tenants;
 
-/// <summary>Profile update: AC-MG02-002 and 011, DEC-083 and DEC-084.</summary>
 public sealed class TenantUpdateTests : TestBase
 {
     private static object Profile(
@@ -124,7 +123,6 @@ public sealed class TenantUpdateTests : TestBase
     [Test]
     public async Task ReplacingTheDocumentShouldFreeTheOldNumberAndAuditIt()
     {
-        // AC-MG02-002
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-REL");
         var manager = await StaffAsync(owner, "ten-rel@local", property, Roles.Manager);

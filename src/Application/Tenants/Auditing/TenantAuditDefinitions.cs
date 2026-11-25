@@ -99,6 +99,28 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             requiresProperty: true
         );
 
+    public static AuditOperationDefinition Deactivate { get; } =
+        new(
+            AuditAction.DeactivateTenant,
+            AuditResourceType.Tenant,
+            [],
+            businessReason: s_manage,
+            requiredCapability: Capabilities.TenantManage,
+            requiresReason: true,
+            requiresProperty: true
+        );
+
+    public static AuditOperationDefinition Reactivate { get; } =
+        new(
+            AuditAction.ReactivateTenant,
+            AuditResourceType.Tenant,
+            [],
+            businessReason: s_manage,
+            requiredCapability: Capabilities.TenantManage,
+            requiresReason: true,
+            requiresProperty: true
+        );
+
     public static AuditOperationDefinition SetAttachment { get; } =
         new(
             AuditAction.SetTenantAttachment,
@@ -118,5 +140,5 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
         );
 
     public IEnumerable<AuditOperationDefinition> Definitions =>
-        [Create, Update, Link, EndLink, SetAttachment, RemoveAttachment];
+        [Create, Update, Link, EndLink, Deactivate, Reactivate, SetAttachment, RemoveAttachment];
 }

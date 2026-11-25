@@ -1,6 +1,6 @@
 namespace BHMS_Backend.Application.Tenants;
 
-/// <summary>Holds no personal data, so the idempotency receipt holds none (DEC-079).</summary>
+/// <summary>Holds no personal data, so the idempotency receipt holds none.</summary>
 public sealed record TenantCreatedDto(Guid Id, Guid PropertyId, uint Version);
 
 public sealed record TenantSummaryDto(
@@ -56,3 +56,29 @@ public sealed record TenantAttachmentDto(string Side, string ContentType, long S
 
 /// <summary>An opened file. The reader disposes <see cref="Content"/>.</summary>
 public sealed record TenantAttachmentFileDto(Stream Content, string ContentType, long Size);
+
+/// <summary>One role of a Tenant in a Contract at the Property: member or primary holder.</summary>
+public sealed record TenantContractRoleDto(
+    Guid ContractId,
+    string ContractCode,
+    string ContractStatus,
+    string Role,
+    bool IsPrimary,
+    Guid RoomId,
+    string RoomCode,
+    DateOnly StartDate,
+    DateOnly? PlannedEndDate,
+    DateOnly? ActualEndDate
+);
+
+/// <summary>One stay of a Tenant at a Room of the Property. The end is the first day it is no longer there.</summary>
+public sealed record TenantOccupancyDto(
+    Guid Id,
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    string Status,
+    DateOnly StartDate,
+    DateOnly? EndDate
+);

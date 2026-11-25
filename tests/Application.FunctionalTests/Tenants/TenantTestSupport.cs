@@ -30,10 +30,11 @@ internal static class TenantTestSupport
         Guid propertyId,
         object body,
         string? idempotencyKey = null,
-        bool sendKey = true
+        bool sendKey = true,
+        string? route = null
     )
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, Route(propertyId))
+        var request = new HttpRequestMessage(HttpMethod.Post, route ?? Route(propertyId))
         {
             Content = body as HttpContent ?? JsonContent.Create(body),
         };

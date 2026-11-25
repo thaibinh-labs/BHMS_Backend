@@ -84,7 +84,7 @@ public sealed class RoomReadMappingProfile : Profile
             )
             .ForCtorParam(
                 nameof(RoomReadDto.CurrentOccupantCount),
-                option => option.MapFrom(source => (int?)null)
+                option => option.MapFrom(source => source.CurrentOccupantCount)
             );
     }
 }

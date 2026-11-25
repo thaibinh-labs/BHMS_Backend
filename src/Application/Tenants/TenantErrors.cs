@@ -29,6 +29,23 @@ internal static class TenantErrors
     internal static ApplicationError OwnerOnly() =>
         ApplicationErrors.Forbidden(AuditReasonCode.TenantOwnerOnly);
 
+    internal static ApplicationError InUse() =>
+        ApplicationErrors.Lifecycle(TenantMessages.TenantInUse, AuditReasonCode.TenantInUse);
+
+    internal static ApplicationError HasActiveRole() =>
+        ApplicationErrors.Lifecycle(
+            TenantMessages.TenantHasActiveRole,
+            AuditReasonCode.TenantHasActiveRole
+        );
+
+    /// <summary>Clearing both phone and email would leave a Contract without its main contact.</summary>
+    internal static ApplicationError PrimaryContactRequired() =>
+        ApplicationErrors.Validation(
+            TenantFields.Phone,
+            TenantMessages.PrimaryContactRequired,
+            AuditReasonCode.TenantPrimaryContact
+        );
+
     internal static ApplicationError NoIdentityDocument() =>
         ApplicationErrors.Lifecycle(
             TenantMessages.IdentityDocumentRequired,

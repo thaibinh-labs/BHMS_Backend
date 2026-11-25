@@ -6,6 +6,8 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
@@ -192,8 +194,26 @@ public sealed class RoomAccessRaceTests : TestBase
         public void SetOriginalRoomVersion(Room room, uint version) =>
             inner.SetOriginalRoomVersion(room, version);
 
+        public DbSet<Contract> Contracts => inner.Contracts;
+
+        public DbSet<ContractMember> ContractMembers => inner.ContractMembers;
+
+        public DbSet<ContractDeposit> ContractDeposits => inner.ContractDeposits;
+
+        public DbSet<ContractAttachment> ContractAttachments => inner.ContractAttachments;
+
+        public DbSet<Occupancy> Occupancies => inner.Occupancies;
+
         public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
             inner.SetOriginalTenantVersion(tenant, version);
+
+        public void SetOriginalContractVersion(Contract contract, uint version) =>
+            inner.SetOriginalContractVersion(contract, version);
+
+        public Task<int> NextContractSequenceAsync(
+            Guid propertyId,
+            CancellationToken cancellationToken
+        ) => inner.NextContractSequenceAsync(propertyId, cancellationToken);
 
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default

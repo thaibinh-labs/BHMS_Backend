@@ -5,12 +5,11 @@
 | Type | contract |
 | Status | current |
 | Owner | Binh Vo |
-| Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082–084 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-21 (create, search and detail implemented; see [3.1 traceability](../../implementation/traceability/stage-3-1-traceability.md)) |
+| Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082–084, DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
+| Last reviewed | 2026-11-22 (deactivate, reactivate, the contact guard and the Contract views added for Stage 4) |
 
 Covers create, search, detail, update, Owner-mediated linking and identity-document attachments of
-a Tenant. Deactivate/reactivate, Contract roles and Occupancy are not part of this contract and
-have no routes yet. Errors follow the
+a Tenant, plus deactivate, reactivate and the Contract roles and stays of a Tenant. Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).
 
 ## Concepts
@@ -234,7 +233,10 @@ the old link stays as history. One `tenant.link` audit holds the Tenant id and t
 **Unlink:** `POST /api/v1/properties/{propertyId}/tenants/{tenantId}/end-link`, body
 `{ "version": 123, "reason": "optional" }`. The Owner, or a caller with `tenant.manage` at the route
 Property. The Tenant must be actively linked there, otherwise `404 resource_not_found`. The last
-active link of a Tenant can't be ended: `409 lifecycle_conflict`. Success is `200` with
+active link of a Tenant can't be ended: `409 lifecycle_conflict`. A Tenant that is a member or an
+Occupant of a `draft`, `pending_signature` or `active` Contract at the route Property keeps its
+link the same way, until it is removed from that Contract or the Contract is `ended` or
+`cancelled` (DEC-086). Success is `200` with
 `{ "id", "propertyId", "version" }`. A caller without access to a Tenant elsewhere learns nothing
 about it. The reason is optional, at most 500 code points, and goes to the `tenant.end_link` audit.
 The ended link grants no read access (see Readable Tenant) and does not clear the shared flag.
@@ -242,6 +244,55 @@ The ended link grants no read access (see Readable Tenant) and does not clear th
 **Updating a shared Tenant:** a non-Owner gets `403 forbidden` from the update route, even when the
 caller has `tenant.manage` and `tenant.sensitive.read` at every Property involved. The Owner is not
 exempt from any other rule.
+
+## Deactivate and reactivate
+
+`POST /api/v1/properties/{propertyId}/tenants/{tenantId}/deactivate` and `.../reactivate`, body
+`{ "reason": "...", "version": 12 }`. They need `tenant.manage` at the route Property, the current
+`version` and a reason (required, one line, at most 500 characters), and only the Owner on a shared
+Tenant. Success is `200` with `{ "id", "propertyId", "version" }`. A stale `version` is `409
+concurrency_conflict`. The caller reaches only a Tenant with an active link at the route Property,
+otherwise `404 resource_not_found`.
+
+- **Deactivate** is refused with `409 lifecycle_conflict` while the Tenant is a member of an `active`
+  Contract or has a current (`active`) stay, in any Property (BR-TENANT-009). A member of a `draft`
+  or `pending_signature` Contract is **not** blocked, but that Contract can no longer be
+  activated: its activation reports `participant_not_eligible` (DEC-086). The profile, the links and
+  the history stay.
+- **Reactivate** lets the Tenant be chosen for new work again.
+- A repeat (deactivating an inactive Tenant, reactivating an active one) returns `200`, keeps the
+  `version` and writes no audit event.
+- Each change writes one `tenant.deactivate` or `tenant.reactivate` audit event with the reason.
+  `status` on the detail is `active` or `inactive`.
+
+## Primary contact guard
+
+An update (`PUT`) that would leave **both** `phone` and `email` empty is refused with `400
+validation_failed` on `Phone` while the Tenant is the primary holder of a `draft`,
+`pending_signature` or `active` Contract, in any Property (BR-OCC-004, DEC-086). Keeping one of the
+two is fine. Once the Contract is `ended` or `cancelled`, or the Tenant is only a co-tenant or an
+Occupant, both may be cleared.
+
+## Contract roles and stays
+
+Two reads, separate from the profile so that one failing does not hide the other (REQ-TENANT-007).
+Both need `tenant.read` and `contract.read` at the route Property, show only Contracts of that
+Property, and return `404 resource_not_found` for a Tenant not readable there. A Cashier holds both
+capabilities.
+
+- `GET .../tenants/{tenantId}/contract-roles` returns an array, newest start first, of
+  `contractId`, `contractCode`, `contractStatus`, `role` (`primary_contract_holder` or
+  `co_tenant`), `isPrimary`, `roomId`, `roomCode`, `startDate`, `plannedEndDate` and
+  `actualEndDate`. A Tenant who only lives in a Room has no role here.
+- `GET .../tenants/{tenantId}/occupancies` returns an array, newest start first, of `id`,
+  `contractId`, `contractCode`, `roomId`, `roomCode`, `status` (`planned`, `active`, `ended`,
+  `cancelled`), `startDate` and `endDate`. `endDate` is the first day the Tenant is no longer there,
+  and is null while the stay is open. The history is kept after the Tenant, the Contract or the Room
+  becomes inactive or ended (BR-OCC-017).
+
+After a Contract is `ended` or `cancelled` the Tenant's link at the Property can be ended (see
+[Link and unlink](#link-and-unlink)); the Contract keeps showing the participant's name, and the
+profile is no longer readable there.
 
 ## Attachments
 

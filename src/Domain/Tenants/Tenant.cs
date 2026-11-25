@@ -1,3 +1,5 @@
+using BHMS_Backend.Domain.Properties;
+
 namespace BHMS_Backend.Domain.Tenants;
 
 /// <summary>Profile values as entered; Tenant validates and normalizes them.</summary>
@@ -152,6 +154,33 @@ public sealed class Tenant : BaseAuditableEntity
         _attachments.Clear();
 
         return removed;
+    }
+
+    /// <summary>
+    /// Active to inactive. Whether the Tenant may leave (no active Contract role, no current stay)
+    /// is the caller's check, because it needs Contracts. A repeat changes nothing.
+    /// </summary>
+    public LifecycleTransitionOutcome Deactivate(DateTimeOffset now)
+    {
+        if (Status == TenantStatus.Inactive)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = TenantStatus.Inactive;
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>Inactive to active, so the Tenant can be chosen for new work again.</summary>
+    public LifecycleTransitionOutcome Reactivate(DateTimeOffset now)
+    {
+        if (Status == TenantStatus.Active)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = TenantStatus.Active;
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
     /// <summary>Replaces every editable field with the validated input.</summary>

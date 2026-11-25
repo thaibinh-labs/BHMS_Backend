@@ -234,7 +234,7 @@ public sealed class RoomReadTests : TestBase
         dto.BuildingCode.ShouldBe("B");
         dto.FloorCode.ShouldBe("F");
         dto.CurrentRentalAmount.ShouldBe(123456789);
-        dto.CurrentOccupantCount.ShouldBeNull();
+        dto.CurrentOccupantCount.ShouldBe(0);
         using var json = JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
         foreach (var name in new[] { "occupants", "contracts", "meters" })
         {

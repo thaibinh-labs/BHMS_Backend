@@ -18,5 +18,5 @@ public sealed record RoomReadDto(
     string? BuildingName,
     string? FloorCode,
     string? FloorName,
-    int? CurrentOccupantCount
+    int CurrentOccupantCount
 );

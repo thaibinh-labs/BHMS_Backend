@@ -4,4 +4,5 @@ namespace BHMS_Backend.Application.Tenants;
 public static class TenantFields
 {
     public const string File = "File";
+    public const string Phone = "Phone";
 }

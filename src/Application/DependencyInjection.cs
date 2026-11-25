@@ -7,6 +7,7 @@ using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Contracts.Auditing;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
@@ -40,6 +41,7 @@ public static class DependencyInjection
                     new FloorAuditDefinitions(),
                     new RoomAuditDefinitions(),
                     new TenantAuditDefinitions(),
+                    new ContractAuditDefinitions(),
                     new UserAuditDefinitions(),
                     new AccessAuditDefinitions(),
                 ],

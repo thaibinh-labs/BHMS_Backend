@@ -2,6 +2,8 @@ using System.Data;
 using System.Reflection;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Auditing;
@@ -58,11 +60,47 @@ public class ApplicationDbContext
 
     public DbSet<TenantAttachment> TenantAttachments => Set<TenantAttachment>();
 
+    public DbSet<Contract> Contracts => Set<Contract>();
+
+    public DbSet<ContractMember> ContractMembers => Set<ContractMember>();
+
+    public DbSet<ContractDeposit> ContractDeposits => Set<ContractDeposit>();
+
+    public DbSet<ContractAttachment> ContractAttachments => Set<ContractAttachment>();
+
+    public DbSet<Occupancy> Occupancies => Set<Occupancy>();
+
+    internal DbSet<ContractCodeCounter> ContractCodeCounters => Set<ContractCodeCounter>();
+
     public void SetOriginalRoomVersion(Room room, uint version) =>
         Entry(room).Property(candidate => candidate.Version).OriginalValue = version;
 
     public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
         Entry(tenant).Property(candidate => candidate.Version).OriginalValue = version;
+
+    public void SetOriginalContractVersion(Contract contract, uint version) =>
+        Entry(contract).Property(candidate => candidate.Version).OriginalValue = version;
+
+    public async Task<int> NextContractSequenceAsync(
+        Guid propertyId,
+        CancellationToken cancellationToken
+    )
+    {
+        // One atomic upsert: the first call inserts 1, later calls add 1, and the row lock holds
+        // until commit. Interpolation turns the id into a parameter.
+        var next = await Database
+            .SqlQuery<int>(
+                $"""
+                INSERT INTO "ContractCodeCounters" ("PropertyId", "LastSequence")
+                VALUES ({propertyId}, 1)
+                ON CONFLICT ("PropertyId") DO UPDATE
+                SET "LastSequence" = "ContractCodeCounters"."LastSequence" + 1
+                RETURNING "LastSequence" AS "Value"
+                """
+            )
+            .ToListAsync(cancellationToken);
+        return next.Single();
+    }
 
     public void ClearTracking() => ChangeTracker.Clear();
 

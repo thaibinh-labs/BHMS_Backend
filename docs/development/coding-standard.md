@@ -44,11 +44,21 @@ dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no
   When a member or another type hides the name, add a file-level alias with a one-line comment,
   such as `using RoleNames = BHMS_Backend.Domain.Constants.Roles;`. `global::` belongs only in
   generated code. Full names inside strings and `cref` are fine.
-- Comment only what the code cannot say: a non-obvious reason, a constraint or a maintenance
-  hazard. Do not restate a name, a signature or the next line.
+- Comment only what the code cannot say: a non-obvious reason, an invariant, a constraint or a
+  maintenance hazard that a reader would otherwise break. Do not restate a name, a signature or
+  the next line, and do not comment to describe a step ("check the status", "build the result").
+- State a business rule in plain words, as the rule itself. A comment never carries a
+  specification ID (`REQ-`, `BR-`, `WF-`, `AC-`, `DEC-`) and never names a delivery phase, such as
+  a stage, slice or checkpoint. Tracing code to the specification belongs to
+  `docs/implementation/traceability/`.
+- A vague comment ("per the business rule", "as required") says nothing: either state the rule or
+  delete the comment.
 - Treat equivalent members alike: comment all of them or none.
-- Comments carry no specification IDs and no figures that go stale, such as timings or counts.
-- Add XML documentation only to a public API whose name and signature are not enough.
+- Comments carry no figures that go stale, such as timings or counts.
+- Add XML documentation only to a public API whose name and signature are not enough. A test
+  class or a test method needs none: its name says the behavior.
+- Commit subjects, bodies, branch names and pull request text follow the same rule: describe the
+  change by its content, with no specification ID and no stage, slice or checkpoint number.
 - Commits follow the shared BHMS commit convention in
   [commit convention](commit-convention.md):
   `<type>(<scope>): <imperative summary>`, lowercase, at most 72 characters, one coherent change.

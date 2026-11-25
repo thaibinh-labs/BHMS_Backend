@@ -419,5 +419,149 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("UpdateUserProfile", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Create contract.
+        /// </summary>
+        internal static string CreateContract {
+            get {
+                return ResourceManager.GetString("CreateContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Update contract.
+        /// </summary>
+        internal static string UpdateContract {
+            get {
+                return ResourceManager.GetString("UpdateContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Submit contract for signature.
+        /// </summary>
+        internal static string SubmitContract {
+            get {
+                return ResourceManager.GetString("SubmitContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Return contract to draft.
+        /// </summary>
+        internal static string ReviseContract {
+            get {
+                return ResourceManager.GetString("ReviseContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Contract.
+        /// </summary>
+        internal static string ResourceContract {
+            get {
+                return ResourceManager.GetString("ResourceContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Save contract participants.
+        /// </summary>
+        internal static string SaveContractParticipants {
+            get {
+                return ResourceManager.GetString("SaveContractParticipants", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Record contract deposit.
+        /// </summary>
+        internal static string RecordContractDeposit {
+            get {
+                return ResourceManager.GetString("RecordContractDeposit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Void contract deposit.
+        /// </summary>
+        internal static string VoidContractDeposit {
+            get {
+                return ResourceManager.GetString("VoidContractDeposit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Add contract file.
+        /// </summary>
+        internal static string AddContractAttachment {
+            get {
+                return ResourceManager.GetString("AddContractAttachment", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Remove contract file.
+        /// </summary>
+        internal static string RemoveContractAttachment {
+            get {
+                return ResourceManager.GetString("RemoveContractAttachment", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sign and activate contract.
+        /// </summary>
+        internal static string ActivateContract {
+            get {
+                return ResourceManager.GetString("ActivateContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm contract move-in.
+        /// </summary>
+        internal static string ConfirmContractMoveIn {
+            get {
+                return ResourceManager.GetString("ConfirmContractMoveIn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel contract.
+        /// </summary>
+        internal static string CancelContract {
+            get {
+                return ResourceManager.GetString("CancelContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Close contract.
+        /// </summary>
+        internal static string CloseContract {
+            get {
+                return ResourceManager.GetString("CloseContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Deactivate tenant.
+        /// </summary>
+        internal static string DeactivateTenant {
+            get {
+                return ResourceManager.GetString("DeactivateTenant", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Reactivate tenant.
+        /// </summary>
+        internal static string ReactivateTenant {
+            get {
+                return ResourceManager.GetString("ReactivateTenant", resourceCulture);
+            }
+        }
     }
 }

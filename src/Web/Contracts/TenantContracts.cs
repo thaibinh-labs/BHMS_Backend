@@ -143,3 +143,34 @@ public interface ISensitiveFieldHolder
 }
 
 public sealed record TenantUpdatedResponse(Guid Id, Guid PropertyId, uint Version);
+
+/// <summary>Deactivate or reactivate a Tenant. The reason is required.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record TenantStatusRequest(
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
+
+public sealed record TenantContractRoleResponse(
+    Guid ContractId,
+    string ContractCode,
+    string ContractStatus,
+    string Role,
+    bool IsPrimary,
+    Guid RoomId,
+    string RoomCode,
+    DateOnly StartDate,
+    DateOnly? PlannedEndDate,
+    DateOnly? ActualEndDate
+);
+
+public sealed record TenantOccupancyResponse(
+    Guid Id,
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    string Status,
+    DateOnly StartDate,
+    DateOnly? EndDate
+);

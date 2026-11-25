@@ -70,6 +70,16 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>PropertyMessages.resx</DependentUpon>
     </Compile>
+    <EmbeddedResource Update="Contracts\Messages\ContractMessages.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>ContractMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Contracts.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Contracts\Messages\ContractMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>ContractMessages.resx</DependentUpon>
+    </Compile>
     <EmbeddedResource Update="Tenants\Messages\TenantMessages.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>TenantMessages.Designer.cs</LastGenOutput>
