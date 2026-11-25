@@ -40,7 +40,7 @@ public sealed class CreatePropertyCommandHandler(
             TranslateConstraint = exception =>
                 databaseExceptionClassifier.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.PropertyNormalizedCodeUnique
+                    PropertyConstraintNames.PropertyNormalizedCodeUnique
                 )
                     ? PropertyErrors.DuplicateCode()
                     : null,

@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
@@ -97,7 +97,7 @@ internal sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder
             .HasIndex(room => new { room.PropertyId, room.NormalizedCode })
             .IsUnique()
-            .HasDatabaseName(DatabaseConstraintNames.RoomNormalizedCodeUnique);
+            .HasDatabaseName(PropertyConstraintNames.RoomNormalizedCodeUnique);
         builder.HasIndex(room => new
         {
             room.PropertyId,

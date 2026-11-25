@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Contracts;
 using BHMS_Backend.Domain.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -60,7 +60,7 @@ internal sealed class ContractDepositConfiguration : IEntityTypeConfiguration<Co
             .HasIndex(deposit => deposit.ContractId)
             .IsUnique()
             .HasFilter("\"Status\" <> 'voided'")
-            .HasDatabaseName(DatabaseConstraintNames.DepositOnePerContract);
+            .HasDatabaseName(ContractConstraintNames.DepositOnePerContract);
         builder.HasIndex(deposit => new { deposit.Status, deposit.CollectedOn });
     }
 }

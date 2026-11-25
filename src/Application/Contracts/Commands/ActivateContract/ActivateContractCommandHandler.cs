@@ -50,7 +50,7 @@ public sealed class ActivateContractCommandHandler(
             TranslateConstraint = exception =>
                 databaseExceptionClassifier.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.ContractOneActivePerRoom
+                    ContractConstraintNames.ContractOneActivePerRoom
                 )
                     ? ContractErrors.RoomNotAvailable()
                     : null,

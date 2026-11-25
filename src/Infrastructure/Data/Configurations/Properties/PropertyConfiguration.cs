@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +45,7 @@ internal sealed class PropertyConfiguration : IEntityTypeConfiguration<Property>
                     .IsRequired();
                 code.HasIndex(value => value.NormalizedValue)
                     .IsUnique()
-                    .HasDatabaseName(DatabaseConstraintNames.PropertyNormalizedCodeUnique);
+                    .HasDatabaseName(PropertyConstraintNames.PropertyNormalizedCodeUnique);
             }
         );
 

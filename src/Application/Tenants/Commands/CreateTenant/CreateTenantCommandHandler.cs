@@ -43,7 +43,7 @@ public sealed class CreateTenantCommandHandler(
             TranslateConstraint = exception =>
                 databaseExceptionClassifier.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.TenantDocumentNumberUnique
+                    TenantConstraintNames.TenantDocumentNumberUnique
                 )
                     ? TenantErrors.DuplicateDocument()
                     : null,

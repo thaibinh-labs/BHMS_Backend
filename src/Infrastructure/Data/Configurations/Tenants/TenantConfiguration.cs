@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Tenants;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Tenants;
 using Microsoft.EntityFrameworkCore;
@@ -126,7 +126,7 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
                     .HasIndex(value => value.NormalizedNumber)
                     .IsUnique()
                     .HasFilter("\"IdentityDocumentNormalizedNumber\" IS NOT NULL")
-                    .HasDatabaseName(DatabaseConstraintNames.TenantDocumentNumberUnique);
+                    .HasDatabaseName(TenantConstraintNames.TenantDocumentNumberUnique);
             }
         );
         builder.Navigation(tenant => tenant.EmergencyContact).IsRequired(false);

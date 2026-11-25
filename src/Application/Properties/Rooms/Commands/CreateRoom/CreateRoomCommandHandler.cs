@@ -38,7 +38,7 @@ public sealed class CreateRoomCommandHandler(
             TranslateConstraint = exception =>
                 databaseExceptionClassifier.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.RoomNormalizedCodeUnique
+                    PropertyConstraintNames.RoomNormalizedCodeUnique
                 )
                     ? RoomErrors.DuplicateCode()
                     : null,

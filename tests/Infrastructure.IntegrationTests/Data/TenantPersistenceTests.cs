@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Tenants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
@@ -117,7 +117,7 @@ public partial class DatabaseConnectivityTests
         context.Tenants.Add(duplicate);
         var error = await Should.ThrowAsync<DbUpdateException>(() => context.SaveChangesAsync());
         ((PostgresException)error.InnerException!).ConstraintName.ShouldBe(
-            DatabaseConstraintNames.TenantDocumentNumberUnique
+            TenantConstraintNames.TenantDocumentNumberUnique
         );
         context.ChangeTracker.Clear();
 

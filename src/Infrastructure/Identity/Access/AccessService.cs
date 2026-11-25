@@ -435,7 +435,7 @@ public sealed partial class AccessService(
                 operation.Action == AuditAction.CreateRole
                 && databaseExceptions.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.RoleNameUnique
+                    AccessConstraintNames.RoleNameUnique
                 )
                     ? AccessErrors.DuplicateRole()
                     : null,
