@@ -3,41 +3,14 @@ using System.Text;
 
 namespace BHMS_Backend.Domain.Tenants;
 
-/// <summary>Tenant field checks and normalizers. Lengths count Unicode code points after trimming.</summary>
+/// <summary>Tenant-only field checks and normalizers; the shared text rules are in <see cref="TextRules"/>.</summary>
 public static class TenantText
 {
     public const int PhoneMinimumDigits = 3;
 
-    /// <summary>Trims an optional value; empty or whitespace-only becomes null.</summary>
-    public static string? Optional(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    public static bool IsRequired(string? value, int maxLength, bool allowNewlines = false) =>
-        !string.IsNullOrWhiteSpace(value) && IsOptional(value, maxLength, allowNewlines);
-
-    /// <summary>Null and whitespace-only pass, because they become null.</summary>
-    public static bool IsOptional(string? value, int maxLength, bool allowNewlines = false)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return true;
-        }
-        var trimmed = value.Trim();
-        if (trimmed.EnumerateRunes().Count() > maxLength)
-        {
-            return false;
-        }
-        var text = allowNewlines
-            ? trimmed.Replace("\r\n", "\n", StringComparison.Ordinal)
-            : trimmed;
-        return !text.Any(character =>
-            char.IsControl(character) && !(allowNewlines && character == '\n')
-        );
-    }
-
     public static bool IsValidPhone(string? value, int maxLength)
     {
-        if (!IsRequired(value, maxLength))
+        if (!TextRules.IsRequired(value, maxLength))
         {
             return false;
         }
@@ -63,7 +36,7 @@ public static class TenantText
 
     public static bool IsValidEmail(string? value, int maxLength)
     {
-        if (!IsRequired(value, maxLength))
+        if (!TextRules.IsRequired(value, maxLength))
         {
             return false;
         }

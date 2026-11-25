@@ -4,6 +4,7 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Auditing;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
@@ -131,8 +132,8 @@ public sealed class UpdateTenantCommandHandler(
             // The primary holder of an unfinished or running Contract keeps a phone or an email,
             // wherever that Contract is.
             if (
-                TenantText.Optional(request.Phone) is null
-                && TenantText.Optional(request.Email) is null
+                TextRules.Optional(request.Phone) is null
+                && TextRules.Optional(request.Email) is null
                 && await TenantContractGuards.IsPrimaryHolderOfOpenContractAsync(
                     context,
                     tenant.Id,

@@ -20,16 +20,16 @@ public sealed class EmergencyContact
         string? email
     )
     {
-        if (!TenantText.IsRequired(name, NameMaxLength))
+        if (!TextRules.IsRequired(name, NameMaxLength))
         {
             throw new ArgumentException("A valid contact name is required.", nameof(name));
         }
-        if (!TenantText.IsOptional(relationship, RelationshipMaxLength))
+        if (!TextRules.IsOptional(relationship, RelationshipMaxLength))
         {
             throw new ArgumentException("The relationship is invalid.", nameof(relationship));
         }
-        phone = TenantText.Optional(phone);
-        email = TenantText.Optional(email);
+        phone = TextRules.Optional(phone);
+        email = TextRules.Optional(email);
         if (phone is null && email is null)
         {
             throw new ArgumentException("A phone or an email is required.", nameof(phone));
@@ -45,7 +45,7 @@ public sealed class EmergencyContact
         return new EmergencyContact
         {
             Name = name.Trim(),
-            Relationship = TenantText.Optional(relationship),
+            Relationship = TextRules.Optional(relationship),
             Phone = phone,
             Email = email,
         };

@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Queries.SearchTenantsInScope;
@@ -43,19 +44,19 @@ public sealed class SearchTenantsInScopeQueryHandler(
                 )
             );
         }
-        if (TenantText.Optional(request.FullName) is { } fullName)
+        if (TextRules.Optional(request.FullName) is { } fullName)
         {
             var name = TenantText.NormalizeName(fullName);
             query = query.Where(tenant => tenant.NormalizedFullName.Contains(name));
         }
-        if (TenantText.Optional(request.Phone) is { } phoneCriterion)
+        if (TextRules.Optional(request.Phone) is { } phoneCriterion)
         {
             var phone = TenantText.NormalizePhone(phoneCriterion);
             query = query.Where(tenant =>
                 tenant.NormalizedPhone != null && tenant.NormalizedPhone.Contains(phone)
             );
         }
-        if (TenantText.Optional(request.DocumentNumber) is { } documentNumber)
+        if (TextRules.Optional(request.DocumentNumber) is { } documentNumber)
         {
             var number = TenantText.NormalizeDocumentNumber(documentNumber);
             query = query.Where(tenant =>

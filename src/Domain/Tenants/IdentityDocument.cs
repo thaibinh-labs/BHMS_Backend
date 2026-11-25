@@ -27,11 +27,11 @@ public sealed class IdentityDocument
         {
             throw new ArgumentException("A valid document type is required.", nameof(type));
         }
-        if (!TenantText.IsRequired(number, NumberMaxLength))
+        if (!TextRules.IsRequired(number, NumberMaxLength))
         {
             throw new ArgumentException("A valid document number is required.", nameof(number));
         }
-        if (!TenantText.IsOptional(issuePlace, IssuePlaceMaxLength))
+        if (!TextRules.IsOptional(issuePlace, IssuePlaceMaxLength))
         {
             throw new ArgumentException("The issue place is invalid.", nameof(issuePlace));
         }
@@ -41,7 +41,7 @@ public sealed class IdentityDocument
             Number = number.Trim(),
             NormalizedNumber = TenantText.NormalizeDocumentNumber(number),
             IssueDate = issueDate,
-            IssuePlace = TenantText.Optional(issuePlace),
+            IssuePlace = TextRules.Optional(issuePlace),
         };
     }
 }
