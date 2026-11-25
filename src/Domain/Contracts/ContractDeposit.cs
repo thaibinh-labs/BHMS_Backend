@@ -117,7 +117,7 @@ public sealed class ContractDeposit : BaseAuditableEntity
         {
             throw new ArgumentException("A valid method is required.", nameof(method));
         }
-        reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
+        reference = TextRules.Optional(reference);
         if (method == DepositMethod.BankTransfer && reference is null)
         {
             throw new ArgumentException(

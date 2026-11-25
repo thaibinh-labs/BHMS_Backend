@@ -38,17 +38,17 @@ public sealed class Property : BaseAuditableEntity
     {
         return new Property(
             BusinessCode.Create(code),
-            NormalizeRequired(name, NameMaxLength, nameof(name)),
-            NormalizeOptional(address, AddressMaxLength, nameof(address)),
-            NormalizeOptional(description, DescriptionMaxLength, nameof(description))
+            TextGuard.Required(name, NameMaxLength, nameof(name)),
+            TextGuard.Optional(address, AddressMaxLength, nameof(address)),
+            TextGuard.Optional(description, DescriptionMaxLength, nameof(description))
         );
     }
 
     public void UpdateDetails(string name, string? address, string? description)
     {
-        var normalizedName = NormalizeRequired(name, NameMaxLength, nameof(name));
-        var normalizedAddress = NormalizeOptional(address, AddressMaxLength, nameof(address));
-        var normalizedDescription = NormalizeOptional(
+        var normalizedName = TextGuard.Required(name, NameMaxLength, nameof(name));
+        var normalizedAddress = TextGuard.Optional(address, AddressMaxLength, nameof(address));
+        var normalizedDescription = TextGuard.Optional(
             description,
             DescriptionMaxLength,
             nameof(description)
@@ -79,46 +79,5 @@ public sealed class Property : BaseAuditableEntity
 
         Status = PropertyStatus.Active;
         return LifecycleTransitionOutcome.Succeeded;
-    }
-
-    private static string NormalizeRequired(string value, int maxLength, string parameterName)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("A value is required.", parameterName);
-        }
-
-        return ValidateText(value.Trim(), maxLength, parameterName);
-    }
-
-    private static string? NormalizeOptional(string? value, int maxLength, string parameterName)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        return ValidateText(value.Trim(), maxLength, parameterName);
-    }
-
-    private static string ValidateText(string value, int maxLength, string parameterName)
-    {
-        if (!TextRules.FitsAfterTrimming(value, maxLength))
-        {
-            throw new ArgumentException(
-                $"A value cannot exceed {maxLength} characters.",
-                parameterName
-            );
-        }
-
-        if (!TextRules.HasNoControlCharacters(value))
-        {
-            throw new ArgumentException(
-                "A value cannot contain control characters.",
-                parameterName
-            );
-        }
-
-        return value;
     }
 }
