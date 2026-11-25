@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Azure.Identity;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -84,11 +85,15 @@ public static class DependencyInjection
 
         builder.Services.AddSingleton<TenantRateLimitPolicy>();
         builder.Services.ConfigureHttpJsonOptions(options =>
+        {
+            // A misspelled member must fail, not be dropped: an omitted optional member can mean
+            // "clear this value". A type opts out with [JsonUnmappedMemberHandling(Skip)].
+            options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
             options.SerializerOptions.TypeInfoResolver =
                 options.SerializerOptions.TypeInfoResolver!.WithAddedModifier(
                     SensitiveFieldJsonModifier.Apply
-                )
-        );
+                );
+        });
 
         builder.Services.AddRateLimiter(options =>
         {
