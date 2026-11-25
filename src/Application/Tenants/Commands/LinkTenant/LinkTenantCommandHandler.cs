@@ -101,7 +101,7 @@ public sealed class LinkTenantCommandHandler(
             var link = tenant.LinkToProperty(request.PropertyId, timeProvider.GetUtcNow());
             // Added explicitly: a link with a preset key found through the Tenant reads as existing.
             context.TenantPropertyLinks.Add(link);
-            context.SetOriginalTenantVersion(tenant, request.Version);
+            context.SetOriginalVersion(tenant, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

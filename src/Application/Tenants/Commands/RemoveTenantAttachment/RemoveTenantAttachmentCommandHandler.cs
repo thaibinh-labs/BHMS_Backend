@@ -130,7 +130,7 @@ public sealed class RemoveTenantAttachmentCommandHandler(
             var removed = tenant.RemoveAttachment(request.Side, timeProvider.GetUtcNow());
             removedKey = removed.BlobKey;
             context.TenantAttachments.Remove(removed);
-            context.SetOriginalTenantVersion(tenant, request.Version);
+            context.SetOriginalVersion(tenant, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

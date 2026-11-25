@@ -1,6 +1,6 @@
 namespace BHMS_Backend.Domain.Properties;
 
-public sealed class Room : BaseAuditableEntity
+public sealed class Room : BaseAuditableEntity, IVersioned
 {
     public const int TypeLabelMaxLength = 100;
     public const int MinimumCapacity = 1;

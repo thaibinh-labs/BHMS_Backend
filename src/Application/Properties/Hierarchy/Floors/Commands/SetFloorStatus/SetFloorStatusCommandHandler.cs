@@ -101,7 +101,7 @@ public sealed class SetFloorStatusCommandHandler(
             {
                 return Result<Floor>.Failure(FloorErrors.InvalidTransition());
             }
-            context.SetOriginalFloorVersion(floor, request.Version);
+            context.SetOriginalVersion(floor, request.Version);
             var changes = FloorAuditEvents.StatusChanged(
                 beforeStatus,
                 floor.Status.ToCanonicalValue()

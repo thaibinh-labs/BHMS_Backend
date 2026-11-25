@@ -191,7 +191,7 @@ public sealed class UpdateTenantCommandHandler(
                 return Result<Tenant>.Success(tenant);
             }
 
-            context.SetOriginalTenantVersion(tenant, request.Version);
+            context.SetOriginalVersion(tenant, request.Version);
             // Files belong to one document: removing it, or changing its type or number, ends them.
             if (
                 previousType is not null

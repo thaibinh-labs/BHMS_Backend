@@ -144,7 +144,7 @@ public sealed class ActivateContractCommandHandler(
             {
                 return Result<Contract>.Failure(ContractErrors.RoomNotAvailable());
             }
-            context.SetOriginalContractVersion(contract, request.Version);
+            context.SetOriginalVersion(contract, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

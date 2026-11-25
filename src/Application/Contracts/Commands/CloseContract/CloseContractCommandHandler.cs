@@ -125,7 +125,7 @@ public sealed class CloseContractCommandHandler(
                 return Result<Contract>.Failure(ContractErrors.Lifecycle());
             }
             // The deposit is not touched: it stays held, and no refund or deduction happens here.
-            context.SetOriginalContractVersion(contract, request.Version);
+            context.SetOriginalVersion(contract, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

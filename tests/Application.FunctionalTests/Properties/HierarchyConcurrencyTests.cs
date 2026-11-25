@@ -7,6 +7,7 @@ using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
@@ -210,6 +211,9 @@ public sealed class HierarchyConcurrencyTests : TestBase
     internal sealed class PausingContext(IApplicationDbContext inner, SaveGate gate)
         : IApplicationDbContext
     {
+        public void SetOriginalVersion<TEntity>(TEntity entity, uint version)
+            where TEntity : class, IVersioned => inner.SetOriginalVersion(entity, version);
+
         public void ClearTracking() => inner.ClearTracking();
 
         public DbSet<Property> Properties => inner.Properties;
@@ -223,9 +227,6 @@ public sealed class HierarchyConcurrencyTests : TestBase
 
         public DbSet<TenantAttachment> TenantAttachments => inner.TenantAttachments;
 
-        public void SetOriginalRoomVersion(Room room, uint version) =>
-            inner.SetOriginalRoomVersion(room, version);
-
         public DbSet<Contract> Contracts => inner.Contracts;
 
         public DbSet<ContractMember> ContractMembers => inner.ContractMembers;
@@ -235,21 +236,6 @@ public sealed class HierarchyConcurrencyTests : TestBase
         public DbSet<ContractAttachment> ContractAttachments => inner.ContractAttachments;
 
         public DbSet<Occupancy> Occupancies => inner.Occupancies;
-
-        public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
-            inner.SetOriginalTenantVersion(tenant, version);
-
-        public void SetOriginalContractVersion(Contract contract, uint version) =>
-            inner.SetOriginalContractVersion(contract, version);
-
-        public void SetOriginalFloorVersion(Floor floor, uint version) =>
-            inner.SetOriginalFloorVersion(floor, version);
-
-        public void SetOriginalPropertyVersion(Property property, uint version) =>
-            inner.SetOriginalPropertyVersion(property, version);
-
-        public void SetOriginalBuildingVersion(Building building, uint version) =>
-            inner.SetOriginalBuildingVersion(building, version);
 
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default

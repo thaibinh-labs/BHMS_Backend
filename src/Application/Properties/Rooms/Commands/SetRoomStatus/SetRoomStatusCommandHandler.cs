@@ -76,7 +76,7 @@ public sealed class SetRoomStatusCommandHandler(
             {
                 return Result<Room>.Failure(RoomErrors.InvalidTransition());
             }
-            context.SetOriginalRoomVersion(room, request.Version);
+            context.SetOriginalVersion(room, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

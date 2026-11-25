@@ -2,6 +2,7 @@ using System.Data;
 using System.Reflection;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
@@ -73,33 +74,13 @@ public class ApplicationDbContext
     internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
         Set<PropertySequenceCounter>();
 
-    public void SetOriginalRoomVersion(Room room, uint version) =>
-        Entry(room).Property(candidate => candidate.Version).OriginalValue = version;
-
-    public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
-        Entry(tenant).Property(candidate => candidate.Version).OriginalValue = version;
-
-    public void SetOriginalContractVersion(Contract contract, uint version) =>
-        Entry(contract).Property(candidate => candidate.Version).OriginalValue = version;
+    public void SetOriginalVersion<TEntity>(TEntity entity, uint version)
+        where TEntity : class, IVersioned =>
+        Entry(entity).Property(nameof(IVersioned.Version)).OriginalValue = version;
 
     public void ClearTracking() => ChangeTracker.Clear();
 
-    public void SetOriginalFloorVersion(Floor floor, uint version)
-    {
-        Entry(floor).Property(candidate => candidate.Version).OriginalValue = version;
-    }
-
-    public void SetOriginalBuildingVersion(Building building, uint version)
-    {
-        Entry(building).Property(candidate => candidate.Version).OriginalValue = version;
-    }
-
     public DbSet<UserPropertyScope> UserPropertyScopes => Set<UserPropertyScope>();
-
-    public void SetOriginalPropertyVersion(Property property, uint version)
-    {
-        Entry(property).Property(candidate => candidate.Version).OriginalValue = version;
-    }
 
     public async Task<IApplicationTransaction> BeginSerializableTransactionAsync(
         CancellationToken cancellationToken = default

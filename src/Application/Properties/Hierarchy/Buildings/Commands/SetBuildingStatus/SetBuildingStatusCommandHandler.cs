@@ -82,7 +82,7 @@ public sealed class SetBuildingStatusCommandHandler(
             {
                 return Result<Building>.Failure(BuildingErrors.InvalidTransition());
             }
-            context.SetOriginalBuildingVersion(building, request.Version);
+            context.SetOriginalVersion(building, request.Version);
             var changes = BuildingAuditEvents.StatusChanged(
                 beforeStatus,
                 building.Status.ToCanonicalValue()

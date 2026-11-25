@@ -7,7 +7,7 @@ namespace BHMS_Backend.Domain.Contracts;
 /// One agreement to rent one Room, with its own lifecycle and terms. A draft or pending Contract
 /// never reserves the Room; only activation moves the Room.
 /// </summary>
-public sealed class Contract : BaseAuditableEntity
+public sealed class Contract : BaseAuditableEntity, IVersioned
 {
     public const int CodeMaxLength = 64;
 

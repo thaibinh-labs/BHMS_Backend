@@ -125,7 +125,7 @@ public sealed class EndTenantLinkCommandHandler(
             }
 
             tenant.EndLink(request.PropertyId, timeProvider.GetUtcNow());
-            context.SetOriginalTenantVersion(tenant, request.Version);
+            context.SetOriginalVersion(tenant, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

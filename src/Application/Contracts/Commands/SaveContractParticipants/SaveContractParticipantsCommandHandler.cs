@@ -161,7 +161,7 @@ public sealed class SaveContractParticipantsCommandHandler(
             context.ContractMembers.RemoveRange(changes.RemovedMembers);
             context.Occupancies.AddRange(changes.AddedOccupancies);
             context.Occupancies.RemoveRange(changes.RemovedOccupancies);
-            context.SetOriginalContractVersion(contract, request.Version);
+            context.SetOriginalVersion(contract, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

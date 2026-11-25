@@ -71,7 +71,7 @@ public sealed class UpdateBuildingCommandHandler(
             var beforeName = building.Name;
             building.UpdateDetails(request.Name);
             var changes = BuildingAuditEvents.Updated(beforeName, building.Name);
-            context.SetOriginalBuildingVersion(building, request.Version);
+            context.SetOriginalVersion(building, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

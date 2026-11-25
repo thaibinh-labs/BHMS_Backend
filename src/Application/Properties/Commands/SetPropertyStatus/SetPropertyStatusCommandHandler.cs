@@ -95,7 +95,7 @@ public sealed class SetPropertyStatusCommandHandler(
                 return Result<Property>.Failure(PropertyErrors.InvalidTransition());
             }
 
-            context.SetOriginalPropertyVersion(property, request.Version);
+            context.SetOriginalVersion(property, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,
