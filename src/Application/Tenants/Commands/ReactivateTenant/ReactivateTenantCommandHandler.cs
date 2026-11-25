@@ -105,7 +105,7 @@ public sealed class ReactivateTenantCommandHandler(
                 // Already active: no second effect and no second audit.
                 return Result<Tenant>.Success(tenant);
             }
-            context.SetOriginalTenantVersion(tenant, request.Version);
+            context.SetOriginalVersion(tenant, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

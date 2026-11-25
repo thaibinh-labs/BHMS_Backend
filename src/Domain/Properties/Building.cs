@@ -1,6 +1,6 @@
 namespace BHMS_Backend.Domain.Properties;
 
-public sealed class Building : BaseAuditableEntity
+public sealed class Building : BaseAuditableEntity, IVersioned
 {
     public const int NameMaxLength = 200;
 

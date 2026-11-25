@@ -160,7 +160,7 @@ public sealed class UpdateContractCommandHandler(
                 terms,
                 timeProvider.GetUtcNow()
             );
-            context.SetOriginalContractVersion(contract, request.Version);
+            context.SetOriginalVersion(contract, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

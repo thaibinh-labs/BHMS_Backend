@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
@@ -182,17 +183,8 @@ public sealed class RoomAccessRaceTests : TestBase
 
         public void ClearTracking() => inner.ClearTracking();
 
-        public void SetOriginalPropertyVersion(Property property, uint version) =>
-            inner.SetOriginalPropertyVersion(property, version);
-
-        public void SetOriginalBuildingVersion(Building building, uint version) =>
-            inner.SetOriginalBuildingVersion(building, version);
-
-        public void SetOriginalFloorVersion(Floor floor, uint version) =>
-            inner.SetOriginalFloorVersion(floor, version);
-
-        public void SetOriginalRoomVersion(Room room, uint version) =>
-            inner.SetOriginalRoomVersion(room, version);
+        public void SetOriginalVersion<TEntity>(TEntity entity, uint version)
+            where TEntity : class, IVersioned => inner.SetOriginalVersion(entity, version);
 
         public DbSet<Contract> Contracts => inner.Contracts;
 
@@ -203,12 +195,6 @@ public sealed class RoomAccessRaceTests : TestBase
         public DbSet<ContractAttachment> ContractAttachments => inner.ContractAttachments;
 
         public DbSet<Occupancy> Occupancies => inner.Occupancies;
-
-        public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
-            inner.SetOriginalTenantVersion(tenant, version);
-
-        public void SetOriginalContractVersion(Contract contract, uint version) =>
-            inner.SetOriginalContractVersion(contract, version);
 
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default

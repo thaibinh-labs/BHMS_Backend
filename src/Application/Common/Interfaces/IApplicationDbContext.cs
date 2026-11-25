@@ -1,3 +1,4 @@
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
@@ -31,17 +32,9 @@ public interface IApplicationDbContext
 
     DbSet<Occupancy> Occupancies { get; }
 
-    void SetOriginalRoomVersion(Room room, uint version);
-
-    void SetOriginalTenantVersion(Tenant tenant, uint version);
-
-    void SetOriginalContractVersion(Contract contract, uint version);
-
-    void SetOriginalFloorVersion(Floor floor, uint version);
-
-    void SetOriginalBuildingVersion(Building building, uint version);
-
-    void SetOriginalPropertyVersion(Property property, uint version);
+    /// <summary>Makes the next save compare against the version the client sent.</summary>
+    void SetOriginalVersion<TEntity>(TEntity entity, uint version)
+        where TEntity : class, IVersioned;
 
     Task<IApplicationTransaction> BeginSerializableTransactionAsync(
         CancellationToken cancellationToken = default

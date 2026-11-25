@@ -118,7 +118,7 @@ public sealed class DeactivateTenantCommandHandler(
             {
                 return Result<Tenant>.Success(tenant);
             }
-            context.SetOriginalTenantVersion(tenant, request.Version);
+            context.SetOriginalVersion(tenant, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

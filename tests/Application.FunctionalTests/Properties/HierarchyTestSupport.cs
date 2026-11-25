@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
@@ -111,11 +112,8 @@ internal static class HierarchyTestSupport
             }
         }
 
-        public void SetOriginalPropertyVersion(Property property, uint version) =>
-            inner.SetOriginalPropertyVersion(property, version);
-
-        public void SetOriginalRoomVersion(Room room, uint version) =>
-            inner.SetOriginalRoomVersion(room, version);
+        public void SetOriginalVersion<TEntity>(TEntity entity, uint version)
+            where TEntity : class, IVersioned => inner.SetOriginalVersion(entity, version);
 
         public DbSet<Contract> Contracts
         {
@@ -161,18 +159,6 @@ internal static class HierarchyTestSupport
                 return inner.Occupancies;
             }
         }
-
-        public void SetOriginalTenantVersion(Tenant tenant, uint version) =>
-            inner.SetOriginalTenantVersion(tenant, version);
-
-        public void SetOriginalContractVersion(Contract contract, uint version) =>
-            inner.SetOriginalContractVersion(contract, version);
-
-        public void SetOriginalBuildingVersion(Building building, uint version) =>
-            inner.SetOriginalBuildingVersion(building, version);
-
-        public void SetOriginalFloorVersion(Floor floor, uint version) =>
-            inner.SetOriginalFloorVersion(floor, version);
 
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default

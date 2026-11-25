@@ -131,7 +131,7 @@ public sealed class ConfirmMoveInCommandHandler(
             {
                 return Result<Contract>.Failure(ContractErrors.Lifecycle());
             }
-            context.SetOriginalContractVersion(contract, request.Version);
+            context.SetOriginalVersion(contract, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

@@ -77,7 +77,7 @@ public sealed class UpdateRoomCommandHandler(
                 request.FloorId
             );
             var changes = before.ChangesTo(RoomDetailsAuditSnapshot.Capture(room));
-            context.SetOriginalRoomVersion(room, request.Version);
+            context.SetOriginalVersion(room, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

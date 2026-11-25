@@ -157,7 +157,7 @@ public sealed class SetTenantAttachmentCommandHandler(
                 // Added explicitly: a row with a preset key found through the Tenant reads as existing.
                 context.TenantAttachments.Add(attachment);
             }
-            context.SetOriginalTenantVersion(tenant, request.Version);
+            context.SetOriginalVersion(tenant, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

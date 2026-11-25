@@ -88,7 +88,7 @@ public sealed class UpdateFloorCommandHandler(
             floor.UpdateDetails(request.Name, request.DisplayOrder);
             var after = new FloorDetailsAuditSnapshot(floor.Name, floor.DisplayOrder);
             var changes = FloorAuditEvents.Updated(before, after);
-            context.SetOriginalFloorVersion(floor, request.Version);
+            context.SetOriginalVersion(floor, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

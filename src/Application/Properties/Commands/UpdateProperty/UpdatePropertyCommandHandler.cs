@@ -104,7 +104,7 @@ public sealed class UpdatePropertyCommandHandler(
                 property.Address,
                 property.Description
             );
-            context.SetOriginalPropertyVersion(property, request.Version);
+            context.SetOriginalVersion(property, request.Version);
             auditService.StageSucceeded(
                 AuditEventFactory.Succeeded(
                     request.AuditOperation,

@@ -16,7 +16,7 @@ public sealed record TenantProfile(
 );
 
 /// <summary>One identity per person in the management scope, independent of Room and Contract.</summary>
-public sealed class Tenant : BaseAuditableEntity
+public sealed class Tenant : BaseAuditableEntity, IVersioned
 {
     public const int FullNameMaxLength = 200;
     public const int PhoneMaxLength = 50;
