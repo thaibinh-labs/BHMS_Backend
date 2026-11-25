@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
@@ -63,7 +63,7 @@ internal sealed class FloorConfiguration : IEntityTypeConfiguration<Floor>
         builder
             .HasIndex(floor => new { floor.BuildingId, floor.NormalizedCode })
             .IsUnique()
-            .HasDatabaseName(DatabaseConstraintNames.FloorNormalizedCodeUnique);
+            .HasDatabaseName(PropertyConstraintNames.FloorNormalizedCodeUnique);
         builder.Property(floor => floor.Name).HasMaxLength(Floor.NameMaxLength).IsRequired();
         builder
             .Property(floor => floor.Status)

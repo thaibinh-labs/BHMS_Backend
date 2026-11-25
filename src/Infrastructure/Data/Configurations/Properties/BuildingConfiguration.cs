@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
@@ -50,7 +50,7 @@ internal sealed class BuildingConfiguration : IEntityTypeConfiguration<Building>
         builder
             .HasIndex(building => new { building.PropertyId, building.NormalizedCode })
             .IsUnique()
-            .HasDatabaseName(DatabaseConstraintNames.BuildingNormalizedCodeUnique);
+            .HasDatabaseName(PropertyConstraintNames.BuildingNormalizedCodeUnique);
         builder
             .Property(building => building.Name)
             .HasMaxLength(Building.NameMaxLength)

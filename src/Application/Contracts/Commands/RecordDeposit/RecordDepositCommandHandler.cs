@@ -48,7 +48,7 @@ public sealed class RecordDepositCommandHandler(
             TranslateConstraint = exception =>
                 databaseExceptionClassifier.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.DepositOnePerContract
+                    ContractConstraintNames.DepositOnePerContract
                 )
                     ? ContractErrors.DepositExists()
                     : null,

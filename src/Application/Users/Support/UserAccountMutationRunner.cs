@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -31,7 +32,7 @@ public sealed class UserAccountMutationRunner(
             TranslateConstraint = exception =>
                 databaseExceptions.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.UserNameUnique
+                    AccessConstraintNames.UserNameUnique
                 )
                     ? UserAccountErrors.DuplicateLogin()
                     : null,

@@ -1,4 +1,4 @@
-using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Contracts;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Properties;
@@ -127,7 +127,7 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
         builder
             .HasIndex(contract => contract.Code)
             .IsUnique()
-            .HasDatabaseName(DatabaseConstraintNames.ContractCodeUnique);
+            .HasDatabaseName(ContractConstraintNames.ContractCodeUnique);
         builder
             .HasIndex(contract => new { contract.PropertyId, contract.CodeSequence })
             .IsUnique()
@@ -145,6 +145,6 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             .HasIndex(contract => contract.RoomId)
             .IsUnique()
             .HasFilter("\"Status\" = 'active'")
-            .HasDatabaseName(DatabaseConstraintNames.ContractOneActivePerRoom);
+            .HasDatabaseName(ContractConstraintNames.ContractOneActivePerRoom);
     }
 }

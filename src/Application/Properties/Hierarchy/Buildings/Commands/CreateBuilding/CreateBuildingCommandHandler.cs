@@ -39,7 +39,7 @@ public sealed class CreateBuildingCommandHandler(
             TranslateConstraint = exception =>
                 databaseExceptionClassifier.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.BuildingNormalizedCodeUnique
+                    PropertyConstraintNames.BuildingNormalizedCodeUnique
                 )
                     ? BuildingErrors.DuplicateCode()
                     : null,

@@ -37,7 +37,7 @@ public sealed class CreateFloorCommandHandler(
             TranslateConstraint = exception =>
                 databaseExceptionClassifier.IsUniqueConstraintViolation(
                     exception,
-                    DatabaseConstraintNames.FloorNormalizedCodeUnique
+                    PropertyConstraintNames.FloorNormalizedCodeUnique
                 )
                     ? FloorErrors.DuplicateCode()
                     : null,
