@@ -44,8 +44,8 @@ public sealed class ContractTerms
         {
             throw new ArgumentException("Unknown charge-start basis.", nameof(chargeStartBasis));
         }
-        textTerms = Optional(textTerms);
-        note = Optional(note);
+        textTerms = TextRules.Optional(textTerms);
+        note = TextRules.Optional(note);
         if (!TextRules.FitsAfterTrimming(textTerms, TextTermsMaxLength))
         {
             throw new ArgumentException("The terms text is too long.", nameof(textTerms));
@@ -86,7 +86,4 @@ public sealed class ContractTerms
         }
         return missing;
     }
-
-    private static string? Optional(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

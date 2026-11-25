@@ -26,14 +26,14 @@ public sealed class Building : BaseAuditableEntity
             PropertyId = propertyId,
             Code = businessCode,
             NormalizedCode = businessCode.NormalizedValue,
-            Name = NormalizeName(name),
+            Name = TextGuard.Required(name, NameMaxLength, nameof(name)),
             Status = PropertyStatus.Active,
         };
     }
 
     public void UpdateDetails(string name)
     {
-        Name = NormalizeName(name);
+        Name = TextGuard.Required(name, NameMaxLength, nameof(name));
     }
 
     public LifecycleTransitionOutcome Deactivate()
@@ -54,17 +54,5 @@ public sealed class Building : BaseAuditableEntity
         }
         Status = PropertyStatus.Active;
         return LifecycleTransitionOutcome.Succeeded;
-    }
-
-    private static string NormalizeName(string name)
-    {
-        if (!TextRules.IsRequired(name, NameMaxLength))
-        {
-            throw new ArgumentException(
-                "A name within the field limit without control characters is required.",
-                nameof(name)
-            );
-        }
-        return name.Trim();
     }
 }

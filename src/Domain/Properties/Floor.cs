@@ -38,7 +38,7 @@ public sealed class Floor : BaseAuditableEntity
             BuildingId = buildingId,
             Code = businessCode,
             NormalizedCode = businessCode.NormalizedValue,
-            Name = NormalizeName(name),
+            Name = TextGuard.Required(name, NameMaxLength, nameof(name)),
             DisplayOrder = displayOrder,
             Status = PropertyStatus.Active,
         };
@@ -46,7 +46,7 @@ public sealed class Floor : BaseAuditableEntity
 
     public void UpdateDetails(string name, int? displayOrder)
     {
-        var normalizedName = NormalizeName(name);
+        var normalizedName = TextGuard.Required(name, NameMaxLength, nameof(name));
         ValidateDisplayOrder(displayOrder);
         Name = normalizedName;
         DisplayOrder = displayOrder;
@@ -70,18 +70,6 @@ public sealed class Floor : BaseAuditableEntity
         }
         Status = PropertyStatus.Active;
         return LifecycleTransitionOutcome.Succeeded;
-    }
-
-    private static string NormalizeName(string name)
-    {
-        if (!TextRules.IsRequired(name, NameMaxLength))
-        {
-            throw new ArgumentException(
-                "A name within the field limit without control characters is required.",
-                nameof(name)
-            );
-        }
-        return name.Trim();
     }
 
     private static void ValidateDisplayOrder(int? displayOrder)
