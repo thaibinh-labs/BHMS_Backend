@@ -30,5 +30,16 @@ public sealed class ContractMappingProfile : Profile
                 option => option.MapFrom(source => source.Created)
             );
         CreateMap<ContractAttachment, ContractAttachmentDto>();
+        CreateMap<Contract, ContractCreatedDto>();
+        CreateMap<Contract, ContractUpdatedDto>()
+            .ForCtorParam(
+                nameof(ContractUpdatedDto.Status),
+                option => option.MapFrom(source => source.Status.ToCanonicalValue())
+            );
+        CreateMap<ContractDeposit, DepositRecordedDto>()
+            .ForCtorParam(
+                nameof(DepositRecordedDto.Status),
+                option => option.MapFrom(source => source.Status.ToCanonicalValue())
+            );
     }
 }

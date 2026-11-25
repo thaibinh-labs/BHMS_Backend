@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -10,6 +11,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.CancelContract;
 
 public sealed class CancelContractCommandHandler(
     IApplicationDbContext context,
+    IMapper mapper,
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
@@ -31,16 +33,7 @@ public sealed class CancelContractCommandHandler(
         var execution = new MutationExecution<Contract, Result<ContractUpdatedDto>>(
             MutationProfile.Properties,
             MutateAsync,
-            contract =>
-                Result<ContractUpdatedDto>.Success(
-                    new ContractUpdatedDto(
-                        contract.Id,
-                        contract.PropertyId,
-                        contract.Code,
-                        contract.Status.ToCanonicalValue(),
-                        contract.Version
-                    )
-                )
+            contract => Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract))
         )
         {
             PrepareDenialAsync = MutationAudit.PrepareDenialAsync,

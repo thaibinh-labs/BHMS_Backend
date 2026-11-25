@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -9,6 +10,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.CreateContract;
 
 public sealed class CreateContractCommandHandler(
     IApplicationDbContext context,
+    IMapper mapper,
     IPropertySequences sequences,
     IUser currentUser,
     IAccessService accessService,
@@ -31,15 +33,7 @@ public sealed class CreateContractCommandHandler(
         var execution = new MutationExecution<Contract, Result<ContractCreatedDto>>(
             MutationProfile.Properties,
             MutateAsync,
-            contract =>
-                Result<ContractCreatedDto>.Success(
-                    new ContractCreatedDto(
-                        contract.Id,
-                        contract.PropertyId,
-                        contract.Code,
-                        contract.Version
-                    )
-                )
+            contract => Result<ContractCreatedDto>.Success(mapper.Map<ContractCreatedDto>(contract))
         )
         {
             PrepareDenialAsync = MutationAudit.PrepareDenialAsync,

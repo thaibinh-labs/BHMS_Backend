@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -10,6 +11,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.VoidDeposit;
 
 public sealed class VoidDepositCommandHandler(
     IApplicationDbContext context,
+    IMapper mapper,
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
@@ -31,14 +33,7 @@ public sealed class VoidDepositCommandHandler(
         var execution = new MutationExecution<ContractDeposit, Result<DepositRecordedDto>>(
             MutationProfile.Properties,
             MutateAsync,
-            deposit =>
-                Result<DepositRecordedDto>.Success(
-                    new DepositRecordedDto(
-                        deposit.Id,
-                        deposit.ContractId,
-                        deposit.Status.ToCanonicalValue()
-                    )
-                )
+            deposit => Result<DepositRecordedDto>.Success(mapper.Map<DepositRecordedDto>(deposit))
         )
         {
             PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
