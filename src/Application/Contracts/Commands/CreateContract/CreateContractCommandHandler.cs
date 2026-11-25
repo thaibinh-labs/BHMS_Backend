@@ -9,6 +9,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.CreateContract;
 
 public sealed class CreateContractCommandHandler(
     IApplicationDbContext context,
+    IPropertySequences sequences,
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
@@ -103,7 +104,11 @@ public sealed class CreateContractCommandHandler(
                 request.TextTerms,
                 request.Note
             );
-            var sequence = await context.NextContractSequenceAsync(request.PropertyId, token);
+            var sequence = await sequences.NextAsync(
+                ContractSequences.Contract,
+                request.PropertyId,
+                token
+            );
             var contract = Contract.Create(
                 request.PropertyId,
                 request.RoomId,

@@ -168,11 +168,6 @@ internal static class HierarchyTestSupport
         public void SetOriginalContractVersion(Contract contract, uint version) =>
             inner.SetOriginalContractVersion(contract, version);
 
-        public Task<int> NextContractSequenceAsync(
-            Guid propertyId,
-            CancellationToken cancellationToken
-        ) => inner.NextContractSequenceAsync(propertyId, cancellationToken);
-
         public void SetOriginalBuildingVersion(Building building, uint version) =>
             inner.SetOriginalBuildingVersion(building, version);
 
