@@ -2,7 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace BHMS_Backend.Web.Contracts;
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateTenantRequest(
     [property: JsonRequired] string FullName,
     string? Phone = null,
@@ -17,7 +16,6 @@ public sealed record CreateTenantRequest(
     IdentityDocumentRequest? IdentityDocument = null
 );
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EmergencyContactRequest(
     [property: JsonRequired] string Name,
     string? Relationship = null,
@@ -25,7 +23,6 @@ public sealed record EmergencyContactRequest(
     string? Email = null
 );
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record IdentityDocumentRequest(
     [property: JsonRequired] string Type,
     [property: JsonRequired] string Number,
@@ -34,7 +31,6 @@ public sealed record IdentityDocumentRequest(
 );
 
 /// <summary>A full replace: every member must be present, and null clears an optional value.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record UpdateTenantRequest(
     [property: JsonRequired] string FullName,
     [property: JsonRequired] string? Phone,
@@ -51,17 +47,14 @@ public sealed record UpdateTenantRequest(
     [property: JsonRequired] string Reason
 );
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record LinkTenantRequest([property: JsonRequired] uint Version);
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EndTenantLinkRequest(
     [property: JsonRequired] uint Version,
     string? Reason = null
 );
 
 /// <summary>Search criteria travel in the body so they stay out of URLs and access logs.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchTenantsRequest(
     string? FullName = null,
     string? Phone = null,
@@ -71,7 +64,6 @@ public sealed record SearchTenantsRequest(
 );
 
 /// <summary>The Owner's whole-scope search; a Property id narrows it to Tenants not linked there.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchTenantsInScopeRequest(
     string? FullName = null,
     string? Phone = null,
@@ -145,7 +137,6 @@ public interface ISensitiveFieldHolder
 public sealed record TenantUpdatedResponse(Guid Id, Guid PropertyId, uint Version);
 
 /// <summary>Deactivate or reactivate a Tenant. The reason is required.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TenantStatusRequest(
     [property: JsonRequired] string Reason,
     [property: JsonRequired] uint Version

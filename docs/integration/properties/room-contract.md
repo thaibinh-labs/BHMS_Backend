@@ -115,7 +115,8 @@ Follow the [shared Problem Details contract](../api-error-contract.md): invalid 
 mismatched ancestors use `404 resource_not_found`; Property-wide duplicate code uses
 `409 duplicate_resource`; inactive ancestors use `409 lifecycle_conflict`. Field errors use the
 Application property names, such as `Capacity` and `CurrentRentalAmount`. JSON binding failures
-return safe generic 400 responses without exception details. Authorization precedes Application
+return safe generic 400 responses without exception details; an unknown member is one of them,
+so a misspelled optional member is never ignored. Authorization precedes Application
 validation; framework binding may reject malformed JSON before the MediatR pipeline.
 
 Creation refreshes access and resolves the selected persisted branch inside one Serializable

@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 namespace BHMS_Backend.Web.Contracts;
 
 /// <summary>Only the room, the start date and the primary holder are required in a draft.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateContractRequest(
     [property: JsonRequired] Guid RoomId,
     [property: JsonRequired] DateOnly StartDate,
@@ -18,7 +17,6 @@ public sealed record CreateContractRequest(
 );
 
 /// <summary>A full replace: every member must be present, and null clears an optional value.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record UpdateContractRequest(
     [property: JsonRequired] Guid RoomId,
     [property: JsonRequired] DateOnly StartDate,
@@ -32,14 +30,12 @@ public sealed record UpdateContractRequest(
     [property: JsonRequired] uint Version
 );
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record OccupantRequest(
     [property: JsonRequired] Guid TenantId,
     DateOnly? PlannedStartDate = null
 );
 
 /// <summary>A full replace of the members and the plan of initial Occupants of a draft.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SaveContractParticipantsRequest(
     [property: JsonRequired] Guid PrimaryContractHolderTenantId,
     [property: JsonRequired] IReadOnlyList<Guid> CoTenantIds,
@@ -48,7 +44,6 @@ public sealed record SaveContractParticipantsRequest(
 );
 
 /// <summary>Reference is required for a bank transfer and optional for cash.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RecordDepositRequest(
     [property: JsonRequired] long Amount,
     [property: JsonRequired] DateOnly CollectedOn,
@@ -56,11 +51,9 @@ public sealed record RecordDepositRequest(
     string? Reference = null
 );
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record VoidDepositRequest([property: JsonRequired] string Reason);
 
 /// <summary>Criteria for the Property deposit list; the Property comes from the route.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchDepositsRequest(
     Guid? ContractId = null,
     Guid? RoomId = null,
@@ -73,28 +66,24 @@ public sealed record SearchDepositsRequest(
 );
 
 /// <summary>Sign and activate. A moveInDate moves everyone in now; without it the Room waits.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ActivateContractRequest(
     [property: JsonRequired] DateOnly SignedOn,
     [property: JsonRequired] uint Version,
     DateOnly? MoveInDate = null
 );
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ConfirmMoveInRequest(
     [property: JsonRequired] DateOnly MoveInDate,
     [property: JsonRequired] uint Version
 );
 
 /// <summary>Cancel a draft or pending Contract; a deposit that stands must be voided first.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CancelContractRequest(
     [property: JsonRequired] string Reason,
     [property: JsonRequired] uint Version
 );
 
 /// <summary>Close an active Contract. roomTarget is available, or inactive when they had moved in.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CloseContractRequest(
     [property: JsonRequired] DateOnly ActualEndDate,
     [property: JsonRequired] string RoomTarget,
@@ -102,11 +91,9 @@ public sealed record CloseContractRequest(
     [property: JsonRequired] uint Version
 );
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ContractVersionRequest([property: JsonRequired] uint Version);
 
 /// <summary>Criteria travel in the body so a holder name stays out of URLs and access logs.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchContractsRequest(
     string? Code = null,
     Guid? RoomId = null,
