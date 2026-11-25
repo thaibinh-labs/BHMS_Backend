@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -648,6 +649,7 @@ public sealed class ContractActivationTests : TestBase
             );
             var handler = new ActivateContractCommandHandler(
                 context,
+                s.GetRequiredService<IMapper>(),
                 s.GetRequiredService<IUser>(),
                 s.GetRequiredService<IAccessService>(),
                 s.GetRequiredService<IAuditService>(),

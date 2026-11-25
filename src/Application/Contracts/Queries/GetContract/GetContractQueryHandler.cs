@@ -61,13 +61,6 @@ public sealed class GetContractQueryHandler(
         var tenants = await context
             .Tenants.AsNoTracking()
             .Where(tenant => tenantIds.Contains(tenant.Id))
-            .Select(tenant => new
-            {
-                tenant.Id,
-                tenant.FullName,
-                tenant.Phone,
-                tenant.Email,
-            })
             .ToDictionaryAsync(tenant => tenant.Id, cancellationToken);
         var deposits = await context
             .ContractDeposits.AsNoTracking()

@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Files;
 using BHMS_Backend.Application.Common.Interfaces;
@@ -10,6 +11,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.AddContractAttachment;
 
 public sealed class AddContractAttachmentCommandHandler(
     IApplicationDbContext context,
+    IMapper mapper,
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
@@ -55,14 +57,7 @@ public sealed class AddContractAttachmentCommandHandler(
             MutationProfile.Properties,
             MutateAsync,
             attachment =>
-                Result<ContractAttachmentDto>.Success(
-                    new ContractAttachmentDto(
-                        attachment.Id,
-                        attachment.ContentType,
-                        attachment.Size,
-                        attachment.UploadedAt
-                    )
-                )
+                Result<ContractAttachmentDto>.Success(mapper.Map<ContractAttachmentDto>(attachment))
         )
         {
             PrepareDenialAsync = MutationAudit.PrepareDenialAsync,

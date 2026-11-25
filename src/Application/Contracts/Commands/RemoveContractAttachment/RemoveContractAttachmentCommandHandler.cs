@@ -1,3 +1,4 @@
+using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -9,6 +10,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.RemoveContractAttachment;
 
 public sealed class RemoveContractAttachmentCommandHandler(
     IApplicationDbContext context,
+    IMapper mapper,
     IUser currentUser,
     IAccessService accessService,
     IAuditService auditService,
@@ -30,14 +32,7 @@ public sealed class RemoveContractAttachmentCommandHandler(
             MutationProfile.Properties,
             MutateAsync,
             attachment =>
-                Result<ContractAttachmentDto>.Success(
-                    new ContractAttachmentDto(
-                        attachment.Id,
-                        attachment.ContentType,
-                        attachment.Size,
-                        attachment.UploadedAt
-                    )
-                )
+                Result<ContractAttachmentDto>.Success(mapper.Map<ContractAttachmentDto>(attachment))
         )
         {
             PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
