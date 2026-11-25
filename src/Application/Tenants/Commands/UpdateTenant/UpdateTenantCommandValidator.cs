@@ -42,7 +42,7 @@ public sealed class UpdateTenantCommandValidator : AbstractValidator<UpdateTenan
             .Must(value => value is null || TenantGender.IsValid(value))
             .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(command => command.DateOfBirth)
-            .Must(value => Tenant.IsValidDate(value, Today()))
+            .Must(value => DateRules.IsNotInFuture(value, Today()))
             .WithMessage(_ => TenantMessages.DateAfterToday);
         Text(command => command.PermanentAddress, Tenant.PermanentAddressMaxLength, true);
         Text(command => command.Occupation, Tenant.OccupationMaxLength);
@@ -104,12 +104,12 @@ public sealed class UpdateTenantCommandValidator : AbstractValidator<UpdateTenan
                     .WithMessage(_ => TenantMessages.LineBreaksNotAllowed);
                 document
                     .RuleFor(value => value!.IssueDate)
-                    .Must(value => Tenant.IsValidDate(value, Today()))
+                    .Must(value => DateRules.IsNotInFuture(value, Today()))
                     .WithMessage(_ => TenantMessages.DateAfterToday);
             })
             .When(command => command.IdentityDocument is not null);
         RuleFor(command => command.IdentityDocument!.IssueDate)
-            .Must((command, issueDate) => Tenant.IsValidIssueDate(issueDate, command.DateOfBirth))
+            .Must((command, issueDate) => DateRules.IsNotBefore(issueDate, command.DateOfBirth))
             .WithMessage(_ => TenantMessages.IssueDateBeforeBirth)
             .When(command => command.IdentityDocument is not null);
     }

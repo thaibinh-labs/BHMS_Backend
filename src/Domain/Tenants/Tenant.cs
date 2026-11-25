@@ -218,12 +218,6 @@ public sealed class Tenant : BaseAuditableEntity
         IdentityDocument = identityDocument;
     }
 
-    /// <summary>Today is allowed; tomorrow is not.</summary>
-    public static bool IsValidDate(DateOnly? date, DateOnly today) => date is null || date <= today;
-
-    public static bool IsValidIssueDate(DateOnly? issueDate, DateOnly? dateOfBirth) =>
-        issueDate is null || dateOfBirth is null || issueDate >= dateOfBirth;
-
     private static void Validate(
         TenantProfile profile,
         IdentityDocument? identityDocument,
@@ -262,9 +256,9 @@ public sealed class Tenant : BaseAuditableEntity
             throw new ArgumentException("A profile text field is invalid.", nameof(profile));
         }
         if (
-            !IsValidDate(profile.DateOfBirth, today)
-            || !IsValidDate(identityDocument?.IssueDate, today)
-            || !IsValidIssueDate(identityDocument?.IssueDate, profile.DateOfBirth)
+            !DateRules.IsNotInFuture(profile.DateOfBirth, today)
+            || !DateRules.IsNotInFuture(identityDocument?.IssueDate, today)
+            || !DateRules.IsNotBefore(identityDocument?.IssueDate, profile.DateOfBirth)
         )
         {
             throw new ArgumentException("A profile date is invalid.", nameof(profile));
