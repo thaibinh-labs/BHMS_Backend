@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-17 (Tenant profiles added) |
+| Last reviewed | 2026-11-25 (Contract command results use the mapper) |
 
 BHMS uses AutoMapper for mechanical, one-source DTO conversion. Profiles do not own authorization,
 domain mutations, audit production, or reader-specific masking. Follow the [coding standard](coding-standard.md)
@@ -28,6 +28,7 @@ or request handling. Do not create a new `MapperConfiguration` in a handler, ada
 | Application / Buildings | `Building` → `BuildingDto` |
 | Application / Floors | `Floor` → `FloorDto` |
 | Application / Tenants | `EmergencyContact` → `EmergencyContactDto`, `IdentityDocument` → `IdentityDocumentDto`; sensitive-field selection stays in `GetTenantQueryHandler` |
+| Application / Contracts | `ContractTerms`, `ContractDeposit`, `ContractAttachment` → read DTOs; `Contract` → `ContractCreatedDto` / `ContractUpdatedDto`; `ContractDeposit` → `DepositRecordedDto`; the `GetContract` composition stays in the handler |
 | Infrastructure / Identity | `ApplicationUser` → `UserAccountSnapshot` |
 | Infrastructure / Audit reads | `AuditEvent` → `AuditSummaryDto`; `ApplicationUser` → `AuditActorDto` |
 | Application / Audit metadata | Internal catalog options → `AuditFilterOptionsDto` / `AuditOptionDto` |
@@ -53,6 +54,7 @@ for Web contract types; verify changes with HTTP/OpenAPI contract tests.
 | Already materialized entity returned by a successful mutation | Inject `IMapper`; call `Map<TDestination>` at the existing return point after persistence/commit |
 | EF read with a profile-backed DTO | Apply resource/scope predicates and filtering first, then ordering/paging, then `ProjectTo<TDestination>` immediately before async execution |
 | Page-number list | Use the configuration overload of `ToPagedResultAsync<TSource,TItem>`; it validates, counts scoped rows, pages, projects, and executes sequentially |
+| Mutation result needs a value that is not on the entity, such as the Property of a shared Tenant | Build the small result DTO in the handler (`TenantCreatedDto`, `TenantUpdatedDto`) |
 | Query computes policy-derived fields | Retain an explicit expression projection and the existing pagination overload |
 | Response combines multiple sources or reader permissions | Keep explicit composition in the owning use case or presentation code |
 | Domain creation/update/status transition or Identity write | Keep existing factories, domain methods, and write adapter logic |
