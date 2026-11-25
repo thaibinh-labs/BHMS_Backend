@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Infrastructure.Idempotency;
 using BHMS_Backend.Web.Infrastructure.Messages;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Web.Infrastructure;
@@ -161,7 +162,7 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped, 
     internal static bool IsValidKey(string? key) =>
         key is { Length: > 0 and <= 128 } && key.All(character => character is >= '!' and <= '~');
 
-    private static string CanonicalIntent(EndpointFilterInvocationContext context)
+    internal static string CanonicalIntent(EndpointFilterInvocationContext context)
     {
         var http = context.HttpContext;
         var route = (http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
@@ -170,11 +171,22 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped, 
             http.Request.RouteValues.OrderBy(pair => pair.Key, StringComparer.Ordinal)
                 .Select(pair => $"{pair.Key}={pair.Value}")
         );
-        var body = context.Arguments.SingleOrDefault(argument =>
-            argument?.GetType().Namespace == typeof(Contracts.CreateRoomRequest).Namespace
-        );
+        var body = BodyArgument(context);
         var bodyJson = body is null ? string.Empty : JsonSerializer.Serialize(body, body.GetType());
         return $"v{IdempotencyStore.IntentVersion}\n{http.Request.Method}\n{route}\n{routeValues}\n{bodyJson}";
+    }
+
+    /// <summary>The handler argument bound from the request body, or null when it has none.</summary>
+    private static object? BodyArgument(EndpointFilterInvocationContext context)
+    {
+        // The same metadata OpenAPI reads, so a body bound with or without [FromBody] is found.
+        var bodyType = context
+            .HttpContext.GetEndpoint()
+            ?.Metadata.GetMetadata<IAcceptsMetadata>()
+            ?.RequestType;
+        return bodyType is null
+            ? null
+            : context.Arguments.FirstOrDefault(argument => bodyType.IsInstanceOfType(argument));
     }
 }
 
