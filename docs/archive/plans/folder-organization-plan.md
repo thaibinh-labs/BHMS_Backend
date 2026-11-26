@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | draft |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | Owner approval on 2026-11-26 of an exception to the "Moves and renames" rule in the [coding standard](../../development/coding-standard.md) |
-| Last reviewed | 2026-11-26 (plan only; no code moved, no tests run) |
+| Last reviewed | 2026-11-26 (delivered; tests run once after all moves, see Result) |
 
 Groups three flat "catch-all" folders by concern, and splits the test projects' harness from their
 suites. Moves only: no type, member or behavior changes.
@@ -28,6 +28,22 @@ their own plan.
 - Documentation links to moved files are fixed in the same commit.
 - Tier 2 per commit: build with 0 warnings, `dotnet csharpier check .`, and the test projects named
   in the commit.
+
+## Result
+
+Delivered 2026-11-26. By decision, each commit was built (0 warnings) and formatted, and the tests ran
+once after all moves:
+
+| Project | Result |
+| --- | --- |
+| Web.FunctionalTests | 245 passed, after one fix: `ContractValueArchitectureTests` named the old namespace of `OpenApiSecurityNames` in a string (fixed in its own commit) |
+| Application.FunctionalTests | 506 passed |
+| Infrastructure.UnitTests | 82 passed |
+| Infrastructure.IntegrationTests | 42 passed |
+
+`dotnet ef migrations has-pending-model-changes` reported no change after the EF configuration move.
+Test counts match the counts before the moves. Only two current documents linked to moved files
+(`identity.md`, `web-security-and-health.md`); evidence and archive pages keep their dated paths.
 
 ## Commits
 
