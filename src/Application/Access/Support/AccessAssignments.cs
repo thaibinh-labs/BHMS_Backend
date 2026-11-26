@@ -39,7 +39,6 @@ public sealed class AccessAssignments(IAccessStore store)
             );
         }
 
-        await store.LockRolesAsync([assignment.RoleId], false, cancellationToken);
         var role = await store.GetRoleAsync(
             assignment.RoleId,
             assignment.PropertyId,

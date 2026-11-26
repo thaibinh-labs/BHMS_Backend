@@ -34,7 +34,6 @@ internal sealed class ComposedAccess : IAccessReader
         _reader = new AccessReader(context);
         _store = new AccessStore(
             context,
-            _reader,
             userManager ?? services.GetRequiredService<UserManager<ApplicationUser>>(),
             services.GetRequiredService<TimeProvider>()
         );

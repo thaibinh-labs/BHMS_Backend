@@ -13,8 +13,6 @@ public interface IAccessStore
 {
     Task LockUsersAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken);
 
-    Task LockRolesAsync(IEnumerable<Guid> roleIds, bool write, CancellationToken cancellationToken);
-
     /// <summary>Throws when no transaction is open; access writes must never commit on their own.</summary>
     void RequireTransaction();
 
@@ -35,16 +33,6 @@ public interface IAccessStore
         CancellationToken cancellationToken
     );
 
-    Task<IReadOnlyList<MembershipState>> GetActiveRoleMembershipsAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    );
-
-    Task<IReadOnlyList<Guid>> GetActiveGlobalRoleUsersAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    );
-
     Task<PropertyStatus?> GetPropertyStatusAsync(
         Guid propertyId,
         CancellationToken cancellationToken
@@ -54,11 +42,6 @@ public interface IAccessStore
     Task<AccessRoleState?> GetRoleAsync(
         Guid roleId,
         Guid? assignableAt,
-        CancellationToken cancellationToken
-    );
-
-    Task<IReadOnlyCollection<string>> GetRoleCapabilitiesAsync(
-        Guid roleId,
         CancellationToken cancellationToken
     );
 

@@ -26,17 +26,6 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             ? keys.Order(StringComparer.Ordinal).ToArray()
             : [];
 
-    internal async Task<IReadOnlyCollection<string>> RoleCapabilitiesAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    )
-    {
-        var role = await context
-            .Roles.AsNoTracking()
-            .SingleOrDefaultAsync(candidate => candidate.Id == roleId, cancellationToken);
-        return role is null ? [] : FixedCapabilities(role);
-    }
-
     public async Task<bool> HasCapabilityAsync(
         Guid userId,
         string capability,

@@ -14,19 +14,12 @@ namespace BHMS_Backend.Infrastructure.Identity;
 /// <summary>The Identity and membership rows behind access administration; no decisions here.</summary>
 public sealed class AccessStore(
     ApplicationDbContext context,
-    AccessReader reader,
     UserManager<ApplicationUser> userManager,
     TimeProvider timeProvider
 ) : IAccessStore
 {
     public Task LockUsersAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
         context.LockAsync<ApplicationUser>(userIds, true, cancellationToken);
-
-    public Task LockRolesAsync(
-        IEnumerable<Guid> roleIds,
-        bool write,
-        CancellationToken cancellationToken
-    ) => context.LockAsync<ApplicationRole>(roleIds, write, cancellationToken);
 
     public void RequireTransaction()
     {
@@ -106,27 +99,6 @@ public sealed class AccessStore(
             .Select(ToState)
             .ToArray();
 
-    public async Task<IReadOnlyList<MembershipState>> GetActiveRoleMembershipsAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    ) =>
-        (
-            await context
-                .UserPropertyScopes.Where(scope => scope.RoleId == roleId && scope.IsActive)
-                .ToListAsync(cancellationToken)
-        )
-            .Select(ToState)
-            .ToArray();
-
-    public async Task<IReadOnlyList<Guid>> GetActiveGlobalRoleUsersAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    ) =>
-        await context
-            .UserRoles.Where(assignment => assignment.RoleId == roleId && assignment.IsActive)
-            .Select(assignment => assignment.UserId)
-            .ToArrayAsync(cancellationToken);
-
     public async Task<PropertyStatus?> GetPropertyStatusAsync(
         Guid propertyId,
         CancellationToken cancellationToken
@@ -156,11 +128,6 @@ public sealed class AccessStore(
                     && MembershipEligibility.IsAssignable(role, propertyId)
             )
             : null;
-
-    public async Task<IReadOnlyCollection<string>> GetRoleCapabilitiesAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    ) => await reader.RoleCapabilitiesAsync(roleId, cancellationToken);
 
     public async Task<IReadOnlyCollection<RoleAccessDto>> ListRolesAsync(
         Guid? propertyId,

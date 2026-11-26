@@ -202,7 +202,7 @@ group. The order keeps the build green and the tests passing after every commit.
   list of (Property, Role) pairs.
 - [x] 4.3 Remove delegation checks (indirect self-change, exceeding the actor, role revisions). Remove
   unused audit actions and reason codes, keeping their display labels so existing events still read.
-- [ ] 4.4 Reduce `IAccessStore` and `AccessStore` to users, assignments, the Owner flag and the
+- [x] 4.4 Reduce `IAccessStore` and `AccessStore` to users, assignments, the Owner flag and the
   active-Owner count.
 - [ ] 4.5 Reduce `AccessInvariantsInterceptor` to the rules that still apply.
 
