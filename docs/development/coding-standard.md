@@ -166,7 +166,7 @@ A reviewer ticks these before a change is merged. A change that breaks one needs
 | Scope | The change fixes a named rule or a confirmed defect. Unrelated cleanup goes in its own change. |
 | Abstraction | A new interface, base class, generic helper, cache or pipeline concept has at least two current callers and a one-line reason. |
 | Size | One concern per commit. As a guide, under about 10 source files and 200 changed lines, excluding generated files and tests. |
-| Moves and renames | Namespaces, folders and types are renamed only in files already being changed for another reason. Do not migrate old code only for consistency. |
+| Moves and renames | Namespaces, folders and types are renamed only in files already being changed for another reason. Do not migrate old code only for consistency, unless the owner approved a reorganization recorded in a plan under `implementation/plans`. |
 | Contracts | Non-nullable request members are `[JsonRequired]`. Unknown request members are rejected by one global JSON option, so a request type needs no attribute for it. Error codes come from the API error contract. A breaking change needs an approved decision record. |
 | Authorization | Every request declares `[Authorize]`, except the self-service requests listed in `RequestAuthorizationTests`; the pipeline requires a signed-in user for all of them. Property scope is applied in SQL before filters, counts and paging. |
 | Writes | Business writes go through `MutationExecutor`, with the success audit in the same commit. |
