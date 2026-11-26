@@ -19,8 +19,15 @@ public sealed class TransactionalHandlerArchitectureTests
         typeof(IAccessReader),
         typeof(IPropertyScopeResolver),
         typeof(MutationExecutor),
-        typeof(AccessMutationRunner),
-        typeof(UserAccountMutationRunner),
+    ];
+
+    // These read facts about the target account (Owner count, memberships, the new account's
+    // scope), never the actor's access.
+    private static readonly Type[] s_targetAccountReaders =
+    [
+        typeof(CreateUserAccountCommandHandler),
+        typeof(SetUserAccountStatusCommandHandler),
+        typeof(ReplaceUserAccessCommandHandler),
     ];
 
     [Test]
@@ -28,7 +35,7 @@ public sealed class TransactionalHandlerArchitectureTests
     {
         var handlers = typeof(ITransactionalRequest)
             .Assembly.GetTypes()
-            .Where(type => !type.IsAbstract)
+            .Where(type => !type.IsAbstract && !s_targetAccountReaders.Contains(type))
             .Where(type =>
                 type.GetInterfaces()
                     .Any(contract =>

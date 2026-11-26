@@ -10,6 +10,9 @@ public interface IAuditedRequest
 
     Guid? AuditResourceId { get; }
 
+    /// <summary>True when the resource is the signed-in user's own account, named by the actor id.</summary>
+    bool AuditResourceIsActor => false;
+
     Guid? AuditPropertyId { get; }
 
     string? AuditWorkflowReference { get; }

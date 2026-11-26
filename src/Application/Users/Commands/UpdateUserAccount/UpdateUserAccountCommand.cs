@@ -1,4 +1,6 @@
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
@@ -11,7 +13,7 @@ public sealed record UpdateUserAccountCommand(
     Guid AccessVersion,
     string DisplayName,
     string Reason
-) : IRequest<Result<UserAccountDto>>, IAuditedRequest
+) : IRequest<Result<UserAccountDto>>, IAuditedRequest, ITransactionalRequest
 {
     AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
 
@@ -23,4 +25,10 @@ public sealed record UpdateUserAccountCommand(
     Guid? IAuditedRequest.AuditPropertyId => null;
 
     string? IAuditedRequest.AuditWorkflowReference => null;
+
+    IReadOnlyDictionary<string, Func<ApplicationError>> ITransactionalRequest.UniqueConstraints =>
+        new Dictionary<string, Func<ApplicationError>>
+        {
+            [AccessConstraintNames.UserNameUnique] = UserAccountErrors.DuplicateLogin,
+        };
 }

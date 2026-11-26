@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
@@ -11,7 +12,7 @@ public sealed record ResetUserPasswordCommand(
     Guid AccessVersion,
     string NewPassword,
     string Reason
-) : IRequest<Result<UserAccountDto>>, IAuditedRequest
+) : IRequest<Result<UserAccountDto>>, IAuditedRequest, ITransactionalRequest
 {
     AuditOperationDefinition IAuditedRequest.AuditOperation => AuditOperation;
 

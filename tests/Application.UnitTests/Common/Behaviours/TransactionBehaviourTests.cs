@@ -181,6 +181,27 @@ public sealed class TransactionBehaviourTests
     }
 
     [Test]
+    public async Task OwnAccountRejectionShouldNameTheActorAsTheResource()
+    {
+        AuditEventDraft? denial = null;
+        _audit
+            .Setup(audit =>
+                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>())
+            )
+            .Callback((AuditEventDraft draft, CancellationToken _) => denial = draft)
+            .Returns(Task.CompletedTask);
+        var userId = Guid.NewGuid();
+        _currentAccess.SetUser(userId);
+
+        await Run(
+            new AuditedCommand(null, ResourceIsActor: true),
+            () => Result<int>.Failure(ApplicationErrors.Concurrency(denialReason: "stale_revision"))
+        );
+
+        denial!.ResourceId.ShouldBe(userId);
+    }
+
+    [Test]
     public async Task ReasonedRejectionOfAnUnauditedCommandShouldFailLoudly()
     {
         await Should.ThrowAsync<InvalidOperationException>(() =>
@@ -270,8 +291,12 @@ public sealed class TransactionBehaviourTests
         []
     );
 
-    private sealed record AuditedCommand(Guid ResourceId) : ITransactionalRequest, IAuditedRequest
+    private sealed record AuditedCommand(Guid? ResourceId, bool ResourceIsActor = false)
+        : ITransactionalRequest,
+            IAuditedRequest
     {
+        public bool AuditResourceIsActor => ResourceIsActor;
+
         public AuditOperationDefinition AuditOperation =>
             UserAuditDefinitions.For(AuditAction.UpdateUserProfile);
 

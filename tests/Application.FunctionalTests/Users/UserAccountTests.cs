@@ -6,12 +6,10 @@ using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Access;
 using BHMS_Backend.Application.Users;
-using BHMS_Backend.Application.Users.Auditing;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
@@ -835,109 +833,37 @@ public sealed class UserAccountTests : TestBase
         schema.TryGetProperty("securityStamp", out _).ShouldBeFalse();
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task ReturnedRejectionAfterCredentialAndAuditSavesShouldRollbackEvenIfDeniedWriteFails(
-        bool denyWriteFails
-    )
+    [Test]
+    public async Task FailureAfterTheCredentialSaveShouldRollBackTheResetAndItsAudit()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var target = await CreateAsync(owner, OwnerRequest("result-rollback@example.com"));
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var services = scope.ServiceProvider;
-        var db = services.GetRequiredService<ApplicationDbContext>();
-        var store = services.GetRequiredService<IUserAccountStore>();
-        var identity = services.GetRequiredService<IIdentityService>();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var before = await db.Users.AsNoTracking().SingleAsync(user => user.Id == target.Id);
-        var audit = services.GetRequiredService<IAuditService>();
-        var fault = new InvalidOperationException("Injected independent denied-write failure.");
-        if (denyWriteFails)
+        using (TestDbContext.Use(inner => new FailAfterSaveContext(inner)))
         {
-            var rejectingAudit = new Mock<IAuditService>();
-            rejectingAudit
-                .Setup(service => service.StageSucceeded(It.IsAny<AuditEventDraft>()))
-                .Callback<AuditEventDraft>(audit.StageSucceeded);
-            rejectingAudit
-                .Setup(service =>
-                    service.WriteDeniedAsync(
-                        It.IsAny<AuditEventDraft>(),
-                        It.IsAny<CancellationToken>()
+            await Should.ThrowAsync<InvalidOperationException>(() =>
+                TestApp.SendAsync(
+                    new ResetUserPasswordCommand(
+                        target.Id,
+                        target.AccessVersion,
+                        NewPassword,
+                        "Recovery"
                     )
                 )
-                .ThrowsAsync(fault);
-            audit = rejectingAudit.Object;
-        }
-        var runner = new UserAccountMutationRunner(
-            store,
-            services.GetRequiredService<IAccessReader>(),
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            new MutationExecutor(
-                db,
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                audit
-            )
-        );
-        var operation = UserAuditDefinitions.For(AuditAction.ResetUserPassword);
-        Task<Result> RunAsync() =>
-            runner.RunAsync(
-                owner,
-                target.Id,
-                operation,
-                false,
-                async actor =>
-                {
-                    var account = (await store.GetAsync(target.Id, CancellationToken.None))!;
-                    (
-                        await store.UpdateAsync(
-                            account with
-                            {
-                                AccessVersion = Guid.NewGuid(),
-                            },
-                            account.AccessVersion,
-                            CancellationToken.None
-                        )
-                    ).IsSuccess.ShouldBeTrue();
-                    (
-                        await identity.ResetPasswordAsync(
-                            target.Id,
-                            NewPassword,
-                            CancellationToken.None
-                        )
-                    ).IsSuccess.ShouldBeTrue();
-                    audit.StageSucceeded(
-                        UserAuditEvents.Succeeded(actor, operation, target.Id, "Recovery", [])
-                    );
-                    await db.SaveChangesAsync();
-                    return Result.Failure(UserAccountErrors.Concurrency());
-                },
-                CancellationToken.None
             );
-        if (denyWriteFails)
-        {
-            (await Should.ThrowAsync<InvalidOperationException>(RunAsync)).ShouldBeSameAs(fault);
-        }
-        else
-        {
-            (await RunAsync()).Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
         }
 
-        db.Database.CurrentTransaction.ShouldBeNull();
-        db.ChangeTracker.Entries().ShouldBeEmpty();
-        (await db.SaveChangesAsync()).ShouldBe(0);
         var persisted = await db.Users.AsNoTracking().SingleAsync(user => user.Id == target.Id);
         persisted.AccessVersion.ShouldBe(before.AccessVersion);
         persisted.PasswordHash.ShouldBe(before.PasswordHash);
         persisted.SecurityStamp.ShouldBe(before.SecurityStamp);
         (
             await db.AuditEvents.CountAsync(item =>
-                item.ResourceId == target.Id && item.Outcome == AuditOutcome.Succeeded
+                item.ResourceId == target.Id && item.Action == AuditAction.ResetUserPassword
             )
-        ).ShouldBe(1);
-        (
-            await db.AuditEvents.CountAsync(item =>
-                item.ResourceId == target.Id && item.Outcome == AuditOutcome.Denied
-            )
-        ).ShouldBe(denyWriteFails ? 0 : 1);
+        ).ShouldBe(0);
     }
 
     private static CreateUserAccountCommand OwnerRequest(string login) =>
@@ -989,7 +915,11 @@ public sealed class UserAccountTests : TestBase
         );
         if (result.IsFailure)
         {
-            result.Error.Kind.ShouldBe(ApplicationErrorKind.Duplicate);
+            // The loser sees the existing login, or a 409 when both inserts overlap.
+            result.Error.Kind.ShouldBeOneOf(
+                ApplicationErrorKind.Duplicate,
+                ApplicationErrorKind.Concurrency
+            );
         }
 
         return result.IsSuccess;

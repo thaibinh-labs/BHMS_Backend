@@ -392,9 +392,11 @@ public class IdentityTests : TestBase
         var result = await accounts.SetStatusAsync(actorId, targetId, false);
         if (result.IsFailure)
         {
+            // The loser sees the last-Owner rule, or a 409 when both transactions overlap.
             result.Error.Kind.ShouldBeOneOf(
                 ApplicationErrorKind.Forbidden,
-                ApplicationErrorKind.Lifecycle
+                ApplicationErrorKind.Lifecycle,
+                ApplicationErrorKind.Concurrency
             );
         }
 

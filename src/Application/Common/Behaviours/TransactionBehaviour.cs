@@ -88,7 +88,7 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
                 AuditEventFactory.Denied(
                     audited.AuditOperation,
                     currentAccess.AuditActor,
-                    audited.AuditResourceId,
+                    audited.AuditResourceIsActor ? currentAccess.UserId : audited.AuditResourceId,
                     audited.AuditPropertyId,
                     reason,
                     audited.AuditWorkflowReference

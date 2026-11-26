@@ -8,11 +8,7 @@ using BHMS_Backend.Application.Users;
 namespace BHMS_Backend.Application.Access;
 
 /// <summary>Gives a new account its first access, inside the account-creation transaction.</summary>
-public sealed class AccessOnboarding(
-    IAccessStore store,
-    AccessAssignments assignments,
-    AccessMutationRunner mutations
-)
+public sealed class AccessOnboarding(IAccessStore store, AccessAssignments assignments)
 {
     public async Task<Result> InitializeAsync(
         Guid actorId,
@@ -24,15 +20,6 @@ public sealed class AccessOnboarding(
     {
         store.RequireTransaction();
 
-        var actorResult = await mutations.RequireManagementAsync(
-            actorId,
-            Capabilities.AccessUsersManage,
-            cancellationToken
-        );
-        if (actorResult.IsFailure)
-        {
-            return Result.Failure(actorResult.Error);
-        }
         var shape = AccessInputRules.Assignments(
             requested,
             UserAccountFields.Create.AccessAssignments

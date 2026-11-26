@@ -15,7 +15,6 @@ using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Application.Tenants.Auditing;
-using BHMS_Backend.Application.Users;
 using BHMS_Backend.Application.Users.Auditing;
 using Microsoft.Extensions.Configuration;
 
@@ -34,7 +33,6 @@ public static class DependencyInjection
             services.GetRequiredService<CurrentAccess>()
         );
         services.AddScoped<MutationExecutor>();
-        services.AddScoped<UserAccountMutationRunner>();
         services.AddScoped<AccessMutationRunner>();
         services.AddScoped<AccessAssignments>();
         services.AddScoped<AccessOnboarding>();

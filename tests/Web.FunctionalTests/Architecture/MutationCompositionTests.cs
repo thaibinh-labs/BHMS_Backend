@@ -1,6 +1,5 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Idempotency;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,9 +19,6 @@ public sealed class MutationCompositionTests
         firstScope.ServiceProvider.GetRequiredService<MutationExecutor>().ShouldBeSameAs(first);
         secondScope.ServiceProvider.GetRequiredService<MutationExecutor>().ShouldNotBeSameAs(first);
         firstScope.ServiceProvider.GetRequiredService<IAccessReader>().ShouldNotBeNull();
-        firstScope
-            .ServiceProvider.GetRequiredService<UserAccountMutationRunner>()
-            .ShouldNotBeNull();
         // The filter arms this instance, so the executor's hook must be the same one.
         firstScope
             .ServiceProvider.GetRequiredService<IMutationCommitHook>()
