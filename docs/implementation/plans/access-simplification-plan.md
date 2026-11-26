@@ -191,7 +191,8 @@ group. The order keeps the build green and the tests passing after every commit.
 
 - [x] 3.1 `AccessReader` computes capabilities from `CapabilityCatalog.DefaultRoleMappings` by role
   name and stops reading `RolePermissions` and grants.
-- [ ] 3.2 Replace `access.users.manage` and `access.roles.manage` with one Owner-only check.
+- [x] 3.2 Replace `access.users.manage` and `access.roles.manage` with one Owner-only check:
+  both are in `CapabilityCatalog.OwnerOnlyKeys`; `access.roles.manage` goes with role editing in 4.1.
 
 ### 4. Remove access features (backend)
 
@@ -355,3 +356,5 @@ cover only removed features and are deleted in the commit that removes the featu
   reached over HTTP; the conditional capability check stays covered by
   `AuthorizationBehaviourTests`. Application.FunctionalTests: 476 passed; Application and
   Infrastructure unit tests and Infrastructure.IntegrationTests passed.
+- 2026-11-26: item 3.2 delivered. Access administration capabilities are Owner-only in the
+  catalogue. Application unit (484), Application functional (476) and Web functional (245) passed.

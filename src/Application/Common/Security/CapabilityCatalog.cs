@@ -98,9 +98,16 @@ public static class CapabilityCatalog
             ),
         };
 
+    /// <summary>Capabilities no staff role can hold, including access administration.</summary>
     public static IReadOnlySet<string> OwnerOnlyKeys { get; } =
         new HashSet<string>(
-            [Capabilities.PropertyCreate, Capabilities.InvoiceCorrect, Capabilities.PaymentCorrect],
+            [
+                Capabilities.PropertyCreate,
+                Capabilities.InvoiceCorrect,
+                Capabilities.PaymentCorrect,
+                Capabilities.AccessUsersManage,
+                Capabilities.AccessRolesManage,
+            ],
             StringComparer.Ordinal
         );
 

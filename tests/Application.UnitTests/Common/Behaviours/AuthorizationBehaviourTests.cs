@@ -254,10 +254,10 @@ public class AuthorizationBehaviourTests
     }
 
     [Test]
-    public void ManagementKeysShouldBePropertyEligibleWhileOwnerBusinessKeysRemainProtected()
+    public void AccessAdministrationAndOwnerBusinessKeysShouldNotBePropertyEligible()
     {
-        CapabilityCatalog.IsPropertyEligible(Capabilities.AccessUsersManage).ShouldBeTrue();
-        CapabilityCatalog.IsPropertyEligible(Capabilities.AccessRolesManage).ShouldBeTrue();
+        CapabilityCatalog.IsPropertyEligible(Capabilities.AccessUsersManage).ShouldBeFalse();
+        CapabilityCatalog.IsPropertyEligible(Capabilities.AccessRolesManage).ShouldBeFalse();
 
         foreach (var key in CapabilityCatalog.OwnerOnlyKeys)
         {
