@@ -22,18 +22,6 @@ public sealed class AccessOutcomeTests
         }
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void ProtectedRoleGuardShouldRejectDisabledOrMissingCriticalCapabilities(bool enabled)
-    {
-        var result = AccessPolicy.PreserveProtectedRole(
-            enabled,
-            enabled ? [] : CapabilityCatalog.CriticalOwnerKeys.ToArray()
-        );
-        result.Error.Kind.ShouldBe(ApplicationErrorKind.Lifecycle);
-        result.Error.DenialReasonCode.ShouldBe(AuditReasonCode.ProtectedOwner);
-    }
-
     [Test]
     public void UnknownAndOwnerOnlyKeysShouldRemainSemanticChecksAfterShapeValidation()
     {

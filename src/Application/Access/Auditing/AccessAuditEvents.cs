@@ -12,19 +12,4 @@ public static class AccessAuditEvents
             AccessAuditDefinitions.IsGlobalOwner.Change(before.IsGlobalOwner, after.IsGlobalOwner),
             AccessAuditDefinitions.Assignments.Change(before.Assignments, after.Assignments),
         ];
-
-    public static AuditFieldChange[] RoleCreated(IEnumerable<string> capabilities) =>
-        [AccessAuditDefinitions.CapabilitiesField.Change(null, capabilities)];
-
-    public static AuditFieldChange[] RoleChanged(
-        RoleAuditSnapshot before,
-        RoleAuditSnapshot after
-    ) =>
-        [
-            AccessAuditDefinitions.CapabilitiesField.Change(
-                before.Capabilities,
-                after.Capabilities
-            ),
-            AccessAuditDefinitions.IsActive.Change(before.IsActive, after.IsActive),
-        ];
 }

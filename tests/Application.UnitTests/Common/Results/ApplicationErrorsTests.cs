@@ -90,12 +90,6 @@ public sealed class ApplicationErrorsTests
             .Concurrency("Reload.")
             .DenialReasonCode.ShouldBe(AuditReasonCode.AccessConcurrencyConflict);
         AccessErrors.Concurrency("Reload.", audit: false).DenialReasonCode.ShouldBeNull();
-        var duplicate = AccessErrors.DuplicateRole();
-        duplicate.Kind.ShouldBe(ApplicationErrorKind.Duplicate);
-        duplicate.DenialReasonCode.ShouldBe(AuditReasonCode.DuplicateRole);
-        duplicate.SafeMessage.ShouldBe(
-            "A role with the same name already exists in this Property."
-        );
         var cursor = AuditErrors.InvalidCursor();
         cursor.Kind.ShouldBe(ApplicationErrorKind.Validation);
         cursor.FieldErrors.Keys.ShouldBe(["cursor"]);

@@ -121,7 +121,6 @@ public sealed class ReplaceUserAccessCommandHandler(
                         actorId,
                         userId,
                         assignment,
-                        actor,
                         cancellationToken
                     );
                     if (applied.IsFailure)

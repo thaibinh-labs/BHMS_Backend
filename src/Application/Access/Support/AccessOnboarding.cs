@@ -26,7 +26,6 @@ public sealed class AccessOnboarding(
 
         var actorResult = await mutations.RequireManagementAsync(
             actorId,
-            null,
             Capabilities.AccessUsersManage,
             cancellationToken
         );
@@ -79,7 +78,6 @@ public sealed class AccessOnboarding(
                     actorId,
                     userId,
                     assignment,
-                    actorResult.Value,
                     cancellationToken
                 );
                 if (applied.IsFailure)

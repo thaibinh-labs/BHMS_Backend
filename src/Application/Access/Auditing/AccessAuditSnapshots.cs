@@ -17,16 +17,3 @@ public sealed class UserAccessAuditSnapshot
 
     public IReadOnlyCollection<PropertyAccessAssignment> Assignments { get; }
 }
-
-public sealed class RoleAuditSnapshot
-{
-    public RoleAuditSnapshot(IEnumerable<string> capabilities, bool isActive)
-    {
-        Capabilities = Array.AsReadOnly(capabilities.ToArray());
-        IsActive = isActive;
-    }
-
-    public IReadOnlyCollection<string> Capabilities { get; }
-
-    public bool IsActive { get; }
-}

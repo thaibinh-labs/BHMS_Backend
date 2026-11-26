@@ -92,23 +92,6 @@ public interface IAccessStore
 
     Task SetGlobalOwnerAsync(Guid userId, bool isOwner, CancellationToken cancellationToken);
 
-    /// <returns>The new role's version, or the Identity rejection.</returns>
-    Task<Result<Guid>> CreateRoleAsync(
-        Guid roleId,
-        Guid propertyId,
-        string name,
-        IReadOnlyCollection<string> capabilities,
-        CancellationToken cancellationToken
-    );
-
-    /// <returns>The role's new version.</returns>
-    Task<Guid> UpdateRoleAsync(
-        Guid roleId,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive,
-        CancellationToken cancellationToken
-    );
-
     /// <summary>Rotates the user's access version and security stamp, signing them out.</summary>
     Task InvalidateAsync(Guid userId, Guid actorId, CancellationToken cancellationToken);
 

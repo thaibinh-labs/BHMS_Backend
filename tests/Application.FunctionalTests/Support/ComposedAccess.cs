@@ -35,17 +35,15 @@ internal sealed class ComposedAccess : IAccessReader
         _store = new AccessStore(
             context,
             _reader,
-            services.GetRequiredService<RoleManager<ApplicationRole>>(),
             userManager ?? services.GetRequiredService<UserManager<ApplicationUser>>(),
             services.GetRequiredService<TimeProvider>()
         );
         _mutations = new AccessMutationRunner(
             _reader,
             audit,
-            classifier,
             new MutationExecutor(context, classifier, audit)
         );
-        _assignments = new AccessAssignments(_store, _reader);
+        _assignments = new AccessAssignments(_store);
     }
 
     public Task<Result<UserAccessDto>> SetUserAccessAsync(

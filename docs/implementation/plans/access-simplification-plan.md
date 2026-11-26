@@ -200,7 +200,7 @@ group. The order keeps the build green and the tests passing after every commit.
   their routes; update OpenAPI and `docs/integration/access/`.
 - [x] 4.2 Remove grants: `ReplaceMemberAccess` and `GetMemberAccess`. `ReplaceUserAccess` takes a
   list of (Property, Role) pairs.
-- [ ] 4.3 Remove delegation checks (indirect self-change, exceeding the actor, role revisions). Remove
+- [x] 4.3 Remove delegation checks (indirect self-change, exceeding the actor, role revisions). Remove
   unused audit actions and reason codes, keeping their display labels so existing events still read.
 - [ ] 4.4 Reduce `IAccessStore` and `AccessStore` to users, assignments, the Owner flag and the
   active-Owner count.

@@ -15,7 +15,6 @@ namespace BHMS_Backend.Infrastructure.Identity;
 public sealed class AccessStore(
     ApplicationDbContext context,
     AccessReader reader,
-    RoleManager<ApplicationRole> roleManager,
     UserManager<ApplicationUser> userManager,
     TimeProvider timeProvider
 ) : IAccessStore
@@ -314,73 +313,6 @@ public sealed class AccessStore(
                 }
             );
         }
-    }
-
-    public async Task<Result<Guid>> CreateRoleAsync(
-        Guid roleId,
-        Guid propertyId,
-        string name,
-        IReadOnlyCollection<string> capabilities,
-        CancellationToken cancellationToken
-    )
-    {
-        var role = new ApplicationRole
-        {
-            Id = roleId,
-            Name = $"{propertyId:N}:{name}",
-            DisplayName = name,
-            PropertyId = propertyId,
-            IsActive = true,
-            IsDefault = false,
-            IsProtected = false,
-        };
-        var outcome = RoleOutcomeTranslator.Translate(await roleManager.CreateAsync(role));
-        if (outcome.IsFailure)
-        {
-            return Result<Guid>.Failure(outcome.Error);
-        }
-        context.RolePermissions.AddRange(
-            capabilities.Select(key => new RolePermission
-            {
-                RoleId = role.Id,
-                PermissionKey = key,
-                IsActive = true,
-            })
-        );
-        return Result<Guid>.Success(role.AccessVersion);
-    }
-
-    public async Task<Guid> UpdateRoleAsync(
-        Guid roleId,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive,
-        CancellationToken cancellationToken
-    )
-    {
-        var role = await context.Roles.SingleAsync(
-            candidate => candidate.Id == roleId,
-            cancellationToken
-        );
-        var mappings = await context
-            .RolePermissions.Where(mapping => mapping.RoleId == roleId)
-            .ToListAsync(cancellationToken);
-        foreach (var mapping in mappings)
-        {
-            mapping.IsActive = capabilities.Contains(mapping.PermissionKey);
-        }
-        context.RolePermissions.AddRange(
-            capabilities
-                .Where(key => mappings.All(mapping => mapping.PermissionKey != key))
-                .Select(key => new RolePermission
-                {
-                    RoleId = roleId,
-                    PermissionKey = key,
-                    IsActive = true,
-                })
-        );
-        role.IsActive = isActive;
-        role.AccessVersion = Guid.NewGuid();
-        return role.AccessVersion;
     }
 
     public async Task InvalidateAsync(

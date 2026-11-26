@@ -7,15 +7,14 @@ using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Access;
 
-/// <summary>The membership and capability rules shared by every access change.</summary>
-public sealed class AccessAssignments(IAccessStore store, IAccessReader reader)
+/// <summary>The membership rules shared by every access change.</summary>
+public sealed class AccessAssignments(IAccessStore store)
 {
-    /// <summary>Checks an assignment and, when it is allowed, writes the membership and grants.</summary>
+    /// <summary>Checks an assignment and, when it is allowed, writes the membership.</summary>
     public async Task<Result> ApplyAsync(
         Guid actorId,
         Guid userId,
         PropertyAccessAssignment assignment,
-        AuditActorSnapshot actor,
         CancellationToken cancellationToken
     )
     {
@@ -58,33 +57,6 @@ public sealed class AccessAssignments(IAccessStore store, IAccessReader reader)
                 AuditReasonCode.InvalidAssignment
             );
         }
-        var roleCapabilities = await store.GetRoleCapabilitiesAsync(role.Id, cancellationToken);
-        if (!roleCapabilities.All(CapabilityCatalog.IsPropertyEligible))
-        {
-            return Invalid(
-                AccessFields.RoleId,
-                AccessMessages.OperationalOwnerCapabilities,
-                AuditReasonCode.ProtectedOwner
-            );
-        }
-
-        var effective = roleCapabilities.ToHashSet(StringComparer.Ordinal);
-        if (!effective.Contains(Capabilities.PropertyRead))
-        {
-            return Invalid(
-                AccessFields.RoleId,
-                AccessMessages.MembershipReadRequired,
-                AuditReasonCode.InvalidAssignment
-            );
-        }
-        if (
-            !await reader.HasGlobalPropertyAccessAsync(actorId, cancellationToken)
-            && effective.Any(capability => !actor.Capabilities.Contains(capability))
-        )
-        {
-            return Result.Failure(AccessErrors.Forbidden(AuditReasonCode.GrantBeyondActor));
-        }
-
         await store.UpsertMembershipAsync(
             actorId,
             userId,

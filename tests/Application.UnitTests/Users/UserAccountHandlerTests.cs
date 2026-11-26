@@ -395,8 +395,8 @@ public sealed class UserAccountHandlerTests
             _access.Object,
             new AccessOnboarding(
                 _accessStore.Object,
-                new AccessAssignments(_accessStore.Object, _access.Object),
-                new AccessMutationRunner(_access.Object, _audit.Object, _database.Object, executor)
+                new AccessAssignments(_accessStore.Object),
+                new AccessMutationRunner(_access.Object, _audit.Object, executor)
             ),
             _audit.Object,
             TimeProvider.System,

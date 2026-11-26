@@ -12,7 +12,6 @@ namespace BHMS_Backend.Application.Access;
 public sealed class AccessMutationRunner(
     IAccessReader reader,
     IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptions,
     MutationExecutor mutations
 )
 {
@@ -34,14 +33,6 @@ public sealed class AccessMutationRunner(
             outcome => outcome
         )
         {
-            TranslateConstraint = exception =>
-                operation.Action == AuditAction.CreateRole
-                && databaseExceptions.IsUniqueConstraintViolation(
-                    exception,
-                    AccessConstraintNames.RoleNameUnique
-                )
-                    ? AccessErrors.DuplicateRole()
-                    : null,
             PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
         };
         return mutations.ExecuteAsync(execution, cancellationToken);
@@ -51,12 +42,7 @@ public sealed class AccessMutationRunner(
             // Authority is read again inside the transaction, so no one loses access between the
             // pipeline check and the write.
             var authorization = authorize is null
-                ? await RequireManagementAsync(
-                    actorId,
-                    propertyId,
-                    operation.RequiredCapability!,
-                    token
-                )
+                ? await RequireManagementAsync(actorId, operation.RequiredCapability!, token)
                 : await authorize();
             if (authorization.IsFailure)
             {
@@ -86,42 +72,22 @@ public sealed class AccessMutationRunner(
         }
     }
 
-    /// <summary>An Owner holding the capability, or a Property member holding it there.</summary>
+    /// <summary>Access and accounts are administered by an Owner holding the capability.</summary>
     public async Task<Result<AuditActorSnapshot>> RequireManagementAsync(
         Guid actorId,
-        Guid? propertyId,
         string capability,
         CancellationToken cancellationToken
     )
     {
-        var global = await reader.GetAccessSnapshotAsync(actorId, cancellationToken);
-
-        if (await reader.HasGlobalPropertyAccessAsync(actorId, cancellationToken))
-        {
-            return global.Capabilities.Contains(capability)
-                ? Result<AuditActorSnapshot>.Success(global)
-                : Result<AuditActorSnapshot>.Failure(AccessErrors.Forbidden());
-        }
-
-        if (propertyId is null)
+        if (!await reader.HasGlobalPropertyAccessAsync(actorId, cancellationToken))
         {
             return Result<AuditActorSnapshot>.Failure(
                 AccessErrors.Forbidden(AuditReasonCode.GlobalPropertyScopeRequired)
             );
         }
-
-        var access = await reader.GetPropertyAccessAsync(
-            actorId,
-            propertyId.Value,
-            cancellationToken
-        );
-        if (access.IsFailure)
-        {
-            return Result<AuditActorSnapshot>.Failure(access.Error);
-        }
-
-        return access.Value.EffectiveCapabilities.Contains(capability)
-            ? Result<AuditActorSnapshot>.Success(access.Value.ToAuditActor(actorId))
+        var owner = await reader.GetAccessSnapshotAsync(actorId, cancellationToken);
+        return owner.Capabilities.Contains(capability)
+            ? Result<AuditActorSnapshot>.Success(owner)
             : Result<AuditActorSnapshot>.Failure(AccessErrors.Forbidden());
     }
 
