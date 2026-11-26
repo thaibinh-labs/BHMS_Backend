@@ -16,7 +16,9 @@ public sealed class SearchTenantsQueryHandler(IApplicationDbContext context, IMa
     )
     {
         // Scope first, so filters, totalCount and paging only ever see readable Tenants.
-        var query = TenantReadAccess.Readable(context, request.PropertyId);
+        var query = context
+            .Tenants.AsNoTracking()
+            .Where(TenantQueries.ActiveAt(request.PropertyId));
         if (TextRules.Optional(request.FullName) is { } fullName)
         {
             var name = TenantText.NormalizeName(fullName);

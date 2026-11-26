@@ -18,8 +18,9 @@ public sealed class GetTenantQueryHandler(
     )
     {
         // Missing and not-readable Tenants share one 404.
-        var tenant = await TenantReadAccess
-            .Readable(context, request.PropertyId)
+        var tenant = await context
+            .Tenants.AsNoTracking()
+            .Where(TenantQueries.ActiveAt(request.PropertyId))
             .Include(candidate => candidate.PropertyLinks)
             .Include(candidate => candidate.Attachments)
             .SingleOrDefaultAsync(candidate => candidate.Id == request.TenantId, cancellationToken);

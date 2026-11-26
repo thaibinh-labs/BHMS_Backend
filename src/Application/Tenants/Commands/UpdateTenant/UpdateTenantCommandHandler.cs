@@ -26,16 +26,8 @@ public sealed class UpdateTenantCommandHandler(
         var tenant = await context
             .Tenants.Include(candidate => candidate.PropertyLinks)
             .Include(candidate => candidate.Attachments)
-            .SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == request.TenantId
-                    && context.TenantPropertyLinks.Any(link =>
-                        link.TenantId == candidate.Id
-                        && link.PropertyId == request.PropertyId
-                        && link.EndedAt == null
-                    ),
-                cancellationToken
-            );
+            .Where(TenantQueries.ActiveAt(request.PropertyId))
+            .SingleOrDefaultAsync(candidate => candidate.Id == request.TenantId, cancellationToken);
         if (tenant is null)
         {
             return Result<TenantUpdatedDto>.Failure(

@@ -20,11 +20,7 @@ public sealed class SearchTenantsInScopeQueryHandler(IApplicationDbContext conte
         if (request.NotLinkedToPropertyId is { } linkProperty)
         {
             // Linkable here: no active link yet. A Tenant whose link ended may be linked again.
-            query = query.Where(tenant =>
-                !tenant.PropertyLinks.Any(link =>
-                    link.PropertyId == linkProperty && link.EndedAt == null
-                )
-            );
+            query = query.Where(TenantQueries.NotActiveAt(linkProperty));
         }
         if (TextRules.Optional(request.FullName) is { } fullName)
         {

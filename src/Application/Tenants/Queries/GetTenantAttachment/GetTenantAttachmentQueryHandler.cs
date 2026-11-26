@@ -12,8 +12,9 @@ public sealed class GetTenantAttachmentQueryHandler(IApplicationDbContext contex
     )
     {
         // Missing and not-readable Tenants share one 404, and so does a side with no file.
-        var attachment = await TenantReadAccess
-            .Readable(context, request.PropertyId)
+        var attachment = await context
+            .Tenants.AsNoTracking()
+            .Where(TenantQueries.ActiveAt(request.PropertyId))
             .Where(tenant => tenant.Id == request.TenantId)
             .SelectMany(tenant => tenant.Attachments)
             .Where(candidate => candidate.Side == request.Side)

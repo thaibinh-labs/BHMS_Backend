@@ -1,6 +1,7 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Tenants;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
@@ -92,16 +93,12 @@ internal static class ContractMutationAccess
     {
         var eligible = await context
             .Tenants.AsNoTracking()
+            .Where(TenantQueries.ActiveAt(propertyId))
             .AnyAsync(
                 tenant =>
                     tenant.Id == tenantId
                     && tenant.Status == TenantStatus.Active
-                    && (tenant.NormalizedPhone != null || tenant.Email != null)
-                    && context.TenantPropertyLinks.Any(link =>
-                        link.TenantId == tenant.Id
-                        && link.PropertyId == propertyId
-                        && link.EndedAt == null
-                    ),
+                    && (tenant.NormalizedPhone != null || tenant.Email != null),
                 token
             );
         return eligible ? Result.Success() : Result.Failure(ContractErrors.HolderNotEligible());

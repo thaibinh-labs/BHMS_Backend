@@ -12,8 +12,9 @@ public sealed class GetTenantOccupanciesQueryHandler(IApplicationDbContext conte
         CancellationToken cancellationToken
     )
     {
-        var readable = await TenantReadAccess
-            .Readable(context, request.PropertyId)
+        var readable = await context
+            .Tenants.AsNoTracking()
+            .Where(TenantQueries.ActiveAt(request.PropertyId))
             .AnyAsync(tenant => tenant.Id == request.TenantId, cancellationToken);
         if (!readable)
         {

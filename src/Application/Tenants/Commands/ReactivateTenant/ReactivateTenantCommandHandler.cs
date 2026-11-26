@@ -20,14 +20,8 @@ public sealed class ReactivateTenantCommandHandler(
     {
         var tenant = await context
             .Tenants.Include(candidate => candidate.PropertyLinks)
-            .SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == request.TenantId
-                    && candidate.PropertyLinks.Any(link =>
-                        link.PropertyId == request.PropertyId && link.EndedAt == null
-                    ),
-                cancellationToken
-            );
+            .Where(TenantQueries.ActiveAt(request.PropertyId))
+            .SingleOrDefaultAsync(candidate => candidate.Id == request.TenantId, cancellationToken);
         if (tenant is null)
         {
             return Result<TenantUpdatedDto>.Failure(
