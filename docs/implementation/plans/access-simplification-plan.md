@@ -189,7 +189,7 @@ group. The order keeps the build green and the tests passing after every commit.
 
 ### 3. Fixed capability matrix
 
-- [ ] 3.1 `AccessReader` computes capabilities from `CapabilityCatalog.DefaultRoleMappings` by role
+- [x] 3.1 `AccessReader` computes capabilities from `CapabilityCatalog.DefaultRoleMappings` by role
   name and stops reading `RolePermissions` and grants.
 - [ ] 3.2 Replace `access.users.manage` and `access.roles.manage` with one Owner-only check.
 
@@ -346,3 +346,12 @@ cover only removed features and are deleted in the commit that removes the featu
 
 - 2026-11-26: groups 1 and 2 delivered. DEC-087 and the MG-06 alignment are merged in
   `BHMS_Specifications`. `RoleMatrixTests` passed (6 tests) against the current access model.
+- 2026-11-26: item 3.1 delivered. Capabilities come from `CapabilityCatalog.DefaultRoleMappings`;
+  custom roles and grants no longer grant anything, so tests that set up access through them now
+  use the Manager or Cashier role, and tests of role editing, delegation and role revisions were
+  removed with this item instead of in group 4. `RoleReferencesShouldRespectOwnershipProtectionAndMaskingAtTheEventProperty`
+  and `CallerWithoutSensitiveReadShouldKeepStoredValuesAndBeRejectedForNewOnes` were removed too:
+  no fixed role has `tenant.manage` without `tenant.sensitive.read`, so the second case cannot be
+  reached over HTTP; the conditional capability check stays covered by
+  `AuthorizationBehaviourTests`. Application.FunctionalTests: 476 passed; Application and
+  Infrastructure unit tests and Infrastructure.IntegrationTests passed.

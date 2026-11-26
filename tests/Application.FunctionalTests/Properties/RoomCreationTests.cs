@@ -5,7 +5,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -425,13 +424,8 @@ public sealed class RoomCreationTests : TestBase
             HttpStatusCode.Forbidden,
             "forbidden"
         );
-        await HierarchyTestSupport.AssignAsync(
-            owner,
-            cashier,
-            property,
-            Roles.CashierAccountant,
-            [Capabilities.PropertyManage]
-        );
+        // Managing Rooms comes with the Manager role.
+        await HierarchyTestSupport.AssignAsync(owner, cashier, property, Roles.Manager);
         var token = await HierarchyTestSupport.TokenAsync(cashier);
         using var hidden = await CreateAsync(token, Body(outside.Id));
         await BuildingHierarchyTests.AssertProblemAsync(

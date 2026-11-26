@@ -19,16 +19,23 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
 
     private IQueryable<ApplicationUser> OwnerUsers() => ProtectedOwnerResolver.ActiveUsers(context);
 
-    internal IQueryable<string> RoleCapabilities(Guid roleId) =>
-        from mapping in context.RolePermissions
-        join permission in context.PermissionDefinitions
-            on mapping.PermissionKey equals permission.Key
-        where
-            mapping.RoleId == roleId
-            && mapping.IsActive
-            && permission.IsActive
-            && !permission.IsDeprecated
-        select permission.Key;
+    /// <summary>Role capabilities are fixed in the catalog; a custom role grants nothing.</summary>
+    internal static IReadOnlyCollection<string> FixedCapabilities(ApplicationRole role) =>
+        role is { IsDefault: true, PropertyId: null, Name: { } name }
+        && CapabilityCatalog.DefaultRoleMappings.TryGetValue(name, out var keys)
+            ? keys.Order(StringComparer.Ordinal).ToArray()
+            : [];
+
+    internal async Task<IReadOnlyCollection<string>> RoleCapabilitiesAsync(
+        Guid roleId,
+        CancellationToken cancellationToken
+    )
+    {
+        var role = await context
+            .Roles.AsNoTracking()
+            .SingleOrDefaultAsync(candidate => candidate.Id == roleId, cancellationToken);
+        return role is null ? [] : FixedCapabilities(role);
+    }
 
     public async Task<bool> HasCapabilityAsync(
         Guid userId,
@@ -63,16 +70,11 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
                 cancellationToken
             );
         await context.LockAsync<ApplicationRole>([role.Id], false, cancellationToken);
-        var capabilities = (await RoleCapabilities(role.Id).ToArrayAsync(cancellationToken))
-            .Where(CapabilityCatalog.IsKnown)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-
         return new AuditActorSnapshot(
             AuditActorKind.User,
             userId,
             [new AuditActorRole(role.Id, role.Name!)],
-            capabilities
+            FixedCapabilities(role)
         );
     }
 
@@ -178,26 +180,8 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             );
         }
 
-        var baseline = (await RoleCapabilities(roleId).ToArrayAsync(cancellationToken))
+        var capabilities = FixedCapabilities(assignedRole)
             .Where(CapabilityCatalog.IsPropertyEligible)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        var grants = (
-            await (
-                from grant in context.UserPropertyGrants
-                join permission in context.PermissionDefinitions
-                    on grant.CapabilityKey equals permission.Key
-                where
-                    grant.UserId == userId
-                    && grant.PropertyId == propertyId
-                    && grant.IsActive
-                    && permission.IsActive
-                    && !permission.IsDeprecated
-                select grant.CapabilityKey
-            ).ToArrayAsync(cancellationToken)
-        )
-            .Where(CapabilityCatalog.IsPropertyEligible)
-            .Order(StringComparer.Ordinal)
             .ToArray();
 
         return Result<PropertyAccess>.Success(
@@ -205,12 +189,9 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
                 propertyId,
                 roleId,
                 assignedRole.DisplayName ?? assignedRole.Name,
-                baseline,
-                grants,
-                baseline
-                    .Union(grants, StringComparer.Ordinal)
-                    .Order(StringComparer.Ordinal)
-                    .ToArray(),
+                capabilities,
+                [],
+                capabilities,
                 user.AccessVersion,
                 false
             )
@@ -289,7 +270,11 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
 
     private IQueryable<Guid> ReadableMembershipPropertyIds(Guid userId, string capability)
     {
-        var candidates = (
+        var rolesWithCapability = CapabilityCatalog
+            .DefaultRoleMappings.Where(role => role.Value.Contains(capability))
+            .Select(role => role.Key)
+            .ToArray();
+        return (
             from scope in context.UserPropertyScopes
             join role in context.Roles on scope.RoleId equals role.Id
             where scope.UserId == userId && scope.IsActive
@@ -300,37 +285,11 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             }
         )
             .Where(MembershipEligibility.Assignable)
-            .Select(candidate => new { candidate.PropertyId, RoleId = candidate.Role.Id });
-        var allowed =
-            from candidate in candidates
-            where
-                (
-                    from mapping in context.RolePermissions
-                    join permission in context.PermissionDefinitions
-                        on mapping.PermissionKey equals permission.Key
-                    where
-                        mapping.RoleId == candidate.RoleId
-                        && mapping.IsActive
-                        && permission.IsActive
-                        && !permission.IsDeprecated
-                        && permission.Key == capability
-                    select mapping.RoleId
-                ).Any()
-                || (
-                    from grant in context.UserPropertyGrants
-                    join permission in context.PermissionDefinitions
-                        on grant.CapabilityKey equals permission.Key
-                    where
-                        grant.UserId == userId
-                        && grant.PropertyId == candidate.PropertyId
-                        && grant.IsActive
-                        && permission.IsActive
-                        && !permission.IsDeprecated
-                        && permission.Key == capability
-                    select grant.UserId
-                ).Any()
-            select candidate.PropertyId;
-
-        return allowed;
+            .Where(candidate =>
+                candidate.Role.IsDefault
+                && candidate.Role.PropertyId == null
+                && rolesWithCapability.Contains(candidate.Role.Name!)
+            )
+            .Select(candidate => candidate.PropertyId);
     }
 }

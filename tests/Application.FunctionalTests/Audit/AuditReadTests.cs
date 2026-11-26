@@ -272,8 +272,9 @@ public sealed class AuditReadTests : TestBase
             .Items[0]
             .Id;
         var limited = (await SendAsync(reader, new GetAuditDetailQuery(eventId))).ShouldSucceed();
-        limited.BusinessReason.ShouldBeNull();
-        limited.IsBusinessReasonRedacted.ShouldBeTrue();
+        // The reader is a Manager, who manages the Property and so sees the reason.
+        limited.BusinessReason.ShouldBe("Restricted reason");
+        limited.IsBusinessReasonRedacted.ShouldBeFalse();
         limited.Changes.Single(x => x.Name == "Status").After.ShouldBe("inactive");
         limited.Changes.Single(x => x.Name == "Unexpected").IsRedacted.ShouldBeTrue();
         (
@@ -299,17 +300,13 @@ public sealed class AuditReadTests : TestBase
     }
 
     [Test]
-    public async Task AccessValuesAndActorSnapshotsShouldFollowCurrentPermissionsAtEachProperty()
+    public async Task AccessValuesAndActorSnapshotsShouldBeVisibleOnlyToTheOwner()
     {
         var owner = await UserAsync("visibility-owner", Roles.Owner);
         var auditReader = await UserAsync("visibility-auditor");
-        var usersReader = await UserAsync("visibility-users");
-        var rolesReader = await UserAsync("visibility-roles");
         var p = await PropertyAsync("VISIBILITY-P");
         var q = await PropertyAsync("VISIBILITY-Q");
-        await AssignCapabilitiesAsync(owner, auditReader, p, q, []);
-        await AssignCapabilitiesAsync(owner, usersReader, p, q, [Capabilities.AccessUsersManage]);
-        await AssignCapabilitiesAsync(owner, rolesReader, p, q, [Capabilities.AccessRolesManage]);
+        await AssignManagerAsync(owner, auditReader, p, q);
         var memberEvent = await AppendAccessAsync(
             owner,
             p,
@@ -324,15 +321,8 @@ public sealed class AuditReadTests : TestBase
             "Role",
             "Capabilities"
         );
-        var otherPropertyEvent = await AppendAccessAsync(
-            owner,
-            q,
-            AuditAction.ReplacePropertyAccess,
-            "User",
-            "Grants"
-        );
 
-        foreach (var reader in new[] { auditReader, usersReader, rolesReader, owner })
+        foreach (var reader in new[] { auditReader, owner })
         {
             var member = (
                 await SendAsync(reader, new GetAuditDetailQuery(memberEvent))
@@ -340,7 +330,8 @@ public sealed class AuditReadTests : TestBase
             var role = (
                 await SendAsync(reader, new GetAuditDetailQuery(roleEvent))
             ).ShouldSucceed();
-            member.Changes.Single().IsRedacted.ShouldBe(reader != usersReader && reader != owner);
+            // Access administration is the Owner's, so only the Owner sees access values.
+            member.Changes.Single().IsRedacted.ShouldBe(reader == auditReader);
             role.Changes.Single().IsRedacted.ShouldBe(reader == auditReader);
             member.IsActorAccessRedacted.ShouldBe(reader == auditReader);
             member
@@ -349,20 +340,6 @@ public sealed class AuditReadTests : TestBase
             member.Actor.Capabilities.Count.ShouldBe(reader == auditReader ? 0 : 1);
             member.Actor.Roles.Single().Id.ShouldNotBe(Guid.Empty);
         }
-        // Users administration at P must not reveal values at Q, where only audit is granted.
-        (
-            (
-                await SendAsync(usersReader, new GetAuditDetailQuery(otherPropertyEvent))
-            ).ShouldSucceed()
-        )
-            .Changes.Single()
-            .IsRedacted.ShouldBeTrue();
-        await AssignCapabilitiesAsync(owner, usersReader, p, q, []);
-        var revoked = (
-            await SendAsync(usersReader, new GetAuditDetailQuery(memberEvent))
-        ).ShouldSucceed();
-        revoked.Changes.Single().IsRedacted.ShouldBeTrue();
-        revoked.IsActorAccessRedacted.ShouldBeTrue();
         // Actor lookup remains usable without administration privileges.
         (
             (await SendAsync(auditReader, new GetAuditActorsQuery(PropertyId: p))).ShouldSucceed()
@@ -582,27 +559,18 @@ public sealed class AuditReadTests : TestBase
             .ShouldBe("boolean");
     }
 
-    private static async Task AssignCapabilitiesAsync(
-        Guid owner,
-        Guid reader,
-        Guid p,
-        Guid q,
-        string[] extra
-    )
+    private static async Task AssignManagerAsync(Guid owner, Guid reader, Guid p, Guid q)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
-        var role = await RoleAsync(scope, Roles.CashierAccountant);
+        var role = await RoleAsync(scope, Roles.Manager);
         (
             await access.SetUserAccessAsync(
                 owner,
                 reader,
                 await access.GetAccessVersionAsync(reader),
                 false,
-                [
-                    new(p, role.Id, new[] { Capabilities.AuditRead }.Concat(extra).ToArray()),
-                    new(q, role.Id, [Capabilities.AuditRead]),
-                ]
+                [new(p, role.Id, []), new(q, role.Id, [])]
             )
         ).ShouldSucceed();
     }
@@ -666,6 +634,8 @@ public sealed class AuditReadTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var role = await RoleAsync(scope, roleName);
+        // Audit reading comes with the Manager role, so that is the role at grantAt.
+        var auditRole = await RoleAsync(scope, Roles.Manager);
         var properties = q.HasValue ? new[] { p, q.Value } : new[] { p };
         (
             await access.SetUserAccessAsync(
@@ -676,8 +646,8 @@ public sealed class AuditReadTests : TestBase
                 properties
                     .Select(id => new PropertyAccessAssignment(
                         id,
-                        role.Id,
-                        id == grantAt ? [Capabilities.AuditRead] : []
+                        id == grantAt ? auditRole.Id : role.Id,
+                        []
                     ))
                     .ToArray()
             )

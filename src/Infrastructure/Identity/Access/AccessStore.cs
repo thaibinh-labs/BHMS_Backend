@@ -191,7 +191,7 @@ public sealed class AccessStore(
     public async Task<IReadOnlyCollection<string>> GetRoleCapabilitiesAsync(
         Guid roleId,
         CancellationToken cancellationToken
-    ) => await reader.RoleCapabilities(roleId).ToArrayAsync(cancellationToken);
+    ) => await reader.RoleCapabilitiesAsync(roleId, cancellationToken);
 
     public async Task<IReadOnlyCollection<RoleAccessDto>> ListRolesAsync(
         Guid? propertyId,
@@ -210,18 +210,6 @@ public sealed class AccessStore(
         }
 
         var rows = await query.OrderBy(role => role.Name).ToListAsync(cancellationToken);
-        var ids = rows.Select(role => role.Id).ToArray();
-        var mappings = await (
-            from mapping in context.RolePermissions
-            join permission in context.PermissionDefinitions
-                on mapping.PermissionKey equals permission.Key
-            where
-                ids.Contains(mapping.RoleId)
-                && mapping.IsActive
-                && permission.IsActive
-                && !permission.IsDeprecated
-            select new { mapping.RoleId, permission.Key }
-        ).ToListAsync(cancellationToken);
 
         return rows.Select(role => new RoleAccessDto(
                 role.Id,
@@ -230,13 +218,7 @@ public sealed class AccessStore(
                 role.IsActive,
                 role.IsProtected,
                 role.AccessVersion,
-                mappings
-                    .Where(mapping =>
-                        mapping.RoleId == role.Id && CapabilityCatalog.IsKnown(mapping.Key)
-                    )
-                    .Select(mapping => mapping.Key)
-                    .Order(StringComparer.Ordinal)
-                    .ToArray()
+                AccessReader.FixedCapabilities(role)
             ))
             .ToArray();
     }

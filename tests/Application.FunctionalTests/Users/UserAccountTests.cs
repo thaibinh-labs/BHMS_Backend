@@ -165,7 +165,7 @@ public sealed class UserAccountTests : TestBase
     }
 
     [Test]
-    public async Task StaffOnboardingShouldReuseContextualRolesGrantsAndSearchScoping()
+    public async Task StaffOnboardingShouldUseFixedRolesAndSearchScoping()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var property = Property.Create("ONBOARD", "Onboard");
@@ -174,18 +174,13 @@ public sealed class UserAccountTests : TestBase
         var services = scope.ServiceProvider;
         var accounts = new UserAccountTestClient(services);
         var access = services.GetRequiredService<IAccessReader>();
-        var role = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                property.Id,
-                "Reader",
-                [Capabilities.PropertyRead]
-            )
-        ).ShouldSucceed();
+        var db = services.GetRequiredService<ApplicationDbContext>();
+        var role = await db.Roles.SingleAsync(item => item.Name == Roles.CashierAccountant);
+        var ownerRole = await db.Roles.SingleAsync(item => item.Name == Roles.Owner);
         var request = new CreateUserAccountCommand(
             new("staff@example.com", "Nhân viên"),
             new(Password),
-            new(false, [new(property.Id, role.Id, [Capabilities.AuditRead])]),
+            new(false, [new(property.Id, role.Id, [])]),
             "Onboarding"
         );
         var staff = await accounts.CreateAccountAsync(owner, request);
@@ -194,7 +189,7 @@ public sealed class UserAccountTests : TestBase
             await access.GetPropertyAccessAsync(staff.Value.Id, property.Id)
         ).ShouldSucceed();
         current.EffectiveCapabilities.ShouldBe(
-            [Capabilities.AuditRead, Capabilities.PropertyRead],
+            CapabilityCatalog.DefaultRoleMappings[Roles.CashierAccountant],
             ignoreOrder: true
         );
         (
@@ -211,7 +206,7 @@ public sealed class UserAccountTests : TestBase
                 request with
                 {
                     Profile = new("invalid@example.com", "Invalid"),
-                    Access = new(false, [new(other.Id, role.Id, [])]),
+                    Access = new(false, [new(other.Id, ownerRole.Id, [])]),
                 }
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
@@ -223,7 +218,7 @@ public sealed class UserAccountTests : TestBase
     }
 
     [Test]
-    public async Task PropertyDelegateShouldBeDeniedEveryGlobalAccountOperation()
+    public async Task StaffShouldBeDeniedEveryGlobalAccountOperation()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var p = Property.Create("DELEGATE", "Delegate");
@@ -232,14 +227,9 @@ public sealed class UserAccountTests : TestBase
         var services = scope.ServiceProvider;
         var accounts = new UserAccountTestClient(services);
         var access = services.GetRequiredService<IAccessReader>();
-        var role = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                p.Id,
-                "Delegate",
-                [Capabilities.PropertyRead, Capabilities.AccessUsersManage]
-            )
-        ).ShouldSucceed();
+        var role = await services
+            .GetRequiredService<ApplicationDbContext>()
+            .Roles.SingleAsync(item => item.Name == Roles.Manager);
         var staff = await accounts.CreateAccountAsync(
             owner,
             new(
@@ -299,45 +289,6 @@ public sealed class UserAccountTests : TestBase
         await ProblemAsync(selfDeactivate, HttpStatusCode.Forbidden, "forbidden");
         using var anonymous = await _client.GetAsync($"/api/v1/users/{owner}");
         anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Test]
-    public async Task InactivePermissionDefinitionShouldNotCreateAnActiveUnreadableStaffAccount()
-    {
-        var owner = await TestApp.RunAsOwnerAsync();
-        var property = Property.Create("INACTIVE-READ", "Inactive read");
-        await TestApp.AddAsync(property);
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var services = scope.ServiceProvider;
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        var permission = await context.PermissionDefinitions.SingleAsync(item =>
-            item.Key == Capabilities.PropertyRead
-        );
-        permission.IsActive = false;
-        await context.SaveChangesAsync();
-        var role = (
-            await services
-                .GetRequiredService<RoleManager<ApplicationRole>>()
-                .FindByNameAsync(Roles.Manager)
-        )!;
-        (
-            await new UserAccountTestClient(services).CreateAccountAsync(
-                owner,
-                new(
-                    new("unreadable@example.com", "Unreadable"),
-                    new(Password),
-                    new(false, [new(property.Id, role.Id, [Capabilities.PropertyRead])]),
-                    "Onboarding"
-                )
-            )
-        ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
-        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var db = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        (
-            await db.Users.AnyAsync(user => user.UserName == "unreadable@example.com")
-        ).ShouldBeFalse();
-        (await db.UserPropertyScopes.AnyAsync()).ShouldBeFalse();
-        (await db.UserPropertyGrants.AnyAsync()).ShouldBeFalse();
     }
 
     [Test]

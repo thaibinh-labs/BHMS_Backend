@@ -1,6 +1,5 @@
 using System.Net;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Identity;
@@ -13,9 +12,7 @@ public sealed class HierarchyAuthorizationTests : TestBase
 {
     [TestCase("buildings")]
     [TestCase("floors")]
-    public async Task CustomRoleAndGrantsShouldAuthorizeOnlyTheirOwnPropertyForEveryMutation(
-        string resource
-    )
+    public async Task RoleShouldAuthorizeOnlyItsOwnPropertyForEveryMutation(string resource)
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var first = await HierarchyTestSupport.AddPropertyAsync("AUTH-H1");
@@ -38,15 +35,11 @@ public sealed class HierarchyAuthorizationTests : TestBase
         {
             var services = scope.ServiceProvider;
             var access = services.GetRequiredService<IAccessReader>();
-            var custom = (
-                await access.CreatePropertyRoleAsync(
-                    owner,
-                    first.Id,
-                    "HierarchyOperator",
-                    [Capabilities.PropertyRead, Capabilities.PropertyManage]
-                )
-            ).ShouldSucceed();
-            firstRoleId = custom.Id;
+            var managerRole = await services
+                .GetRequiredService<RoleManager<ApplicationRole>>()
+                .FindByNameAsync(Roles.Manager);
+            managerRole.ShouldNotBeNull();
+            firstRoleId = managerRole.Id;
             var cashierRole = await services
                 .GetRequiredService<RoleManager<ApplicationRole>>()
                 .FindByNameAsync(Roles.CashierAccountant);
@@ -150,10 +143,7 @@ public sealed class HierarchyAuthorizationTests : TestBase
                     staff,
                     await access.GetAccessVersionAsync(staff),
                     false,
-                    [
-                        new(first.Id, firstRoleId, []),
-                        new(second.Id, cashierRoleId, [Capabilities.PropertyManage]),
-                    ]
+                    [new(first.Id, firstRoleId, []), new(second.Id, firstRoleId, [])]
                 )
             ).ShouldSucceed();
         }

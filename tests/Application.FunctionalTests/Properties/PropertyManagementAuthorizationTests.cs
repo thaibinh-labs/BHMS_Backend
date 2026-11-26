@@ -28,7 +28,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
     private const string Password = "PropertyManagement1234!";
 
     [Test]
-    public async Task OwnerCashierAndCustomReaderShouldReceiveOnlyTheirScopedReadModel()
+    public async Task OwnerCashierAndManagerShouldReceiveOnlyTheirScopedReadModel()
     {
         await SeedAccessModelAsync();
         var ownerId = await TestApp.RunAsUserAsync(
@@ -41,7 +41,11 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             Password,
             [Roles.CashierAccountant]
         );
-        var observerId = await TestApp.RunAsUserAsync("read-model-observer@local", Password, []);
+        var observerId = await TestApp.RunAsUserAsync(
+            "read-model-observer@local",
+            Password,
+            [Roles.Manager]
+        );
         var first = await AddPropertyAsync("READ-MODEL-1", "First");
         var second = await AddPropertyAsync("READ-MODEL-2", "Second");
 
@@ -51,23 +55,9 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             (
                 await service.AssignTestPropertyScopesAsync(ownerId, cashierId, [first.Id])
             ).IsSuccess.ShouldBeTrue();
-            var observerRole = (
-                await service.CreatePropertyRoleAsync(
-                    ownerId,
-                    second.Id,
-                    "PropertyObserver",
-                    [Capabilities.PropertyRead]
-                )
-            ).ShouldSucceed();
             (
-                await service.SetUserAccessAsync(
-                    ownerId,
-                    observerId,
-                    await service.GetAccessVersionAsync(observerId),
-                    false,
-                    [new PropertyAccessAssignment(second.Id, observerRole.Id, [])]
-                )
-            ).ShouldSucceed();
+                await service.AssignTestPropertyScopesAsync(ownerId, observerId, [second.Id])
+            ).IsSuccess.ShouldBeTrue();
         }
 
         var ownerPage = await GetPageAsync(

@@ -108,31 +108,30 @@ public sealed class PropertyScopePolicyTests : TestBase
         var r = await PropertyAsync("ELIGIBLE-R");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
-        var local = (
-            await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
-        ).ShouldSucceed();
+        var cashier = await RoleAsync(scope, Roles.CashierAccountant);
         var manager = await RoleAsync(scope, Roles.Manager);
+        var ownerRole = await RoleAsync(scope, Roles.Owner);
         (
             await service.SetUserAccessAsync(
                 owner,
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(p, local.Id, []), new(r, manager.Id, [])]
+                [new(p, cashier.Id, []), new(r, manager.Id, [])]
             )
         ).ShouldSucceed();
-        // A P-local role on a Q membership can only arrive by raw SQL (the save guard refuses it);
-        // both read paths must still ignore it.
+        // An Owner-role membership can only arrive by raw SQL (the save guard refuses it); both
+        // read paths must still ignore it.
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         context.UserPropertyScopes.Add(
-            new UserPropertyScope(staff, q, local.Id, owner, DateTimeOffset.UtcNow)
+            new UserPropertyScope(staff, q, ownerRole.Id, owner, DateTimeOffset.UtcNow)
         );
         await Should.ThrowAsync<InvalidOperationException>(() => context.SaveChangesAsync());
         context.ChangeTracker.Clear();
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
             INSERT INTO "UserPropertyScopes" ("UserId", "PropertyId", "RoleId", "IsActive", "CreatedAtUtc", "CreatedByUserId", "LastModifiedAtUtc", "LastModifiedByUserId")
-            VALUES ({staff}, {q}, {local.Id}, true, now(), {owner}, now(), {owner})
+            VALUES ({staff}, {q}, {ownerRole.Id}, true, now(), {owner}, now(), {owner})
             """
         );
 

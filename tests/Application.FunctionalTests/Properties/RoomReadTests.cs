@@ -17,7 +17,6 @@ public sealed class RoomReadTests : TestBase
 {
     [TestCase(Roles.Manager)]
     [TestCase(Roles.CashierAccountant)]
-    [TestCase("Custom reader")]
     public async Task CollectionAndDetailShouldApplyContextualReadCapabilityWithoutLeakingCounts(
         string roleName
     )
@@ -28,32 +27,7 @@ public sealed class RoomReadTests : TestBase
         var own = await RoomMutationTests.AddRoomAsync(a.Id);
         var hidden = await RoomMutationTests.AddRoomAsync(b.Id);
         var user = await TestApp.RunAsUserAsync("room-reader@local", "Testing1234!", []);
-        if (roleName == "Custom reader")
-        {
-            using var setup = FunctionalTestSetup.ScopeFactory.CreateScope();
-            var access = setup.ServiceProvider.GetRequiredService<IAccessReader>();
-            var custom = (
-                await access.CreatePropertyRoleAsync(
-                    owner,
-                    a.Id,
-                    "Custom reader",
-                    [Capabilities.PropertyRead]
-                )
-            ).ShouldSucceed();
-            (
-                await access.SetUserAccessAsync(
-                    owner,
-                    user,
-                    await access.GetAccessVersionAsync(user),
-                    false,
-                    [new PropertyAccessAssignment(a.Id, custom.Id, [])]
-                )
-            ).ShouldSucceed();
-        }
-        else
-        {
-            await HierarchyTestSupport.AssignAsync(owner, user, a, roleName);
-        }
+        await HierarchyTestSupport.AssignAsync(owner, user, a, roleName);
         var token = await HierarchyTestSupport.TokenAsync(user);
         using (var projectionScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {

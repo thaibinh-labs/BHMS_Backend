@@ -10,8 +10,6 @@ using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.FunctionalTests.Audit;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
@@ -37,19 +35,15 @@ public sealed class AccessAuditReferenceTests : TestBase
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
         var access = services.GetRequiredService<IAccessReader>();
-        var role = (
-            await access.CreatePropertyRoleAsync(owner, p, "Cashier", [Capabilities.PropertyRead])
-        ).ShouldSucceed();
-        var other = (
-            await access.CreatePropertyRoleAsync(owner, q, "Manager", [Capabilities.PropertyRead])
-        ).ShouldSucceed();
+        var role = await RoleAsync(scope, Roles.CashierAccountant);
+        var other = await RoleAsync(scope, Roles.Manager);
         (
             await access.SetUserAccessAsync(
                 owner,
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(p, role.Id, [Capabilities.BillingManage])]
+                [new(p, role.Id, [])]
             )
         ).ShouldSucceed();
         (
@@ -58,10 +52,7 @@ public sealed class AccessAuditReferenceTests : TestBase
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [
-                    new(p, role.Id, [Capabilities.BillingManage]),
-                    new(q, other.Id, [Capabilities.InvoiceManage]),
-                ]
+                [new(p, role.Id, []), new(q, other.Id, [])]
             )
         ).ShouldSucceed();
         var stored = await db
@@ -115,7 +106,7 @@ public sealed class AccessAuditReferenceTests : TestBase
             .GetProperty("current")
             .GetProperty("name")
             .GetString()
-            .ShouldBe("Cashier");
+            .ShouldBe(role.DisplayName ?? role.Name);
 
         var property = await db.Properties.SingleAsync(value => value.Id == p);
         property.UpdateDetails("Renamed property", property.Address, property.Description);
@@ -171,104 +162,6 @@ public sealed class AccessAuditReferenceTests : TestBase
             await db.AuditEvents.AsNoTracking().SingleAsync(value => value.Id == stored.Id)
         ).ChangesJson.ShouldBe(evidence);
         (await db.AuditEvents.CountAsync()).ShouldBe(count);
-    }
-
-    [Test]
-    public async Task RoleReferencesShouldRespectOwnershipProtectionAndMaskingAtTheEventProperty()
-    {
-        var owner = await UserAsync("reference-scope-owner", Roles.Owner);
-        var reader = await UserAsync("reference-scope-reader");
-        var staff = await UserAsync("reference-scope-staff");
-        var p = await PropertyAsync("REF-P");
-        var q = await PropertyAsync("REF-Q");
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var services = scope.ServiceProvider;
-        var db = services.GetRequiredService<ApplicationDbContext>();
-        var access = services.GetRequiredService<IAccessReader>();
-        var local = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                p,
-                "Local cashier",
-                [Capabilities.PropertyRead]
-            )
-        ).ShouldSucceed();
-        var foreign = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                q,
-                "Other Property secret",
-                [Capabilities.PropertyRead]
-            )
-        ).ShouldSucceed();
-        var admin = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                p,
-                "Local admin",
-                [Capabilities.PropertyRead, Capabilities.AuditRead, Capabilities.AccessUsersManage]
-            )
-        ).ShouldSucceed();
-        var audit = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                p,
-                "Audit only",
-                [Capabilities.PropertyRead, Capabilities.AuditRead]
-            )
-        ).ShouldSucceed();
-        (
-            await access.SetUserAccessAsync(
-                owner,
-                reader,
-                await access.GetAccessVersionAsync(reader),
-                false,
-                [new(p, admin.Id, [])]
-            )
-        ).ShouldSucceed();
-        var protectedRole = await RoleAsync(scope, Roles.Owner);
-        var mixed = await Append(p, foreign.Id, local.Id);
-        var protectedEvent = await Append(p, protectedRole.Id, Guid.NewGuid());
-        var outside = await Append(q, foreign.Id, foreign.Id);
-        var visible = (await Send(reader, mixed)).ShouldSucceed();
-        visible.References.Single(value => value.Id == foreign.Id).Current.ShouldBeNull();
-        visible
-            .References.Single(value => value.Id == local.Id)
-            .Current!.Name.ShouldBe("Local cashier");
-        visible.Changes.Single().Before.ShouldBe(foreign.Id.ToString("D"));
-        var ownerDetail = (await Send(owner, protectedEvent)).ShouldSucceed();
-        ownerDetail.References.ShouldAllBe(value => value.Current == null);
-        (await Send(reader, outside)).Error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
-        (
-            await access.SetMemberAccessAsync(
-                owner,
-                p,
-                reader,
-                await access.GetAccessVersionAsync(reader),
-                audit.Id,
-                []
-            )
-        ).ShouldSucceed();
-        var masked = (await Send(reader, mixed)).ShouldSucceed();
-        masked.References.ShouldBeEmpty();
-        masked.Changes.Single().IsRedacted.ShouldBeTrue();
-        masked.Changes.Single().Before.ShouldBeNull();
-        masked.Changes.Single().After.ShouldBeNull();
-
-        Task<Guid> Append(Guid propertyId, Guid before, Guid after) =>
-            HistoricalAuditFixture.AppendAsync(
-                db,
-                new(
-                    AuditActorSnapshot.System,
-                    AuditAction.ReplacePropertyAccess,
-                    Capabilities.AccessUsersManage,
-                    "User",
-                    staff,
-                    propertyId,
-                    null,
-                    [new("RoleId", before.ToString("D"), after.ToString("D"))]
-                )
-            );
     }
 
     private static async Task<Result<AuditDetailDto>> Send(Guid reader, Guid eventId)

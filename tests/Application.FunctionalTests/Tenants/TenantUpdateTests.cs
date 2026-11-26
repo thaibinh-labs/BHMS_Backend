@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -204,48 +203,6 @@ public sealed class TenantUpdateTests : TestBase
         await ProblemAsync(stale, HttpStatusCode.Conflict, "concurrency_conflict");
         using var detail = await GetJsonAsync(manager, property.Id, id);
         detail.RootElement.GetProperty("fullName").GetString().ShouldBe("Một");
-    }
-
-    [Test]
-    public async Task CallerWithoutSensitiveReadShouldKeepStoredValuesAndBeRejectedForNewOnes()
-    {
-        var owner = await TestApp.RunAsOwnerAsync();
-        var property = await HierarchyTestSupport.AddPropertyAsync("TEN-CLK");
-        var manager = await StaffAsync(owner, "ten-clk-m@local", property, Roles.Manager);
-        var clerk = await StaffAsync(
-            owner,
-            "ten-clk-c@local",
-            property,
-            Roles.CashierAccountant,
-            Capabilities.TenantManage
-        );
-        var id = await CreateIdAsync(manager, property.Id, NewTenant("079099000123"));
-        var version = await VersionAsync(clerk, property.Id, id);
-
-        using var kept = await UpdateAsync(
-            clerk,
-            property.Id,
-            id,
-            Profile(fullName: "Tên mới", documentNumber: null, address: null, version: version)
-        );
-        kept.StatusCode.ShouldBe(HttpStatusCode.OK, await kept.Content.ReadAsStringAsync());
-        var next = await VersionAsync(clerk, property.Id, id);
-        using var rejected = await UpdateAsync(
-            clerk,
-            property.Id,
-            id,
-            Profile(documentNumber: "X1", version: next)
-        );
-        await ProblemAsync(rejected, HttpStatusCode.Forbidden, "forbidden");
-
-        using var detail = await GetJsonAsync(manager, property.Id, id);
-        detail.RootElement.GetProperty("fullName").GetString().ShouldBe("Tên mới");
-        detail.RootElement.GetProperty("permanentAddress").GetString().ShouldBe("Hà Nội");
-        detail
-            .RootElement.GetProperty("identityDocument")
-            .GetProperty("number")
-            .GetString()
-            .ShouldBe("079099000123");
     }
 
     [Test]

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Identity;
@@ -149,7 +148,8 @@ public sealed class PaginationContractTests : TestBase
     [Test]
     public async Task AccessListsShouldAuthorizeBeforeValidatingPaging()
     {
-        var scenario = await SeedAsync("members");
+        // The properties scenario signs in a Cashier, who has no access administration.
+        var scenario = await SeedAsync("properties");
         using var denied = await HierarchyTestSupport.SendAsync(
             scenario.Token,
             HttpMethod.Get,
@@ -222,10 +222,7 @@ public sealed class PaginationContractTests : TestBase
                 reader,
                 await access.GetAccessVersionAsync(reader),
                 false,
-                [
-                    new(first.Id, role.Id, [Capabilities.AccessUsersManage]),
-                    new(second.Id, role.Id, []),
-                ]
+                [new(first.Id, role.Id, []), new(second.Id, role.Id, [])]
             )
         ).ShouldSucceed();
 
@@ -269,7 +266,8 @@ public sealed class PaginationContractTests : TestBase
             ).ShouldSucceed();
             return new Scenario(
                 kind == "users" ? "/api/v1/users" : $"/api/v1/properties/{first.Id}/users",
-                await HierarchyTestSupport.TokenAsync(kind == "users" ? owner : reader),
+                // Only the Owner administers access, globally or at a Property.
+                await HierarchyTestSupport.TokenAsync(owner),
                 "pagination-account-",
                 kind == "users" ? [zero, one, two] : [one, two],
                 first.Id
