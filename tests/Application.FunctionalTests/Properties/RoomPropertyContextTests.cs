@@ -49,8 +49,8 @@ public sealed class RoomPropertyContextTests : TestBase
                     await access.GetAccessVersionAsync(user),
                     false,
                     [
-                        new PropertyAccessAssignment(a.Id, role.Id, []),
-                        new PropertyAccessAssignment(b.Id, role.Id, []),
+                        new PropertyAccessAssignment(a.Id, role.Id),
+                        new PropertyAccessAssignment(b.Id, role.Id),
                     ]
                 )
             ).ShouldSucceed();

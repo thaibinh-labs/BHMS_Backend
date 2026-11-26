@@ -1,7 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Pagination;
-using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -48,16 +47,6 @@ public sealed class AccessAdministration : IEndpointGroup
             group
                 .MapGet("/properties/{propertyId:guid}/users", Members)
                 .Produces<PageResponse<AccessUserSummaryResponse>>(StatusCodes.Status200OK)
-        );
-        Configure(
-            group
-                .MapGet("/properties/{propertyId:guid}/users/{userId:guid}/access", MemberAccess)
-                .Produces<MemberAccessResponse>(StatusCodes.Status200OK)
-        );
-        Configure(
-            group
-                .MapPut("/properties/{propertyId:guid}/users/{userId:guid}/access", SetMemberAccess)
-                .Produces<MemberAccessResponse>(StatusCodes.Status200OK)
         );
     }
 
@@ -182,51 +171,6 @@ public sealed class AccessAdministration : IEndpointGroup
             : TypedResults.Ok(mapper.Map<PropertyAccessResponse>(result.Value));
     }
 
-    [EndpointSummary("Get member access")]
-    [EndpointDescription(
-        "Returns a user's assigned role and effective capabilities in the specified Property."
-    )]
-    public static async Task<IResult> MemberAccess(
-        Guid propertyId,
-        Guid userId,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new GetMemberAccessQuery(propertyId, userId),
-            cancellationToken
-        );
-        return MemberResponse(result, mapper);
-    }
-
-    [EndpointSummary("Replace member access")]
-    [EndpointDescription(
-        "Replaces a user's role and extra capabilities in the specified Property using the expected access version. A null role removes the membership."
-    )]
-    public static async Task<IResult> SetMemberAccess(
-        Guid propertyId,
-        Guid userId,
-        [FromBody] ReplaceMemberAccessRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new ReplaceMemberAccessCommand(
-                propertyId,
-                userId,
-                request.AccessVersion,
-                request.RoleId,
-                request.ExtraCapabilities
-            ),
-            cancellationToken
-        );
-        return MemberResponse(result, mapper);
-    }
-
     [EndpointSummary("List shared roles")]
     [EndpointDescription("Returns shared default roles available for global administration.")]
     public static async Task<IResult> Roles(
@@ -256,17 +200,4 @@ public sealed class AccessAdministration : IEndpointGroup
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<CapabilityResponse[]>(result.Value));
     }
-
-    private static IResult MemberResponse(Result<MemberAccessDto> result, IMapper mapper) =>
-        result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(
-                mapper.Map<MemberAccessResponse>(
-                    result.Value.Access,
-                    options =>
-                        options.Items[nameof(MemberAccessResponse.DisplayName)] = result
-                            .Value
-                            .DisplayName
-                )
-            );
 }

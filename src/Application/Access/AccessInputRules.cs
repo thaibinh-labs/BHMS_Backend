@@ -45,14 +45,6 @@ public static class AccessInputRules
             );
         }
 
-        foreach (var assignment in assignments)
-        {
-            var grants = Capabilities(assignment.ExtraCapabilities, AccessFields.ExtraCapabilities);
-            if (grants.IsFailure)
-            {
-                return grants;
-            }
-        }
         if (assignments.Count != assignments.Select(item => item.PropertyId).Distinct().Count())
         {
             return Result.Failure(

@@ -222,7 +222,7 @@ public sealed class PaginationContractTests : TestBase
                 reader,
                 await access.GetAccessVersionAsync(reader),
                 false,
-                [new(first.Id, role.Id, []), new(second.Id, role.Id, [])]
+                [new(first.Id, role.Id), new(second.Id, role.Id)]
             )
         ).ShouldSucceed();
 
@@ -251,7 +251,7 @@ public sealed class PaginationContractTests : TestBase
                         id,
                         await access.GetAccessVersionAsync(id),
                         false,
-                        [new(first.Id, role.Id, [])]
+                        [new(first.Id, role.Id)]
                     )
                 ).ShouldSucceed();
             }
@@ -261,7 +261,7 @@ public sealed class PaginationContractTests : TestBase
                     zero,
                     await access.GetAccessVersionAsync(zero),
                     false,
-                    [new(second.Id, role.Id, [])]
+                    [new(second.Id, role.Id)]
                 )
             ).ShouldSucceed();
             return new Scenario(

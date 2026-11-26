@@ -29,7 +29,6 @@ public sealed class AccessAuditProducerTests : TestBase
         ).Value.IsActive.ShouldBeFalse();
 
         var cashier = await RoleAsync(scope, Roles.CashierAccountant);
-        var manager = await RoleAsync(scope, Roles.Manager);
 
         (
             await service.SetUserAccessAsync(
@@ -37,7 +36,7 @@ public sealed class AccessAuditProducerTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(property, cashier.Id, [])]
+                [new(property, cashier.Id)]
             )
         ).ShouldSucceed();
         await AssertStored(
@@ -47,26 +46,6 @@ public sealed class AccessAuditProducerTests : TestBase
             [
                 new("IsGlobalOwner", "False", "False"),
                 new("Assignments", "", $"{property:D}:{cashier.Id:D}:"),
-            ]
-        );
-
-        (
-            await service.SetMemberAccessAsync(
-                owner,
-                property,
-                staff,
-                await service.GetAccessVersionAsync(staff),
-                manager.Id,
-                []
-            )
-        ).ShouldSucceed();
-        await AssertStored(
-            AuditAction.ReplacePropertyAccess,
-            staff,
-            property,
-            [
-                new("RoleId", cashier.Id.ToString("D"), manager.Id.ToString("D")),
-                new("Grants", "", ""),
             ]
         );
 

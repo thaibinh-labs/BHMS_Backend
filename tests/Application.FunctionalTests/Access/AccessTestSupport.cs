@@ -45,7 +45,7 @@ internal static class AccessTestSupport
         var target = await context.Users.AsNoTracking().SingleAsync(user => user.Id == userId);
         var isOwner = roles.Any(role => role.Name == Roles.Owner);
         var assignments = properties
-            .Select(id => new PropertyAccessAssignment(id, roleId, []))
+            .Select(id => new PropertyAccessAssignment(id, roleId))
             .ToArray();
         var result = service is ComposedAccess composed
             ? await composed.SetUserAccessAsync(

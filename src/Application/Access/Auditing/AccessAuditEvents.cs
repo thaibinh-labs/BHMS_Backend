@@ -13,15 +13,6 @@ public static class AccessAuditEvents
             AccessAuditDefinitions.Assignments.Change(before.Assignments, after.Assignments),
         ];
 
-    public static AuditFieldChange[] MemberAccess(
-        MemberAccessAuditSnapshot before,
-        MemberAccessAuditSnapshot after
-    ) =>
-        [
-            AccessAuditDefinitions.RoleId.Change(before.RoleId, after.RoleId),
-            AccessAuditDefinitions.Grants.Change(before.Grants, after.Grants),
-        ];
-
     public static AuditFieldChange[] RoleCreated(IEnumerable<string> capabilities) =>
         [AccessAuditDefinitions.CapabilitiesField.Change(null, capabilities)];
 

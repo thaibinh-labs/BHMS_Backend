@@ -4,7 +4,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
@@ -28,6 +27,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         var staff = await UserAsync("failure-staff");
         var p = await PropertyAsync("FAILURE");
         Guid roleId;
+        Guid managerId;
         Guid revision;
         string? stamp;
         using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
@@ -35,13 +35,14 @@ public sealed class PropertyDelegationContractTests : TestBase
             var service = setup.ServiceProvider.GetRequiredService<IAccessReader>();
             var cashier = await RoleAsync(setup, Roles.CashierAccountant);
             roleId = cashier.Id;
+            managerId = (await RoleAsync(setup, Roles.Manager)).Id;
             (
                 await service.SetUserAccessAsync(
                     owner,
                     staff,
                     await service.GetAccessVersionAsync(staff),
                     false,
-                    [new(p, roleId, [])]
+                    [new(p, roleId)]
                 )
             ).ShouldSucceed();
             revision = await service.GetAccessVersionAsync(staff);
@@ -70,14 +71,7 @@ public sealed class PropertyDelegationContractTests : TestBase
             }
             var service = new ComposedAccess(services, audit, manager);
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                service.SetMemberAccessAsync(
-                    owner,
-                    p,
-                    staff,
-                    revision,
-                    roleId,
-                    [Capabilities.AuditRead]
-                )
+                service.SetUserAccessAsync(owner, staff, revision, false, [new(p, managerId)])
             );
         }
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -86,15 +80,14 @@ public sealed class PropertyDelegationContractTests : TestBase
         target.AccessVersion.ShouldBe(revision);
         target.SecurityStamp.ShouldBe(stamp);
         (
-            await context.UserPropertyGrants.AnyAsync(grant =>
-                grant.UserId == staff && grant.IsActive
-            )
-        ).ShouldBeFalse();
+            await context.UserPropertyScopes.SingleAsync(scope => scope.UserId == staff)
+        ).RoleId.ShouldBe(roleId);
         (
-            await context.AuditEvents.AnyAsync(item =>
-                item.Action == "access.property.replace" && item.Outcome == AuditOutcome.Succeeded
+            await context.AuditEvents.CountAsync(item =>
+                item.Action == AuditAction.ReplaceUserAccess
+                && item.Outcome == AuditOutcome.Succeeded
             )
-        ).ShouldBeFalse();
+        ).ShouldBe(1);
     }
 
     private sealed class BarrierAuditService(IAuditService inner) : IAuditService, IDisposable

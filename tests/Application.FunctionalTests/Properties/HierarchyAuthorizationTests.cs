@@ -51,7 +51,7 @@ public sealed class HierarchyAuthorizationTests : TestBase
                     staff,
                     await access.GetAccessVersionAsync(staff),
                     false,
-                    [new(first.Id, firstRoleId, []), new(second.Id, cashierRoleId, [])]
+                    [new(first.Id, firstRoleId), new(second.Id, cashierRoleId)]
                 )
             ).ShouldSucceed();
             (await access.GetAccessSnapshotAsync(staff)).Capabilities.ShouldBeEmpty();
@@ -143,7 +143,7 @@ public sealed class HierarchyAuthorizationTests : TestBase
                     staff,
                     await access.GetAccessVersionAsync(staff),
                     false,
-                    [new(first.Id, firstRoleId, []), new(second.Id, firstRoleId, [])]
+                    [new(first.Id, firstRoleId), new(second.Id, firstRoleId)]
                 )
             ).ShouldSucceed();
         }

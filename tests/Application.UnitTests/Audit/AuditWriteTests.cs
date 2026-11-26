@@ -239,19 +239,12 @@ public sealed class AuditWriteTests
         var property = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var role = Guid.Parse("22222222-2222-2222-2222-222222222222");
         UserAuditEvents
-            .Created(
-                false,
-                [new(property, role, [Capabilities.PropertyRead, Capabilities.AuditRead])]
-            )
+            .Created(false, [new(property, role)])
             .Single(value => value.Name == "Assignments")
-            .After.ShouldBe($"{property:D}:{role:D}:audit.read,property.read");
+            .After.ShouldBe($"{property:D}:{role:D}:");
         UserAuditEvents.ProfileChanged().Single().After.ShouldBe("Changed");
         UserAuditEvents.StatusChanged(true, false).Single().After.ShouldBe("False");
         FloorAuditEvents.Updated(new("same", null), new("same", 12)).Single().After.ShouldBe("12");
-        AccessAuditEvents
-            .MemberAccess(new(role, []), new(null, []))
-            .Single(value => value.Name == "RoleId")
-            .After.ShouldBeNull();
     }
 
     [Test]
@@ -268,19 +261,9 @@ public sealed class AuditWriteTests
                     FloorAuditEvents.Updated(new("same", 12), new("same", null))
                 )
             );
-        Service()
-            .StageSucceeded(
-                AuditEventFactory.Succeeded(
-                    AccessAuditDefinitions.For(AuditAction.ReplacePropertyAccess),
-                    draft.Actor,
-                    draft.ResourceId.Value,
-                    draft.PropertyId,
-                    AccessAuditEvents.MemberAccess(new(Guid.NewGuid(), []), new(null, []))
-                )
-            );
         _writer.Verify(
             writer => writer.StageSucceeded(It.IsAny<ValidatedAuditEvent>()),
-            Times.Exactly(2)
+            Times.Once
         );
     }
 

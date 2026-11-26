@@ -10,36 +10,12 @@ public sealed class UserAccessAuditSnapshot
     )
     {
         IsGlobalOwner = isGlobalOwner;
-        Assignments = Array.AsReadOnly(
-            assignments
-                .Select(assignment =>
-                    assignment with
-                    {
-                        ExtraCapabilities = Array.AsReadOnly(
-                            assignment.ExtraCapabilities.ToArray()
-                        ),
-                    }
-                )
-                .ToArray()
-        );
+        Assignments = Array.AsReadOnly(assignments.ToArray());
     }
 
     public bool IsGlobalOwner { get; }
 
     public IReadOnlyCollection<PropertyAccessAssignment> Assignments { get; }
-}
-
-public sealed class MemberAccessAuditSnapshot
-{
-    public MemberAccessAuditSnapshot(Guid? roleId, IEnumerable<string> grants)
-    {
-        RoleId = roleId;
-        Grants = Array.AsReadOnly(grants.ToArray());
-    }
-
-    public Guid? RoleId { get; }
-
-    public IReadOnlyCollection<string> Grants { get; }
 }
 
 public sealed class RoleAuditSnapshot

@@ -234,7 +234,7 @@ public sealed class PropertyMutationOutcomeTests
                 .Setup(access => access.GetPropertyAccessAsync(ActorId, PropertyId, Token))
                 .ReturnsAsync(
                     Result<PropertyAccess>.Success(
-                        new PropertyAccess(PropertyId, null, null, [], [], [], Guid.NewGuid(), true)
+                        new PropertyAccess(PropertyId, null, null, [], [], Guid.NewGuid(), true)
                     )
                 );
             Audit

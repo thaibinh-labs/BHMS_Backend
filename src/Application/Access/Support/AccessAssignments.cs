@@ -58,23 +58,6 @@ public sealed class AccessAssignments(IAccessStore store, IAccessReader reader)
                 AuditReasonCode.InvalidAssignment
             );
         }
-        if (!assignment.ExtraCapabilities.All(CapabilityCatalog.IsKnown))
-        {
-            return Invalid(
-                AccessFields.ExtraCapabilities,
-                AccessMessages.EligibleGrantRequired,
-                AuditReasonCode.UnknownCapability
-            );
-        }
-        if (!assignment.ExtraCapabilities.All(CapabilityCatalog.IsPropertyEligible))
-        {
-            return Invalid(
-                AccessFields.ExtraCapabilities,
-                AccessMessages.EligibleGrantRequired,
-                AuditReasonCode.ProtectedOwner
-            );
-        }
-
         var roleCapabilities = await store.GetRoleCapabilitiesAsync(role.Id, cancellationToken);
         if (!roleCapabilities.All(CapabilityCatalog.IsPropertyEligible))
         {
@@ -85,9 +68,7 @@ public sealed class AccessAssignments(IAccessStore store, IAccessReader reader)
             );
         }
 
-        var effective = roleCapabilities
-            .Union(assignment.ExtraCapabilities, StringComparer.Ordinal)
-            .ToHashSet(StringComparer.Ordinal);
+        var effective = roleCapabilities.ToHashSet(StringComparer.Ordinal);
         if (!effective.Contains(Capabilities.PropertyRead))
         {
             return Invalid(
@@ -109,13 +90,6 @@ public sealed class AccessAssignments(IAccessStore store, IAccessReader reader)
             userId,
             assignment.PropertyId,
             role.Id,
-            cancellationToken
-        );
-        await store.ReplaceGrantsAsync(
-            actorId,
-            userId,
-            assignment.PropertyId,
-            assignment.ExtraCapabilities,
             cancellationToken
         );
         return Result.Success();

@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -345,8 +344,7 @@ public sealed class TenantAttachmentTests : TestBase
             setup.Owner,
             "att-p-clerk@local",
             setup.Property,
-            Roles.CashierAccountant,
-            Capabilities.TenantManage
+            Roles.CashierAccountant
         );
         var version = await VersionAsync(setup.Manager, setup.Property.Id, setup.Tenant);
         using var stored = await UploadAsync(

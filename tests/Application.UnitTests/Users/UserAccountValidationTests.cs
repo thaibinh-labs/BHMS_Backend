@@ -89,13 +89,7 @@ public sealed class UserAccountValidationTests
     [Test]
     public void MissingAssignmentsAndMalformedEntriesShouldBeFieldErrors()
     {
-        var accessValues = new InitialUserAccess[]
-        {
-            new(false, null!),
-            new(false, [null!]),
-            new(false, [new(Guid.NewGuid(), Guid.NewGuid(), null!)]),
-            new(false, [new(Guid.NewGuid(), Guid.NewGuid(), [null!])]),
-        };
+        var accessValues = new InitialUserAccess[] { new(false, null!), new(false, [null!]) };
         foreach (var access in accessValues)
         {
             var result = new CreateUserAccountCommandValidator().Validate(

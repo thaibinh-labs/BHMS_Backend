@@ -47,9 +47,7 @@ public static class AuditValueFormats
                 ';',
                 values
                     .OrderBy(value => value.PropertyId)
-                    .Select(value =>
-                        $"{value.PropertyId:D}:{value.RoleId:D}:{Capabilities(value.ExtraCapabilities)}"
-                    )
+                    .Select(value => $"{value.PropertyId:D}:{value.RoleId:D}:")
             );
 
     public static bool IsAssignments(string? value) =>

@@ -63,34 +63,16 @@ public sealed class AccessStore(
             .UserPropertyScopes.AsNoTracking()
             .Where(scope => scope.UserId == userId && scope.IsActive)
             .ToListAsync(cancellationToken);
-        var grants = await context
-            .UserPropertyGrants.AsNoTracking()
-            .Where(grant => grant.UserId == userId && grant.IsActive)
-            .ToListAsync(cancellationToken);
         var isGlobalOwner = await ProtectedOwnerResolver
             .Assignments(context)
             .AnyAsync(assignment => assignment.UserId == userId, cancellationToken);
         var assignments = scopes
             .OrderBy(scope => scope.PropertyId)
-            .Select(scope => new PropertyAccessAssignment(
-                scope.PropertyId,
-                scope.RoleId,
-                grants
-                    .Where(grant => grant.PropertyId == scope.PropertyId)
-                    .Select(grant => grant.CapabilityKey)
-                    .Order(StringComparer.Ordinal)
-                    .ToArray()
-            ))
+            .Select(scope => new PropertyAccessAssignment(scope.PropertyId, scope.RoleId))
             .ToArray();
 
         return new UserAccessDto(userId, version.Value, isGlobalOwner, assignments);
     }
-
-    public Task<Result<PropertyAccess>> GetMemberAccessAsync(
-        Guid userId,
-        Guid propertyId,
-        CancellationToken cancellationToken
-    ) => reader.ReadPropertyAccessAsync(userId, propertyId, false, cancellationToken);
 
     public async Task<bool> HasAnyAccessAsync(Guid userId, CancellationToken cancellationToken) =>
         await context.UserRoles.AnyAsync(row => row.UserId == userId, cancellationToken)
@@ -144,18 +126,6 @@ public sealed class AccessStore(
         await context
             .UserRoles.Where(assignment => assignment.RoleId == roleId && assignment.IsActive)
             .Select(assignment => assignment.UserId)
-            .ToArrayAsync(cancellationToken);
-
-    public async Task<IReadOnlyCollection<string>> GetActiveGrantsAsync(
-        Guid userId,
-        Guid propertyId,
-        CancellationToken cancellationToken
-    ) =>
-        await context
-            .UserPropertyGrants.Where(grant =>
-                grant.UserId == userId && grant.PropertyId == propertyId && grant.IsActive
-            )
-            .Select(grant => grant.CapabilityKey)
             .ToArrayAsync(cancellationToken);
 
     public async Task<PropertyStatus?> GetPropertyStatusAsync(
@@ -306,46 +276,6 @@ public sealed class AccessStore(
             cancellationToken
         );
         membership.SetActive(false, actorId, timeProvider.GetUtcNow());
-        await ReplaceGrantsAsync(actorId, userId, propertyId, [], cancellationToken);
-    }
-
-    public async Task ReplaceGrantsAsync(
-        Guid actorId,
-        Guid userId,
-        Guid propertyId,
-        IReadOnlyCollection<string> grants,
-        CancellationToken cancellationToken
-    )
-    {
-        var rows = await context
-            .UserPropertyGrants.Where(grant =>
-                grant.UserId == userId && grant.PropertyId == propertyId
-            )
-            .ToListAsync(cancellationToken);
-        var now = timeProvider.GetUtcNow();
-
-        foreach (var row in rows)
-        {
-            row.IsActive = grants.Contains(row.CapabilityKey);
-            row.LastModifiedAtUtc = now;
-            row.LastModifiedByUserId = actorId;
-        }
-        foreach (var key in grants.Where(key => rows.All(row => row.CapabilityKey != key)))
-        {
-            context.UserPropertyGrants.Add(
-                new UserPropertyGrant
-                {
-                    UserId = userId,
-                    PropertyId = propertyId,
-                    CapabilityKey = key,
-                    IsActive = true,
-                    CreatedAtUtc = now,
-                    CreatedByUserId = actorId,
-                    LastModifiedAtUtc = now,
-                    LastModifiedByUserId = actorId,
-                }
-            );
-        }
     }
 
     public async Task SetGlobalOwnerAsync(

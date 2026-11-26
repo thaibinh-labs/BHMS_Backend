@@ -180,7 +180,7 @@ public sealed class UserAccountTests : TestBase
         var request = new CreateUserAccountCommand(
             new("staff@example.com", "Nhân viên"),
             new(Password),
-            new(false, [new(property.Id, role.Id, [])]),
+            new(false, [new(property.Id, role.Id)]),
             "Onboarding"
         );
         var staff = await accounts.CreateAccountAsync(owner, request);
@@ -206,7 +206,7 @@ public sealed class UserAccountTests : TestBase
                 request with
                 {
                     Profile = new("invalid@example.com", "Invalid"),
-                    Access = new(false, [new(other.Id, ownerRole.Id, [])]),
+                    Access = new(false, [new(other.Id, ownerRole.Id)]),
                 }
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
@@ -235,7 +235,7 @@ public sealed class UserAccountTests : TestBase
             new(
                 new("delegate@example.com", "Delegate"),
                 new(Password),
-                new(false, [new(p.Id, role.Id, [])]),
+                new(false, [new(p.Id, role.Id)]),
                 "Onboarding"
             )
         );
@@ -475,10 +475,7 @@ public sealed class UserAccountTests : TestBase
                     .GetRequiredService<RoleManager<ApplicationRole>>()
                     .FindByNameAsync(Roles.Manager)
             )!;
-            createRequest = createRequest with
-            {
-                Access = new(false, [new(property.Id, role.Id, [Capabilities.AuditRead])]),
-            };
+            createRequest = createRequest with { Access = new(false, [new(property.Id, role.Id)]) };
         }
         Func<Task> action = operation switch
         {
@@ -633,7 +630,7 @@ public sealed class UserAccountTests : TestBase
                         target.Id,
                         target.AccessVersion,
                         false,
-                        [new(property, managerId, [])]
+                        [new(property, managerId)]
                     );
                 if (outcome.IsFailure)
                 {

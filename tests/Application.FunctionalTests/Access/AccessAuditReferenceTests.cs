@@ -43,7 +43,7 @@ public sealed class AccessAuditReferenceTests : TestBase
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(p, role.Id, [])]
+                [new(p, role.Id)]
             )
         ).ShouldSucceed();
         (
@@ -52,7 +52,7 @@ public sealed class AccessAuditReferenceTests : TestBase
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(p, role.Id, []), new(q, other.Id, [])]
+                [new(p, role.Id), new(q, other.Id)]
             )
         ).ShouldSucceed();
         var stored = await db

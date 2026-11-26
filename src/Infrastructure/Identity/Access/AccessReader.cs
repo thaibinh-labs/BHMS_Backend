@@ -142,7 +142,6 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
                     role.Id,
                     role.Name,
                     actor.Capabilities,
-                    [],
                     actor.Capabilities,
                     user.AccessVersion,
                     true
@@ -190,7 +189,6 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
                 roleId,
                 assignedRole.DisplayName ?? assignedRole.Name,
                 capabilities,
-                [],
                 capabilities,
                 user.AccessVersion,
                 false

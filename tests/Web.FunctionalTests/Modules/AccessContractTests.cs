@@ -18,15 +18,19 @@ public sealed class AccessContractTests
         var assignments = mapper.Map<PropertyAccessAssignment[]>(
             new PropertyAccessAssignmentContract[]
             {
-                missingAssignment ? null! : new(Guid.NewGuid(), Guid.NewGuid(), null!),
+                missingAssignment ? null! : new(Guid.NewGuid(), Guid.NewGuid()),
             }
         );
 
-        AccessInputRules
-            .Assignments(assignments)
-            .Error.FieldErrors.Keys.ShouldBe([
-                missingAssignment ? "assignments" : "extraCapabilities",
-            ]);
+        var result = AccessInputRules.Assignments(assignments);
+        if (missingAssignment)
+        {
+            result.Error.FieldErrors.Keys.ShouldBe(["assignments"]);
+        }
+        else
+        {
+            result.IsSuccess.ShouldBeTrue();
+        }
     }
 
     [Test]
@@ -39,20 +43,13 @@ public sealed class AccessContractTests
         var roleId = Guid.NewGuid();
         var version = Guid.NewGuid();
         var document = mapper.Map<UserAccessResponse>(
-            new UserAccessDto(userId, version, false, [new(propertyId, roleId, ["property.read"])])
+            new UserAccessDto(userId, version, false, [new(propertyId, roleId)])
         );
         document.UserId.ShouldBe(userId);
         document.AccessVersion.ShouldBe(version);
         document
             .Assignments.Single()
-            .ShouldBe(
-                new PropertyAccessAssignmentContract(
-                    propertyId,
-                    roleId,
-                    document.Assignments.Single().ExtraCapabilities
-                )
-            );
-        document.Assignments.Single().ExtraCapabilities.ShouldBe(["property.read"]);
+            .ShouldBe(new PropertyAccessAssignmentContract(propertyId, roleId));
 
         var role = mapper.Map<RoleAccessResponse>(
             new RoleAccessDto(roleId, "Role", propertyId, true, false, version, ["property.read"])
@@ -66,7 +63,6 @@ public sealed class AccessContractTests
                 roleId,
                 "Role",
                 ["property.read"],
-                [],
                 ["property.read"],
                 version,
                 false

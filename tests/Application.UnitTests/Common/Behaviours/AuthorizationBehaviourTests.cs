@@ -217,7 +217,6 @@ public class AuthorizationBehaviourTests
                         RoleId,
                         "Local",
                         [Capabilities.PropertyRead],
-                        [],
                         [Capabilities.PropertyRead],
                         Guid.NewGuid(),
                         false
@@ -287,7 +286,6 @@ public class AuthorizationBehaviourTests
                         RoleId,
                         "Local admin",
                         [Capabilities.PropertyRead, Capabilities.AccessUsersManage],
-                        [],
                         [Capabilities.PropertyRead, Capabilities.AccessUsersManage],
                         Guid.NewGuid(),
                         false

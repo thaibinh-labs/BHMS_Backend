@@ -8,12 +8,6 @@ public sealed record ReplaceUserAccessRequest(
     [property: JsonRequired] IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
 );
 
-public sealed record ReplaceMemberAccessRequest(
-    [property: JsonRequired] Guid AccessVersion,
-    Guid? RoleId,
-    [property: JsonRequired] IReadOnlyCollection<string> ExtraCapabilities
-);
-
 public sealed record UserAccessResponse(
     Guid UserId,
     Guid AccessVersion,
@@ -43,22 +37,9 @@ public sealed record PropertyAccessResponse(
     Guid? RoleId,
     string? RoleName,
     IReadOnlyCollection<string> RoleCapabilities,
-    IReadOnlyCollection<string> ExtraCapabilities,
     IReadOnlyCollection<string> EffectiveCapabilities,
     Guid AccessVersion,
     bool HasGlobalAccess
-);
-
-public sealed record MemberAccessResponse(
-    Guid PropertyId,
-    Guid? RoleId,
-    string? RoleName,
-    IReadOnlyCollection<string> RoleCapabilities,
-    IReadOnlyCollection<string> ExtraCapabilities,
-    IReadOnlyCollection<string> EffectiveCapabilities,
-    Guid AccessVersion,
-    bool HasGlobalAccess,
-    string DisplayName
 );
 
 public sealed record CapabilityResponse(

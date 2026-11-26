@@ -31,17 +31,16 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(a, manager.Id, []), new(b, manager.Id, [])]
+                [new(a, manager.Id), new(b, manager.Id)]
             )
         ).ShouldSucceed();
         (
-            await service.SetMemberAccessAsync(
+            await service.SetUserAccessAsync(
                 owner,
-                a,
                 staff,
                 await service.GetAccessVersionAsync(staff),
-                null,
-                []
+                false,
+                [new(b, manager.Id)]
             )
         ).ShouldSucceed();
         (await resolver.ResolveAsync(staff)).PropertyIds.ShouldBe(new HashSet<Guid> { b });
@@ -73,17 +72,16 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(),
                 false,
-                [new(q, ownerRole.Id, [])]
+                [new(q, ownerRole.Id)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
         (
-            await service.SetMemberAccessAsync(
-                owner,
-                p,
+            await service.SetUserAccessAsync(
+                otherOwner,
                 otherOwner,
                 service.GetAccessVersionAsync(otherOwner).GetAwaiter().GetResult(),
-                local.Id,
-                []
+                false,
+                [new(p, local.Id)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
         (
@@ -92,7 +90,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(),
                 false,
-                [new(Guid.NewGuid(), local.Id, [])]
+                [new(Guid.NewGuid(), local.Id)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
     }
@@ -116,7 +114,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(p, cashier.Id, []), new(r, manager.Id, [])]
+                [new(p, cashier.Id), new(r, manager.Id)]
             )
         ).ShouldSucceed();
         // An Owner-role membership can only arrive by raw SQL (the save guard refuses it); both
@@ -158,7 +156,7 @@ public sealed class PropertyScopePolicyTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var manager = await RoleAsync(scope, Roles.Manager);
-        PropertyAccessAssignment[] assignments = [new(p, manager.Id, [])];
+        PropertyAccessAssignment[] assignments = [new(p, manager.Id)];
         (
             await service.SetUserAccessAsync(
                 owner,
@@ -174,10 +172,6 @@ public sealed class PropertyScopePolicyTests : TestBase
             await service.SetUserAccessAsync(owner, staff, granted, false, assignments)
         ).ShouldSucceed();
         (await service.GetAccessVersionAsync(staff)).ShouldBe(granted);
-        (
-            await service.SetMemberAccessAsync(owner, p, staff, granted, manager.Id, [])
-        ).ShouldSucceed();
-        (await service.GetAccessVersionAsync(staff)).ShouldBe(granted);
 
         (
             await service.SetUserAccessAsync(
@@ -185,7 +179,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 granted,
                 false,
-                [.. assignments, new(q, manager.Id, [])]
+                [.. assignments, new(q, manager.Id)]
             )
         ).ShouldSucceed();
         (await service.GetAccessVersionAsync(staff)).ShouldNotBe(granted);
@@ -209,7 +203,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                     staff,
                     await service.GetAccessVersionAsync(staff),
                     false,
-                    [new(p, role.Id, [])]
+                    [new(p, role.Id)]
                 )
             ).ShouldSucceed();
         }

@@ -16,8 +16,7 @@ public sealed record InitialUserAccessRequest(
 
 public sealed record PropertyAccessAssignmentContract(
     [property: JsonRequired] Guid PropertyId,
-    [property: JsonRequired] Guid RoleId,
-    [property: JsonRequired] IReadOnlyCollection<string> ExtraCapabilities
+    [property: JsonRequired] Guid RoleId
 );
 
 public sealed record CreateUserAccountRequest(

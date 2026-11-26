@@ -37,7 +37,7 @@ public class AuditFoundationTests : TestBase
                     staffId,
                     await service.GetAccessVersionAsync(staffId),
                     false,
-                    [new(propertyId, cashierId, [])]
+                    [new(propertyId, cashierId)]
                 )
             ).ShouldSucceed();
         }
@@ -75,7 +75,7 @@ public class AuditFoundationTests : TestBase
                     staffId,
                     version,
                     false,
-                    [new(propertyId, cashierId, [])]
+                    [new(propertyId, cashierId)]
                 )
             );
         }
@@ -131,7 +131,7 @@ public class AuditFoundationTests : TestBase
                 targetId,
                 await service.GetAccessVersionAsync(targetId),
                 false,
-                [new(propertyId, cashierId, [])]
+                [new(propertyId, cashierId)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
         var audit = await scope

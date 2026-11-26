@@ -30,27 +30,6 @@ internal static class AccessAdministrationTestClient
             cancellationToken
         );
 
-    public static async Task<Result<PropertyAccess>> SetMemberAccessAsync(
-        this IAccessReader _,
-        Guid actorId,
-        Guid propertyId,
-        Guid userId,
-        Guid version,
-        Guid? roleId,
-        IReadOnlyCollection<string> grants,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var result = await SendAsAsync(
-            actorId,
-            new ReplaceMemberAccessCommand(propertyId, userId, version, roleId, grants),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? Result<PropertyAccess>.Failure(result.Error)
-            : Result<PropertyAccess>.Success(result.Value.Access);
-    }
-
     public static Task<Result<PagedResult<AccessUserSummaryDto>>> GetUsersAsync(
         this IAccessReader _,
         Guid actorId,

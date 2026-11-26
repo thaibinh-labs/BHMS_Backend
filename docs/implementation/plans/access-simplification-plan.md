@@ -198,7 +198,7 @@ group. The order keeps the build green and the tests passing after every commit.
 
 - [x] 4.1 Remove `CreatePropertyRole`, `UpdateRole`/`UpdatePropertyRole`, the Property role list and
   their routes; update OpenAPI and `docs/integration/access/`.
-- [ ] 4.2 Remove grants: `ReplaceMemberAccess` and `GetMemberAccess`. `ReplaceUserAccess` takes a
+- [x] 4.2 Remove grants: `ReplaceMemberAccess` and `GetMemberAccess`. `ReplaceUserAccess` takes a
   list of (Property, Role) pairs.
 - [ ] 4.3 Remove delegation checks (indirect self-change, exceeding the actor, role revisions). Remove
   unused audit actions and reason codes, keeping their display labels so existing events still read.

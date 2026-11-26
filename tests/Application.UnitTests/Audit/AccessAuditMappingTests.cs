@@ -19,22 +19,11 @@ public sealed class AccessAuditMappingTests
     {
         Verify(
             AuditAction.ReplaceUserAccess,
-            AccessAuditEvents.UserAccess(
-                new(true, []),
-                new(
-                    false,
-                    [new(s_property, s_role, [Capabilities.PropertyRead, Capabilities.AuditRead])]
-                )
-            ),
+            AccessAuditEvents.UserAccess(new(true, []), new(false, [new(s_property, s_role)])),
             [
                 new("IsGlobalOwner", "True", "False"),
-                new("Assignments", "", $"{s_property:D}:{s_role:D}:audit.read,property.read"),
+                new("Assignments", "", $"{s_property:D}:{s_role:D}:"),
             ]
-        );
-        Verify(
-            AuditAction.ReplacePropertyAccess,
-            AccessAuditEvents.MemberAccess(new(s_role, [Capabilities.PropertyRead]), new(null, [])),
-            [new("RoleId", s_role.ToString("D"), null), new("Grants", "property.read", "")]
         );
         Verify(
             AuditAction.CreateRole,
@@ -66,12 +55,6 @@ public sealed class AccessAuditMappingTests
             AccessAuditEvents.UserAccess(user, user),
             [new("IsGlobalOwner", "False", "False"), new("Assignments", "", "")]
         );
-        var member = new MemberAccessAuditSnapshot(null, []);
-        Verify(
-            AuditAction.ReplacePropertyAccess,
-            AccessAuditEvents.MemberAccess(member, member),
-            [new("RoleId", null, null), new("Grants", "", "")]
-        );
         var role = new RoleAuditSnapshot([], true);
         Verify(
             AuditAction.SetRoleCapabilities,
@@ -81,29 +64,20 @@ public sealed class AccessAuditMappingTests
     }
 
     [Test]
-    public void SnapshotsShouldOwnReadOnlyCopiesIncludingNestedCapabilities()
+    public void SnapshotsShouldOwnReadOnlyCopies()
     {
         var capabilities = new List<string> { Capabilities.PropertyRead };
-        var assignments = new List<PropertyAccessAssignment>
-        {
-            new(s_property, s_role, capabilities),
-        };
+        var assignments = new List<PropertyAccessAssignment> { new(s_property, s_role) };
         var user = new UserAccessAuditSnapshot(false, assignments);
-        var member = new MemberAccessAuditSnapshot(s_role, capabilities);
         var role = new RoleAuditSnapshot(capabilities, true);
         capabilities.Clear();
         assignments.Clear();
 
-        user.Assignments.Single().ExtraCapabilities.ShouldBe([Capabilities.PropertyRead]);
-        member.Grants.ShouldBe([Capabilities.PropertyRead]);
+        user.Assignments.Single().ShouldBe(new(s_property, s_role));
         role.Capabilities.ShouldBe([Capabilities.PropertyRead]);
-        Should.Throw<NotSupportedException>(() => ((IList<string>)member.Grants).Clear());
         Should.Throw<NotSupportedException>(() => ((IList<string>)role.Capabilities).Clear());
         Should.Throw<NotSupportedException>(() =>
             ((IList<PropertyAccessAssignment>)user.Assignments).Clear()
-        );
-        Should.Throw<NotSupportedException>(() =>
-            ((IList<string>)user.Assignments.Single().ExtraCapabilities).Clear()
         );
 
         Verify(
@@ -111,13 +85,8 @@ public sealed class AccessAuditMappingTests
             AccessAuditEvents.UserAccess(user, new(false, [])),
             [
                 new("IsGlobalOwner", "False", "False"),
-                new("Assignments", $"{s_property:D}:{s_role:D}:property.read", ""),
+                new("Assignments", $"{s_property:D}:{s_role:D}:", ""),
             ]
-        );
-        Verify(
-            AuditAction.ReplacePropertyAccess,
-            AccessAuditEvents.MemberAccess(member, new(null, [])),
-            [new("RoleId", s_role.ToString("D"), null), new("Grants", "property.read", "")]
         );
         Verify(
             AuditAction.SetRoleCapabilities,

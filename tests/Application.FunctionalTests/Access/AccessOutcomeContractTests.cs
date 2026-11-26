@@ -5,6 +5,7 @@ using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -29,7 +30,6 @@ public sealed class AccessOutcomeContractTests : TestBase
                 AuditReasonCode.MissingCapability
             ),
             ("self", ApplicationErrorKind.Forbidden, AuditReasonCode.SelfAssignment),
-            ("protected-target", ApplicationErrorKind.Forbidden, AuditReasonCode.ProtectedOwner),
             (
                 "invalid-assignment",
                 ApplicationErrorKind.Validation,
@@ -41,7 +41,6 @@ public sealed class AccessOutcomeContractTests : TestBase
                 ApplicationErrorKind.Concurrency,
                 AuditReasonCode.AccessConcurrencyConflict
             ),
-            ("outside-property", ApplicationErrorKind.NotFound, AuditReasonCode.TargetNotFound),
             ("shape-assignments", ApplicationErrorKind.Validation, null),
         ];
         foreach (var scenario in cases)
@@ -67,11 +66,9 @@ public sealed class AccessOutcomeContractTests : TestBase
     )
     {
         var owner = await UserAsync("outcome-owner", Roles.Owner);
-        var protectedTarget = await UserAsync("outcome-protected", Roles.Owner);
         var staff = await UserAsync("outcome-staff");
         var actor = await UserAsync("outcome-delegate");
         var property = await PropertyAsync("OUTCOME-P");
-        var outside = await PropertyAsync("OUTCOME-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var access = services.GetRequiredService<IAccessReader>();
@@ -84,7 +81,7 @@ public sealed class AccessOutcomeContractTests : TestBase
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(property, cashier.Id, [])]
+                [new(property, cashier.Id)]
             )
         ).ShouldSucceed();
         (
@@ -93,7 +90,7 @@ public sealed class AccessOutcomeContractTests : TestBase
                 actor,
                 await access.GetAccessVersionAsync(actor),
                 false,
-                [new(property, manager.Id, [])]
+                [new(property, manager.Id)]
             )
         ).ShouldSucceed();
         var protectedRole = await RoleAsync(scope, Roles.Owner);
@@ -121,7 +118,6 @@ public sealed class AccessOutcomeContractTests : TestBase
         }
         else
         {
-            var requestedProperty = property;
             Guid? roleId = cashier.Id;
             switch (scenario)
             {
@@ -132,10 +128,6 @@ public sealed class AccessOutcomeContractTests : TestBase
                     target = owner;
                     version = await access.GetAccessVersionAsync(owner);
                     break;
-                case "protected-target":
-                    target = protectedTarget;
-                    version = await access.GetAccessVersionAsync(target);
-                    break;
                 case "invalid-assignment":
                     roleId = protectedRole.Id;
                     break;
@@ -145,23 +137,22 @@ public sealed class AccessOutcomeContractTests : TestBase
                 case "stale-user":
                     version = Guid.NewGuid();
                     break;
-                case "outside-property":
-                    actingUser = actor;
-                    requestedProperty = outside;
-                    break;
             }
 
-            path = $"/api/v1/properties/{requestedProperty:D}/users/{target:D}/access";
-            body = new ReplaceMemberAccessRequest(version, roleId, []);
+            PropertyAccessAssignment[] assignments = roleId is { } id ? [new(property, id)] : [];
+            path = $"/api/v1/users/{target:D}/access";
+            body = new ReplaceUserAccessRequest(
+                version,
+                false,
+                [
+                    .. assignments.Select(item => new PropertyAccessAssignmentContract(
+                        item.PropertyId,
+                        item.RoleId
+                    )),
+                ]
+            );
             invoke = async () =>
-                await access.SetMemberAccessAsync(
-                    actingUser,
-                    requestedProperty,
-                    target,
-                    version,
-                    roleId,
-                    []
-                );
+                await access.SetUserAccessAsync(actingUser, target, version, false, assignments);
         }
 
         if (http)

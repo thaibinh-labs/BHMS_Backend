@@ -16,12 +16,11 @@ internal static class TenantTestSupport
         Guid ownerId,
         string userName,
         Property property,
-        string role,
-        params string[] extraCapabilities
+        string role
     )
     {
         var userId = await TestApp.RunAsUserAsync(userName, "Testing1234!", [role]);
-        await HierarchyTestSupport.AssignAsync(ownerId, userId, property, role, extraCapabilities);
+        await HierarchyTestSupport.AssignAsync(ownerId, userId, property, role);
         return await HierarchyTestSupport.TokenAsync(userId);
     }
 

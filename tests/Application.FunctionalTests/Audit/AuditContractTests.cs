@@ -199,7 +199,7 @@ public sealed class AuditContractTests : TestBase
                             staff,
                             await access.GetAccessVersionAsync(staff),
                             false,
-                            [new(property, cashier.Id, [])]
+                            [new(property, cashier.Id)]
                         )
                     );
                 },

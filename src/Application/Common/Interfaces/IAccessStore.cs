@@ -1,7 +1,6 @@
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Common.Interfaces;
@@ -23,13 +22,6 @@ public interface IAccessStore
 
     Task<UserAccessDto?> GetUserAccessAsync(Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>A member's access at a Property, read whatever the member's account status.</summary>
-    Task<Result<PropertyAccess>> GetMemberAccessAsync(
-        Guid userId,
-        Guid propertyId,
-        CancellationToken cancellationToken
-    );
-
     Task<bool> HasAnyAccessAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<MembershipState?> GetMembershipAsync(
@@ -50,12 +42,6 @@ public interface IAccessStore
 
     Task<IReadOnlyList<Guid>> GetActiveGlobalRoleUsersAsync(
         Guid roleId,
-        CancellationToken cancellationToken
-    );
-
-    Task<IReadOnlyCollection<string>> GetActiveGrantsAsync(
-        Guid userId,
-        Guid propertyId,
         CancellationToken cancellationToken
     );
 
@@ -101,14 +87,6 @@ public interface IAccessStore
         Guid actorId,
         Guid userId,
         Guid propertyId,
-        CancellationToken cancellationToken
-    );
-
-    Task ReplaceGrantsAsync(
-        Guid actorId,
-        Guid userId,
-        Guid propertyId,
-        IReadOnlyCollection<string> grants,
         CancellationToken cancellationToken
     );
 

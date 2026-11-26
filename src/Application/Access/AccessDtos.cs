@@ -25,5 +25,3 @@ public sealed record AccessUserSummaryDto(
     bool IsActive,
     bool IsGlobalOwner
 );
-
-public sealed record MemberAccessDto(PropertyAccess Access, string DisplayName);

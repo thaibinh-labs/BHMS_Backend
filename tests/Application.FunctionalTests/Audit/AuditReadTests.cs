@@ -570,7 +570,7 @@ public sealed class AuditReadTests : TestBase
                 reader,
                 await access.GetAccessVersionAsync(reader),
                 false,
-                [new(p, role.Id, []), new(q, role.Id, [])]
+                [new(p, role.Id), new(q, role.Id)]
             )
         ).ShouldSucceed();
     }
@@ -646,8 +646,7 @@ public sealed class AuditReadTests : TestBase
                 properties
                     .Select(id => new PropertyAccessAssignment(
                         id,
-                        id == grantAt ? auditRole.Id : role.Id,
-                        []
+                        id == grantAt ? auditRole.Id : role.Id
                     ))
                     .ToArray()
             )

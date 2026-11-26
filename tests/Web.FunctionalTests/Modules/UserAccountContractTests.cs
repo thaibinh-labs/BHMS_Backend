@@ -61,7 +61,7 @@ public sealed class UserAccountContractTests
                 false,
                 false,
                 version,
-                [new(propertyId, roleId, ["property.read"])],
+                [new(propertyId, roleId)],
                 null,
                 null,
                 null,
@@ -76,6 +76,5 @@ public sealed class UserAccountContractTests
         response.LastModifiedByUserId.ShouldBeNull();
         response.Assignments.Single().PropertyId.ShouldBe(propertyId);
         response.Assignments.Single().RoleId.ShouldBe(roleId);
-        response.Assignments.Single().ExtraCapabilities.ShouldBe(["property.read"]);
     }
 }

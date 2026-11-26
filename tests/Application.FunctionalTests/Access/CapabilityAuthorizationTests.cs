@@ -32,7 +32,7 @@ public class CapabilityAuthorizationTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(a, manager.Id, []), new(b, cashier.Id, [])]
+                [new(a, manager.Id), new(b, cashier.Id)]
             )
         ).ShouldSucceed();
         var accessA = (await service.GetPropertyAccessAsync(staff, a)).ShouldSucceed();
@@ -41,8 +41,6 @@ public class CapabilityAuthorizationTests : TestBase
         accessA.EffectiveCapabilities.ShouldContain(Capabilities.AuditRead);
         accessB.EffectiveCapabilities.ShouldNotContain(Capabilities.PropertyManage);
         accessB.EffectiveCapabilities.ShouldNotContain(Capabilities.AuditRead);
-        accessA.ExtraCapabilities.ShouldBeEmpty();
-        accessB.ExtraCapabilities.ShouldBeEmpty();
         (await service.GetCapabilitiesAsync(staff)).ShouldBeEmpty();
         (
             await service.SetUserAccessAsync(
@@ -50,7 +48,7 @@ public class CapabilityAuthorizationTests : TestBase
                 staff,
                 assigned.AccessVersion,
                 false,
-                [new(a, manager.Id, []), new(a, manager.Id, [])]
+                [new(a, manager.Id), new(a, manager.Id)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
     }
@@ -73,7 +71,7 @@ public class CapabilityAuthorizationTests : TestBase
                 target,
                 await service.GetAccessVersionAsync(target),
                 false,
-                [new(p, manager.Id, [])]
+                [new(p, manager.Id)]
             );
             if (result.IsFailure)
             {
@@ -111,10 +109,10 @@ public class CapabilityAuthorizationTests : TestBase
         var manager = await RoleAsync(scope, Roles.Manager);
         var before = await service.GetAccessVersionAsync(staff);
         (
-            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, cashier.Id, [])])
+            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, cashier.Id)])
         ).ShouldSucceed();
         (
-            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, manager.Id, [])])
+            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, manager.Id)])
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
         (await service.GetPropertyAccessAsync(staff, p))
             .ShouldSucceed()

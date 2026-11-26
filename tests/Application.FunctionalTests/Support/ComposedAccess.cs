@@ -66,31 +66,6 @@ internal sealed class ComposedAccess : IAccessReader
             CancellationToken.None
         );
 
-    public async Task<Result<PropertyAccess>> SetMemberAccessAsync(
-        Guid actorId,
-        Guid propertyId,
-        Guid userId,
-        Guid version,
-        Guid? roleId,
-        IReadOnlyCollection<string> grants
-    )
-    {
-        var result = await new ReplaceMemberAccessCommandHandler(
-            As(actorId),
-            _store,
-            _reader,
-            new NoAccountStore(),
-            _assignments,
-            _mutations
-        ).Handle(
-            new ReplaceMemberAccessCommand(propertyId, userId, version, roleId, grants),
-            CancellationToken.None
-        );
-        return result.IsFailure
-            ? Result<PropertyAccess>.Failure(result.Error)
-            : Result<PropertyAccess>.Success(result.Value.Access);
-    }
-
     public Task<Result<PropertyAccess>> GetPropertyAccessAsync(
         Guid userId,
         Guid propertyId,

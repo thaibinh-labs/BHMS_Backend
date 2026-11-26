@@ -25,7 +25,6 @@ public sealed record PropertyAccess(
     Guid? RoleId,
     string? RoleName,
     IReadOnlyCollection<string> RoleCapabilities,
-    IReadOnlyCollection<string> ExtraCapabilities,
     IReadOnlyCollection<string> EffectiveCapabilities,
     Guid AccessVersion,
     bool HasGlobalAccess
@@ -40,8 +39,4 @@ public sealed record PropertyAccess(
         );
 }
 
-public sealed record PropertyAccessAssignment(
-    Guid PropertyId,
-    Guid RoleId,
-    IReadOnlyCollection<string> ExtraCapabilities
-);
+public sealed record PropertyAccessAssignment(Guid PropertyId, Guid RoleId);
