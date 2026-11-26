@@ -169,7 +169,8 @@ A reviewer ticks these before a change is merged. A change that breaks one needs
 | Moves and renames | Namespaces, folders and types are renamed only in files already being changed for another reason. Do not migrate old code only for consistency, unless the owner approved a reorganization recorded in a plan under `implementation/plans`. |
 | Contracts | Non-nullable request members are `[JsonRequired]`. Unknown request members are rejected by one global JSON option, so a request type needs no attribute for it. Error codes come from the API error contract. A breaking change needs an approved decision record. |
 | Authorization | Every request declares `[Authorize]`, except the self-service requests listed in `RequestAuthorizationTests`; the pipeline requires a signed-in user for all of them. Property scope is applied in SQL before filters, counts and paging. |
-| Writes | Business writes go through `MutationExecutor`, with the success audit in the same commit. |
+| Writes | A command is an `ITransactionalRequest`; `TransactionBehaviour` commits its writes and success audit together. The handler reads the actor from `ICurrentAccess` and never looks access up again. |
+| Loading and rules | A handler loads a resource through `<Aggregate>Queries.FindInPropertyAsync`, which returns it tracked or a not-found error; a rule shared by a module's commands lives in `<Module>Rules`. A rule about which rows count, such as `TenantQueries.ActiveAt`, is one expression that every query reuses. |
 | Errors | Handlers return `Result` for expected failures. Exceptions are not used for control flow. |
 | Tests | A bug fix includes the test that would have caught it. Tests do not use delays to prove ordering. |
 | Naming | New code follows the Rooms slice. Existing files keep their names unless they are already being changed. |
@@ -200,11 +201,11 @@ Web owns Request/Response models and maps failures to Problem Details. Use `Appl
 for shared error construction; retain module factories for semantic messages and audit defaults. OpenAPI uses Web contract names; verify schema changes with HTTP/OpenAPI
 contract tests.
 
-Preserve authorization-before-validation and module-owned business/audit policy. Use the shared
-`MutationExecutor` for transaction cleanup and fixed retry profiles; failed outcomes stop commit.
-Recognized technical concurrency returns a neutral conflict without a denial or currentVersion;
-unknown provider faults, broken invariants, audit failures, and cancellation remain exceptional.
-See the [accepted execution decision](../implementation/decisions/shared-mutation-execution.md).
+Preserve authorization-before-validation and module-owned business/audit policy.
+`TransactionBehaviour` runs each command once in a Serializable transaction; a failed outcome rolls
+back, and a rejection with a reason code is audited as denied after the rollback. Recognized
+technical concurrency returns a neutral conflict without a denial or currentVersion; unknown
+provider faults, broken invariants, audit failures, and cancellation remain exceptional.
 
 - [Backend implementation strategy](../implementation/plans/backend-implementation-strategy.md)
 - [Testing strategy](testing-strategy.md)
