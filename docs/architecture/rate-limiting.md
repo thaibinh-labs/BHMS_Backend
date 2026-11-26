@@ -3,13 +3,12 @@
 | Metadata | Value |
 | --- | --- |
 | Type | guide |
-| Status | draft |
+| Status | current |
 | Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); DEC-082 (single-instance limits); [implementation plan](../implementation/plans/rate-limiting-plan.md) |
-| Last reviewed | 2026-11-26 (design agreed; not implemented, no tests run) |
+| Authority | [Repository instructions](../../AGENTS.md); DEC-082 (single-instance limits); [completed plan](../archive/plans/rate-limiting-plan.md) |
+| Last reviewed | 2026-11-26 (implemented; Web.FunctionalTests and Application.FunctionalTests passed; full suite not run) |
 
-How the API limits request rates. Becomes `current` when the
-[implementation plan](../implementation/plans/rate-limiting-plan.md) is complete.
+How the API limits request rates.
 
 ## 1. Goals and boundaries
 
