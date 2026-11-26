@@ -115,8 +115,11 @@ if (resetArgument is not null)
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseCors(BrowserCorsPolicy.Name);
-app.UseRateLimiter();
 app.UseAuthentication();
+
+// After authentication so a policy can count per user; before the active-account check so a
+// rejected request costs no database lookup.
+app.UseRateLimiter();
 app.UseMiddleware<ActiveAccountMiddleware>();
 app.UseAuthorization();
 

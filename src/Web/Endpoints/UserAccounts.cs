@@ -2,6 +2,7 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Web.Contracts;
+using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -43,8 +44,7 @@ public sealed class UserAccounts : IEndpointGroup
                     .MapPost("/{userId:guid}/reset-password", ResetPassword)
                     .Produces<UserAccountResponse>(StatusCodes.Status200OK)
             )
-            .RequireRateLimiting(IdentityRateLimitPolicy.Name)
-            .ProducesProblem(429);
+            .WithRateLimit(RateLimitPolicies.CredentialChange);
     }
 
     private static RouteHandlerBuilder Configure(RouteHandlerBuilder endpoint)

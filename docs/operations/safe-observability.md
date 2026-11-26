@@ -34,7 +34,7 @@ so logs, ProblemDetails.traceId, and exported traces share the W3C trace identif
 | --- | --- | --- |
 | Use-case outcome, duration, slow use case | `LoggingBehaviour` in the MediatR pipeline | 1000–1999, `SafeLogMessages` (Application) |
 | Startup, migration, seed and adapter events | The Infrastructure component that makes the decision | 2000–2999, `InfrastructureLogMessages` |
-| Unexpected exceptions outside the pipeline | `ProblemDetailsExceptionHandler` | 3000–3999, `WebLogMessages` |
+| Unexpected exceptions outside the pipeline; rate limit rejections (policy name only) | `ProblemDetailsExceptionHandler`; the rate limiter `OnRejected` | 3000–3999, `WebLogMessages` |
 
 Endpoints do not log. Each project declares its log messages once, as `[LoggerMessage]` methods in
 its log-message class; the build enforces this with CA1848 and CA2254. Sign-in attempts are not
