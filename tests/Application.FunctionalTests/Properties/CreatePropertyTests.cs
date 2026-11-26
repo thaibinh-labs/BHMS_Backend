@@ -6,7 +6,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -548,15 +547,6 @@ public class CreatePropertyTests : TestBase
         };
         (await roleManager.CreateAsync(role)).Succeeded.ShouldBeTrue();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        context.RolePermissions.Add(
-            new RolePermission
-            {
-                RoleId = role.Id,
-                PermissionKey = Capabilities.PropertyCreate,
-                IsActive = true,
-            }
-        );
-        await context.SaveChangesAsync();
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE \"AspNetRoles\" SET \"IsActive\" = TRUE WHERE \"Id\" = {role.Id}"
         );

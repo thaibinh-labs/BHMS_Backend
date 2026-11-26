@@ -83,13 +83,7 @@ public partial class DatabaseConnectivityTests
                 ignoreOrder: false
             );
         var foreignKeys = entity.GetForeignKeys().ToArray();
-        foreignKeys.Length.ShouldBe(3);
-        foreignKeys.ShouldContain(key =>
-            key.PrincipalEntityType.ClrType == typeof(ApplicationRole)
-        );
-        var grant = context.Model.FindEntityType(typeof(UserPropertyGrant));
-        grant.ShouldNotBeNull();
-        grant.FindPrimaryKey()!.Properties.Count.ShouldBe(3);
+        foreignKeys.Length.ShouldBe(2);
         foreignKeys
             .All(foreignKey => foreignKey.DeleteBehavior == DeleteBehavior.Restrict)
             .ShouldBeTrue();

@@ -90,7 +90,6 @@ public sealed class UserMutationPersistenceTests : TestBase
         (await persisted.Users.CountAsync(user => user.Id == id)).ShouldBe(expectedCount);
         (await persisted.UserRoles.CountAsync(role => role.UserId == id)).ShouldBe(expectedCount);
         (await persisted.UserPropertyScopes.AnyAsync(item => item.UserId == id)).ShouldBeFalse();
-        (await persisted.UserPropertyGrants.AnyAsync(item => item.UserId == id)).ShouldBeFalse();
         var audits = await persisted
             .AuditEvents.AsNoTracking()
             .Where(item => item.ResourceId == id)

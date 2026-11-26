@@ -519,7 +519,6 @@ public sealed class UserAccountTests : TestBase
         if (operation == "create-staff")
         {
             (await db.UserPropertyScopes.AnyAsync()).ShouldBeFalse();
-            (await db.UserPropertyGrants.AnyAsync()).ShouldBeFalse();
         }
     }
 

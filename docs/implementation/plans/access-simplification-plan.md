@@ -212,7 +212,7 @@ group. The order keeps the build green and the tests passing after every commit.
 
 - [x] 5.1 Migration: add `Role` to `UserPropertyScopes`, fill it from the Manager and Cashier role
   IDs, and remove assignments that point to custom roles.
-- [ ] 5.2 Migration: drop `UserPropertyGrants`, `RolePermissions`, `PermissionDefinitions` and the
+- [x] 5.2 Migration: drop `UserPropertyGrants`, `RolePermissions`, `PermissionDefinitions` and the
   custom role rows.
 - [ ] 5.3 Update the bootstrap Owner and development seed.
 

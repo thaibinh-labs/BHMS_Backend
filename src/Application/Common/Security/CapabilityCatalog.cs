@@ -52,12 +52,6 @@ public static class CapabilityCatalog
     public static IReadOnlySet<string> KnownKeys { get; } =
         All.Select(definition => definition.Key).ToHashSet(StringComparer.Ordinal);
 
-    public static IReadOnlySet<string> CriticalOwnerKeys { get; } =
-        new HashSet<string>(
-            [Capabilities.AccessUsersManage, Capabilities.AccessRolesManage],
-            StringComparer.Ordinal
-        );
-
     public static IReadOnlyDictionary<string, IReadOnlySet<string>> DefaultRoleMappings { get; } =
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
         {

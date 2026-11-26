@@ -36,12 +36,6 @@ public class ApplicationDbContext
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
-    public DbSet<UserPropertyGrant> UserPropertyGrants => Set<UserPropertyGrant>();
-
-    public DbSet<PermissionDefinition> PermissionDefinitions => Set<PermissionDefinition>();
-
-    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
-
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
