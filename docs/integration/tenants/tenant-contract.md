@@ -377,16 +377,17 @@ route. Reads write no denial audit.
 
 ## Rate limits (interim anti-enumeration)
 
-Per signed-in user, fixed one-minute windows, in memory:
+Per signed-in user, in a one-minute fixed window, in memory:
 
-| Operation | Limit |
-| --- | --- |
-| Create | 20 per minute |
+| Operation | Policy | Limit |
+| --- | --- | --- |
+| Create | `sensitive-create` | 20 per minute |
 
-Creation is limited because a duplicate document number reveals that a hidden Tenant exists. Searches,
-by document number or by scope, are not limited here; a request limit for every endpoint is expected to
-come from a separate policy. The create limit holds only while the API runs as a single instance
-(DEC-082). Before running more than one replica, move it to a shared store.
+Creation is limited because a duplicate document number reveals that a hidden Tenant exists. A
+rejected create is answered before the idempotency check, so its `Idempotency-Key` stays unused.
+Searches, by document number or by scope, are not limited here. The limit holds only while the API runs
+as a single instance (DEC-082); the [rate limiting design](../../architecture/rate-limiting.md) gives the
+path to a shared store.
 
 ## Frontend notes
 

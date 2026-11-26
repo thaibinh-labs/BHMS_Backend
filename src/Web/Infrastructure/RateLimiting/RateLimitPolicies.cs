@@ -12,6 +12,9 @@ public static class RateLimitPolicies
     /// <summary>Changing or resetting a password, per signed-in user.</summary>
     public const string CredentialChange = "credential-change";
 
+    /// <summary>Creating records whose duplicate check reveals hidden data, per signed-in user.</summary>
+    public const string SensitiveCreate = "sensitive-create";
+
     /// <summary>Requests per window when configuration sets no value.</summary>
     internal static readonly IReadOnlyDictionary<string, int> DefaultPermitLimits = new Dictionary<
         string,
@@ -21,5 +24,6 @@ public static class RateLimitPolicies
         [Login] = 10,
         [Refresh] = 60,
         [CredentialChange] = 10,
+        [SensitiveCreate] = 20,
     };
 }

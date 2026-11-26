@@ -71,6 +71,26 @@ public sealed class RateLimitingTests
     }
 
     [Test]
+    public async Task APerUserPolicyShouldStillTellTheClientWhenToRetry()
+    {
+        using var client = SharedWebHost.Factory.CreateClient(
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
+        );
+        HttpResponseMessage response;
+        var attempts = 0;
+        do
+        {
+            response = await client.GetAsync("/__tests/localization/user-limited");
+        } while (response.StatusCode == HttpStatusCode.OK && ++attempts <= 10);
+
+        using (response)
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter!.Delta!.Value.TotalSeconds.ShouldBeInRange(1, 60);
+        }
+    }
+
+    [Test]
     public void SignedInRequestsShouldCountPerUserAndAnonymousOnesPerAddress()
     {
         var anonymous = new DefaultHttpContext();

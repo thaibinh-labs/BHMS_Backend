@@ -27,15 +27,29 @@ internal static class RateLimitingExtensions
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(
                 RateLimitPolicies.Login,
-                context => FixedWindow(context, RateLimitPolicies.Login)
+                context => FixedWindow(context, RateLimitPolicies.Login, RateLimitPartitions.ByIp)
             );
             options.AddPolicy(
                 RateLimitPolicies.Refresh,
-                context => FixedWindow(context, RateLimitPolicies.Refresh)
+                context => FixedWindow(context, RateLimitPolicies.Refresh, RateLimitPartitions.ByIp)
             );
             options.AddPolicy(
                 RateLimitPolicies.CredentialChange,
-                context => SlidingWindow(context, RateLimitPolicies.CredentialChange)
+                context =>
+                    FixedWindow(
+                        context,
+                        RateLimitPolicies.CredentialChange,
+                        RateLimitPartitions.ByUser
+                    )
+            );
+            options.AddPolicy(
+                RateLimitPolicies.SensitiveCreate,
+                context =>
+                    FixedWindow(
+                        context,
+                        RateLimitPolicies.SensitiveCreate,
+                        RateLimitPartitions.ByUser
+                    )
             );
             options.OnRejected = OnRejectedAsync;
         });
@@ -47,34 +61,21 @@ internal static class RateLimitingExtensions
         string policy
     ) => builder.RequireRateLimiting(policy).ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-    // Fixed windows suit the anonymous credential policies, which are counted per client IP.
-    private static RateLimitPartition<string> FixedWindow(HttpContext context, string policy)
+    // Fixed windows give an exact Retry-After; a sliding window limiter reports none.
+    private static RateLimitPartition<string> FixedWindow(
+        HttpContext context,
+        string policy,
+        Func<HttpContext, string> partition
+    )
     {
         var limit = LimitOf(context, policy);
         return RateLimitPartition.GetFixedWindowLimiter(
-            RateLimitPartitions.ByIp(context),
+            partition(context),
             _ => new FixedWindowRateLimiterOptions
             {
                 AutoReplenishment = true,
                 PermitLimit = limit.PermitLimit,
                 QueueLimit = 0,
-                Window = TimeSpan.FromSeconds(limit.WindowSeconds),
-            }
-        );
-    }
-
-    // Sliding windows stop the doubled burst a fixed window allows at its edge.
-    private static RateLimitPartition<string> SlidingWindow(HttpContext context, string policy)
-    {
-        var limit = LimitOf(context, policy);
-        return RateLimitPartition.GetSlidingWindowLimiter(
-            RateLimitPartitions.ByUser(context),
-            _ => new SlidingWindowRateLimiterOptions
-            {
-                AutoReplenishment = true,
-                PermitLimit = limit.PermitLimit,
-                QueueLimit = 0,
-                SegmentsPerWindow = 6,
                 Window = TimeSpan.FromSeconds(limit.WindowSeconds),
             }
         );
