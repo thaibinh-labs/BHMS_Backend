@@ -56,6 +56,24 @@ intentional naming exceptions. Use UTF-8, LF, a final newline, relative links, d
 and fenced command examples. Source paths in backticks are repository-root-relative unless stated.
 Use Markdown links for navigable references and keep important heading anchors stable.
 
+## Self-contained content
+
+A page must make sense to a reader who has only this repository and the specifications. Work done
+with a coding agent follows the same rule; the conversation that produced a page is not part of the
+repository.
+
+- State the problem with its evidence (source paths, measurements, failing behavior), then the
+  solution and its reason. Do not rely on knowledge the reader cannot find in the repository.
+- Do not refer to a conversation, session, chat, prompt or agent, or to "the earlier analysis", "as
+  discussed" or "the option above" when that option is not on the page.
+- Record a decision as the owner's decision with its date, in a Decisions section, not as a question
+  or an answer to someone.
+- Do not include session artifacts: scratchpad or temporary paths, tool names, task or session IDs.
+- Refer to code by path and behavior. Commit hashes belong in evidence and archived results, not in
+  plans or guidance.
+- Open questions go in the Decisions section with their status, phrased so a new reader can answer
+  them.
+
 ## Templates and evidence boundaries
 
 Use the appropriate [guide](templates/guide.md), [contract](templates/contract.md),
