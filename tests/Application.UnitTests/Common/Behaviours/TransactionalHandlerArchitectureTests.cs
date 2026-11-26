@@ -11,14 +11,12 @@ namespace BHMS_Backend.Application.UnitTests.Common.Behaviours;
 
 public sealed class TransactionalHandlerArchitectureTests
 {
-    // Access comes from ICurrentAccess and the transaction from the pipeline, so a transactional
-    // handler needs none of these. Without them it cannot look access up again
-    // (GetPropertyAccessAsync) or run its own mutation (MutationExecutor, MutationAudit).
+    // Access comes from ICurrentAccess, so a transactional handler needs neither of these.
+    // Without them it cannot look the actor's access up again.
     private static readonly Type[] s_forbidden =
     [
         typeof(IAccessReader),
         typeof(IPropertyScopeResolver),
-        typeof(MutationExecutor),
     ];
 
     // These read facts about the target account (Owner count, memberships, the new account's
@@ -31,7 +29,7 @@ public sealed class TransactionalHandlerArchitectureTests
     ];
 
     [Test]
-    public void TransactionalCommandHandlersShouldNotLookUpAccessOrRunTheirOwnMutation()
+    public void TransactionalCommandHandlersShouldNotLookUpAccessAgain()
     {
         var handlers = typeof(ITransactionalRequest)
             .Assembly.GetTypes()

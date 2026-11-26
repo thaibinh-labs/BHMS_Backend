@@ -32,7 +32,6 @@ public static class DependencyInjection
         services.AddScoped<ICurrentAccess>(services =>
             services.GetRequiredService<CurrentAccess>()
         );
-        services.AddScoped<MutationExecutor>();
         services.AddScoped<AccessAssignments>();
         services.AddScoped<AccessOnboarding>();
         services.AddScoped<AuditReadAccess>();
