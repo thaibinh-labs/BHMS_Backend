@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.OpenApi;
 
 /// <summary>
 /// Adds the Bearer security scheme to the OpenAPI document when Identity Bearer authentication

@@ -1,4 +1,4 @@
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.Errors;
 
 /// <summary>
 /// Stable machine-readable codes in the public API error contract.

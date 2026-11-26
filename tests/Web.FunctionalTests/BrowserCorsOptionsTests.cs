@@ -1,4 +1,4 @@
-using BHMS_Backend.Web.Infrastructure;
+using BHMS_Backend.Web.Infrastructure.Security;
 
 namespace BHMS_Backend.Web.FunctionalTests;
 

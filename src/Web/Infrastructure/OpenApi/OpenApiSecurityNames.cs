@@ -1,4 +1,4 @@
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.OpenApi;
 
 internal static class OpenApiSecurityNames
 {

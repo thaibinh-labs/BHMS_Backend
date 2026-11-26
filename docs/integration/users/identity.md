@@ -9,7 +9,7 @@
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 
 Source: [Users endpoints](../../../src/Web/Endpoints/Users.cs),
-[active-account middleware](../../../src/Web/Infrastructure/ActiveAccountMiddleware.cs), and
+[active-account middleware](../../../src/Web/Infrastructure/Security/ActiveAccountMiddleware.cs), and
 [rate limit policies](../../../src/Web/Infrastructure/RateLimiting/RateLimitPolicies.cs).
 Business authorization follows [DEC-074 access](../access/property-authorization.md).
 

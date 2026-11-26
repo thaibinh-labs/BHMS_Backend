@@ -8,7 +8,7 @@
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
 | Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
 
-Source: [BrowserCorsOptions and policy](../../src/Web/Infrastructure/BrowserCorsOptions.cs),
+Source: [BrowserCorsOptions and policy](../../src/Web/Infrastructure/Security/BrowserCorsOptions.cs),
 [Web pipeline](../../src/Web/Program.cs), and [service defaults](../../src/ServiceDefaults).
 This describes current source; the [original checkpoint](../archive/history/web-security-and-health.md)
 retains earlier CORS and environment-blocked evidence.
