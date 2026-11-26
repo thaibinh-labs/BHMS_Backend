@@ -168,7 +168,6 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         request.Content = JsonContent.Create(
             new
             {
-                Code = "MUTATION-ATTEMPT",
                 Name = "Forbidden update",
                 Address = (string?)null,
                 Description = (string?)null,

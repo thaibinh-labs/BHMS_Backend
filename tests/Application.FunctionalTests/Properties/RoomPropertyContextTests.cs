@@ -163,13 +163,28 @@ public sealed class RoomPropertyContextTests : TestBase
         var a = await HierarchyTestSupport.AddPropertyAsync("CREATE-CONTEXT-A");
         var b = await HierarchyTestSupport.AddPropertyAsync("CREATE-CONTEXT-B");
         var token = await HierarchyTestSupport.TokenAsync(owner);
-        using var created = await HierarchyTestSupport.SendAsync(
+        // The Property comes from the route only; a body that names one is rejected, not ignored.
+        using var withProperty = await HierarchyTestSupport.SendAsync(
             token,
             HttpMethod.Post,
             $"/api/v1/properties/{a.Id}/rooms",
             new
             {
                 propertyId = b.Id,
+                code = "BODY",
+                typeLabel = "Studio",
+                currentRentalAmount = 0,
+                capacity = 1,
+                status = "available",
+            }
+        );
+        withProperty.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var created = await HierarchyTestSupport.SendAsync(
+            token,
+            HttpMethod.Post,
+            $"/api/v1/properties/{a.Id}/rooms",
+            new
+            {
                 code = "ROUTE",
                 typeLabel = "Studio",
                 currentRentalAmount = 0,
