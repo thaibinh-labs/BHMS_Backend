@@ -224,7 +224,7 @@ group. The order keeps the build green and the tests passing after every commit.
   resolver, and drop their `currentUser.Id` checks.
 - [x] 6.3 Add `TransactionBehaviour` for commands: Serializable, one attempt, unique-constraint
   translation, 409 on conflict.
-- [ ] 6.4 Write the business-rejection denial audit in the pipeline, after rollback.
+- [x] 6.4 Write the business-rejection denial audit in the pipeline, after rollback.
 - [ ] 6.5 Architecture test: command handlers do not call `GetPropertyAccessAsync`, `MutationAudit`
   or `MutationExecutor`.
 

@@ -1,17 +1,22 @@
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Common.Behaviours;
 
 /// <summary>
 /// Runs a transactional command in one Serializable transaction with one attempt. A successful
 /// result is saved and committed; anything else rolls back. A write conflict returns 409 and a
-/// named unique-constraint violation returns the command's duplicate error.
+/// named unique-constraint violation returns the command's duplicate error. A business rejection
+/// that carries a reason code is audited as denied after the rollback.
 /// </summary>
 public sealed class TransactionBehaviour<TRequest, TResponse>(
     IApplicationDbContext context,
     IDatabaseExceptionClassifier databaseExceptions,
+    IAuditService auditService,
+    ICurrentAccess currentAccess,
     IMutationCommitHook? commitHook = null
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -63,6 +68,26 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
             {
                 context.ClearTracking();
             }
+        }
+        if (response.IsFailure && response.Error.DenialReasonCode is { } reason)
+        {
+            if (request is not IAuditedRequest audited)
+            {
+                throw new InvalidOperationException(
+                    "A business rejection with a reason code requires an audited request."
+                );
+            }
+            await auditService.WriteDeniedAsync(
+                AuditEventFactory.Denied(
+                    audited.AuditOperation,
+                    currentAccess.AuditActor,
+                    audited.AuditResourceId,
+                    audited.AuditPropertyId,
+                    reason,
+                    audited.AuditWorkflowReference
+                ),
+                cancellationToken
+            );
         }
         return response;
     }

@@ -1,7 +1,10 @@
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users.Auditing;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
@@ -15,6 +18,8 @@ public sealed class TransactionBehaviourTests
     private readonly List<string> _events = [];
     private Mock<IApplicationDbContext> _context = null!;
     private Mock<IDatabaseExceptionClassifier> _classifier = null!;
+    private Mock<IAuditService> _audit = null!;
+    private CurrentAccess _currentAccess = null!;
 
     [SetUp]
     public void SetUp()
@@ -22,6 +27,15 @@ public sealed class TransactionBehaviourTests
         _events.Clear();
         _context = new Mock<IApplicationDbContext>(MockBehavior.Strict);
         _classifier = new Mock<IDatabaseExceptionClassifier>();
+        _audit = new Mock<IAuditService>(MockBehavior.Strict);
+        _audit
+            .Setup(audit =>
+                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>())
+            )
+            .Callback(() => _events.Add("deny"))
+            .Returns(Task.CompletedTask);
+        _currentAccess = new CurrentAccess();
+        _currentAccess.SetAuditActor(Actor);
         var transaction = new Mock<IApplicationTransaction>(MockBehavior.Strict);
         transaction
             .Setup(item => item.CommitAsync(It.IsAny<CancellationToken>()))
@@ -120,11 +134,63 @@ public sealed class TransactionBehaviourTests
     }
 
     [Test]
+    public async Task ReasonedRejectionShouldBeAuditedAsDeniedAfterCleanup()
+    {
+        AuditEventDraft? denial = null;
+        _audit
+            .Setup(audit =>
+                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>())
+            )
+            .Callback(
+                (AuditEventDraft draft, CancellationToken _) =>
+                {
+                    _events.Add("deny");
+                    denial = draft;
+                }
+            )
+            .Returns(Task.CompletedTask);
+        var command = new AuditedCommand(Guid.NewGuid());
+
+        var result = await Run(
+            command,
+            () => Result<int>.Failure(ApplicationErrors.Concurrency(denialReason: "stale_revision"))
+        );
+
+        result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
+        _events.ShouldBe(["begin", "handle", "rollback", "dispose", "clear", "deny"]);
+        denial.ShouldNotBeNull();
+        denial.Actor.ShouldBeSameAs(Actor);
+        denial.ResourceId.ShouldBe(command.AuditResourceId);
+        denial.ReasonCode.ShouldBe("stale_revision");
+    }
+
+    [Test]
+    public async Task ReasonedRejectionOfAnUnauditedCommandShouldFailLoudly()
+    {
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            Run(
+                new Command(),
+                () =>
+                    Result<int>.Failure(
+                        ApplicationErrors.Concurrency(denialReason: "stale_revision")
+                    )
+            )
+        );
+        _audit.Verify(
+            audit =>
+                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
     public async Task OtherRequestsShouldRunWithoutATransaction()
     {
         var behaviour = new TransactionBehaviour<string, Result<int>>(
             _context.Object,
-            _classifier.Object
+            _classifier.Object,
+            _audit.Object,
+            _currentAccess
         );
 
         (
@@ -133,8 +199,14 @@ public sealed class TransactionBehaviourTests
         _events.ShouldBeEmpty();
     }
 
-    private Task<Result<int>> Run(Command command, Func<Result<int>> handle) =>
-        new TransactionBehaviour<Command, Result<int>>(_context.Object, _classifier.Object).Handle(
+    private Task<Result<int>> Run<TRequest>(TRequest command, Func<Result<int>> handle)
+        where TRequest : notnull =>
+        new TransactionBehaviour<TRequest, Result<int>>(
+            _context.Object,
+            _classifier.Object,
+            _audit.Object,
+            _currentAccess
+        ).Handle(
             command,
             _ =>
             {
@@ -150,6 +222,25 @@ public sealed class TransactionBehaviourTests
             _events.Add(step);
             return Task.CompletedTask;
         };
+
+    private static readonly AuditActorSnapshot Actor = new(
+        AuditActorKind.User,
+        Guid.NewGuid(),
+        [],
+        []
+    );
+
+    private sealed record AuditedCommand(Guid ResourceId) : ITransactionalRequest, IAuditedRequest
+    {
+        public AuditOperationDefinition AuditOperation =>
+            UserAuditDefinitions.For(AuditAction.UpdateUserProfile);
+
+        public Guid? AuditResourceId => ResourceId;
+
+        public Guid? AuditPropertyId => null;
+
+        public string? AuditWorkflowReference => null;
+    }
 
     private sealed record Command(
         IReadOnlyDictionary<string, Func<ApplicationError>>? Constraints = null
