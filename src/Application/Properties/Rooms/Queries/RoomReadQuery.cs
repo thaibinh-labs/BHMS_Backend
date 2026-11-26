@@ -1,5 +1,4 @@
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 
@@ -18,17 +17,12 @@ internal sealed class RoomReadRow
 
 internal static class RoomReadQuery
 {
-    internal static IQueryable<RoomReadRow> Scoped(
+    internal static IQueryable<RoomReadRow> InProperty(
         IApplicationDbContext context,
-        PropertyScope scope
+        Guid propertyId
     )
     {
-        var rooms = context.Rooms.AsNoTracking();
-        if (!scope.HasGlobalAccess)
-        {
-            var ids = scope.PropertyIds.ToArray();
-            rooms = rooms.Where(room => ids.Contains(room.PropertyId));
-        }
+        var rooms = context.Rooms.AsNoTracking().Where(room => room.PropertyId == propertyId);
         return from room in rooms
             join property in context.Properties.AsNoTracking() on room.PropertyId equals property.Id
             join building in context.Buildings.AsNoTracking()

@@ -9,8 +9,7 @@ namespace BHMS_Backend.Application.Properties.Queries.GetProperties;
 
 public sealed class GetPropertiesQueryHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IPropertyScopeResolver scopeResolver,
+    ICurrentAccess access,
     IMapper mapper
 ) : IRequestHandler<GetPropertiesQuery, Result<PagedResult<PropertySummaryDto>>>
 {
@@ -19,13 +18,7 @@ public sealed class GetPropertiesQueryHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return Result<PagedResult<PropertySummaryDto>>.Failure(
-                ApplicationErrors.Unauthenticated()
-            );
-        }
-        var scope = await scopeResolver.ResolveAsync(userId, cancellationToken);
+        var scope = access.Scope;
         var query = context.Properties.AsNoTracking();
         if (!scope.HasGlobalAccess)
         {

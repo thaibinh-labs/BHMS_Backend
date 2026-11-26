@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Queries.GetPropertyRooms;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -35,8 +34,6 @@ public sealed class RoomReadTests : TestBase
             (
                 await new GetPropertyRoomsQueryHandler(
                     services.GetRequiredService<IApplicationDbContext>(),
-                    services.GetRequiredService<IUser>(),
-                    services.GetRequiredService<IPropertyScopeResolver>(),
                     services.GetRequiredService<IMapper>()
                 ).Handle(new GetPropertyRoomsQuery(a.Id), CancellationToken.None)
             )
@@ -227,8 +224,6 @@ public sealed class RoomReadTests : TestBase
         var context = services.GetRequiredService<ApplicationDbContext>();
         var result = await new GetPropertyRoomsQueryHandler(
             context,
-            services.GetRequiredService<IUser>(),
-            services.GetRequiredService<IPropertyScopeResolver>(),
             services.GetRequiredService<IMapper>()
         ).Handle(new GetPropertyRoomsQuery(property.Id), CancellationToken.None);
         result.ShouldSucceed().TotalCount.ShouldBe(6);

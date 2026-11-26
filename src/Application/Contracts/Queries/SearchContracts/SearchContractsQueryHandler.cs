@@ -9,8 +9,7 @@ namespace BHMS_Backend.Application.Contracts.Queries.SearchContracts;
 
 public sealed class SearchContractsQueryHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IAccessReader accessService
+    ICurrentAccess access
 ) : IRequestHandler<SearchContractsQuery, Result<PagedResult<ContractSummaryDto>>>
 {
     public async Task<Result<PagedResult<ContractSummaryDto>>> Handle(
@@ -18,22 +17,7 @@ public sealed class SearchContractsQueryHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return Result<PagedResult<ContractSummaryDto>>.Failure(
-                ApplicationErrors.Unauthenticated()
-            );
-        }
-        var access = await accessService.GetPropertyAccessAsync(
-            userId,
-            request.PropertyId,
-            cancellationToken
-        );
-        if (access.IsFailure)
-        {
-            return Result<PagedResult<ContractSummaryDto>>.Failure(access.Error);
-        }
-        var showName = access.Value.EffectiveCapabilities.Contains(Capabilities.ContractManage);
+        var showName = access.Property.EffectiveCapabilities.Contains(Capabilities.ContractManage);
 
         // Scope first, so filters, totalCount and paging only ever see this Property's Contracts.
         var contracts = context

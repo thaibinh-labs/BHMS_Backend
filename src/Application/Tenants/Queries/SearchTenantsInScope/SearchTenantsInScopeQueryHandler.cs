@@ -1,5 +1,4 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
@@ -8,32 +7,15 @@ using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Queries.SearchTenantsInScope;
 
-public sealed class SearchTenantsInScopeQueryHandler(
-    IApplicationDbContext context,
-    IMapper mapper,
-    IUser currentUser,
-    IAccessReader accessService
-) : IRequestHandler<SearchTenantsInScopeQuery, Result<PagedResult<TenantSummaryDto>>>
+public sealed class SearchTenantsInScopeQueryHandler(IApplicationDbContext context, IMapper mapper)
+    : IRequestHandler<SearchTenantsInScopeQuery, Result<PagedResult<TenantSummaryDto>>>
 {
     public async Task<Result<PagedResult<TenantSummaryDto>>> Handle(
         SearchTenantsInScopeQuery request,
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return Result<PagedResult<TenantSummaryDto>>.Failure(
-                ApplicationErrors.Unauthenticated()
-            );
-        }
-        // Staff never see a Tenant outside their Properties, so only the Owner searches the scope.
-        if (!await accessService.HasProtectedOwnerAssignmentAsync(userId, cancellationToken))
-        {
-            return Result<PagedResult<TenantSummaryDto>>.Failure(
-                ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
-            );
-        }
-
+        // Only the Owner holds a global capability, so staff are refused before this point.
         var query = context.Tenants.AsNoTracking();
         if (request.NotLinkedToPropertyId is { } linkProperty)
         {
