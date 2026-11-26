@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
@@ -12,7 +13,7 @@ public sealed record ReplaceUserAccessCommand(
     Guid AccessVersion,
     bool IsGlobalOwner,
     IReadOnlyCollection<PropertyAccessAssignment> Assignments
-) : IRequest<Result<UserAccessDto>>, IAuditedRequest
+) : IRequest<Result<UserAccessDto>>, IAuditedRequest, ITransactionalRequest
 {
     internal static AuditOperationDefinition Operation { get; } =
         AccessAuditDefinitions.For(Common.Auditing.AuditAction.ReplaceUserAccess);
