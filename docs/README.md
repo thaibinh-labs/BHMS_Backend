@@ -82,7 +82,6 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 3 implementation plan](implementation/plans/stage-3-implementation-plan.md) — Tenant checkpoints; 3.1 authorized by DEC-082
 - [Tenant update, linking and attachments plan](implementation/plans/tenant-update-linking-attachments-plan.md) — three PRs authorized by DEC-083 and DEC-084
 - [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
-- [Folder organization plan](implementation/plans/folder-organization-plan.md) — groups Web infrastructure, EF configurations and the functional test projects by concern; moves only
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
 - [Stage 4 traceability](implementation/traceability/stage-4-traceability.md) — Contract and Deposit slices A to G mapped to acceptance criteria and tests.
@@ -160,6 +159,7 @@ Historical narratives and completed plans; follow current successors.
 - [Audit business readability — completed plan](archive/plans/audit-business-readability-plan.md) — nested v1 identities delivered; cutover rehearsal deferred to release hardening.
 - [Centralized error messages — completed plan](archive/plans/centralized-error-messages-plan.md) — typed `.resx` messages delivered; closure checks not re-run.
 - [Rate limiting — completed plan](archive/plans/rate-limiting-plan.md) — one policy catalogue replacing the Identity and Tenant limiters; full suite left to the PR.
+- [Folder organization — completed plan](archive/plans/folder-organization-plan.md) — Web infrastructure, EF configurations and functional test projects grouped by concern; moves only.
 
 ## Templates
 
