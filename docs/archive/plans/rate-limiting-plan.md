@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | draft |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | [Rate limiting design](../../architecture/rate-limiting.md); DEC-082 (single-instance limits) |
-| Last reviewed | 2026-11-26 (plan only; no code or tests run) |
+| Last reviewed | 2026-11-26 (delivered; Web.FunctionalTests and Application.FunctionalTests passed per commit; full suite not run) |
 
 Replaces the two current mechanisms with the one in the [design](../../architecture/rate-limiting.md):
 
@@ -16,6 +16,13 @@ Replaces the two current mechanisms with the one in the [design](../../architect
 | `TenantRateLimitPolicy`: a singleton the `CreateTenant` handler calls by hand | The `sensitive-create` policy on the endpoint; class deleted |
 | No limit on any other endpoint | Global limit on every endpoint; search and upload policies |
 | `UseRateLimiter` before `UseAuthentication` | After `UseAuthentication`, before `ActiveAccountMiddleware` |
+
+Delivered 2026-11-26 in four commits. Changes from the plan:
+
+- The per-user policies use fixed windows, not sliding windows: the sliding window limiter reports no
+  `Retry-After`, which the contract requires (found in commit 2).
+- The limiter runs before binding, so a create rejected for its body counts toward the create limit.
+- Commit 4 records the design as current without the full-suite run; each commit ran its own tier.
 
 Decisions taken (2026-11-26): the default numbers in the design; limits per endpoint, not per body
 content; no edge layer; one replica; `429` keeps the code `http_error`.
@@ -72,7 +79,7 @@ Web.FunctionalTests; Application.FunctionalTests where marked).
 
 - Design status to `current`, last reviewed with what was run; this plan to `complete` and archived to
   `archive/plans/`; index entries in `docs/README.md`.
-- Full suite once, in the background, before the PR.
+- The full suite was left to the PR, by decision.
 
 ## Risks
 
