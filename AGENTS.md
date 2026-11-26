@@ -2,7 +2,7 @@
 
 This file applies to the entire `BHMS_Backend` repository. Read it before making changes. The detailed rules are in [docs/development/coding-standard.md](docs/development/coding-standard.md); follow both documents.
 
-Documentation starts at [docs/README.md](docs/README.md). Follow the [documentation standard](docs/documentation-standard.md) for documentation changes and run `pwsh -File scripts/Test-Documentation.ps1`.
+Documentation starts at [docs/README.md](docs/README.md). Follow the [documentation standard](docs/documentation-standard.md) for documentation changes and run `pwsh -File scripts/Test-Documentation.ps1`. Write documentation, plans, comments and commit messages in English and keep them self-contained: no references to a conversation, session or agent, and no session artifacts (see "Self-contained content" in the documentation standard).
 
 ## Source of truth and scope
 
