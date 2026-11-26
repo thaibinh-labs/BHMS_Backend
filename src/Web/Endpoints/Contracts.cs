@@ -17,6 +17,7 @@ using BHMS_Backend.Application.Contracts.Queries.GetContract;
 using BHMS_Backend.Application.Contracts.Queries.GetContractAttachment;
 using BHMS_Backend.Application.Contracts.Queries.SearchContracts;
 using BHMS_Backend.Web.Contracts;
+using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -70,6 +71,7 @@ public sealed class Contracts : IEndpointGroup
         groupBuilder
             .MapPost(AddContractAttachment, "/{contractId:guid}/attachments")
             .Produces<ContractAttachmentResponse>(StatusCodes.Status201Created)
+            .WithRateLimit(RateLimitPolicies.Upload)
             .WithMetadata(new RequestSizeLimitAttribute(AttachmentRequestLimit));
         groupBuilder
             .MapDelete(

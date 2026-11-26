@@ -71,7 +71,7 @@ public sealed class TenantScopeSearchTests : TestBase
     }
 
     [Test]
-    public async Task ScopeSearchShouldNotBeRateLimited()
+    public async Task ScopeSearchShouldAllowRepeatedSearches()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var ownerToken = await HierarchyTestSupport.TokenAsync(owner);

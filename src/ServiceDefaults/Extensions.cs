@@ -15,6 +15,7 @@ public static class Extensions
 {
     private const string ApplicationObservabilitySource = "BHMS_Backend.Application";
     private const string IdentityMeterName = "Microsoft.AspNetCore.Identity";
+    private const string RateLimitingMeterName = "Microsoft.AspNetCore.RateLimiting";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
@@ -54,7 +55,9 @@ public static class Extensions
                     .AddMeter(ApplicationObservabilitySource)
                     // Sign-in attempts by result (failure, locked out): the guessing signal, with
                     // no identifier in the data.
-                    .AddMeter(IdentityMeterName);
+                    .AddMeter(IdentityMeterName)
+                    // Rate limit leases and rejections.
+                    .AddMeter(RateLimitingMeterName);
             })
             .WithTracing(tracing =>
             {
@@ -115,11 +118,17 @@ public static class Extensions
                 },
             };
 
-        app.MapHealthChecks("/health/live", ForTag(HealthCheckTags.Live)).AllowAnonymous();
-        app.MapHealthChecks("/health/ready", ForTag(HealthCheckTags.Ready)).AllowAnonymous();
+        app.MapHealthChecks("/health/live", ForTag(HealthCheckTags.Live))
+            .AllowAnonymous()
+            .DisableRateLimiting();
+        app.MapHealthChecks("/health/ready", ForTag(HealthCheckTags.Ready))
+            .AllowAnonymous()
+            .DisableRateLimiting();
 
         // Keep the original Aspire readiness path as a compatibility alias.
-        app.MapHealthChecks("/health", ForTag(HealthCheckTags.Ready)).AllowAnonymous();
+        app.MapHealthChecks("/health", ForTag(HealthCheckTags.Ready))
+            .AllowAnonymous()
+            .DisableRateLimiting();
 
         return app;
     }

@@ -125,16 +125,18 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
-    app.MapOpenApi().AllowAnonymous();
+    // Tooling and probes never see a 429.
+    app.MapOpenApi().AllowAnonymous().DisableRateLimiting();
     app.MapScalarApiReference(options =>
         {
             options
                 .AddPreferredSecuritySchemes(OpenApiSecurityNames.Bearer)
                 .EnablePersistentAuthentication();
         })
-        .AllowAnonymous();
+        .AllowAnonymous()
+        .DisableRateLimiting();
 
-    app.Map("/", () => Results.Redirect("/scalar")).AllowAnonymous();
+    app.Map("/", () => Results.Redirect("/scalar")).AllowAnonymous().DisableRateLimiting();
 }
 
 app.MapDefaultEndpoints();

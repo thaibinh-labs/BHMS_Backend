@@ -33,6 +33,10 @@ internal sealed class ProblemDetailsWebApiFactory : WebApplicationFactory<Progra
             .UseSetting("https_port", "443")
             .UseSetting("Idempotency:DigestKeyId", "test-1")
             .UseSetting("Idempotency:DigestKey", "2hE8qD5Vsm6bnAxuUaZXkXf6FGRaFMIm2frIRzDLZ44=")
+            .UseSetting("RateLimiting:Global:User:TokenLimit", "100000")
+            .UseSetting("RateLimiting:Global:User:TokensPerSecond", "100000")
+            .UseSetting("RateLimiting:Global:Anonymous:TokenLimit", "100000")
+            .UseSetting("RateLimiting:Global:Anonymous:TokensPerSecond", "100000")
             .UseSetting("OpenApi:Enabled", "true");
 
         builder.ConfigureLogging(logging =>

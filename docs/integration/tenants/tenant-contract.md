@@ -382,11 +382,13 @@ Per signed-in user, in a one-minute fixed window, in memory:
 | Operation | Policy | Limit |
 | --- | --- | --- |
 | Create | `sensitive-create` | 20 per minute |
+| Search, in the Property or the whole scope | `sensitive-search` | 120 per minute |
+| Add or replace a file | `upload` | 20 per minute, shared with Contract files |
 
 Creation is limited because a duplicate document number reveals that a hidden Tenant exists. A
 rejected create is answered before the idempotency check, so its `Idempotency-Key` stays unused.
-Searches, by document number or by scope, are not limited here. The limit holds only while the API runs
-as a single instance (DEC-082); the [rate limiting design](../../architecture/rate-limiting.md) gives the
+The search limit counts every search, whatever its criteria. Every route also has the global limit.
+The limits hold only while the API runs as a single instance (DEC-082); the [rate limiting design](../../architecture/rate-limiting.md) gives the
 path to a shared store.
 
 ## Frontend notes
