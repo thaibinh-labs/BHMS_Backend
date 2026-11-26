@@ -245,6 +245,43 @@ group. The order keeps the build green and the tests passing after every commit.
 For every handler, compare the audit `resourceId`, the returned error and its `DenialReasonCode`
 before and after the move. Audit output must not change unless a removed feature caused it.
 
+- [x] 7.1 and 7.2 Hierarchy, Rooms and Properties, in one commit because their rollback and race
+  tests share files. `HierarchyMutationAccess` became `HierarchyQueries` (plain loads);
+  `RoomMutationAccess` keeps the room load and the active-branch check.
+- [x] 7.3 Tenants. Linking keeps its global-access check in the handler: it reaches a Tenant at
+  any Property, which no capability expresses.
+- [x] 7.4 Contracts. `ContractMutationAccess` keeps loading and rules only.
+- [x] 7.5 Users, including the own password change, which also used the runner. The users runner
+  and `UserAccountPolicy.RequireOwner` are removed.
+- [x] 7.6 Access. `AccessMutationRunner` is removed; `HasChanges` moved to `AccessAuditEvents`.
+  Onboarding no longer re-checks management access.
+- [x] 7.7 The `Mutation*` types and their tests are removed.
+
+Notes from the move:
+
+- Versions are PostgreSQL `xmin` values, assigned on save. A handler whose response carries a
+  version saves before it projects the response; the behaviour still owns commit, rollback and
+  error translation.
+- Files: `PendingFileDeletes` (scoped) lets a handler release a file after commit or drop a file it
+  wrote after rollback; `TransactionBehaviour` deletes them once the outcome is known. A file
+  written for a rejected attachment is now deleted, where it was left behind before.
+- Account and access writes ran up to three attempts; they now run one, as D3 and 6.3 set. Two
+  overlapping writes return 409 to the loser where a retry used to return the business rejection;
+  the race tests accept either.
+- Audit differences: a not-found Property status change or update records the requested Property
+  id, as the authorization behaviour does; a rejected account creation records no resource id, as
+  other creations do. The own password change marks `AuditResourceIsActor`, so its denials keep the
+  account id.
+- `CreateUserAccount`, `SetUserAccountStatus` and `ReplaceUserAccess` still take `IAccessReader`
+  to read facts about the target account (Owner count, memberships, the new account's scope). The
+  architecture test lists them by name.
+- Functional tests that injected faults by building handlers by hand now send commands through the
+  pipeline; `TestDbContext` wraps the request's `IApplicationDbContext` for the calling flow.
+  Removed with the executor: `PropertyMutationOutcomeTests`, `MutationExecutorTests` and the
+  transaction-level cases of `UserAccountHandlerTests`, which `TransactionBehaviourTests` covers.
+- Left for the close-out: `IPropertyScopeResolver` has no Application caller; docs and guides
+  still describe `MutationExecutor`.
+
 ### 8. Query helper convention
 
 - [ ] 8.1 `TenantQueries.ActiveAt(propertyId)` replaces the 10 copies of the active-link rule.
@@ -382,3 +419,8 @@ cover only removed features and are deleted in the commit that removes the featu
   yet, so group 7 moves them one module at a time. The full suite passed: Domain unit (208),
   Application unit (490), Infrastructure unit (72) and integration (43), Application functional
   (460) and Web functional (245), after the pipeline registration test learned the new behaviour.
+- 2026-11-26: group 7 delivered in six commits. Every command is an `ITransactionalRequest` run by
+  `TransactionBehaviour`; the mutation executor, the users and access runners and the
+  in-transaction access checks are removed. The full suite passed: Domain unit (208), Application
+  unit (404, after the executor and transaction-level handler tests were removed), Infrastructure
+  unit (72) and integration (43), Application functional (459) and Web functional (245).
