@@ -1,57 +1,57 @@
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy;
 
+/// <summary>Loads a Building or Floor tracked, found only under the route Property.</summary>
 internal static class HierarchyQueries
 {
-    internal static async Task<Result<Property>> LoadPropertyAsync(
-        IApplicationDbContext context,
-        Guid propertyId,
-        CancellationToken cancellationToken
-    )
-    {
-        var property = await context.Properties.SingleOrDefaultAsync(
-            candidate => candidate.Id == propertyId,
-            cancellationToken
-        );
-        return property is null
-            ? Result<Property>.Failure(
-                ApplicationErrors.NotFound(
-                    ResourceNames.Property,
-                    propertyId,
-                    AuditReasonCode.TargetNotFound
-                )
-            )
-            : Result<Property>.Success(property);
-    }
-
-    internal static async Task<Result<(Property Property, Building Building)>> LoadBuildingAsync(
-        IApplicationDbContext context,
+    internal static async Task<Result<Building>> FindInPropertyAsync(
+        this IQueryable<Building> buildings,
         Guid propertyId,
         Guid buildingId,
         CancellationToken cancellationToken
     )
     {
-        var parent = await LoadPropertyAsync(context, propertyId, cancellationToken);
-        if (parent.IsFailure)
-        {
-            return Result<(Property, Building)>.Failure(parent.Error);
-        }
-        var building = await context.Buildings.SingleOrDefaultAsync(
-            candidate => candidate.Id == buildingId && candidate.PropertyId == parent.Value.Id,
+        var building = await buildings.SingleOrDefaultAsync(
+            candidate => candidate.Id == buildingId && candidate.PropertyId == propertyId,
             cancellationToken
         );
         return building is null
-            ? Result<(Property, Building)>.Failure(
+            ? Result<Building>.Failure(
                 ApplicationErrors.NotFound(
                     ResourceNames.Building,
                     buildingId,
                     AuditReasonCode.TargetNotFound
                 )
             )
-            : Result<(Property, Building)>.Success((parent.Value, building));
+            : Result<Building>.Success(building);
+    }
+
+    internal static async Task<Result<Floor>> FindInPropertyAsync(
+        this IQueryable<Floor> floors,
+        Guid propertyId,
+        Guid buildingId,
+        Guid floorId,
+        CancellationToken cancellationToken
+    )
+    {
+        var floor = await floors.SingleOrDefaultAsync(
+            candidate =>
+                candidate.Id == floorId
+                && candidate.PropertyId == propertyId
+                && candidate.BuildingId == buildingId,
+            cancellationToken
+        );
+        return floor is null
+            ? Result<Floor>.Failure(
+                ApplicationErrors.NotFound(
+                    ResourceNames.Floor,
+                    floorId,
+                    AuditReasonCode.TargetNotFound
+                )
+            )
+            : Result<Floor>.Success(floor);
     }
 }

@@ -20,12 +20,9 @@ public sealed class ReviseContractCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await ContractMutationAccess.LoadAsync(
-            context,
-            request.PropertyId,
-            request.ContractId,
-            cancellationToken
-        );
+        var loaded = await context
+            .Contracts.WithParticipants()
+            .FindInPropertyAsync(request.PropertyId, request.ContractId, cancellationToken);
         if (loaded.IsFailure)
         {
             return Result<ContractUpdatedDto>.Failure(loaded.Error);

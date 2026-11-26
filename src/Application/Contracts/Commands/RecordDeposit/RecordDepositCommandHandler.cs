@@ -22,12 +22,10 @@ public sealed class RecordDepositCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await ContractMutationAccess.LoadAsync(
-            context,
+        var loaded = await context.Contracts.FindInPropertyAsync(
             request.PropertyId,
             request.ContractId,
-            cancellationToken,
-            withParticipants: false
+            cancellationToken
         );
         if (loaded.IsFailure)
         {
@@ -48,13 +46,7 @@ public sealed class RecordDepositCommandHandler(
                 ContractErrors.DepositAmountMismatch(contract.Terms.AgreedDepositAmount.Value)
             );
         }
-        if (
-            await ContractMutationAccess.HasLiveDepositAsync(
-                context,
-                contract.Id,
-                cancellationToken
-            )
-        )
+        if (await ContractRules.HasLiveDepositAsync(context, contract.Id, cancellationToken))
         {
             return Result<DepositRecordedDto>.Failure(ContractErrors.DepositExists());
         }

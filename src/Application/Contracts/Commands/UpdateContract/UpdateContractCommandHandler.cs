@@ -21,12 +21,9 @@ public sealed class UpdateContractCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await ContractMutationAccess.LoadAsync(
-            context,
-            request.PropertyId,
-            request.ContractId,
-            cancellationToken
-        );
+        var loaded = await context
+            .Contracts.WithParticipants()
+            .FindInPropertyAsync(request.PropertyId, request.ContractId, cancellationToken);
         if (loaded.IsFailure)
         {
             return Result<ContractUpdatedDto>.Failure(loaded.Error);
@@ -46,7 +43,7 @@ public sealed class UpdateContractCommandHandler(
         }
         if (request.RoomId != contract.RoomId)
         {
-            var room = await ContractMutationAccess.LoadRentableRoomAsync(
+            var room = await ContractRules.LoadRentableRoomAsync(
                 context,
                 request.PropertyId,
                 request.RoomId,
@@ -65,13 +62,7 @@ public sealed class UpdateContractCommandHandler(
         }
 
         // Rent, agreed deposit and Room are locked once a deposit stands.
-        if (
-            await ContractMutationAccess.HasLiveDepositAsync(
-                context,
-                contract.Id,
-                cancellationToken
-            )
-        )
+        if (await ContractRules.HasLiveDepositAsync(context, contract.Id, cancellationToken))
         {
             var locked = new List<string>();
             if (request.RoomId != contract.RoomId)

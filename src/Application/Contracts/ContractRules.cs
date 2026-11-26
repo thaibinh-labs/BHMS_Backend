@@ -8,38 +8,9 @@ using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Contracts;
 
-/// <summary>What the Contract handlers share: loading and rules.</summary>
-internal static class ContractMutationAccess
+/// <summary>Business checks shared by the Contract commands.</summary>
+internal static class ContractRules
 {
-    /// <summary>The Contract tracked, with its members, found only under the route Property.</summary>
-    internal static async Task<Result<Contract>> LoadAsync(
-        IApplicationDbContext context,
-        Guid propertyId,
-        Guid contractId,
-        CancellationToken token,
-        bool withParticipants = true
-    )
-    {
-        var query = withParticipants
-            ? context
-                .Contracts.Include(candidate => candidate.Members)
-                .Include(candidate => candidate.Occupancies)
-            : context.Contracts.AsQueryable();
-        var contract = await query.SingleOrDefaultAsync(
-            candidate => candidate.Id == contractId && candidate.PropertyId == propertyId,
-            token
-        );
-        return contract is null
-            ? Result<Contract>.Failure(
-                ApplicationErrors.NotFound(
-                    ResourceNames.Contract,
-                    contractId,
-                    AuditReasonCode.TargetNotFound
-                )
-            )
-            : Result<Contract>.Success(contract);
-    }
-
     /// <summary>A deposit that is not voided locks rent, agreed deposit, Room and participants.</summary>
     internal static Task<bool> HasLiveDepositAsync(
         IApplicationDbContext context,

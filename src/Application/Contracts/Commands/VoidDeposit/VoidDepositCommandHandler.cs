@@ -21,12 +21,10 @@ public sealed class VoidDepositCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await ContractMutationAccess.LoadAsync(
-            context,
+        var loaded = await context.Contracts.FindInPropertyAsync(
             request.PropertyId,
             request.ContractId,
-            cancellationToken,
-            withParticipants: false
+            cancellationToken
         );
         if (loaded.IsFailure)
         {

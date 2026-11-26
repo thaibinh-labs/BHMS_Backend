@@ -20,12 +20,9 @@ public sealed class SubmitContractCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await ContractMutationAccess.LoadAsync(
-            context,
-            request.PropertyId,
-            request.ContractId,
-            cancellationToken
-        );
+        var loaded = await context
+            .Contracts.WithParticipants()
+            .FindInPropertyAsync(request.PropertyId, request.ContractId, cancellationToken);
         if (loaded.IsFailure)
         {
             return Result<ContractUpdatedDto>.Failure(loaded.Error);
@@ -49,7 +46,7 @@ public sealed class SubmitContractCommandHandler(
             return Result<ContractUpdatedDto>.Failure(ContractErrors.SubmitIncomplete(missing));
         }
         // The Room and the holder may have changed since the draft was saved.
-        var room = await ContractMutationAccess.LoadRentableRoomAsync(
+        var room = await ContractRules.LoadRentableRoomAsync(
             context,
             request.PropertyId,
             contract.RoomId,
@@ -59,7 +56,7 @@ public sealed class SubmitContractCommandHandler(
         {
             return Result<ContractUpdatedDto>.Failure(room.Error);
         }
-        var holder = await ContractMutationAccess.CheckHolderAsync(
+        var holder = await ContractRules.CheckHolderAsync(
             context,
             request.PropertyId,
             contract.PrimaryHolder!.TenantId,

@@ -20,12 +20,10 @@ public sealed class CreateBuildingCommandHandler(
         CancellationToken token
     )
     {
-        var parents = await HierarchyQueries.LoadPropertyAsync(context, request.PropertyId, token);
-        if (parents.IsFailure)
-        {
-            return Result<BuildingDto>.Failure(parents.Error);
-        }
-        var property = parents.Value;
+        var property = await context.Properties.SingleAsync(
+            candidate => candidate.Id == request.PropertyId,
+            token
+        );
         var actor = access.AuditActor;
         if (property.Status != PropertyStatus.Active)
         {

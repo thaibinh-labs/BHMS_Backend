@@ -20,12 +20,9 @@ public sealed class SaveContractParticipantsCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await ContractMutationAccess.LoadAsync(
-            context,
-            request.PropertyId,
-            request.ContractId,
-            cancellationToken
-        );
+        var loaded = await context
+            .Contracts.WithParticipants()
+            .FindInPropertyAsync(request.PropertyId, request.ContractId, cancellationToken);
         if (loaded.IsFailure)
         {
             return Result<ContractUpdatedDto>.Failure(loaded.Error);
@@ -111,13 +108,7 @@ public sealed class SaveContractParticipantsCommandHandler(
         }
         // The participants are locked once a deposit stands. Only a change
         // is refused; the tracked edits are dropped before the failure is returned.
-        if (
-            await ContractMutationAccess.HasLiveDepositAsync(
-                context,
-                contract.Id,
-                cancellationToken
-            )
-        )
+        if (await ContractRules.HasLiveDepositAsync(context, contract.Id, cancellationToken))
         {
             context.ClearTracking();
             return Result<ContractUpdatedDto>.Failure(

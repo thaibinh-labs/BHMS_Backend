@@ -17,8 +17,7 @@ public sealed class SetRoomStatusCommandHandler(
 {
     public async Task<Result<RoomDto>> Handle(SetRoomStatusCommand request, CancellationToken token)
     {
-        var loaded = await RoomMutationAccess.LoadAsync(
-            context,
+        var loaded = await context.Rooms.FindInPropertyAsync(
             request.PropertyId,
             request.RoomId,
             token
@@ -36,7 +35,7 @@ public sealed class SetRoomStatusCommandHandler(
         }
         if (request.Reactivate)
         {
-            var branch = await RoomMutationAccess.ValidateActiveBranchAsync(
+            var branch = await RoomRules.ValidateActiveBranchAsync(
                 context,
                 room.PropertyId,
                 room.BuildingId,

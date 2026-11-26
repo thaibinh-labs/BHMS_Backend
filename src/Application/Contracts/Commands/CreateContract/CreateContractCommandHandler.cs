@@ -37,7 +37,7 @@ public sealed class CreateContractCommandHandler(
                 )
             );
         }
-        var room = await ContractMutationAccess.LoadRentableRoomAsync(
+        var room = await ContractRules.LoadRentableRoomAsync(
             context,
             request.PropertyId,
             request.RoomId,
@@ -47,7 +47,7 @@ public sealed class CreateContractCommandHandler(
         {
             return Result<ContractCreatedDto>.Failure(room.Error);
         }
-        var holder = await ContractMutationAccess.CheckHolderAsync(
+        var holder = await ContractRules.CheckHolderAsync(
             context,
             request.PropertyId,
             request.PrimaryContractHolderTenantId,

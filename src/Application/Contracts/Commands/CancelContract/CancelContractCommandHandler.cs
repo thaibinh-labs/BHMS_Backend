@@ -21,12 +21,9 @@ public sealed class CancelContractCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await ContractMutationAccess.LoadAsync(
-            context,
-            request.PropertyId,
-            request.ContractId,
-            cancellationToken
-        );
+        var loaded = await context
+            .Contracts.WithParticipants()
+            .FindInPropertyAsync(request.PropertyId, request.ContractId, cancellationToken);
         if (loaded.IsFailure)
         {
             return Result<ContractUpdatedDto>.Failure(loaded.Error);
@@ -46,13 +43,7 @@ public sealed class CancelContractCommandHandler(
             return Result<ContractUpdatedDto>.Failure(ContractErrors.Lifecycle());
         }
         // Money was taken: there is no refund workflow, so the deposit goes first.
-        if (
-            await ContractMutationAccess.HasLiveDepositAsync(
-                context,
-                contract.Id,
-                cancellationToken
-            )
-        )
+        if (await ContractRules.HasLiveDepositAsync(context, contract.Id, cancellationToken))
         {
             return Result<ContractUpdatedDto>.Failure(ContractErrors.CancelBlockedByDeposit());
         }

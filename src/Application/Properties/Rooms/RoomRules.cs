@@ -1,40 +1,14 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Rooms;
 
-internal static class RoomMutationAccess
+/// <summary>Business checks shared by the Room commands.</summary>
+internal static class RoomRules
 {
-    internal static async Task<Result<Room>> LoadAsync(
-        IApplicationDbContext context,
-        Guid propertyId,
-        Guid roomId,
-        CancellationToken token
-    )
-    {
-        var parent = await HierarchyQueries.LoadPropertyAsync(context, propertyId, token);
-        if (parent.IsFailure)
-        {
-            return Result<Room>.Failure(parent.Error);
-        }
-        var room = await context.Rooms.SingleOrDefaultAsync(
-            candidate => candidate.Id == roomId && candidate.PropertyId == parent.Value.Id,
-            token
-        );
-        return room is null
-            ? Result<Room>.Failure(
-                ApplicationErrors.NotFound(
-                    ResourceNames.Room,
-                    roomId,
-                    AuditReasonCode.TargetNotFound
-                )
-            )
-            : Result<Room>.Success(room);
-    }
-
+    /// <summary>The Property and the chosen Building and Floor exist under it and are active.</summary>
     internal static async Task<Result> ValidateActiveBranchAsync(
         IApplicationDbContext context,
         Guid propertyId,

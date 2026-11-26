@@ -17,8 +17,7 @@ public sealed class UpdateRoomCommandHandler(
 {
     public async Task<Result<RoomDto>> Handle(UpdateRoomCommand request, CancellationToken token)
     {
-        var loaded = await RoomMutationAccess.LoadAsync(
-            context,
+        var loaded = await context.Rooms.FindInPropertyAsync(
             request.PropertyId,
             request.RoomId,
             token
@@ -34,7 +33,7 @@ public sealed class UpdateRoomCommandHandler(
                 ApplicationErrors.Concurrency(denialReason: AuditReasonCode.RoomConcurrencyConflict)
             );
         }
-        var branch = await RoomMutationAccess.ValidateActiveBranchAsync(
+        var branch = await RoomRules.ValidateActiveBranchAsync(
             context,
             room.PropertyId,
             request.BuildingId,

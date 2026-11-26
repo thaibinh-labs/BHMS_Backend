@@ -3,7 +3,6 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Domain.Properties;
 
@@ -18,64 +17,22 @@ public sealed class CreateRoomCommandHandler(
 {
     public async Task<Result<RoomDto>> Handle(CreateRoomCommand request, CancellationToken token)
     {
-        var parent = await HierarchyQueries.LoadPropertyAsync(context, request.PropertyId, token);
-        if (parent.IsFailure)
+        var branch = await RoomRules.ValidateActiveBranchAsync(
+            context,
+            request.PropertyId,
+            request.BuildingId,
+            request.FloorId,
+            token
+        );
+        if (branch.IsFailure)
         {
-            return Result<RoomDto>.Failure(parent.Error);
-        }
-        var property = parent.Value;
-        Building? building = null;
-        Floor? floor = null;
-        if (request.BuildingId is { } buildingId)
-        {
-            building = await context.Buildings.SingleOrDefaultAsync(
-                candidate => candidate.Id == buildingId && candidate.PropertyId == property.Id,
-                token
-            );
-            if (building is null)
-            {
-                return Result<RoomDto>.Failure(
-                    ApplicationErrors.NotFound(
-                        ResourceNames.Building,
-                        buildingId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
-        }
-        if (request.FloorId is { } floorId)
-        {
-            floor = await context.Floors.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == floorId
-                    && candidate.PropertyId == property.Id
-                    && candidate.BuildingId == request.BuildingId,
-                token
-            );
-            if (floor is null)
-            {
-                return Result<RoomDto>.Failure(
-                    ApplicationErrors.NotFound(
-                        ResourceNames.Floor,
-                        floorId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
-        }
-        if (
-            property.Status != PropertyStatus.Active
-            || (building is not null && building.Status != PropertyStatus.Active)
-            || (floor is not null && floor.Status != PropertyStatus.Active)
-        )
-        {
-            return Result<RoomDto>.Failure(RoomErrors.AncestorsInactive());
+            return Result<RoomDto>.Failure(branch.Error);
         }
 
         var room = Room.Create(
-            property.Id,
-            building?.Id,
-            floor?.Id,
+            request.PropertyId,
+            request.BuildingId,
+            request.FloorId,
             request.Code,
             request.TypeLabel,
             request.Area,
@@ -89,7 +46,7 @@ public sealed class CreateRoomCommandHandler(
                 request.AuditOperation,
                 access.AuditActor,
                 room.Id,
-                property.Id,
+                room.PropertyId,
                 [
                     RoomAuditDefinitions.Code.Change(null, room.Code.Value),
                     RoomAuditDefinitions.Status.Change(null, room.Status.ToCanonicalValue()),

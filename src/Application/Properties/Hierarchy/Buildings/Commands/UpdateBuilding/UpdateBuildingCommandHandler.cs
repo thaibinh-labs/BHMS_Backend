@@ -20,17 +20,20 @@ public sealed class UpdateBuildingCommandHandler(
         CancellationToken token
     )
     {
-        var parents = await HierarchyQueries.LoadBuildingAsync(
-            context,
+        var property = await context.Properties.SingleAsync(
+            candidate => candidate.Id == request.PropertyId,
+            token
+        );
+        var found = await context.Buildings.FindInPropertyAsync(
             request.PropertyId,
             request.BuildingId,
             token
         );
-        if (parents.IsFailure)
+        if (found.IsFailure)
         {
-            return Result<BuildingDto>.Failure(parents.Error);
+            return Result<BuildingDto>.Failure(found.Error);
         }
-        var (property, building) = parents.Value;
+        var building = found.Value;
         var actor = access.AuditActor;
         if (building.Version != request.Version)
         {

@@ -17,35 +17,32 @@ public sealed class UpdateFloorCommandHandler(
 {
     public async Task<Result<FloorDto>> Handle(UpdateFloorCommand request, CancellationToken token)
     {
-        var parents = await HierarchyQueries.LoadBuildingAsync(
-            context,
+        var property = await context.Properties.SingleAsync(
+            candidate => candidate.Id == request.PropertyId,
+            token
+        );
+        var found = await context.Buildings.FindInPropertyAsync(
             request.PropertyId,
             request.BuildingId,
             token
         );
-        if (parents.IsFailure)
+        if (found.IsFailure)
         {
-            return Result<FloorDto>.Failure(parents.Error);
+            return Result<FloorDto>.Failure(found.Error);
         }
-        var (property, building) = parents.Value;
+        var building = found.Value;
         var actor = access.AuditActor;
-        var floor = await context.Floors.SingleOrDefaultAsync(
-            candidate =>
-                candidate.Id == request.FloorId
-                && candidate.PropertyId == property.Id
-                && candidate.BuildingId == building.Id,
+        var loaded = await context.Floors.FindInPropertyAsync(
+            property.Id,
+            building.Id,
+            request.FloorId,
             token
         );
-        if (floor is null)
+        if (loaded.IsFailure)
         {
-            return Result<FloorDto>.Failure(
-                ApplicationErrors.NotFound(
-                    ResourceNames.Floor,
-                    request.FloorId,
-                    AuditReasonCode.TargetNotFound
-                )
-            );
+            return Result<FloorDto>.Failure(loaded.Error);
         }
+        var floor = loaded.Value;
         if (floor.Version != request.Version)
         {
             return Result<FloorDto>.Failure(
