@@ -43,7 +43,6 @@ Every field not listed is redacted, including for Owner. Requirements below appl
 | identity.user.password.reset | User | None | — | Reason: Owner; reference hidden |
 | identity.user.password.change | User | None | — | Both hidden |
 | access.user.replace | User | IsGlobalOwner, Assignments | Owner | Both hidden |
-| access.development.reset | User | DeactivatedStaffIds | Owner | Both hidden |
 | access.property.replace | User | RoleId, Grants | Owner or access.users.manage | Both hidden |
 | access.role.create | Role | Capabilities | Owner or access.roles.manage or access.users.manage | Both hidden |
 | access.role.capabilities.set | Role | Capabilities, IsActive | Same role-read rule | Both hidden |

@@ -47,7 +47,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+            var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             (
                 await service.AssignTestPropertyScopesAsync(ownerId, cashierId, [first.Id])
             ).IsSuccess.ShouldBeTrue();
@@ -110,7 +110,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             var services = scope.ServiceProvider;
             (
                 await services
-                    .GetRequiredService<IAccessService>()
+                    .GetRequiredService<IAccessReader>()
                     .AssignTestPropertyScopesAsync(ownerId, managerId, [active.Id, inactive.Id])
             ).IsSuccess.ShouldBeTrue();
             var context = services.GetRequiredService<ApplicationDbContext>();
@@ -155,7 +155,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         {
             (
                 await scope
-                    .ServiceProvider.GetRequiredService<IAccessService>()
+                    .ServiceProvider.GetRequiredService<IAccessReader>()
                     .AssignTestPropertyScopesAsync(ownerId, cashierId, [property.Id])
             ).IsSuccess.ShouldBeTrue();
         }
@@ -220,7 +220,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         var property = await AddPropertyAsync("LIFECYCLE-POLICY-1", "Lifecycle policy");
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+            var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             (
                 await service.AssignTestPropertyScopesAsync(ownerId, managerId, [property.Id])
             ).IsSuccess.ShouldBeTrue();
@@ -309,7 +309,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             var handler = new UpdatePropertyCommandHandler(
                 services.GetRequiredService<IApplicationDbContext>(),
                 services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessService>(),
+                services.GetRequiredService<IAccessReader>(),
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 new RejectingAuditService(),
                 services.GetRequiredService<IMapper>(),
@@ -339,7 +339,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             var handler = new SetPropertyStatusCommandHandler(
                 services.GetRequiredService<IApplicationDbContext>(),
                 services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessService>(),
+                services.GetRequiredService<IAccessReader>(),
                 services.GetRequiredService<IPropertyScopeResolver>(),
                 new RejectingAuditService(),
                 services.GetRequiredService<IMapper>(),

@@ -6,7 +6,8 @@ namespace BHMS_Backend.Application.Users;
 public sealed class GetUserAccountQueryHandler(
     IUser user,
     IUserAccountStore store,
-    IAccessService access
+    IAccessStore accessStore,
+    IAccessReader access
 ) : IRequestHandler<GetUserAccountQuery, Result<UserAccountDto>>
 {
     public async Task<Result<UserAccountDto>> Handle(
@@ -31,8 +32,7 @@ public sealed class GetUserAccountQueryHandler(
 
         return await UserAccountDocuments.ReadAsync(
             store,
-            access,
-            actorId,
+            accessStore,
             request.UserId,
             cancellationToken
         );

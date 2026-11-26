@@ -8,7 +8,7 @@ namespace BHMS_Backend.Application.Users;
 
 public sealed class UserAccountMutationRunner(
     IUserAccountStore store,
-    IAccessService accessService,
+    IAccessReader accessService,
     IDatabaseExceptionClassifier databaseExceptions,
     MutationExecutor mutations
 )

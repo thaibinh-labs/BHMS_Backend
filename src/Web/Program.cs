@@ -1,5 +1,4 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Localization;
@@ -83,33 +82,6 @@ if (
 )
 {
     await app.SeedDatabaseAsync();
-}
-
-// Explicit maintenance command; never runs during normal startup or outside Development.
-var resetArgument = args.SingleOrDefault(argument =>
-    argument.StartsWith("--reset-development-access=", StringComparison.Ordinal)
-);
-if (resetArgument is not null)
-{
-    if (
-        !app.Environment.IsDevelopment()
-        || !Guid.TryParse(resetArgument.Split('=', 2)[1], out var ownerId)
-    )
-    {
-        throw new InvalidOperationException(
-            "Access reset requires Development and a valid protected Owner ID."
-        );
-    }
-    await using var resetScope = app.Services.CreateAsyncScope();
-    var reset = await resetScope
-        .ServiceProvider.GetRequiredService<IAccessService>()
-        .ResetDevelopmentAccessAsync(ownerId);
-    if (reset.IsFailure)
-    {
-        throw new InvalidOperationException("Access reset was rejected.");
-    }
-
-    return;
 }
 
 app.UseHttpsRedirection();

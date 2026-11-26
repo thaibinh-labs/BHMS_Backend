@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
@@ -11,7 +12,9 @@ public sealed class CreateUserAccountCommandHandler(
     IUser user,
     IIdentityService identity,
     IUserAccountStore store,
-    IAccessService access,
+    IAccessStore accessStore,
+    IAccessReader access,
+    AccessOnboarding onboardingAccess,
     IAuditService audit,
     TimeProvider clock,
     UserAccountMutationRunner mutations
@@ -56,7 +59,7 @@ public sealed class CreateUserAccountCommandHandler(
                     return Result<UserAccountDto>.Failure(identityCreation.Error);
                 }
 
-                var onboarding = await access.InitializeUserAccessAsync(
+                var onboarding = await onboardingAccess.InitializeAsync(
                     actorId,
                     userId,
                     request.Access.IsGlobalOwner,
@@ -138,8 +141,7 @@ public sealed class CreateUserAccountCommandHandler(
 
                 return await UserAccountDocuments.ReadAsync(
                     store,
-                    access,
-                    actorId,
+                    accessStore,
                     userId,
                     cancellationToken
                 );

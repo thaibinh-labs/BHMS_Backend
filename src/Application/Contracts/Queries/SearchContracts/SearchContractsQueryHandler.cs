@@ -10,7 +10,7 @@ namespace BHMS_Backend.Application.Contracts.Queries.SearchContracts;
 public sealed class SearchContractsQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService
+    IAccessReader accessService
 ) : IRequestHandler<SearchContractsQuery, Result<PagedResult<ContractSummaryDto>>>
 {
     public async Task<Result<PagedResult<ContractSummaryDto>>> Handle(

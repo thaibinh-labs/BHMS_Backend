@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.Creat
 public sealed class CreateBuildingCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
     IMapper mapper,

@@ -12,7 +12,7 @@ public sealed class SubmitContractCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     TimeProvider timeProvider,
     MutationExecutor mutations

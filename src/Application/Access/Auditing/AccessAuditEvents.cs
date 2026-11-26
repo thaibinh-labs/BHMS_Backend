@@ -36,7 +36,4 @@ public static class AccessAuditEvents
             ),
             AccessAuditDefinitions.IsActive.Change(before.IsActive, after.IsActive),
         ];
-
-    public static AuditFieldChange[] Reset(IEnumerable<Guid> ids) =>
-        [AccessAuditDefinitions.DeactivatedStaffIds.Change(null, ids)];
 }

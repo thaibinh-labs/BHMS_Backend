@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 public sealed class UpdateRoomCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IMapper mapper,
     MutationExecutor mutations

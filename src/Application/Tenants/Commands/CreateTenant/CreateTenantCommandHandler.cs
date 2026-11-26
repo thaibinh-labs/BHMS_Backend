@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 public sealed class CreateTenantCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
     TimeProvider timeProvider,

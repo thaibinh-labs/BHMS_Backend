@@ -423,7 +423,7 @@ public class CreatePropertyTests : TestBase
             var handler = new CreatePropertyCommandHandler(
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
                 scope.ServiceProvider.GetRequiredService<IUser>(),
-                scope.ServiceProvider.GetRequiredService<IAccessService>(),
+                scope.ServiceProvider.GetRequiredService<IAccessReader>(),
                 new RejectingAuditService(),
                 scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
                 scope.ServiceProvider.GetRequiredService<IMapper>(),

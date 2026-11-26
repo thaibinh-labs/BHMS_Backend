@@ -1,5 +1,5 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -92,15 +92,12 @@ public sealed class AccessAdministration : IEndpointGroup
             .ProducesProblem(409);
     }
 
-    private static Guid Actor(IUser user) => user.Id ?? throw new AuthenticationRequiredException();
-
     [EndpointSummary("List users")]
     [EndpointDescription(
         "Searches and paginates user accounts available to global access administrators."
     )]
     public static async Task<IResult> Users(
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken,
         [FromQuery] string? search = null,
@@ -108,12 +105,8 @@ public sealed class AccessAdministration : IEndpointGroup
         [FromQuery] int pageSize = PaginationDefaults.PageSize
     )
     {
-        var result = await access.GetUsersAsync(
-            Actor(user),
-            null,
-            search,
-            page,
-            pageSize,
+        var result = await sender.Send(
+            new GetAccessUsersQuery(search, page, pageSize),
             cancellationToken
         );
         return result.IsFailure
@@ -127,8 +120,7 @@ public sealed class AccessAdministration : IEndpointGroup
     )]
     public static async Task<IResult> Members(
         Guid propertyId,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken,
         [FromQuery] string? search = null,
@@ -136,12 +128,8 @@ public sealed class AccessAdministration : IEndpointGroup
         [FromQuery] int pageSize = PaginationDefaults.PageSize
     )
     {
-        var result = await access.GetUsersAsync(
-            Actor(user),
-            propertyId,
-            search,
-            page,
-            pageSize,
+        var result = await sender.Send(
+            new GetPropertyMembersQuery(propertyId, search, page, pageSize),
             cancellationToken
         );
         return result.IsFailure
@@ -155,13 +143,12 @@ public sealed class AccessAdministration : IEndpointGroup
     )]
     public static async Task<IResult> UserAccess(
         Guid userId,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.GetUserAccessAsync(Actor(user), userId, cancellationToken);
+        var result = await sender.Send(new GetUserAccessQuery(userId), cancellationToken);
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<UserAccessResponse>(result.Value));
@@ -174,8 +161,7 @@ public sealed class AccessAdministration : IEndpointGroup
     public static async Task<IResult> SetUserAccess(
         Guid userId,
         [FromBody] ReplaceUserAccessRequest request,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
@@ -183,12 +169,13 @@ public sealed class AccessAdministration : IEndpointGroup
         var assignments = request.Assignments is null
             ? null!
             : mapper.Map<PropertyAccessAssignment[]>(request.Assignments);
-        var result = await access.SetUserAccessAsync(
-            Actor(user),
-            userId,
-            request.AccessVersion,
-            request.IsGlobalOwner,
-            assignments,
+        var result = await sender.Send(
+            new ReplaceUserAccessCommand(
+                userId,
+                request.AccessVersion,
+                request.IsGlobalOwner,
+                assignments
+            ),
             cancellationToken
         );
         return result.IsFailure
@@ -202,15 +189,13 @@ public sealed class AccessAdministration : IEndpointGroup
     )]
     public static async Task<IResult> CurrentPropertyAccess(
         Guid propertyId,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.GetPropertyAccessAsync(
-            Actor(user),
-            propertyId,
+        var result = await sender.Send(
+            new GetCurrentPropertyAccessQuery(propertyId),
             cancellationToken
         );
         return result.IsFailure
@@ -225,20 +210,16 @@ public sealed class AccessAdministration : IEndpointGroup
     public static async Task<IResult> MemberAccess(
         Guid propertyId,
         Guid userId,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
-        IUserAccountStore accounts,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.GetMemberAccessAsync(
-            Actor(user),
-            propertyId,
-            userId,
+        var result = await sender.Send(
+            new GetMemberAccessQuery(propertyId, userId),
             cancellationToken
         );
-        return await MemberResponseAsync(result, userId, accounts, mapper, cancellationToken);
+        return MemberResponse(result, mapper);
     }
 
     [EndpointSummary("Replace member access")]
@@ -249,35 +230,33 @@ public sealed class AccessAdministration : IEndpointGroup
         Guid propertyId,
         Guid userId,
         [FromBody] ReplaceMemberAccessRequest request,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
-        IUserAccountStore accounts,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.SetMemberAccessAsync(
-            Actor(user),
-            propertyId,
-            userId,
-            request.AccessVersion,
-            request.RoleId,
-            request.ExtraCapabilities,
+        var result = await sender.Send(
+            new ReplaceMemberAccessCommand(
+                propertyId,
+                userId,
+                request.AccessVersion,
+                request.RoleId,
+                request.ExtraCapabilities
+            ),
             cancellationToken
         );
-        return await MemberResponseAsync(result, userId, accounts, mapper, cancellationToken);
+        return MemberResponse(result, mapper);
     }
 
     [EndpointSummary("List shared roles")]
     [EndpointDescription("Returns shared default roles available for global administration.")]
     public static async Task<IResult> Roles(
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.GetRolesAsync(Actor(user), null, cancellationToken);
+        var result = await sender.Send(new GetRolesQuery(), cancellationToken);
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<RoleAccessResponse[]>(result.Value));
@@ -289,13 +268,12 @@ public sealed class AccessAdministration : IEndpointGroup
     )]
     public static async Task<IResult> PropertyRoles(
         Guid propertyId,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.GetRolesAsync(Actor(user), propertyId, cancellationToken);
+        var result = await sender.Send(new GetPropertyRolesQuery(propertyId), cancellationToken);
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<RoleAccessResponse[]>(result.Value));
@@ -308,17 +286,13 @@ public sealed class AccessAdministration : IEndpointGroup
     public static async Task<IResult> CreatePropertyRole(
         Guid propertyId,
         [FromBody] CreatePropertyRoleRequest request,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.CreatePropertyRoleAsync(
-            Actor(user),
-            propertyId,
-            request.Name,
-            request.Capabilities,
+        var result = await sender.Send(
+            new CreatePropertyRoleCommand(propertyId, request.Name, request.Capabilities),
             cancellationToken
         );
         return result.IsFailure
@@ -333,19 +307,13 @@ public sealed class AccessAdministration : IEndpointGroup
     public static async Task<IResult> SetGlobalRole(
         Guid roleId,
         [FromBody] UpdateRoleRequest request,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.UpdateScopedRoleAsync(
-            Actor(user),
-            null,
-            roleId,
-            request.Version,
-            request.Capabilities,
-            request.IsActive,
+        var result = await sender.Send(
+            new UpdateRoleCommand(roleId, request.Version, request.Capabilities, request.IsActive),
             cancellationToken
         );
         return result.IsFailure
@@ -361,19 +329,19 @@ public sealed class AccessAdministration : IEndpointGroup
         Guid propertyId,
         Guid roleId,
         [FromBody] UpdateRoleRequest request,
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var result = await access.UpdateScopedRoleAsync(
-            Actor(user),
-            propertyId,
-            roleId,
-            request.Version,
-            request.Capabilities,
-            request.IsActive,
+        var result = await sender.Send(
+            new UpdatePropertyRoleCommand(
+                propertyId,
+                roleId,
+                request.Version,
+                request.Capabilities,
+                request.IsActive
+            ),
             cancellationToken
         );
         return result.IsFailure
@@ -386,39 +354,27 @@ public sealed class AccessAdministration : IEndpointGroup
         "Returns the capability catalog, including whether each capability can be assigned to Property roles and grants."
     )]
     public static async Task<IResult> Capabilities(
-        IUser user,
-        IAccessService access,
+        ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
-        var authorization = await access.GetRolesAsync(Actor(user), null, cancellationToken);
-        return authorization.IsFailure
-            ? authorization.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<CapabilityResponse[]>(CapabilityCatalog.All));
+        var result = await sender.Send(new GetCapabilitiesQuery(), cancellationToken);
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<CapabilityResponse[]>(result.Value));
     }
 
-    private static async Task<IResult> MemberResponseAsync(
-        Result<PropertyAccess> result,
-        Guid userId,
-        IUserAccountStore accounts,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        if (result.IsFailure)
-        {
-            return result.Error.ToHttpResult();
-        }
-
-        // Access has already returned 404 for an unknown member.
-        var member = await accounts.GetAsync(userId, cancellationToken);
-        var displayName = member?.DisplayName ?? userId.ToString("D");
-        return TypedResults.Ok(
-            mapper.Map<MemberAccessResponse>(
-                result.Value,
-                options => options.Items[nameof(MemberAccessResponse.DisplayName)] = displayName
-            )
-        );
-    }
+    private static IResult MemberResponse(Result<MemberAccessDto> result, IMapper mapper) =>
+        result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(
+                mapper.Map<MemberAccessResponse>(
+                    result.Value.Access,
+                    options =>
+                        options.Items[nameof(MemberAccessResponse.DisplayName)] = result
+                            .Value
+                            .DisplayName
+                )
+            );
 }

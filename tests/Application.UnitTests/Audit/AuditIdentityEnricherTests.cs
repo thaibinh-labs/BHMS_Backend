@@ -417,9 +417,9 @@ public sealed class AuditIdentityEnricherTests
 
     private static Mock<IAuditReadStore> Store() => new(MockBehavior.Strict);
 
-    private Mock<IAccessService> Access()
+    private Mock<IAccessReader> Access()
     {
-        var access = new Mock<IAccessService>(MockBehavior.Strict);
+        var access = new Mock<IAccessReader>(MockBehavior.Strict);
         access
             .Setup(value =>
                 value.GetPropertyScopeAsync(

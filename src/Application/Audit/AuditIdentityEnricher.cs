@@ -6,7 +6,7 @@ namespace BHMS_Backend.Application.Audit;
 
 public sealed class AuditIdentityEnricher(
     IAuditReadStore store,
-    IAccessService access,
+    IAccessReader access,
     AuditContractCatalog catalog
 )
 {

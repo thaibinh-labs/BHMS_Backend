@@ -189,7 +189,7 @@ public sealed class RoomHierarchyTests : TestBase
             var handler = new CreateRoomCommandHandler(
                 context,
                 services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessService>(),
+                services.GetRequiredService<IAccessReader>(),
                 audit,
                 classifier,
                 services.GetRequiredService<IMapper>(),
@@ -221,7 +221,7 @@ public sealed class RoomHierarchyTests : TestBase
                 gate
             );
             var user = services.GetRequiredService<IUser>();
-            var access = services.GetRequiredService<IAccessService>();
+            var access = services.GetRequiredService<IAccessReader>();
             var audit = services.GetRequiredService<IAuditService>();
             var mapper = services.GetRequiredService<IMapper>();
             var executor = new MutationExecutor(

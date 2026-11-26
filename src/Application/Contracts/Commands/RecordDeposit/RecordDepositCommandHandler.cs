@@ -14,7 +14,7 @@ public sealed class RecordDepositCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
     TimeProvider timeProvider,

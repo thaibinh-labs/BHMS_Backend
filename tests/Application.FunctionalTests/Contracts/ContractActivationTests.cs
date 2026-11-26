@@ -651,7 +651,7 @@ public sealed class ContractActivationTests : TestBase
                 context,
                 s.GetRequiredService<IMapper>(),
                 s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessService>(),
+                s.GetRequiredService<IAccessReader>(),
                 s.GetRequiredService<IAuditService>(),
                 s.GetRequiredService<IDatabaseExceptionClassifier>(),
                 s.GetRequiredService<TimeProvider>(),

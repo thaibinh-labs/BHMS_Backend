@@ -173,7 +173,7 @@ public sealed class UserAccountTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var accounts = new UserAccountTestClient(services);
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var role = (
             await access.CreatePropertyRoleAsync(
                 owner,
@@ -231,7 +231,7 @@ public sealed class UserAccountTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var accounts = new UserAccountTestClient(services);
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var role = (
             await access.CreatePropertyRoleAsync(
                 owner,
@@ -676,7 +676,7 @@ public sealed class UserAccountTests : TestBase
             if (accessWrite)
             {
                 var outcome = await services
-                    .GetRequiredService<IAccessService>()
+                    .GetRequiredService<IAccessReader>()
                     .SetUserAccessAsync(
                         owner,
                         target.Id,
@@ -927,7 +927,7 @@ public sealed class UserAccountTests : TestBase
         }
         var runner = new UserAccountMutationRunner(
             store,
-            services.GetRequiredService<IAccessService>(),
+            services.GetRequiredService<IAccessReader>(),
             services.GetRequiredService<IDatabaseExceptionClassifier>(),
             new MutationExecutor(
                 db,

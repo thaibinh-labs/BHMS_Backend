@@ -449,7 +449,7 @@ public sealed class RoomMutationTests : TestBase
             var handler = new SetRoomStatusCommandHandler(
                 context,
                 s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessService>(),
+                s.GetRequiredService<IAccessReader>(),
                 s.GetRequiredService<IAuditService>(),
                 s.GetRequiredService<IMapper>(),
                 executor
@@ -472,7 +472,7 @@ public sealed class RoomMutationTests : TestBase
             var handler = new UpdateRoomCommandHandler(
                 context,
                 s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessService>(),
+                s.GetRequiredService<IAccessReader>(),
                 s.GetRequiredService<IAuditService>(),
                 s.GetRequiredService<IMapper>(),
                 executor

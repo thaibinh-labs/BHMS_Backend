@@ -68,7 +68,7 @@ internal sealed class UserAccountTestClient(IServiceProvider services)
     )
     {
         var version = await services
-            .GetRequiredService<IAccessService>()
+            .GetRequiredService<IAccessReader>()
             .GetAccessVersionAsync(userId);
         return await SetAccountStatusAsync(
             actorId,

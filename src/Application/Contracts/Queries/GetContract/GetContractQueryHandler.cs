@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Contracts.Queries.GetContract;
 public sealed class GetContractQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IMapper mapper
 ) : IRequestHandler<GetContractQuery, Result<ContractDto>>
 {

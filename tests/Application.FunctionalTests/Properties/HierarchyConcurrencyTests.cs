@@ -39,7 +39,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                     var handler = new SetBuildingStatusCommandHandler(
                         context,
                         services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessService>(),
+                        services.GetRequiredService<IAccessReader>(),
                         services.GetRequiredService<IAuditService>(),
                         services.GetRequiredService<IMapper>(),
                         new MutationExecutor(
@@ -70,7 +70,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                     var handler = new CreateFloorCommandHandler(
                         context,
                         services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessService>(),
+                        services.GetRequiredService<IAccessReader>(),
                         services.GetRequiredService<IAuditService>(),
                         services.GetRequiredService<IDatabaseExceptionClassifier>(),
                         services.GetRequiredService<IMapper>(),
@@ -123,7 +123,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                     var handler = new SetPropertyStatusCommandHandler(
                         context,
                         services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessService>(),
+                        services.GetRequiredService<IAccessReader>(),
                         services.GetRequiredService<IPropertyScopeResolver>(),
                         services.GetRequiredService<IAuditService>(),
                         services.GetRequiredService<IMapper>(),
@@ -149,7 +149,7 @@ public sealed class HierarchyConcurrencyTests : TestBase
                     var handler = new CreateBuildingCommandHandler(
                         context,
                         services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessService>(),
+                        services.GetRequiredService<IAccessReader>(),
                         services.GetRequiredService<IAuditService>(),
                         services.GetRequiredService<IDatabaseExceptionClassifier>(),
                         services.GetRequiredService<IMapper>(),

@@ -211,7 +211,7 @@ public sealed class PaginationContractTests : TestBase
             [Roles.CashierAccountant]
         );
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var access = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var role = await scope
             .ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>()
             .FindByNameAsync(Roles.CashierAccountant);

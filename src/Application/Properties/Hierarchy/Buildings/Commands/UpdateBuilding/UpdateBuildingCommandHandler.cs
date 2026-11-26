@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.Updat
 public sealed class UpdateBuildingCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IMapper mapper,
     MutationExecutor mutations

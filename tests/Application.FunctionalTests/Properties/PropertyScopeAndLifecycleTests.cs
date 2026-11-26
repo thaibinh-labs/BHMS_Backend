@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Access;
 using BHMS_Backend.Domain.Constants;
@@ -16,7 +15,6 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Application.FunctionalTests.Properties;
@@ -52,7 +50,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var access = scope.ServiceProvider.GetRequiredService<IAccessService>();
+            var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             (
                 await access.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [propertyId])
             ).IsSuccess.ShouldBeTrue();
@@ -101,7 +99,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         var thirdPropertyId = await CreatePropertyAsync("SCOPE-4");
 
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         (
             await service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [firstPropertyId])
         ).IsSuccess.ShouldBeTrue();
@@ -123,7 +121,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         );
         inactiveReassignment.IsSuccess.ShouldBeFalse();
         (await context.UserPropertyScopes.CountAsync()).ShouldBe(1);
-        var retainedScope = await context.UserPropertyScopes.SingleAsync();
+        var retainedScope = await context.UserPropertyScopes.AsNoTracking().SingleAsync();
         retainedScope.PropertyId.ShouldBe(firstPropertyId);
         retainedScope.IsActive.ShouldBeTrue();
 
@@ -138,7 +136,8 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
             await service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [firstPropertyId])
         ).IsSuccess.ShouldBeTrue();
         var scopeRows = await context
-            .UserPropertyScopes.OrderBy(row => row.PropertyId)
+            .UserPropertyScopes.AsNoTracking()
+            .OrderBy(row => row.PropertyId)
             .ToListAsync();
         scopeRows.Count.ShouldBe(2);
         scopeRows.Single(row => row.PropertyId == thirdPropertyId).IsActive.ShouldBeFalse();
@@ -150,7 +149,10 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
                 [firstPropertyId, thirdPropertyId]
             )
         ).IsSuccess.ShouldBeTrue();
-        scopeRows = await context.UserPropertyScopes.OrderBy(row => row.PropertyId).ToListAsync();
+        scopeRows = await context
+            .UserPropertyScopes.AsNoTracking()
+            .OrderBy(row => row.PropertyId)
+            .ToListAsync();
         scopeRows.Count.ShouldBe(2);
         scopeRows.Single(row => row.PropertyId == thirdPropertyId).IsActive.ShouldBeTrue();
 
@@ -174,20 +176,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = scope.ServiceProvider;
-            var service = new AccessService(
-                services.GetRequiredService<ApplicationDbContext>(),
-                services.GetRequiredService<RoleManager<ApplicationRole>>(),
-                services.GetRequiredService<UserManager<ApplicationUser>>(),
-                new RejectingAuditService(),
-                services.GetRequiredService<TimeProvider>(),
-                services.GetRequiredService<IHostEnvironment>(),
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                new MutationExecutor(
-                    services.GetRequiredService<ApplicationDbContext>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            var service = new ComposedAccess(services, new RejectingAuditService());
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [propertyId])
             );
@@ -222,7 +211,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         {
             (
                 await scope
-                    .ServiceProvider.GetRequiredService<IAccessService>()
+                    .ServiceProvider.GetRequiredService<IAccessReader>()
                     .AssignTestPropertyScopesAsync(owner.Id, manager.Id, [assignedPropertyId])
             ).IsSuccess.ShouldBeTrue();
         }

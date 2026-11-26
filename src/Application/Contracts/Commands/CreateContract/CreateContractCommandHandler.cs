@@ -13,7 +13,7 @@ public sealed class CreateContractCommandHandler(
     IMapper mapper,
     IPropertySequences sequences,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     TimeProvider timeProvider,
     MutationExecutor mutations

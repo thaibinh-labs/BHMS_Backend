@@ -21,7 +21,7 @@ public sealed class AccessAuditProducerTests : TestBase
         var p = await PropertyAsync("CASCADE-P");
         var q = await PropertyAsync("CASCADE-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var manager = await RoleAsync(scope, Roles.Manager);
         var role = (
@@ -78,7 +78,7 @@ public sealed class AccessAuditProducerTests : TestBase
         var property = await PropertyAsync("MAPPING-P");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        var service = services.GetRequiredService<IAccessService>();
+        var service = services.GetRequiredService<IAccessReader>();
         var context = services.GetRequiredService<ApplicationDbContext>();
         (
             await new UserAccountTestClient(services).SetStatusAsync(owner, inactive, false)
@@ -154,23 +154,6 @@ public sealed class AccessAuditProducerTests : TestBase
             [
                 new("Capabilities", "property.read", "audit.read,property.read"),
                 new("IsActive", "True", "True"),
-            ]
-        );
-
-        (await service.ResetDevelopmentAccessAsync(owner)).ShouldSucceed();
-        await AssertStored(
-            AuditAction.ResetDevelopmentAccess,
-            owner,
-            null,
-            [
-                new(
-                    "DeactivatedStaffIds",
-                    null,
-                    string.Join(
-                        ',',
-                        new[] { staff, inactive }.Order().Select(id => id.ToString("D"))
-                    )
-                ),
             ]
         );
 

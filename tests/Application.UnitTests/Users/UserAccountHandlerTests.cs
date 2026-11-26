@@ -21,7 +21,9 @@ public sealed class UserAccountHandlerTests
 
     private Mock<IIdentityService> _identity = null!;
 
-    private Mock<IAccessService> _access = null!;
+    private Mock<IAccessReader> _access = null!;
+
+    private Mock<IAccessStore> _accessStore = null!;
 
     private Mock<IAuditService> _audit = null!;
 
@@ -88,20 +90,15 @@ public sealed class UserAccountHandlerTests
                 access.HasGlobalPropertyAccessAsync(_actorId, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync(true);
-        _access
-            .Setup(access =>
-                access.GetUserAccessAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<Guid>(),
-                    It.IsAny<CancellationToken>()
-                )
+        _accessStore = new();
+        _accessStore
+            .Setup(store =>
+                store.GetUserAccessAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())
             )
             .Returns(
-                (Guid _, Guid id, CancellationToken _) =>
-                    Task.FromResult(
-                        Result<UserAccessDto>.Success(
-                            new UserAccessDto(id, _accounts[id].AccessVersion, true, [])
-                        )
+                (Guid id, CancellationToken _) =>
+                    Task.FromResult<UserAccessDto?>(
+                        new UserAccessDto(id, _accounts[id].AccessVersion, true, [])
                     )
             );
         _audit = new();
@@ -389,11 +386,18 @@ public sealed class UserAccountHandlerTests
                 }
             )
             .ReturnsAsync(Result.Success());
+        var executor = new MutationExecutor(_context.Object, _database.Object, _audit.Object);
         var handler = new CreateUserAccountCommandHandler(
             _user.Object,
             _identity.Object,
             _store.Object,
+            _accessStore.Object,
             _access.Object,
+            new AccessOnboarding(
+                _accessStore.Object,
+                new AccessAssignments(_accessStore.Object, _access.Object),
+                new AccessMutationRunner(_access.Object, _audit.Object, _database.Object, executor)
+            ),
             _audit.Object,
             TimeProvider.System,
             _mutations
@@ -667,7 +671,7 @@ public sealed class UserAccountHandlerTests
         new(
             _user.Object,
             _store.Object,
-            _access.Object,
+            _accessStore.Object,
             _audit.Object,
             TimeProvider.System,
             _mutations
@@ -678,6 +682,7 @@ public sealed class UserAccountHandlerTests
             _user.Object,
             _identity.Object,
             _store.Object,
+            _accessStore.Object,
             _access.Object,
             _audit.Object,
             TimeProvider.System,

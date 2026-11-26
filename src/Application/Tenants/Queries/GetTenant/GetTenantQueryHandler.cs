@@ -9,7 +9,7 @@ namespace BHMS_Backend.Application.Tenants.Queries.GetTenant;
 public sealed class GetTenantQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IMapper mapper
 ) : IRequestHandler<GetTenantQuery, Result<TenantDto>>
 {

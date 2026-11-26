@@ -21,7 +21,7 @@ public sealed class PropertyScopePolicyTests : TestBase
         var a = await PropertyAsync("SCOPE-A");
         var b = await PropertyAsync("SCOPE-B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var resolver = scope.ServiceProvider.GetRequiredService<IPropertyScopeResolver>();
         (await resolver.ResolveAsync(staff)).PropertyIds.ShouldBeEmpty();
         var manager = await RoleAsync(scope, Roles.Manager);
@@ -64,7 +64,7 @@ public sealed class PropertyScopePolicyTests : TestBase
         var p = await PropertyAsync("SCOPE-P");
         var q = await PropertyAsync("SCOPE-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var local = (
             await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
         ).ShouldSucceed();
@@ -107,7 +107,7 @@ public sealed class PropertyScopePolicyTests : TestBase
         var q = await PropertyAsync("ELIGIBLE-Q");
         var r = await PropertyAsync("ELIGIBLE-R");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var local = (
             await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
         ).ShouldSucceed();
@@ -158,7 +158,7 @@ public sealed class PropertyScopePolicyTests : TestBase
         var p = await PropertyAsync("NOOP-P");
         var q = await PropertyAsync("NOOP-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var manager = await RoleAsync(scope, Roles.Manager);
         PropertyAccessAssignment[] assignments = [new(p, manager.Id, [])];
         (
@@ -202,7 +202,7 @@ public sealed class PropertyScopePolicyTests : TestBase
         Guid roleId;
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+            var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             var role = await RoleAsync(scope, Roles.Manager);
             roleId = role.Id;
             (

@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBu
 public sealed class SetBuildingStatusCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IMapper mapper,
     MutationExecutor mutations

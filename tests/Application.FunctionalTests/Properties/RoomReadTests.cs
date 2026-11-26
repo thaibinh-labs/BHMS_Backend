@@ -31,7 +31,7 @@ public sealed class RoomReadTests : TestBase
         if (roleName == "Custom reader")
         {
             using var setup = FunctionalTestSetup.ScopeFactory.CreateScope();
-            var access = setup.ServiceProvider.GetRequiredService<IAccessService>();
+            var access = setup.ServiceProvider.GetRequiredService<IAccessReader>();
             var custom = (
                 await access.CreatePropertyRoleAsync(
                     owner,

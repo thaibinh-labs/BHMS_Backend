@@ -6,10 +6,8 @@ using System.Text.Json;
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.FunctionalTests.Users;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
@@ -17,7 +15,6 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using static BHMS_Backend.Application.FunctionalTests.Access.CapabilityAuthorizationTests;
 
 namespace BHMS_Backend.Application.FunctionalTests.Access;
@@ -35,7 +32,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         Guid cashierId;
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+            var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             var cashier = await RoleAsync(scope, Roles.CashierAccountant);
             cashierId = cashier.Id;
             var manager = await RoleAsync(scope, Roles.Manager);
@@ -182,7 +179,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         string? stamp;
         using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = setup.ServiceProvider.GetRequiredService<IAccessService>();
+            var service = setup.ServiceProvider.GetRequiredService<IAccessReader>();
             var cashier = await RoleAsync(setup, Roles.CashierAccountant);
             roleId = cashier.Id;
             (
@@ -218,20 +215,7 @@ public sealed class PropertyDelegationContractTests : TestBase
                     .Throws(new InvalidOperationException("Injected audit failure"));
                 audit = rejecting.Object;
             }
-            var service = new AccessService(
-                services.GetRequiredService<ApplicationDbContext>(),
-                services.GetRequiredService<RoleManager<ApplicationRole>>(),
-                manager,
-                audit,
-                services.GetRequiredService<TimeProvider>(),
-                services.GetRequiredService<IHostEnvironment>(),
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                new MutationExecutor(
-                    services.GetRequiredService<ApplicationDbContext>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    audit
-                )
-            );
+            var service = new ComposedAccess(services, audit, manager);
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 service.SetMemberAccessAsync(
                     owner,
@@ -261,81 +245,6 @@ public sealed class PropertyDelegationContractTests : TestBase
     }
 
     [Test]
-    public async Task DevelopmentResetShouldPreserveOwnersRecordsHistoryAndRequireValidStaffReactivation()
-    {
-        var owner = await UserAsync("reset-owner", Roles.Owner);
-        var inactiveOwner = await UserAsync("reset-inactive-owner", Roles.Owner);
-        var staff = await UserAsync("reset-staff", Roles.Manager);
-        var p = await PropertyAsync("RESET");
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var services = scope.ServiceProvider;
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        var service = services.GetRequiredService<IAccessService>();
-        var manager = await RoleAsync(scope, Roles.Manager);
-        (
-            await service.SetUserAccessAsync(
-                owner,
-                staff,
-                await service.GetAccessVersionAsync(staff),
-                false,
-                [new(p, manager.Id, [Capabilities.AuditRead])]
-            )
-        ).ShouldSucceed();
-        (
-            await new UserAccountTestClient(services).SetStatusAsync(owner, inactiveOwner, false)
-        ).Value.IsActive.ShouldBeFalse();
-        var auditCount = await context.AuditEvents.CountAsync();
-        var production = new Mock<IHostEnvironment>();
-        production.SetupGet(env => env.EnvironmentName).Returns(Environments.Production);
-        var forbidden = new AccessService(
-            context,
-            services.GetRequiredService<RoleManager<ApplicationRole>>(),
-            services.GetRequiredService<UserManager<ApplicationUser>>(),
-            services.GetRequiredService<IAuditService>(),
-            services.GetRequiredService<TimeProvider>(),
-            production.Object,
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            new MutationExecutor(
-                context,
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                services.GetRequiredService<IAuditService>()
-            )
-        );
-        (await forbidden.ResetDevelopmentAccessAsync(owner)).Error.Kind.ShouldBe(
-            ApplicationErrorKind.Forbidden
-        );
-        (await service.ResetDevelopmentAccessAsync(owner)).ShouldSucceed();
-        (await service.HasGlobalPropertyAccessAsync(owner)).ShouldBeTrue();
-        (
-            (await service.GetUserAccessAsync(owner, inactiveOwner)).ShouldSucceed()
-        ).IsGlobalOwner.ShouldBeTrue();
-        (await context.Properties.AnyAsync(property => property.Id == p)).ShouldBeTrue();
-        (await context.Users.SingleAsync(user => user.Id == staff)).IsActive.ShouldBeFalse();
-        (await context.UserPropertyScopes.AnyAsync(item => item.IsActive)).ShouldBeFalse();
-        (await context.AuditEvents.CountAsync()).ShouldBe(auditCount + 1);
-        var identity = new UserAccountTestClient(services);
-        (await identity.SetStatusAsync(owner, staff, true)).Error.Kind.ShouldBe(
-            ApplicationErrorKind.Lifecycle
-        );
-        (
-            await service.SetUserAccessAsync(
-                owner,
-                staff,
-                await service.GetAccessVersionAsync(staff),
-                false,
-                [new(p, manager.Id, [])]
-            )
-        ).ShouldSucceed();
-        (await identity.SetStatusAsync(owner, staff, true)).Value.IsActive.ShouldBeTrue();
-        ((await service.GetPropertyAccessAsync(staff, p)).ShouldSucceed()).RoleId.ShouldBe(
-            manager.Id
-        );
-        (await identity.SetStatusAsync(owner, owner, false)).Error.Kind.ShouldBe(
-            ApplicationErrorKind.Forbidden
-        );
-    }
-
-    [Test]
     public async Task PropertyMutationAuthorizationLocksShouldSerializeWithRoleRevocation()
     {
         var owner = await UserAsync("lock-owner", Roles.Owner);
@@ -345,7 +254,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         Guid roleVersion;
         using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = setup.ServiceProvider.GetRequiredService<IAccessService>();
+            var service = setup.ServiceProvider.GetRequiredService<IAccessReader>();
             var role = (
                 await service.CreatePropertyRoleAsync(
                     owner,
@@ -373,7 +282,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         );
         var access = (
             await mutation
-                .ServiceProvider.GetRequiredService<IAccessService>()
+                .ServiceProvider.GetRequiredService<IAccessReader>()
                 .GetPropertyAccessAsync(staff, p)
         ).ShouldSucceed();
         access.EffectiveCapabilities.ShouldContain(Capabilities.PropertyManage);
@@ -384,7 +293,7 @@ public sealed class PropertyDelegationContractTests : TestBase
             started.SetResult();
             return (
                 await edit
-                    .ServiceProvider.GetRequiredService<IAccessService>()
+                    .ServiceProvider.GetRequiredService<IAccessReader>()
                     .UpdateRoleAsync(owner, roleId, roleVersion, [Capabilities.PropertyRead], true)
             ).ShouldSucceed();
         });
@@ -400,7 +309,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         (
             (
                 await verify
-                    .ServiceProvider.GetRequiredService<IAccessService>()
+                    .ServiceProvider.GetRequiredService<IAccessReader>()
                     .GetPropertyAccessAsync(staff, p)
             ).ShouldSucceed()
         ).EffectiveCapabilities.ShouldNotContain(Capabilities.PropertyManage);
@@ -418,7 +327,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         Guid targetVersion;
         using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var access = setup.ServiceProvider.GetRequiredService<IAccessService>();
+            var access = setup.ServiceProvider.GetRequiredService<IAccessReader>();
             adminRole = (
                 await access.CreatePropertyRoleAsync(
                     owner,
@@ -462,20 +371,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         using var roleScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = roleScope.ServiceProvider;
         using var barrier = new BarrierAuditService(services.GetRequiredService<IAuditService>());
-        var editor = new AccessService(
-            services.GetRequiredService<ApplicationDbContext>(),
-            services.GetRequiredService<RoleManager<ApplicationRole>>(),
-            services.GetRequiredService<UserManager<ApplicationUser>>(),
-            barrier,
-            services.GetRequiredService<TimeProvider>(),
-            services.GetRequiredService<IHostEnvironment>(),
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            new MutationExecutor(
-                services.GetRequiredService<ApplicationDbContext>(),
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                barrier
-            )
-        );
+        var editor = new ComposedAccess(services, barrier);
         var edit = Task.Run(() =>
             editor.UpdateRoleAsync(
                 owner,
@@ -490,7 +386,7 @@ public sealed class PropertyDelegationContractTests : TestBase
             await barrier.Reached.Task.WaitAsync(TimeSpan.FromSeconds(15));
             using var delegateScope = FunctionalTestSetup.ScopeFactory.CreateScope();
             var attempted = delegateScope
-                .ServiceProvider.GetRequiredService<IAccessService>()
+                .ServiceProvider.GetRequiredService<IAccessReader>()
                 .SetMemberAccessAsync(
                     admin,
                     p,
@@ -516,7 +412,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         (
             (
                 await verify
-                    .ServiceProvider.GetRequiredService<IAccessService>()
+                    .ServiceProvider.GetRequiredService<IAccessReader>()
                     .GetPropertyAccessAsync(target, p)
             ).ShouldSucceed()
         ).ExtraCapabilities.ShouldBeEmpty();
@@ -531,7 +427,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         var p = await PropertyAsync("LOCAL-P");
         var q = await PropertyAsync("LOCAL-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var role = (
             await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
         ).ShouldSucceed();

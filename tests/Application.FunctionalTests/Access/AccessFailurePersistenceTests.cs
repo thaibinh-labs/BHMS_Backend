@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
@@ -48,26 +47,20 @@ public sealed class AccessFailurePersistenceTests : TestBase
                 )
         );
         using var scope = factory.Services.CreateScope();
-        var access = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        // Sent within this host's scope, so its faulting context handles the request.
+        Task<Result<RoleAccessDto>> CreateAsync() =>
+            AccessAdministrationTestClient.SendInScopeAsync(
+                scope.ServiceProvider,
+                owner,
+                new CreatePropertyRoleCommand(property, "Injected", [Capabilities.PropertyRead])
+            );
         if (mode == "unknown")
         {
-            await Should.ThrowAsync<PostgresException>(() =>
-                access.CreatePropertyRoleAsync(
-                    owner,
-                    property,
-                    "Injected",
-                    [Capabilities.PropertyRead]
-                )
-            );
+            await Should.ThrowAsync<PostgresException>(CreateAsync);
         }
         else
         {
-            var result = await access.CreatePropertyRoleAsync(
-                owner,
-                property,
-                "Injected",
-                [Capabilities.PropertyRead]
-            );
+            var result = await CreateAsync();
             if (failures == 2)
             {
                 result.IsSuccess.ShouldBeTrue();
@@ -124,9 +117,11 @@ public sealed class AccessFailurePersistenceTests : TestBase
             scope
                 .ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>()
                 .RoleValidators.Clear();
-            return await scope
-                .ServiceProvider.GetRequiredService<IAccessService>()
-                .CreatePropertyRoleAsync(owner, property, "Race", [Capabilities.PropertyRead]);
+            return await AccessAdministrationTestClient.SendInScopeAsync(
+                scope.ServiceProvider,
+                owner,
+                new CreatePropertyRoleCommand(property, "Race", [Capabilities.PropertyRead])
+            );
         }
         var results = await Task.WhenAll(CreateAsync(), CreateAsync())
             .WaitAsync(TimeSpan.FromSeconds(30));
@@ -168,20 +163,7 @@ public sealed class AccessFailurePersistenceTests : TestBase
             PostgresErrorCodes.SerializationFailure
         );
         var audit = new DeniedFailureAudit(services.GetRequiredService<IAuditService>(), failure);
-        var access = new AccessService(
-            db,
-            services.GetRequiredService<RoleManager<ApplicationRole>>(),
-            services.GetRequiredService<UserManager<ApplicationUser>>(),
-            audit,
-            TimeProvider.System,
-            services.GetRequiredService<IHostEnvironment>(),
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            new MutationExecutor(
-                db,
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                audit
-            )
-        );
+        var access = new ComposedAccess(services, audit);
         (
             await Should.ThrowAsync<PostgresException>(() =>
                 access.CreatePropertyRoleAsync(owner, property, "Rejected", ["unknown.capability"])

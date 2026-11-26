@@ -14,7 +14,7 @@ public sealed class AuditOutcomeTests
 {
     private readonly Guid _reader = Guid.NewGuid();
     private readonly Guid _version = Guid.NewGuid();
-    private Mock<IAccessService> _access = null!;
+    private Mock<IAccessReader> _access = null!;
     private Mock<IAuditReadStore> _store = null!;
     private Mock<IAuditCursorCodec> _codec = null!;
     private AuditReadAccess _readAccess = null!;

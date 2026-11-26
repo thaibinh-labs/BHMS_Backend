@@ -34,8 +34,6 @@ public static class AuditAction
 
     public const string ReplacePropertyAccess = "access.property.replace";
 
-    public const string ResetDevelopmentAccess = "access.development.reset";
-
     public const string CreateUser = "identity.user.create";
 
     public const string UpdateUserProfile = "identity.user.profile.update";

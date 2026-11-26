@@ -4,7 +4,7 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Audit;
 
-public sealed class AuditReadAccess(IAccessService access, IUser user)
+public sealed class AuditReadAccess(IAccessReader access, IUser user)
 {
     public async Task<Result<AuditReaderSession>> AuthorizeAsync(
         Guid? propertyId,

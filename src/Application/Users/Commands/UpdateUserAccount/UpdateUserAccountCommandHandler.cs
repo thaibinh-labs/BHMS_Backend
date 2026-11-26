@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Users;
 public sealed class UpdateUserAccountCommandHandler(
     IUser user,
     IUserAccountStore store,
-    IAccessService access,
+    IAccessStore accessStore,
     IAuditService audit,
     TimeProvider clock,
     UserAccountMutationRunner mutations
@@ -72,8 +72,7 @@ public sealed class UpdateUserAccountCommandHandler(
 
                 return await UserAccountDocuments.ReadAsync(
                     store,
-                    access,
-                    actorId,
+                    accessStore,
                     target.Id,
                     cancellationToken
                 );

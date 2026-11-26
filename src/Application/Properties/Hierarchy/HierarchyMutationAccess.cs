@@ -11,7 +11,7 @@ internal static class HierarchyMutationAccess
 {
     internal static async Task<Result<Property>> LoadPropertyAsync(
         IApplicationDbContext context,
-        IAccessService accessService,
+        IAccessReader accessService,
         MutationAttempt attempt,
         Guid actorId,
         IAuditedRequest request,
@@ -62,7 +62,7 @@ internal static class HierarchyMutationAccess
 
     internal static async Task<Result<(Property Property, Building Building)>> LoadBuildingAsync(
         IApplicationDbContext context,
-        IAccessService accessService,
+        IAccessReader accessService,
         MutationAttempt attempt,
         Guid actorId,
         IAuditedRequest request,

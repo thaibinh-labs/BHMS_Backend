@@ -35,7 +35,7 @@ public sealed class BuildingRollbackTests : TestBase
             services.GetRequiredService<IApplicationDbContext>()
         );
         var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var audit = services.GetRequiredService<IAuditService>();
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
         Func<Task> action = operation switch

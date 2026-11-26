@@ -224,7 +224,7 @@ internal static class HierarchyTestSupport
             .GetRequiredService<RoleManager<ApplicationRole>>()
             .FindByNameAsync(roleName);
         role.ShouldNotBeNull();
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         (
             await access.SetUserAccessAsync(
                 ownerId,

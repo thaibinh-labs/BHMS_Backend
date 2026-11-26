@@ -168,7 +168,7 @@ Each reference has this language-neutral shape:
 
 References are deduplicated by `(type, id, propertyId)` and sorted by type (ordinal), Property and
 ID. Property references use their own ID as `propertyId`; Role references use the recorded assignment
-or event Property; development-reset User references use null. A Role ID alone is not a safe lookup
+or event Property. A Role ID alone is not a safe lookup
 key. `current` contains the existing nullable code/name projection, or null when unavailable or
 undisclosed, without explaining which case occurred. IDs are already present in visible evidence.
 Names are current values, not historical snapshots; clients must not translate entity names.
@@ -177,7 +177,6 @@ Names are current values, not historical snapshots; clients must not translate e
 | --- | --- |
 | `identity.user.create` or `access.user.replace` / User / global | `Assignments` |
 | `access.property.replace` / User / Property | `RoleId` |
-| `access.development.reset` / User / global | `DeactivatedStaffIds` |
 
 The module-owned `AccessAuditReferenceEnricher` consumes only masked detail. It validates both sides
 of each supported field before contributing any reference from that field. Hidden, malformed,

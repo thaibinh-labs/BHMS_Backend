@@ -378,7 +378,15 @@ public sealed class AuditReadTests : TestBase
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-            foreach (var action in new[] { "historical.unknown", AuditAction.UpdateProperty })
+            // "access.development.reset" was removed from the catalog; its old events stay readable.
+            foreach (
+                var action in new[]
+                {
+                    "historical.unknown",
+                    "access.development.reset",
+                    AuditAction.UpdateProperty,
+                }
+            )
             {
                 await HistoricalAuditFixture.AppendAsync(
                     context,
@@ -410,7 +418,7 @@ public sealed class AuditReadTests : TestBase
         var events = (
             await SendAsync(owner, new GetAuditEventsQuery(ResourceType: "Property", ResourceId: p))
         ).ShouldSucceed();
-        events.Items.Count.ShouldBe(2);
+        events.Items.Count.ShouldBe(3);
 
         foreach (var item in events.Items)
         {
@@ -422,7 +430,7 @@ public sealed class AuditReadTests : TestBase
                 )
                 .ShouldBeTrue();
             detail.IsBusinessReasonRedacted.ShouldBeTrue();
-            detail.IsActorAccessRedacted.ShouldBe(item.Action == "historical.unknown");
+            detail.IsActorAccessRedacted.ShouldBe(item.Action != AuditAction.UpdateProperty);
         }
     }
 
@@ -583,7 +591,7 @@ public sealed class AuditReadTests : TestBase
     )
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var access = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var role = await RoleAsync(scope, Roles.CashierAccountant);
         (
             await access.SetUserAccessAsync(
@@ -656,7 +664,7 @@ public sealed class AuditReadTests : TestBase
     )
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var access = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var role = await RoleAsync(scope, roleName);
         var properties = q.HasValue ? new[] { p, q.Value } : new[] { p };
         (

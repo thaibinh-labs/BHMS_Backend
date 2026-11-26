@@ -466,7 +466,7 @@ public sealed class RoomCreationTests : TestBase
         var handler = new CreateRoomCommandHandler(
             context,
             services.GetRequiredService<IUser>(),
-            services.GetRequiredService<IAccessService>(),
+            services.GetRequiredService<IAccessReader>(),
             audit,
             classifier,
             services.GetRequiredService<IMapper>(),
