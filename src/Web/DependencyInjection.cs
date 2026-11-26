@@ -84,7 +84,6 @@ public static class DependencyInjection
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
         });
 
-        builder.Services.AddSingleton<TenantRateLimitPolicy>();
         builder.Services.ConfigureHttpJsonOptions(options =>
         {
             // A misspelled member must fail, not be dropped: an omitted optional member can mean

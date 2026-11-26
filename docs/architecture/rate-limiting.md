@@ -52,17 +52,18 @@ from either is the same `429`.
 | Global, anonymous | Client IP | Token bucket | 20 tokens, 1 per second (60 per minute) | Every endpoint not exempt |
 | `login` | Client IP | Fixed window | 10 per minute | `POST users/login` |
 | `refresh` | Client IP | Fixed window | 60 per minute | `POST users/refresh` |
-| `credential-change` | User id | Sliding window, 6 segments | 10 per minute | `POST users/change-password`, `POST users/{userId}/reset-password` |
-| `sensitive-create` | User id | Sliding window, 6 segments | 20 per minute | `POST properties/{propertyId}/tenants` |
-| `sensitive-search` | User id | Sliding window, 6 segments | 120 per minute | `POST properties/{propertyId}/tenants/search`, `POST tenants/search` |
-| `upload` | User id | Sliding window, 6 segments | 20 per minute | `PUT .../tenants/{tenantId}/attachments/{side}`, `POST .../contracts/{contractId}/attachments` |
+| `credential-change` | User id | Fixed window | 10 per minute | `POST users/change-password`, `POST users/{userId}/reset-password` |
+| `sensitive-create` | User id | Fixed window | 20 per minute | `POST properties/{propertyId}/tenants` |
+| `sensitive-search` | User id | Fixed window | 120 per minute | `POST properties/{propertyId}/tenants/search`, `POST tenants/search` |
+| `upload` | User id | Fixed window | 20 per minute | `PUT .../tenants/{tenantId}/attachments/{side}`, `POST .../contracts/{contractId}/attachments` |
 
 Why these algorithms:
 
 - **Token bucket for the global limit:** a page load sends a burst of reads. A bucket absorbs the
   burst and still caps the sustained rate.
-- **Fixed window for login:** the strictest, simplest count for anonymous credential attempts.
-- **Sliding window for user policies:** no doubled burst at a window edge, which a fixed window allows.
+- **Fixed window for the named policies:** the limiter reports an exact `Retry-After`. A sliding window
+  would stop the doubled burst a fixed window allows at its edge, but its limiter reports no
+  `Retry-After`, which the contract requires. At 10 to 120 per minute the edge burst is acceptable.
 
 `refresh` has its own partition so silent token renewal from one office IP does not use up the login
 attempts. `credential-change` is per user: the caller is signed in, so office staff behind one IP no

@@ -29,7 +29,7 @@ returns a generic 401 without revealing unknown, inactive, locked, or incorrect-
 Login is limited to 10 requests per minute and refresh to 60, each counted per client IP in fixed
 windows. Refresh has its own count, so silent token renewal doesn't use up login attempts. Changing
 your own password and an Owner resetting another user's password share the `credential-change` limit
-of 10 per minute, counted per signed-in user in a sliding window. No request is queued. The limits are
+of 10 per minute, counted per signed-in user in a fixed window. No request is queued. The limits are
 configurable; see the [rate limiting design](../../architecture/rate-limiting.md). Rate rejection is 429 with a `Retry-After` header in
 whole seconds; clients should wait at least that long before retrying.
 

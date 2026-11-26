@@ -9,6 +9,7 @@ using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
+using BHMS_Backend.Infrastructure.Idempotency;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -174,8 +175,11 @@ public sealed class TenantReplayAndLimitTests : TestBase
             );
             allowed.StatusCode.ShouldBe(HttpStatusCode.Created);
         }
+        var keysBefore = await TestApp.CountAsync<IdempotencyRecord>();
         using var limited = await CreateAsync(token, property.Id, new { fullName = "Over" });
         await ProblemAsync(limited, (HttpStatusCode)429, "http_error");
+        // The limiter answers before the idempotency filter, so the key stays unused.
+        (await TestApp.CountAsync<IdempotencyRecord>()).ShouldBe(keysBefore);
         int.Parse(limited.Headers.GetValues("Retry-After").Single()).ShouldBeInRange(1, 60);
         using var otherUser = await CreateAsync(
             otherToken,

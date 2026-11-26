@@ -458,6 +458,13 @@ public sealed class TenantProfileTests : TestBase
             "IdentityDocument.IssueDate"
         );
 
+        // A second user, so these requests stay under the per-user create limit.
+        var bindingToken = await StaffAsync(
+            owner,
+            "ten-rules-binding@local",
+            property,
+            Roles.Manager
+        );
         foreach (
             var json in new[]
             {
@@ -472,14 +479,14 @@ public sealed class TenantProfileTests : TestBase
         )
         {
             using var unknown = await CreateAsync(
-                token,
+                bindingToken,
                 property.Id,
                 new StringContent(json, Encoding.UTF8, "application/json")
             );
             await ProblemAsync(unknown, HttpStatusCode.BadRequest, "validation_failed");
         }
         using var missingKey = await CreateAsync(
-            token,
+            bindingToken,
             property.Id,
             new { fullName = "A" },
             sendKey: false

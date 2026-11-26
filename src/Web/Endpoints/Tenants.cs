@@ -1,5 +1,4 @@
 using AutoMapper;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 using BHMS_Backend.Application.Tenants.Commands.DeactivateTenant;
@@ -15,6 +14,7 @@ using BHMS_Backend.Application.Tenants.Queries.GetTenantContractRoles;
 using BHMS_Backend.Application.Tenants.Queries.GetTenantOccupancies;
 using BHMS_Backend.Application.Tenants.Queries.SearchTenants;
 using BHMS_Backend.Web.Contracts;
+using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -32,7 +32,7 @@ public sealed class Tenants : IEndpointGroup
         groupBuilder
             .MapPost(CreateTenant)
             .Produces<TenantCreatedResponse>(StatusCodes.Status201Created)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .WithRateLimit(RateLimitPolicies.SensitiveCreate)
             .WithIdempotency(Capabilities.TenantManage, propertyScoped: true, required: true);
         groupBuilder
             .MapPost(SearchTenants, "/search")
@@ -93,19 +93,9 @@ public sealed class Tenants : IEndpointGroup
         [FromBody] CreateTenantRequest request,
         ISender sender,
         IMapper mapper,
-        IUser user,
-        TenantRateLimitPolicy limits,
-        HttpContext http,
         CancellationToken cancellationToken
     )
     {
-        if (
-            user.Id is { } userId
-            && TenantRateLimitPolicy.Reject(limits.Create, userId, http) is { } rejected
-        )
-        {
-            return rejected;
-        }
         var result = await sender.Send(
             new CreateTenantCommand(
                 propertyId,
