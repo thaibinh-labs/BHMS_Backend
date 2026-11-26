@@ -3,7 +3,7 @@ using BHMS_Backend.Infrastructure.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace BHMS_Backend.Infrastructure.Data.Configurations;
+namespace BHMS_Backend.Infrastructure.Data.Configurations.Audit;
 
 internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEvent>
 {
