@@ -20,6 +20,8 @@ public sealed class TransactionBehaviourTests
     private Mock<IDatabaseExceptionClassifier> _classifier = null!;
     private Mock<IAuditService> _audit = null!;
     private CurrentAccess _currentAccess = null!;
+    private Mock<IFileStore> _files = null!;
+    private PendingFileDeletes _pendingFiles = null!;
 
     [SetUp]
     public void SetUp()
@@ -35,6 +37,20 @@ public sealed class TransactionBehaviourTests
             .Callback(() => _events.Add("deny"))
             .Returns(Task.CompletedTask);
         _currentAccess = new CurrentAccess();
+        _files = new Mock<IFileStore>(MockBehavior.Strict);
+        _files
+            .Setup(files =>
+                files.DeleteAfterCommitAsync(
+                    It.IsAny<IEnumerable<string>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback(
+                (IEnumerable<string> keys, CancellationToken _) =>
+                    _events.Add("delete " + string.Join(',', keys))
+            )
+            .Returns(Task.CompletedTask);
+        _pendingFiles = new PendingFileDeletes();
         _currentAccess.SetAuditActor(Actor);
         var transaction = new Mock<IApplicationTransaction>(MockBehavior.Strict);
         transaction
@@ -183,6 +199,26 @@ public sealed class TransactionBehaviourTests
         );
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task FilesShouldBeDeletedForTheOutcomeOnly(bool succeed)
+    {
+        var result = await Run(
+            new Command(),
+            () =>
+            {
+                _pendingFiles.AfterCommit("released");
+                _pendingFiles.AfterRollback("written");
+                return succeed
+                    ? Result<int>.Success(1)
+                    : Result<int>.Failure(ApplicationErrors.Validation("name", "Required."));
+            }
+        );
+
+        result.IsSuccess.ShouldBe(succeed);
+        _events[^1].ShouldBe(succeed ? "delete released" : "delete written");
+    }
+
     [Test]
     public async Task OtherRequestsShouldRunWithoutATransaction()
     {
@@ -190,7 +226,9 @@ public sealed class TransactionBehaviourTests
             _context.Object,
             _classifier.Object,
             _audit.Object,
-            _currentAccess
+            _currentAccess,
+            _files.Object,
+            _pendingFiles
         );
 
         (
@@ -205,7 +243,9 @@ public sealed class TransactionBehaviourTests
             _context.Object,
             _classifier.Object,
             _audit.Object,
-            _currentAccess
+            _currentAccess,
+            _files.Object,
+            _pendingFiles
         ).Handle(
             command,
             _ =>

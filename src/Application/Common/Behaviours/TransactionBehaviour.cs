@@ -10,13 +10,16 @@ namespace BHMS_Backend.Application.Common.Behaviours;
 /// Runs a transactional command in one Serializable transaction with one attempt. A successful
 /// result is saved and committed; anything else rolls back. A write conflict returns 409 and a
 /// named unique-constraint violation returns the command's duplicate error. A business rejection
-/// that carries a reason code is audited as denied after the rollback.
+/// that carries a reason code is audited as denied after the rollback. Files the command released
+/// or wrote are deleted once the outcome is known.
 /// </summary>
 public sealed class TransactionBehaviour<TRequest, TResponse>(
     IApplicationDbContext context,
     IDatabaseExceptionClassifier databaseExceptions,
     IAuditService auditService,
     ICurrentAccess currentAccess,
+    IFileStore files,
+    PendingFileDeletes pendingFiles,
     IMutationCommitHook? commitHook = null
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -67,6 +70,10 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
             if (!committed)
             {
                 context.ClearTracking();
+            }
+            if (pendingFiles.For(committed) is { Count: > 0 } keys)
+            {
+                await files.DeleteAfterCommitAsync(keys, CancellationToken.None);
             }
         }
         if (response.IsFailure && response.Error.DenialReasonCode is { } reason)

@@ -29,6 +29,7 @@ public static class DependencyInjection
     )
     {
         services.AddScoped<CurrentAccess>();
+        services.AddScoped<PendingFileDeletes>();
         services.AddScoped<ICurrentAccess>(services =>
             services.GetRequiredService<CurrentAccess>()
         );

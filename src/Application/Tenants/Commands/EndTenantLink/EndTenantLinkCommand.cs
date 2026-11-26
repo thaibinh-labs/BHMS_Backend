@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Auditing;
@@ -12,7 +13,7 @@ public sealed record EndTenantLinkCommand(
     Guid TenantId,
     uint Version,
     string? Reason = null
-) : IRequest<Result<TenantUpdatedDto>>, IPropertyRequest, IAuditedRequest
+) : IRequest<Result<TenantUpdatedDto>>, IPropertyRequest, IAuditedRequest, ITransactionalRequest
 {
     public AuditOperationDefinition AuditOperation => TenantAuditDefinitions.EndLink;
     public Guid? AuditResourceId => TenantId;

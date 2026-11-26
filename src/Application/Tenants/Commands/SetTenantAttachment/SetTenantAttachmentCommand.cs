@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Auditing;
@@ -17,7 +18,11 @@ public sealed record SetTenantAttachmentCommand(
     uint Version,
     Stream Content,
     long Length
-) : IRequest<Result<TenantUpdatedDto>>, IConditionalPropertyCapabilities, IAuditedRequest
+)
+    : IRequest<Result<TenantUpdatedDto>>,
+        IConditionalPropertyCapabilities,
+        IAuditedRequest,
+        ITransactionalRequest
 {
     // Files are identity documents: writing one needs sensitive read as well.
     public IReadOnlyCollection<string> RequiredPropertyCapabilities =>
