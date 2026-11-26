@@ -204,7 +204,9 @@ group. The order keeps the build green and the tests passing after every commit.
   unused audit actions and reason codes, keeping their display labels so existing events still read.
 - [x] 4.4 Reduce `IAccessStore` and `AccessStore` to users, assignments, the Owner flag and the
   active-Owner count.
-- [ ] 4.5 Reduce `AccessInvariantsInterceptor` to the rules that still apply.
+- [x] 4.5 Reduce `AccessInvariantsInterceptor` to the rules that still apply. Grant, permission definition and
+  role mapping guards are gone; role ownership, membership eligibility and the protected Owner role
+  guards stay until the role column and table changes in group 5.
 
 ### 5. Data
 
@@ -358,3 +360,8 @@ cover only removed features and are deleted in the commit that removes the featu
   Infrastructure unit tests and Infrastructure.IntegrationTests passed.
 - 2026-11-26: item 3.2 delivered. Access administration capabilities are Owner-only in the
   catalogue. Application unit (484), Application functional (476) and Web functional (245) passed.
+- 2026-11-26: group 4 delivered in five commits. Role editing, Property role lists, member access
+  routes and grants are removed; only an Owner administers access; the access contract is rewritten
+  for fixed roles. Application unit (480), Infrastructure unit (72) and integration (42),
+  Application functional (461) and Web functional (245) passed after the last commit. The now unused
+  role messages in `AccessMessages` are left for the close-out.

@@ -1,4 +1,3 @@
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -92,49 +91,6 @@ internal sealed class AccessInvariantsInterceptor : SaveChangesInterceptor
             }
         }
 
-        if (
-            context
-                .ChangeTracker.Entries<UserPropertyGrant>()
-                .Any(entry =>
-                    (entry.State is EntityState.Added or EntityState.Modified)
-                    && entry.Entity.IsActive
-                    && !CapabilityCatalog.IsPropertyEligible(entry.Entity.CapabilityKey)
-                )
-        )
-        {
-            throw new InvalidOperationException(
-                "Individual grants must reference known property-eligible capabilities."
-            );
-        }
-
-        if (
-            context
-                .ChangeTracker.Entries<PermissionDefinition>()
-                .Any(entry =>
-                    entry.State == EntityState.Added && !CapabilityCatalog.IsKnown(entry.Entity.Key)
-                )
-        )
-        {
-            throw new InvalidOperationException(
-                "PermissionDefinition keys must come from the code-owned capability catalog."
-            );
-        }
-
-        if (
-            context
-                .ChangeTracker.Entries<RolePermission>()
-                .Any(entry =>
-                    entry.Entity.IsActive
-                    && entry.State is EntityState.Added or EntityState.Modified
-                    && !CapabilityCatalog.IsKnown(entry.Entity.PermissionKey)
-                )
-        )
-        {
-            throw new InvalidOperationException(
-                "RolePermission cannot activate an unknown capability key."
-            );
-        }
-
         foreach (var entry in context.ChangeTracker.Entries<ApplicationRole>())
         {
             var wasProtected =
@@ -181,36 +137,6 @@ internal sealed class AccessInvariantsInterceptor : SaveChangesInterceptor
                     );
                 }
             }
-        }
-
-        var affectedCriticalMappings = context
-            .ChangeTracker.Entries<RolePermission>()
-            .Where(entry =>
-                CapabilityCatalog.CriticalOwnerKeys.Contains(entry.Entity.PermissionKey)
-                && (
-                    entry.State == EntityState.Deleted
-                    || (entry.State == EntityState.Modified && !entry.Entity.IsActive)
-                )
-            )
-            .Select(entry => entry.Entity.RoleId)
-            .Distinct()
-            .ToArray();
-        if (affectedCriticalMappings.Length == 0)
-        {
-            return;
-        }
-
-        var affectsProtectedRole = await context
-            .Roles.AsNoTracking()
-            .AnyAsync(
-                role => affectedCriticalMappings.Contains(role.Id) && role.IsProtected,
-                cancellationToken
-            );
-        if (affectsProtectedRole)
-        {
-            throw new InvalidOperationException(
-                "Critical access-management capabilities cannot be removed from the protected Owner role."
-            );
         }
     }
 }
