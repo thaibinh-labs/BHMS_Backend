@@ -98,12 +98,11 @@ public sealed class HierarchyAuthorizationTests : TestBase
                 token,
                 method,
                 secondPath + suffix,
-                new
+                operation switch
                 {
-                    Code = "BORROW",
-                    Name = "Forbidden",
-                    Reason = "Private reason",
-                    Version = version,
+                    "create" => new { Code = "BORROW", Name = "Forbidden" },
+                    "update" => new { Name = "Forbidden", Version = version },
+                    _ => (object)new { Reason = "Private reason", Version = version },
                 }
             );
             await BuildingHierarchyTests.AssertProblemAsync(
@@ -132,15 +131,13 @@ public sealed class HierarchyAuthorizationTests : TestBase
                 token,
                 method,
                 outsidePath + suffix,
-                method == HttpMethod.Get
-                    ? null
-                    : new
-                    {
-                        Code = "OUTSIDE",
-                        Name = "Forbidden",
-                        Reason = "Private reason",
-                        Version = version,
-                    }
+                operation switch
+                {
+                    "detail" => null,
+                    "create" => new { Code = "OUTSIDE", Name = "Forbidden" },
+                    "update" => new { Name = "Forbidden", Version = version },
+                    _ => (object)new { Reason = "Private reason", Version = version },
+                }
             );
             hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         }

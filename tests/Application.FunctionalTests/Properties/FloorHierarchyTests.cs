@@ -71,6 +71,24 @@ public sealed class FloorHierarchyTests : TestBase
         await HierarchyTestSupport.AssignAsync(owner, manager, property, Roles.Manager);
         var token = await HierarchyTestSupport.TokenAsync(manager);
         var path = Path(property.Id, building.Id);
+        // Parents come from the route only; a body that names them is rejected, not ignored.
+        using var withParents = await HierarchyTestSupport.SendAsync(
+            token,
+            HttpMethod.Post,
+            path,
+            new
+            {
+                Code = "f-02",
+                Name = "Second",
+                PropertyId = Guid.NewGuid(),
+                BuildingId = Guid.NewGuid(),
+            }
+        );
+        await BuildingHierarchyTests.AssertProblemAsync(
+            withParents,
+            HttpStatusCode.BadRequest,
+            "validation_failed"
+        );
         using var created = await HierarchyTestSupport.SendAsync(
             token,
             HttpMethod.Post,
@@ -80,8 +98,6 @@ public sealed class FloorHierarchyTests : TestBase
                 Code = " f-01 ",
                 Name = " First ",
                 DisplayOrder = 0,
-                PropertyId = Guid.NewGuid(),
-                BuildingId = Guid.NewGuid(),
             }
         );
         var floor = await HierarchyTestSupport.ReadAsync<FloorResponse>(
@@ -379,14 +395,12 @@ public sealed class FloorHierarchyTests : TestBase
                 token,
                 method,
                 $"{Path(first.Id, sibling.Id)}/{floor.Id}{suffix}",
-                operation == "detail"
-                    ? null
-                    : new
-                    {
-                        Name = "Wrong",
-                        Reason = "Wrong",
-                        floor.Version,
-                    }
+                operation switch
+                {
+                    "detail" => null,
+                    "update" => new { Name = "Wrong", floor.Version },
+                    _ => new { Reason = "Wrong", floor.Version },
+                }
             );
             response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         }
