@@ -36,7 +36,8 @@ public sealed class Tenants : IEndpointGroup
             .WithIdempotency(Capabilities.TenantManage, propertyScoped: true, required: true);
         groupBuilder
             .MapPost(SearchTenants, "/search")
-            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK);
+            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK)
+            .WithRateLimit(RateLimitPolicies.SensitiveSearch);
         groupBuilder
             .MapGet(GetTenant, "/{tenantId:guid}")
             .Produces<TenantResponse>(StatusCodes.Status200OK);
@@ -64,6 +65,7 @@ public sealed class Tenants : IEndpointGroup
         groupBuilder
             .MapPut(SetTenantAttachment, "/{tenantId:guid}/attachments/{side}")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK)
+            .WithRateLimit(RateLimitPolicies.Upload)
             // A little over the 5 MB file limit, so a larger file is a 400 and a huge one never loads.
             .WithMetadata(new RequestSizeLimitAttribute(AttachmentRequestLimit));
         groupBuilder

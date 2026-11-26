@@ -15,6 +15,12 @@ public static class RateLimitPolicies
     /// <summary>Creating records whose duplicate check reveals hidden data, per signed-in user.</summary>
     public const string SensitiveCreate = "sensitive-create";
 
+    /// <summary>Searching personal data, per signed-in user.</summary>
+    public const string SensitiveSearch = "sensitive-search";
+
+    /// <summary>Uploading a file, per signed-in user.</summary>
+    public const string Upload = "upload";
+
     /// <summary>Requests per window when configuration sets no value.</summary>
     internal static readonly IReadOnlyDictionary<string, int> DefaultPermitLimits = new Dictionary<
         string,
@@ -25,5 +31,7 @@ public static class RateLimitPolicies
         [Refresh] = 60,
         [CredentialChange] = 10,
         [SensitiveCreate] = 20,
+        [SensitiveSearch] = 120,
+        [Upload] = 20,
     };
 }

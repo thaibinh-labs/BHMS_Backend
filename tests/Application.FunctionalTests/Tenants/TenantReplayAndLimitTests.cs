@@ -159,7 +159,7 @@ public sealed class TenantReplayAndLimitTests : TestBase
     }
 
     [Test]
-    public async Task CreateShouldBeLimitedPerUserAndSearchShouldNot()
+    public async Task CreateLimitShouldBePerUserAndNotCountSearches()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var property = await HierarchyTestSupport.AddPropertyAsync("TEN-LIMIT");
@@ -188,7 +188,7 @@ public sealed class TenantReplayAndLimitTests : TestBase
         );
         otherUser.StatusCode.ShouldBe(HttpStatusCode.Created);
 
-        // Searching, by document number too, is not limited; only creation is.
+        // Searches have their own, wider limit; the create limit never blocks them.
         for (var index = 0; index < 12; index++)
         {
             using var search = await SearchAsync(

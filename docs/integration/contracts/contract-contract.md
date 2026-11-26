@@ -327,6 +327,8 @@ A Contract holds scans or photos of the signed paper (DEC-086, section 14.5).
 - **Limits:** at most 5 files per Contract, each at most 10 MB. A sixth file returns `409
   lifecycle_conflict`; remove one first. An empty or larger file returns `400 validation_failed`
   on `File`.
+- **Rate:** at most 20 uploads per minute per user (`upload` policy, shared with Tenant files); more
+  returns `429` with `Retry-After`.
 - **Type:** an image or a PDF, decided from the first bytes, never from the client's content type or
   file name: JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF. Anything else is `400 validation_failed`
   on `File`. There is no virus scanning.

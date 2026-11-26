@@ -25,6 +25,7 @@ internal static class RateLimitingExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(Global);
             options.AddPolicy(
                 RateLimitPolicies.Login,
                 context => FixedWindow(context, RateLimitPolicies.Login, RateLimitPartitions.ByIp)
@@ -50,6 +51,20 @@ internal static class RateLimitingExtensions
                         RateLimitPolicies.SensitiveCreate,
                         RateLimitPartitions.ByUser
                     )
+            );
+            options.AddPolicy(
+                RateLimitPolicies.SensitiveSearch,
+                context =>
+                    FixedWindow(
+                        context,
+                        RateLimitPolicies.SensitiveSearch,
+                        RateLimitPartitions.ByUser
+                    )
+            );
+            options.AddPolicy(
+                RateLimitPolicies.Upload,
+                context =>
+                    FixedWindow(context, RateLimitPolicies.Upload, RateLimitPartitions.ByUser)
             );
             options.OnRejected = OnRejectedAsync;
         });
@@ -81,6 +96,26 @@ internal static class RateLimitingExtensions
         );
     }
 
+    // A token bucket lets a page load send its burst of reads and still caps the sustained rate.
+    private static RateLimitPartition<string> Global(HttpContext context)
+    {
+        var global = context
+            .RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>()
+            .Value.Global;
+        var limit = context.User.Identity?.IsAuthenticated == true ? global.User : global.Anonymous;
+        return RateLimitPartition.GetTokenBucketLimiter(
+            RateLimitPartitions.ByUser(context),
+            _ => new TokenBucketRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                QueueLimit = 0,
+                ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                TokenLimit = limit.TokenLimit,
+                TokensPerPeriod = limit.TokensPerSecond,
+            }
+        );
+    }
+
     private static PolicyLimit LimitOf(HttpContext context, string policy) =>
         context
             .RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>()
@@ -98,7 +133,7 @@ internal static class RateLimitingExtensions
             .CreateLogger(typeof(RateLimitingExtensions))
             .RateLimitRejected(
                 http.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName
-                    ?? "global"
+                    ?? "none"
             );
         // Status code pages write the shared 429 problem body.
         return ValueTask.CompletedTask;

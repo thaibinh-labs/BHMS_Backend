@@ -24,6 +24,10 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
             // Bootstrap tests supply their own explicit options.
             .UseSetting("Idempotency:DigestKeyId", "test-1")
             .UseSetting("Idempotency:DigestKey", "2hE8qD5Vsm6bnAxuUaZXkXf6FGRaFMIm2frIRzDLZ44=")
+            .UseSetting("RateLimiting:Global:User:TokenLimit", "100000")
+            .UseSetting("RateLimiting:Global:User:TokensPerSecond", "100000")
+            .UseSetting("RateLimiting:Global:Anonymous:TokenLimit", "100000")
+            .UseSetting("RateLimiting:Global:Anonymous:TokensPerSecond", "100000")
             .UseSetting("Identity:BootstrapOwner:Enabled", "false")
             .UseSetting("Identity:BootstrapOwner:Email", "")
             .UseSetting("Identity:BootstrapOwner:Password", "");

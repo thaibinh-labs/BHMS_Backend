@@ -34,7 +34,9 @@ Generic titles now use BHMS resource wording consistently instead of framework-t
 Explicit login copy remains explicit. Service-written errors use a safe localized plaintext title
 when the JSON writer declines content negotiation; typed Problem results retain their framework
 JSON fallback. No raw provider/exception text is added. Existing type URI and code behavior remains
-unchanged, including the `http_error` code for 429 and other fallback HTTP statuses.
+unchanged, including the `http_error` code for 429 and other fallback HTTP statuses. Every endpoint
+can return 429 with a `Retry-After` header in whole seconds once a rate limit is reached; the
+[rate limiting design](../architecture/rate-limiting.md) lists the limits.
 
 ## Error taxonomy
 

@@ -1,6 +1,7 @@
 using AutoMapper;
 using BHMS_Backend.Application.Tenants.Queries.SearchTenantsInScope;
 using BHMS_Backend.Web.Contracts;
+using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BHMS_Backend.Web.Endpoints;
@@ -16,7 +17,8 @@ public sealed class TenantScope : IEndpointGroup
         groupBuilder.AddEndpointFilter<NoStoreFilter>();
         groupBuilder
             .MapPost(SearchTenantsInScope, "/search")
-            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK);
+            .Produces<PageResponse<TenantSummaryResponse>>(StatusCodes.Status200OK)
+            .WithRateLimit(RateLimitPolicies.SensitiveSearch);
     }
 
     [EndpointSummary("Search Tenants in the whole scope")]

@@ -175,8 +175,9 @@ Before running more than one replica:
 
 ## 9. Observability
 
-- `OnRejected` logs one warning per rejection (event 3001) with the policy name, or `global`, never the
-  user id or address, following [safe observability](../operations/safe-observability.md).
+- `OnRejected` logs one warning per rejection (event 3001) with the endpoint's policy name, or `none`,
+  never the user id or address. The framework does not say whether the global limit or the named
+  policy rejected the request, following [safe observability](../operations/safe-observability.md).
 - ServiceDefaults adds the `Microsoft.AspNetCore.RateLimiting` meter, so lease and rejection counts reach
   the OpenTelemetry exporter.
 
