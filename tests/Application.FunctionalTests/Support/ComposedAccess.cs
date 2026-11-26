@@ -91,38 +91,6 @@ internal sealed class ComposedAccess : IAccessReader
             : Result<PropertyAccess>.Success(result.Value.Access);
     }
 
-    public Task<Result<RoleAccessDto>> CreatePropertyRoleAsync(
-        Guid actorId,
-        Guid propertyId,
-        string name,
-        IReadOnlyCollection<string> capabilities
-    ) =>
-        new CreatePropertyRoleCommandHandler(As(actorId), _store, _mutations).Handle(
-            new CreatePropertyRoleCommand(propertyId, name, capabilities),
-            CancellationToken.None
-        );
-
-    public Task<Result<RoleAccessDto>> UpdateScopedRoleAsync(
-        Guid actorId,
-        Guid? propertyId,
-        Guid roleId,
-        Guid version,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive
-    )
-    {
-        var handler = new UpdateRoleCommandHandler(As(actorId), _store, _reader, _mutations);
-        return propertyId is { } id
-            ? handler.Handle(
-                new UpdatePropertyRoleCommand(id, roleId, version, capabilities, isActive),
-                CancellationToken.None
-            )
-            : handler.Handle(
-                new UpdateRoleCommand(roleId, version, capabilities, isActive),
-                CancellationToken.None
-            );
-    }
-
     public Task<Result<PropertyAccess>> GetPropertyAccessAsync(
         Guid userId,
         Guid propertyId,

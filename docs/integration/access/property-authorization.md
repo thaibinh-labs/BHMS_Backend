@@ -50,11 +50,7 @@ All administration endpoints require authentication. Global account discovery an
 | GET/PUT /api/v1/users/{userId}/access | Owner full target document/write: accessVersion, isGlobalOwner, assignments [{propertyId, roleId, extraCapabilities}] |
 | GET /api/v1/properties/{propertyId}/users | Property member discovery only; search/page/pageSize |
 | GET/PUT /api/v1/properties/{propertyId}/users/{userId}/access | Property membership only; write accessVersion, roleId, extraCapabilities. Null roleId removes membership; no other assignments in response. Responses add the member's `displayName` (falls back to user name, email, then id); an unknown `userId` returns 404 `resource_not_found` |
-| GET /api/v1/roles | Owner shared default discovery |
-| PUT /api/v1/roles/{roleId} | Owner shared default edit: version, isActive, capabilities |
-| GET /api/v1/properties/{propertyId}/roles | Authorized property admin discovers shared operational defaults and local roles |
-| POST /api/v1/properties/{propertyId}/roles | access.roles.manage: name, capabilities; creates property-owned custom role |
-| PUT /api/v1/properties/{propertyId}/roles/{roleId} | access.roles.manage: version, isActive, capabilities; local custom role only |
+| GET /api/v1/roles | Owner: the fixed roles (Manager, Cashier/Accountant, protected Owner) with their capabilities; roles cannot be created or edited |
 | GET /api/v1/access/capabilities | Owner known capability catalog and property eligibility |
 
 GUID revisions are opaque equality values, not counters. Successful mutations return the current revision; a user or member access write that changes nothing keeps the revision and the user's sessions. Shared Role edits can change a target user revision between member reads/writes, so clients must reload on conflict. A successful self-independent role change may invalidate the editing actor’s token if the actor is also assigned that role; authenticate again as needed.

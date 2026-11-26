@@ -121,39 +121,6 @@ public sealed class AccessAssignments(IAccessStore store, IAccessReader reader)
         return Result.Success();
     }
 
-    /// <summary>The capabilities a role may hold, and that the actor may hand out.</summary>
-    public static Result ValidateRoleCapabilities(
-        IReadOnlyCollection<string> capabilities,
-        AuditActorSnapshot actor,
-        bool propertyEligible
-    )
-    {
-        var shape = AccessInputRules.Capabilities(capabilities);
-        if (shape.IsFailure)
-        {
-            return shape;
-        }
-        if (!capabilities.All(CapabilityCatalog.IsKnown))
-        {
-            return Invalid(
-                AccessFields.Capabilities,
-                AccessMessages.KnownCapabilityRequired,
-                AuditReasonCode.UnknownCapability
-            );
-        }
-        if (propertyEligible && !capabilities.All(CapabilityCatalog.IsPropertyEligible))
-        {
-            return Invalid(
-                AccessFields.Capabilities,
-                AccessMessages.OperationalOwnerCapabilities,
-                AuditReasonCode.ProtectedOwner
-            );
-        }
-        return capabilities.All(actor.Capabilities.Contains)
-            ? Result.Success()
-            : Result.Failure(AccessErrors.Forbidden(AuditReasonCode.GrantBeyondActor));
-    }
-
     private static Result Invalid(string field, string message, string reason) =>
         Result.Failure(ApplicationErrors.Validation(field, message, reason));
 }

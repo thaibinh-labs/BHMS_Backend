@@ -5,7 +5,6 @@ using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -37,7 +36,6 @@ public sealed class AccessOutcomeContractTests : TestBase
                 AuditReasonCode.InvalidAssignment
             ),
             ("readability", ApplicationErrorKind.Validation, AuditReasonCode.InvalidAssignment),
-            ("protected-state", ApplicationErrorKind.Lifecycle, AuditReasonCode.ProtectedOwner),
             (
                 "stale-user",
                 ApplicationErrorKind.Concurrency,
@@ -120,22 +118,6 @@ public sealed class AccessOutcomeContractTests : TestBase
             body = new ReplaceUserAccessRequest(staffVersion, false, null!);
             invoke = async () =>
                 await access.SetUserAccessAsync(actingUser, staff, staffVersion, false, null!);
-        }
-        else if (scenario == "protected-state")
-        {
-            var revision = protectedRole.AccessVersion;
-            string[] capabilities = [.. CapabilityCatalog.KnownKeys];
-            path = $"/api/v1/roles/{protectedRole.Id:D}";
-            body = new UpdateRoleRequest(revision, false, capabilities);
-            invoke = async () =>
-                await access.UpdateScopedRoleAsync(
-                    actingUser,
-                    null,
-                    protectedRole.Id,
-                    revision,
-                    capabilities,
-                    false
-                );
         }
         else
         {

@@ -154,7 +154,7 @@ public sealed class AuditContractTests : TestBase
 
     [TestCase("Property")]
     [TestCase("Account")]
-    [TestCase("Role")]
+    [TestCase("Access")]
     public async Task InvalidRequiredAuditShouldRollbackBusinessChangesWithoutDenial(string module)
     {
         var owner = await UserAsync("guard-owner", Roles.Owner);
@@ -191,15 +191,17 @@ public sealed class AuditContractTests : TestBase
                 },
                 _ => async () =>
                 {
-                    (
-                        await sender.Send(
-                            new CreatePropertyRoleCommand(
-                                property,
-                                "Must rollback role",
-                                [Capabilities.PropertyRead]
-                            )
+                    var cashier = await services
+                        .GetRequiredService<ApplicationDbContext>()
+                        .Roles.SingleAsync(value => value.Name == Roles.CashierAccountant);
+                    await sender.Send(
+                        new ReplaceUserAccessCommand(
+                            staff,
+                            await access.GetAccessVersionAsync(staff),
+                            false,
+                            [new(property, cashier.Id, [])]
                         )
-                    ).ShouldSucceed();
+                    );
                 },
             };
             await Should.ThrowAsync<AuditContractViolationException>(change);
@@ -210,9 +212,7 @@ public sealed class AuditContractTests : TestBase
         (await db.Properties.AsNoTracking().ToListAsync()).ShouldNotContain(value =>
             value.Code.Value == "MUST-ROLLBACK"
         );
-        (
-            await db.Roles.AnyAsync(value => value.DisplayName == "Must rollback role")
-        ).ShouldBeFalse();
+        (await db.UserPropertyScopes.AnyAsync(value => value.UserId == staff)).ShouldBeFalse();
         (await db.Users.SingleAsync(value => value.Id == staff)).IsActive.ShouldBeTrue();
         (await db.AuditEvents.CountAsync()).ShouldBe(0);
     }

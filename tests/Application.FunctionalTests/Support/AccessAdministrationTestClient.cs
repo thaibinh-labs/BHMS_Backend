@@ -51,52 +51,6 @@ internal static class AccessAdministrationTestClient
             : Result<PropertyAccess>.Success(result.Value.Access);
     }
 
-    public static Task<Result<RoleAccessDto>> CreatePropertyRoleAsync(
-        this IAccessReader _,
-        Guid actorId,
-        Guid propertyId,
-        string name,
-        IReadOnlyCollection<string> capabilities,
-        CancellationToken cancellationToken = default
-    ) =>
-        SendAsAsync(
-            actorId,
-            new CreatePropertyRoleCommand(propertyId, name, capabilities),
-            cancellationToken
-        );
-
-    public static Task<Result<RoleAccessDto>> UpdateScopedRoleAsync(
-        this IAccessReader _,
-        Guid actorId,
-        Guid? propertyId,
-        Guid roleId,
-        Guid version,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive,
-        CancellationToken cancellationToken = default
-    ) =>
-        propertyId is { } id
-            ? SendAsAsync(
-                actorId,
-                new UpdatePropertyRoleCommand(id, roleId, version, capabilities, isActive),
-                cancellationToken
-            )
-            : SendAsAsync(
-                actorId,
-                new UpdateRoleCommand(roleId, version, capabilities, isActive),
-                cancellationToken
-            );
-
-    public static Task<Result<IReadOnlyCollection<RoleAccessDto>>> GetRolesAsync(
-        this IAccessReader _,
-        Guid actorId,
-        Guid? propertyId,
-        CancellationToken cancellationToken = default
-    ) =>
-        propertyId is { } id
-            ? SendAsAsync(actorId, new GetPropertyRolesQuery(id), cancellationToken)
-            : SendAsAsync(actorId, new GetRolesQuery(), cancellationToken);
-
     public static Task<Result<PagedResult<AccessUserSummaryDto>>> GetUsersAsync(
         this IAccessReader _,
         Guid actorId,

@@ -196,7 +196,7 @@ group. The order keeps the build green and the tests passing after every commit.
 
 ### 4. Remove access features (backend)
 
-- [ ] 4.1 Remove `CreatePropertyRole`, `UpdateRole`/`UpdatePropertyRole`, the Property role list and
+- [x] 4.1 Remove `CreatePropertyRole`, `UpdateRole`/`UpdatePropertyRole`, the Property role list and
   their routes; update OpenAPI and `docs/integration/access/`.
 - [ ] 4.2 Remove grants: `ReplaceMemberAccess` and `GetMemberAccess`. `ReplaceUserAccess` takes a
   list of (Property, Role) pairs.

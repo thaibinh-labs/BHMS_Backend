@@ -56,7 +56,7 @@ public sealed class PropertyScopePolicyTests : TestBase
     }
 
     [Test]
-    public async Task WrongPropertyRoleAndOwnerMembershipShouldBeRejected()
+    public async Task OwnerRoleAndOwnerMembershipShouldBeRejected()
     {
         var owner = await UserAsync("scope-owner-a", Roles.Owner);
         var otherOwner = await UserAsync("scope-owner-b", Roles.Owner);
@@ -65,16 +65,15 @@ public sealed class PropertyScopePolicyTests : TestBase
         var q = await PropertyAsync("SCOPE-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
-        var local = (
-            await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
-        ).ShouldSucceed();
+        var ownerRole = await RoleAsync(scope, Roles.Owner);
+        var local = await RoleAsync(scope, Roles.CashierAccountant);
         (
             await service.SetUserAccessAsync(
                 owner,
                 staff,
                 service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(),
                 false,
-                [new(q, local.Id, [])]
+                [new(q, ownerRole.Id, [])]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
         (

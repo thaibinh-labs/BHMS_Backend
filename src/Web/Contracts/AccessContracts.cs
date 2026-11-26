@@ -14,17 +14,6 @@ public sealed record ReplaceMemberAccessRequest(
     [property: JsonRequired] IReadOnlyCollection<string> ExtraCapabilities
 );
 
-public sealed record CreatePropertyRoleRequest(
-    [property: JsonRequired] string Name,
-    [property: JsonRequired] IReadOnlyCollection<string> Capabilities
-);
-
-public sealed record UpdateRoleRequest(
-    [property: JsonRequired] Guid Version,
-    [property: JsonRequired] bool IsActive,
-    [property: JsonRequired] IReadOnlyCollection<string> Capabilities
-);
-
 public sealed record UserAccessResponse(
     Guid UserId,
     Guid AccessVersion,

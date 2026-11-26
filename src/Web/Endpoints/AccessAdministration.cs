@@ -5,8 +5,8 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
+
 // The Capabilities endpoint method hides the capability constants.
-using CapabilityNames = BHMS_Backend.Application.Common.Security.Capabilities;
 
 namespace BHMS_Backend.Web.Endpoints;
 
@@ -36,11 +36,6 @@ public sealed class AccessAdministration : IEndpointGroup
         );
         Configure(
             group
-                .MapPut("/roles/{roleId:guid}", SetGlobalRole)
-                .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
-        );
-        Configure(
-            group
                 .MapGet("/access/capabilities", Capabilities)
                 .Produces<CapabilityResponse[]>(StatusCodes.Status200OK)
         );
@@ -63,22 +58,6 @@ public sealed class AccessAdministration : IEndpointGroup
             group
                 .MapPut("/properties/{propertyId:guid}/users/{userId:guid}/access", SetMemberAccess)
                 .Produces<MemberAccessResponse>(StatusCodes.Status200OK)
-        );
-        Configure(
-            group
-                .MapGet("/properties/{propertyId:guid}/roles", PropertyRoles)
-                .Produces<RoleAccessResponse[]>(StatusCodes.Status200OK)
-        );
-        Configure(
-            group
-                .MapPost("/properties/{propertyId:guid}/roles", CreatePropertyRole)
-                .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
-                .WithIdempotency(CapabilityNames.AccessRolesManage, propertyScoped: true)
-        );
-        Configure(
-            group
-                .MapPut("/properties/{propertyId:guid}/roles/{roleId:guid}", SetPropertyRole)
-                .Produces<RoleAccessResponse>(StatusCodes.Status200OK)
         );
     }
 
@@ -260,93 +239,6 @@ public sealed class AccessAdministration : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<RoleAccessResponse[]>(result.Value));
-    }
-
-    [EndpointSummary("List Property roles")]
-    [EndpointDescription(
-        "Returns the shared operational defaults and Property-local roles available in the specified Property."
-    )]
-    public static async Task<IResult> PropertyRoles(
-        Guid propertyId,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(new GetPropertyRolesQuery(propertyId), cancellationToken);
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<RoleAccessResponse[]>(result.Value));
-    }
-
-    [EndpointSummary("Create Property role")]
-    [EndpointDescription(
-        "Creates a role owned by the specified Property with the provided capability set."
-    )]
-    public static async Task<IResult> CreatePropertyRole(
-        Guid propertyId,
-        [FromBody] CreatePropertyRoleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new CreatePropertyRoleCommand(propertyId, request.Name, request.Capabilities),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<RoleAccessResponse>(result.Value));
-    }
-
-    [EndpointSummary("Update shared role")]
-    [EndpointDescription(
-        "Updates the active state and capabilities of a shared default role using its expected version."
-    )]
-    public static async Task<IResult> SetGlobalRole(
-        Guid roleId,
-        [FromBody] UpdateRoleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new UpdateRoleCommand(roleId, request.Version, request.Capabilities, request.IsActive),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<RoleAccessResponse>(result.Value));
-    }
-
-    [EndpointSummary("Update Property role")]
-    [EndpointDescription(
-        "Updates the active state and capabilities of a role owned by the specified Property using its expected version."
-    )]
-    public static async Task<IResult> SetPropertyRole(
-        Guid propertyId,
-        Guid roleId,
-        [FromBody] UpdateRoleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new UpdatePropertyRoleCommand(
-                propertyId,
-                roleId,
-                request.Version,
-                request.Capabilities,
-                request.IsActive
-            ),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<RoleAccessResponse>(result.Value));
     }
 
     [EndpointSummary("List capabilities")]
