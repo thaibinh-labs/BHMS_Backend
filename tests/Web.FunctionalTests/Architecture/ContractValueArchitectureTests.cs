@@ -212,7 +212,7 @@ public sealed class ContractValueArchitectureTests
             "Created" or "Changed" => "BHMS_Backend.Application.Users.Auditing.UserAuditMarkers",
             "events" or "actors" => "BHMS_Backend.Application.Audit.AuditCursorPurposes",
             "live" or "ready" => "BHMS_Backend.Shared.HealthCheckTags",
-            "Bearer" or "bearer" => "BHMS_Backend.Web.Infrastructure.OpenApiSecurityNames",
+            "Bearer" or "bearer" => "BHMS_Backend.Web.Infrastructure.OpenApi.OpenApiSecurityNames",
             _ => null,
         };
 
