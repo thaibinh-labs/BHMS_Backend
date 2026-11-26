@@ -284,10 +284,14 @@ Notes from the move:
 
 ### 8. Query helper convention
 
-- [ ] 8.1 `TenantQueries.ActiveAt(propertyId)` replaces the 10 copies of the active-link rule.
-- [ ] 8.2 `<Aggregate>Queries.FindInPropertyAsync` for Contract, Room, Building and Floor; business
-  checks move to `<Module>Rules`.
-- [ ] 8.3 Record the convention in `docs/development/coding-standard.md`.
+- [x] 8.1 `TenantQueries.ActiveAt(propertyId)` replaces the 10 copies of the active-link rule.
+  `NotActiveAt` serves the linkable-Tenant search; `TenantReadAccess` is removed.
+- [x] 8.2 `<Aggregate>Queries.FindInPropertyAsync` for Contract, Room, Building and Floor; business
+  checks move to `<Module>Rules`. Building and Floor share `HierarchyQueries`; Contract
+  participants load through `WithParticipants()`. The route Property is loaded with `SingleAsync`,
+  because authorization already rejects a missing one; Room creation reuses the active-branch rule.
+- [x] 8.3 Record the convention in `docs/development/coding-standard.md`. Its write and
+  transaction guidance now describes `TransactionBehaviour`.
 
 ### 9. Audit reads (separate plan)
 
@@ -424,3 +428,7 @@ cover only removed features and are deleted in the commit that removes the featu
   in-transaction access checks are removed. The full suite passed: Domain unit (208), Application
   unit (404, after the executor and transaction-level handler tests were removed), Infrastructure
   unit (72) and integration (43), Application functional (459) and Web functional (245).
+- 2026-11-26: group 8 delivered in three commits. Domain unit (208), Application unit (404) and the
+  Properties, Tenants and Contracts classes of Application functional (331) passed. The
+  documentation check script needs PowerShell 7, which this machine lacks; it fails the same way
+  without these changes.
