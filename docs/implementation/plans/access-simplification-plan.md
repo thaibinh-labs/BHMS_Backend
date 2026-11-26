@@ -214,7 +214,8 @@ group. The order keeps the build green and the tests passing after every commit.
   IDs, and remove assignments that point to custom roles.
 - [x] 5.2 Migration: drop `UserPropertyGrants`, `RolePermissions`, `PermissionDefinitions` and the
   custom role rows.
-- [ ] 5.3 Update the bootstrap Owner and development seed.
+- [x] 5.3 Update the bootstrap Owner and development seed. The initialiser is the only seed: it
+  creates the three fixed role rows and the bootstrap Owner, and no longer writes capability rows.
 
 ### 6. Pipeline
 
@@ -365,3 +366,10 @@ cover only removed features and are deleted in the commit that removes the featu
   for fixed roles. Application unit (480), Infrastructure unit (72) and integration (42),
   Application functional (461) and Web functional (245) passed after the last commit. The now unused
   role messages in `AccessMessages` are left for the close-out.
+- 2026-11-26: group 5 delivered in two commits. Memberships store the role name in a checked `Role`
+  column; grant, role mapping and permission definition tables and custom role rows are dropped by
+  new migrations, covered by a migration test with rollback and reapply. The `Assignments` audit
+  value and access API now use role names; older audit events keep their role identifiers. Domain
+  unit (208), Application unit (480), Infrastructure unit (72) and integration (43), Application
+  functional (460) and Web functional (245) passed at the end of the group, after two audit test
+  expectations were updated to role names.
