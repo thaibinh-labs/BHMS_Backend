@@ -1,3 +1,4 @@
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,9 +10,16 @@ internal sealed class UserPropertyScopeConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<UserPropertyScope> builder)
     {
-        builder.ToTable("UserPropertyScopes");
+        builder.ToTable(
+            "UserPropertyScopes",
+            table =>
+                table.HasCheckConstraint(
+                    "CK_UserPropertyScopes_Role",
+                    $"\"Role\" IN ({string.Join(", ", Roles.PropertyRoles.Select(role => $"'{role}'"))})"
+                )
+        );
         builder.HasKey(scope => new { scope.UserId, scope.PropertyId });
-        builder.Property(scope => scope.RoleId).IsRequired();
+        builder.Property(scope => scope.Role).HasMaxLength(32).IsRequired();
         builder
             .HasOne<ApplicationUser>()
             .WithMany()
@@ -21,11 +29,6 @@ internal sealed class UserPropertyScopeConfiguration : IEntityTypeConfiguration<
             .HasOne<Property>()
             .WithMany()
             .HasForeignKey(scope => scope.PropertyId)
-            .OnDelete(DeleteBehavior.Restrict);
-        builder
-            .HasOne<ApplicationRole>()
-            .WithMany()
-            .HasForeignKey(scope => scope.RoleId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(scope => new { scope.PropertyId, scope.IsActive });
     }

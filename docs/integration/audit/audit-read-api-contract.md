@@ -138,7 +138,7 @@ Current producer policy:
 | Global account/bootstrap/assignment/reset fields | Owner only; null-Property event itself is Owner-only |
 | Property member `RoleId`/`Grants` changes | Owner or current `access.users.manage` at that Property |
 | Local role `Capabilities`/`IsActive` changes | Owner or current `access.roles.manage` or `access.users.manage` at that Property |
-| Actor historical role labels/capability keys | Same role-read requirement above; known keys only; hidden labels remain blank with retained IDs |
+| Actor historical role labels/capability keys | Same role-read requirement above; known keys only; hidden labels remain blank; actor roles carry only a name |
 | Hierarchy resource reference | Deactivate/reactivate producers only; create producers store codes in changes |
 | Unknown action/field/reference | Values/reason/reference redacted, including for Owner |
 
@@ -188,7 +188,7 @@ Recorded Access encodings are a deliberate client contract:
 
 | Field | Encoding |
 | --- | --- |
-| `Assignments` | `propertyId:roleId:extraCapabilities`, with assignments separated by `;` |
+| `Assignments` | `propertyId:role:`, with assignments separated by `;`; role is `Manager` or `CashierAccountant`. Events recorded before 2026-11-26 hold the role GUID and a possibly nonempty extra-capability part |
 | `RoleId` | One nonempty GUID in `D` format; null preserves absence/clearing |
 | `Grants`, `Capabilities`, assignment extra capabilities | Comma-separated capability keys; empty string means recorded empty collection |
 | `DeactivatedStaffIds` | Comma-separated nonempty GUIDs in `D` format; empty string means recorded empty collection |

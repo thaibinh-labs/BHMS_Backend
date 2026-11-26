@@ -38,13 +38,6 @@ public interface IAccessStore
         CancellationToken cancellationToken
     );
 
-    /// <summary>A role, judged for membership eligibility at <c>assignableAt</c> when given.</summary>
-    Task<AccessRoleState?> GetRoleAsync(
-        Guid roleId,
-        Guid? assignableAt,
-        CancellationToken cancellationToken
-    );
-
     Task<IReadOnlyCollection<RoleAccessDto>> ListRolesAsync(
         Guid? propertyId,
         CancellationToken cancellationToken
@@ -61,11 +54,11 @@ public interface IAccessStore
         Guid actorId,
         Guid userId,
         Guid propertyId,
-        Guid roleId,
+        string role,
         CancellationToken cancellationToken
     );
 
-    /// <summary>Ends a membership and its grants.</summary>
+    /// <summary>Ends a membership.</summary>
     Task EndMembershipAsync(
         Guid actorId,
         Guid userId,

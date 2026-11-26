@@ -7,14 +7,14 @@ public sealed class UserPropertyScope
     public UserPropertyScope(
         Guid userId,
         Guid propertyId,
-        Guid roleId,
+        string role,
         Guid actorUserId,
         DateTimeOffset occurredAtUtc
     )
     {
         UserId = userId;
         PropertyId = propertyId;
-        RoleId = roleId;
+        Role = role;
         IsActive = true;
         CreatedAtUtc = occurredAtUtc;
         CreatedByUserId = actorUserId;
@@ -24,7 +24,7 @@ public sealed class UserPropertyScope
 
     public Guid UserId { get; private set; }
     public Guid PropertyId { get; private set; }
-    public Guid RoleId { get; private set; }
+    public string Role { get; private set; } = string.Empty;
 
     public bool IsActive { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
@@ -32,9 +32,9 @@ public sealed class UserPropertyScope
     public DateTimeOffset LastModifiedAtUtc { get; private set; }
     public Guid LastModifiedByUserId { get; private set; }
 
-    public void SetRole(Guid roleId, Guid actorUserId, DateTimeOffset occurredAtUtc)
+    public void SetRole(string role, Guid actorUserId, DateTimeOffset occurredAtUtc)
     {
-        RoleId = roleId;
+        Role = role;
         SetActive(true, actorUserId, occurredAtUtc);
     }
 

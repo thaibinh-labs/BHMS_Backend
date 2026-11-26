@@ -338,7 +338,6 @@ public sealed class AuditReadTests : TestBase
                 .Actor.Roles.Single()
                 .Name.ShouldBe(reader == auditReader ? string.Empty : "Historical role");
             member.Actor.Capabilities.Count.ShouldBe(reader == auditReader ? 0 : 1);
-            member.Actor.Roles.Single().Id.ShouldNotBe(Guid.Empty);
         }
         // Actor lookup remains usable without administration privileges.
         (
@@ -368,12 +367,7 @@ public sealed class AuditReadTests : TestBase
                 await HistoricalAuditFixture.AppendAsync(
                     context,
                     new(
-                        new(
-                            "User",
-                            owner,
-                            [new(Guid.NewGuid(), "Historical role")],
-                            [Capabilities.PropertyRead]
-                        ),
+                        new("User", owner, [new("Historical role")], [Capabilities.PropertyRead]),
                         action,
                         Capabilities.PropertyManage,
                         "Property",
@@ -570,7 +564,7 @@ public sealed class AuditReadTests : TestBase
                 reader,
                 await access.GetAccessVersionAsync(reader),
                 false,
-                [new(p, role.Id), new(q, role.Id)]
+                [new(p, role.Name!), new(q, role.Name!)]
             )
         ).ShouldSucceed();
     }
@@ -589,12 +583,7 @@ public sealed class AuditReadTests : TestBase
         await HistoricalAuditFixture.AppendAsync(
             context,
             new(
-                new(
-                    "User",
-                    owner,
-                    [new(Guid.NewGuid(), "Historical role")],
-                    [Capabilities.PropertyRead]
-                ),
+                new("User", owner, [new("Historical role")], [Capabilities.PropertyRead]),
                 action,
                 resource == "Role"
                     ? Capabilities.AccessRolesManage
@@ -646,7 +635,7 @@ public sealed class AuditReadTests : TestBase
                 properties
                     .Select(id => new PropertyAccessAssignment(
                         id,
-                        id == grantAt ? auditRole.Id : role.Id
+                        id == grantAt ? auditRole.Name! : role.Name!
                     ))
                     .ToArray()
             )

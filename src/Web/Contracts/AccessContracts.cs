@@ -34,8 +34,7 @@ public sealed record AccessUserSummaryResponse(
 
 public sealed record PropertyAccessResponse(
     Guid PropertyId,
-    Guid? RoleId,
-    string? RoleName,
+    string? Role,
     IReadOnlyCollection<string> RoleCapabilities,
     IReadOnlyCollection<string> EffectiveCapabilities,
     Guid AccessVersion,

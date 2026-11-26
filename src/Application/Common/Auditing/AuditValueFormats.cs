@@ -1,5 +1,6 @@
 using System.Globalization;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Constants;
 
 namespace BHMS_Backend.Application.Common.Auditing;
 
@@ -47,7 +48,7 @@ public static class AuditValueFormats
                 ';',
                 values
                     .OrderBy(value => value.PropertyId)
-                    .Select(value => $"{value.PropertyId:D}:{value.RoleId:D}:")
+                    .Select(value => $"{value.PropertyId:D}:{value.Role}:")
             );
 
     public static bool IsAssignments(string? value) =>
@@ -61,8 +62,7 @@ public static class AuditValueFormats
                 return parts.Length == 3
                     && IsIdentifier(parts[0])
                     && parts[0].Length > 0
-                    && IsIdentifier(parts[1])
-                    && parts[1].Length > 0
+                    && Roles.PropertyRoles.Contains(parts[1])
                     && IsCapabilities(parts[2]);
             });
 }

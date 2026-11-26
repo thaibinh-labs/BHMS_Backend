@@ -155,7 +155,7 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessR
                 if (
                     parts.Length != 3
                     || !TryId(parts[0], out var property)
-                    || !TryId(parts[1], out var role)
+                    || parts[1].Length == 0
                     || !properties.Add(property)
                     || !IsCapabilityList(parts[2])
                 )
@@ -163,7 +163,11 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessR
                     return false;
                 }
                 references.Add(new(AuditResourceType.Property, property, property));
-                references.Add(new(AuditResourceType.Role, role, property));
+                // Events written before roles were stored by name hold the role row's identifier.
+                if (TryId(parts[1], out var role))
+                {
+                    references.Add(new(AuditResourceType.Role, role, property));
+                }
             }
             return true;
         }

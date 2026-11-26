@@ -51,9 +51,9 @@ All administration endpoints require authentication. Global account discovery an
 | Method/path | Authority / payload |
 |---|---|
 | GET /api/v1/users/me | Identity, IsActive, HasGlobalPropertyAccess, GlobalCapabilities, AccessVersion; legacy Roles/Capabilities fields removed |
-| GET /api/v1/properties/{propertyId}/access | Current actor: assigned role, RoleCapabilities, EffectiveCapabilities, AccessVersion and global-access flag |
+| GET /api/v1/properties/{propertyId}/access | Current actor: role name (`Owner`, `Manager` or `CashierAccountant`), RoleCapabilities, EffectiveCapabilities, AccessVersion and global-access flag |
 | GET /api/v1/users | Owner global account discovery; search/page/pageSize, max 100 |
-| GET/PUT /api/v1/users/{userId}/access | Owner full target document/write: accessVersion, isGlobalOwner, assignments [{propertyId, roleId}] |
+| GET/PUT /api/v1/users/{userId}/access | Owner full target document/write: accessVersion, isGlobalOwner, assignments [{propertyId, role}], where role is `Manager` or `CashierAccountant` |
 | GET /api/v1/properties/{propertyId}/users | Owner: Property member discovery; search/page/pageSize |
 | GET /api/v1/roles | Owner: the fixed roles (Manager, Cashier/Accountant, protected Owner) with their capabilities; roles cannot be created or edited |
 | GET /api/v1/access/capabilities | Owner known capability catalog and property eligibility |

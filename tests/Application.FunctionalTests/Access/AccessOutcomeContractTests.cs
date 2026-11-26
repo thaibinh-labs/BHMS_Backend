@@ -81,7 +81,7 @@ public sealed class AccessOutcomeContractTests : TestBase
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(property, cashier.Id)]
+                [new(property, cashier.Name!)]
             )
         ).ShouldSucceed();
         (
@@ -90,7 +90,7 @@ public sealed class AccessOutcomeContractTests : TestBase
                 actor,
                 await access.GetAccessVersionAsync(actor),
                 false,
-                [new(property, manager.Id)]
+                [new(property, manager.Name!)]
             )
         ).ShouldSucceed();
         var protectedRole = await RoleAsync(scope, Roles.Owner);
@@ -118,7 +118,7 @@ public sealed class AccessOutcomeContractTests : TestBase
         }
         else
         {
-            Guid? roleId = cashier.Id;
+            string? roleName = cashier.Name;
             switch (scenario)
             {
                 case "missing-capability":
@@ -129,17 +129,19 @@ public sealed class AccessOutcomeContractTests : TestBase
                     version = await access.GetAccessVersionAsync(owner);
                     break;
                 case "invalid-assignment":
-                    roleId = protectedRole.Id;
+                    roleName = protectedRole.Name;
                     break;
                 case "readability":
-                    roleId = null;
+                    roleName = null;
                     break;
                 case "stale-user":
                     version = Guid.NewGuid();
                     break;
             }
 
-            PropertyAccessAssignment[] assignments = roleId is { } id ? [new(property, id)] : [];
+            PropertyAccessAssignment[] assignments = roleName is { } name
+                ? [new(property, name)]
+                : [];
             path = $"/api/v1/users/{target:D}/access";
             body = new ReplaceUserAccessRequest(
                 version,
@@ -147,7 +149,7 @@ public sealed class AccessOutcomeContractTests : TestBase
                 [
                     .. assignments.Select(item => new PropertyAccessAssignmentContract(
                         item.PropertyId,
-                        item.RoleId
+                        item.Role
                     )),
                 ]
             );

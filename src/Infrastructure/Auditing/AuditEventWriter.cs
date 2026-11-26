@@ -39,10 +39,7 @@ public sealed class AuditEventWriter(
     private AuditEvent CreateEvent(ValidatedAuditEvent auditEvent)
     {
         var draft = auditEvent.Draft;
-        var roles = draft
-            .Actor.Roles.OrderBy(role => role.Id)
-            .ThenBy(role => role.Name, StringComparer.Ordinal)
-            .ToArray();
+        var roles = draft.Actor.Roles.OrderBy(role => role.Name, StringComparer.Ordinal).ToArray();
         var capabilities = draft
             .Actor.Capabilities.OrderBy(capability => capability, StringComparer.Ordinal)
             .ToArray();

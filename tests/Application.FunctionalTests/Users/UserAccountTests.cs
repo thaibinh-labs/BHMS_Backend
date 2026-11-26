@@ -180,11 +180,11 @@ public sealed class UserAccountTests : TestBase
         var request = new CreateUserAccountCommand(
             new("staff@example.com", "Nhân viên"),
             new(Password),
-            new(false, [new(property.Id, role.Id)]),
+            new(false, [new(property.Id, role.Name!)]),
             "Onboarding"
         );
         var staff = await accounts.CreateAccountAsync(owner, request);
-        staff.Value.Assignments.Single().RoleId.ShouldBe(role.Id);
+        staff.Value.Assignments.Single().Role.ShouldBe(role.Name);
         var current = (
             await access.GetPropertyAccessAsync(staff.Value.Id, property.Id)
         ).ShouldSucceed();
@@ -206,7 +206,7 @@ public sealed class UserAccountTests : TestBase
                 request with
                 {
                     Profile = new("invalid@example.com", "Invalid"),
-                    Access = new(false, [new(other.Id, ownerRole.Id)]),
+                    Access = new(false, [new(other.Id, ownerRole.Name!)]),
                 }
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
@@ -235,7 +235,7 @@ public sealed class UserAccountTests : TestBase
             new(
                 new("delegate@example.com", "Delegate"),
                 new(Password),
-                new(false, [new(p.Id, role.Id)]),
+                new(false, [new(p.Id, role.Name!)]),
                 "Onboarding"
             )
         );
@@ -475,7 +475,10 @@ public sealed class UserAccountTests : TestBase
                     .GetRequiredService<RoleManager<ApplicationRole>>()
                     .FindByNameAsync(Roles.Manager)
             )!;
-            createRequest = createRequest with { Access = new(false, [new(property.Id, role.Id)]) };
+            createRequest = createRequest with
+            {
+                Access = new(false, [new(property.Id, role.Name!)]),
+            };
         }
         Func<Task> action = operation switch
         {
@@ -608,15 +611,7 @@ public sealed class UserAccountTests : TestBase
         var target = await CreateAsync(owner, OwnerRequest("revision@example.com"));
         // An access write that changes nothing keeps the revision, so this one makes a change.
         var property = await CapabilityAuthorizationTests.PropertyAsync("REVISION-RACE");
-        Guid managerId;
-        using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            managerId = await setup
-                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .Roles.Where(role => role.Name == Roles.Manager)
-                .Select(role => role.Id)
-                .SingleAsync();
-        }
+        const string managerId = Roles.Manager;
         async Task<bool> MutateAsync(bool accessWrite)
         {
             using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();

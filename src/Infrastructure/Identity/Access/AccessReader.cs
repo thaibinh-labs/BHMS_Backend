@@ -19,10 +19,9 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
 
     private IQueryable<ApplicationUser> OwnerUsers() => ProtectedOwnerResolver.ActiveUsers(context);
 
-    /// <summary>Role capabilities are fixed in the catalog; a custom role grants nothing.</summary>
-    internal static IReadOnlyCollection<string> FixedCapabilities(ApplicationRole role) =>
-        role is { IsDefault: true, PropertyId: null, Name: { } name }
-        && CapabilityCatalog.DefaultRoleMappings.TryGetValue(name, out var keys)
+    /// <summary>Role capabilities are fixed in the catalog; an unknown role grants nothing.</summary>
+    internal static IReadOnlyCollection<string> FixedCapabilities(string? role) =>
+        role is not null && CapabilityCatalog.DefaultRoleMappings.TryGetValue(role, out var keys)
             ? keys.Order(StringComparer.Ordinal).ToArray()
             : [];
 
@@ -48,22 +47,11 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             return new AuditActorSnapshot(AuditActorKind.User, userId, [], []);
         }
 
-        var role = await context
-            .Roles.AsNoTracking()
-            .SingleAsync(
-                candidate =>
-                    candidate.IsDefault
-                    && candidate.IsProtected
-                    && candidate.Name == Roles.Owner
-                    && candidate.PropertyId == null,
-                cancellationToken
-            );
-        await context.LockAsync<ApplicationRole>([role.Id], false, cancellationToken);
         return new AuditActorSnapshot(
             AuditActorKind.User,
             userId,
-            [new AuditActorRole(role.Id, role.Name!)],
-            FixedCapabilities(role)
+            [new AuditActorRole(Roles.Owner)],
+            FixedCapabilities(Roles.Owner)
         );
     }
 
@@ -123,13 +111,11 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             }
 
             var actor = await GetAccessSnapshotAsync(userId, cancellationToken);
-            var role = actor.Roles.Single();
 
             return Result<PropertyAccess>.Success(
                 new PropertyAccess(
                     propertyId,
-                    role.Id,
-                    role.Name,
+                    actor.Roles.Single().Name,
                     actor.Capabilities,
                     actor.Capabilities,
                     user.AccessVersion,
@@ -155,28 +141,14 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             );
         }
 
-        var roleId = assignment.RoleId;
-        await context.LockAsync<ApplicationRole>([roleId], false, cancellationToken);
-        var assignedRole = await context
-            .Roles.AsNoTracking()
-            .SingleOrDefaultAsync(role => role.Id == roleId, cancellationToken);
-
-        if (assignedRole is null || !MembershipEligibility.IsAssignable(assignedRole, propertyId))
-        {
-            return Result<PropertyAccess>.Failure(
-                AccessErrors.NotFound(ResourceNames.Property, propertyId)
-            );
-        }
-
-        var capabilities = FixedCapabilities(assignedRole)
+        var capabilities = FixedCapabilities(assignment.Role)
             .Where(CapabilityCatalog.IsPropertyEligible)
             .ToArray();
 
         return Result<PropertyAccess>.Success(
             new PropertyAccess(
                 propertyId,
-                roleId,
-                assignedRole.DisplayName ?? assignedRole.Name,
+                assignment.Role,
                 capabilities,
                 capabilities,
                 user.AccessVersion,
@@ -261,22 +233,10 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             .DefaultRoleMappings.Where(role => role.Value.Contains(capability))
             .Select(role => role.Key)
             .ToArray();
-        return (
-            from scope in context.UserPropertyScopes
-            join role in context.Roles on scope.RoleId equals role.Id
-            where scope.UserId == userId && scope.IsActive
-            select new MembershipEligibility.RoleAtProperty
-            {
-                Role = role,
-                PropertyId = scope.PropertyId,
-            }
-        )
-            .Where(MembershipEligibility.Assignable)
-            .Where(candidate =>
-                candidate.Role.IsDefault
-                && candidate.Role.PropertyId == null
-                && rolesWithCapability.Contains(candidate.Role.Name!)
+        return context
+            .UserPropertyScopes.Where(scope =>
+                scope.UserId == userId && scope.IsActive && rolesWithCapability.Contains(scope.Role)
             )
-            .Select(candidate => candidate.PropertyId);
+            .Select(scope => scope.PropertyId);
     }
 }

@@ -8,4 +8,7 @@ public static class Roles
 
     public static IReadOnlyList<string> DefaultProfiles { get; } =
     [Owner, Manager, CashierAccountant];
+
+    /// <summary>The roles a staff membership at one Property can hold.</summary>
+    public static IReadOnlyList<string> PropertyRoles { get; } = [Manager, CashierAccountant];
 }

@@ -43,7 +43,7 @@ public sealed class AccessAuditReferenceTests : TestBase
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(p, role.Id)]
+                [new(p, role.Name!)]
             )
         ).ShouldSucceed();
         (
@@ -52,7 +52,7 @@ public sealed class AccessAuditReferenceTests : TestBase
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(p, role.Id), new(q, other.Id)]
+                [new(p, role.Name!), new(q, other.Name!)]
             )
         ).ShouldSucceed();
         var stored = await db
@@ -97,31 +97,13 @@ public sealed class AccessAuditReferenceTests : TestBase
                 .ShouldBe(["name", "before", "after", "isRedacted"], ignoreOrder: true);
         }
         var references = json.RootElement.GetProperty("references").EnumerateArray().ToArray();
-        references.Length.ShouldBe(4);
-        references
-            .Single(value =>
-                value.GetProperty("type").GetString() == "Role"
-                && value.GetProperty("id").GetGuid() == role.Id
-            )
-            .GetProperty("current")
-            .GetProperty("name")
-            .GetString()
-            .ShouldBe(role.DisplayName ?? role.Name);
+        // Assignments name the role, so only the Properties are references.
+        references.Length.ShouldBe(2);
 
         var property = await db.Properties.SingleAsync(value => value.Id == p);
         property.UpdateDetails("Renamed property", property.Address, property.Description);
         await db.SaveChangesAsync();
-        await db
-            .Roles.Where(value => value.Id == role.Id)
-            .ExecuteUpdateAsync(update =>
-                update
-                    .SetProperty(value => value.DisplayName, "Inactive renamed role")
-                    .SetProperty(value => value.IsActive, false)
-            );
         var detail = (await Send(owner, stored.Id)).ShouldSucceed();
-        detail
-            .References.Single(value => value.Type == "Role" && value.Id == role.Id)
-            .Current!.Name.ShouldBe("Inactive renamed role");
         detail
             .References.Single(value => value.Type == "Property" && value.Id == p)
             .Current!.Name.ShouldBe("Renamed property");
@@ -154,10 +136,7 @@ public sealed class AccessAuditReferenceTests : TestBase
             new(owner, await access.GetAccessVersionAsync(owner), new(true, new HashSet<Guid>())),
             CancellationToken.None
         );
-        capture.Reads.ShouldBe(
-            2,
-            "Property and Role identity queries are batched across both sides."
-        );
+        capture.Reads.ShouldBe(1, "Property identity queries are batched across both sides.");
         (
             await db.AuditEvents.AsNoTracking().SingleAsync(value => value.Id == stored.Id)
         ).ChangesJson.ShouldBe(evidence);

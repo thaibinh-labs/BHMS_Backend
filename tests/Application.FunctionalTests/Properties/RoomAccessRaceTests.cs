@@ -44,8 +44,8 @@ public sealed class RoomAccessRaceTests : TestBase
                 await access.GetAccessVersionAsync(staff),
                 false,
                 [
-                    new PropertyAccessAssignment(a.Id, manager.Id),
-                    new PropertyAccessAssignment(b.Id, manager.Id),
+                    new PropertyAccessAssignment(a.Id, manager.Name!),
+                    new PropertyAccessAssignment(b.Id, manager.Name!),
                 ]
             )
         ).ShouldSucceed();
@@ -79,8 +79,8 @@ public sealed class RoomAccessRaceTests : TestBase
         using var revokeScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var revoke = revokeScope.ServiceProvider.GetRequiredService<IAccessReader>();
         PropertyAccessAssignment[] remaining = reduceCapability
-            ? [new(a.Id, cashier.Id), new(b.Id, manager.Id)]
-            : [new(b.Id, manager.Id)];
+            ? [new(a.Id, cashier.Name!), new(b.Id, manager.Name!)]
+            : [new(b.Id, manager.Name!)];
         var revocation = revoke.SetUserAccessAsync(owner, staff, expectedVersion, false, remaining);
         try
         {

@@ -60,7 +60,7 @@ public sealed class AccessStore(
             .AnyAsync(assignment => assignment.UserId == userId, cancellationToken);
         var assignments = scopes
             .OrderBy(scope => scope.PropertyId)
-            .Select(scope => new PropertyAccessAssignment(scope.PropertyId, scope.RoleId))
+            .Select(scope => new PropertyAccessAssignment(scope.PropertyId, scope.Role))
             .ToArray();
 
         return new UserAccessDto(userId, version.Value, isGlobalOwner, assignments);
@@ -109,26 +109,6 @@ public sealed class AccessStore(
             .Select(property => (PropertyStatus?)property.Status)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<AccessRoleState?> GetRoleAsync(
-        Guid roleId,
-        Guid? assignableAt,
-        CancellationToken cancellationToken
-    ) =>
-        await context.Roles.SingleOrDefaultAsync(role => role.Id == roleId, cancellationToken)
-            is { } role
-            ? new AccessRoleState(
-                role.Id,
-                role.DisplayName ?? role.Name!,
-                role.PropertyId,
-                role.IsDefault,
-                role.IsProtected,
-                role.IsActive,
-                role.AccessVersion,
-                assignableAt is { } propertyId
-                    && MembershipEligibility.IsAssignable(role, propertyId)
-            )
-            : null;
-
     public async Task<IReadOnlyCollection<RoleAccessDto>> ListRolesAsync(
         Guid? propertyId,
         CancellationToken cancellationToken
@@ -154,7 +134,9 @@ public sealed class AccessStore(
                 role.IsActive,
                 role.IsProtected,
                 role.AccessVersion,
-                AccessReader.FixedCapabilities(role)
+                AccessReader.FixedCapabilities(
+                    role.IsDefault && role.PropertyId == null ? role.Name : null
+                )
             ))
             .ToArray();
     }
@@ -209,7 +191,7 @@ public sealed class AccessStore(
         Guid actorId,
         Guid userId,
         Guid propertyId,
-        Guid roleId,
+        string role,
         CancellationToken cancellationToken
     )
     {
@@ -221,12 +203,12 @@ public sealed class AccessStore(
         if (existing is null)
         {
             context.UserPropertyScopes.Add(
-                new UserPropertyScope(userId, propertyId, roleId, actorId, now)
+                new UserPropertyScope(userId, propertyId, role, actorId, now)
             );
         }
         else
         {
-            existing.SetRole(roleId, actorId, now);
+            existing.SetRole(role, actorId, now);
         }
     }
 
@@ -306,5 +288,5 @@ public sealed class AccessStore(
         context.SaveChangesAsync(cancellationToken);
 
     private static MembershipState ToState(UserPropertyScope scope) =>
-        new(scope.UserId, scope.PropertyId, scope.RoleId, scope.IsActive);
+        new(scope.UserId, scope.PropertyId, scope.Role, scope.IsActive);
 }

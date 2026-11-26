@@ -2,8 +2,6 @@ using System.Net;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
-using BHMS_Backend.Infrastructure.Identity;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BHMS_Backend.Application.FunctionalTests.Properties;
@@ -29,22 +27,12 @@ public sealed class HierarchyAuthorizationTests : TestBase
             "Testing1234!",
             [Roles.CashierAccountant]
         );
-        Guid firstRoleId;
-        Guid cashierRoleId;
+        const string firstRoleId = Roles.Manager;
+        const string cashierRoleId = Roles.CashierAccountant;
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = scope.ServiceProvider;
             var access = services.GetRequiredService<IAccessReader>();
-            var managerRole = await services
-                .GetRequiredService<RoleManager<ApplicationRole>>()
-                .FindByNameAsync(Roles.Manager);
-            managerRole.ShouldNotBeNull();
-            firstRoleId = managerRole.Id;
-            var cashierRole = await services
-                .GetRequiredService<RoleManager<ApplicationRole>>()
-                .FindByNameAsync(Roles.CashierAccountant);
-            cashierRole.ShouldNotBeNull();
-            cashierRoleId = cashierRole.Id;
             (
                 await access.SetUserAccessAsync(
                     owner,

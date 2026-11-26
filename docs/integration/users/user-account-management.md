@@ -60,7 +60,7 @@ Historical operation counts belong to the dated implementation evidence, not the
 | POST /api/v1/users/{userId}/reset-password | accessVersion, newPassword, reason | 200 account document |
 | POST /api/v1/users/change-password | accessVersion, currentPassword, newPassword | 204; log in again |
 
-Assignments retain the existing {propertyId, roleId, extraCapabilities} shape. Account documents
+Assignments use the {propertyId, role} shape, where role is `Manager` or `CashierAccountant`. Account documents
 return id, loginIdentifier, displayName, isActive, isGlobalOwner, accessVersion, assignments,
 createdAtUtc, createdByUserId, lastModifiedAtUtc and lastModifiedByUserId. Nullable metadata indicates
 unknown historical values or a system actor. No credential state, secret, hash, stamp or reset token

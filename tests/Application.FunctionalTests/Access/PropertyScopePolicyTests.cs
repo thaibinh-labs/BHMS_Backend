@@ -31,7 +31,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(a, manager.Id), new(b, manager.Id)]
+                [new(a, manager.Name!), new(b, manager.Name!)]
             )
         ).ShouldSucceed();
         (
@@ -40,7 +40,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(b, manager.Id)]
+                [new(b, manager.Name!)]
             )
         ).ShouldSucceed();
         (await resolver.ResolveAsync(staff)).PropertyIds.ShouldBe(new HashSet<Guid> { b });
@@ -72,7 +72,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(),
                 false,
-                [new(q, ownerRole.Id)]
+                [new(q, ownerRole.Name!)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
         (
@@ -81,7 +81,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 otherOwner,
                 service.GetAccessVersionAsync(otherOwner).GetAwaiter().GetResult(),
                 false,
-                [new(p, local.Id)]
+                [new(p, local.Name!)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
         (
@@ -90,7 +90,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 service.GetAccessVersionAsync(staff).GetAwaiter().GetResult(),
                 false,
-                [new(Guid.NewGuid(), local.Id)]
+                [new(Guid.NewGuid(), local.Name!)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
     }
@@ -107,30 +107,22 @@ public sealed class PropertyScopePolicyTests : TestBase
         var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var cashier = await RoleAsync(scope, Roles.CashierAccountant);
         var manager = await RoleAsync(scope, Roles.Manager);
-        var ownerRole = await RoleAsync(scope, Roles.Owner);
         (
             await service.SetUserAccessAsync(
                 owner,
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(p, cashier.Id), new(r, manager.Id)]
+                [new(p, cashier.Name!), new(r, manager.Name!)]
             )
         ).ShouldSucceed();
-        // An Owner-role membership can only arrive by raw SQL (the save guard refuses it); both
-        // read paths must still ignore it.
+        // The database refuses an Owner-role membership.
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         context.UserPropertyScopes.Add(
-            new UserPropertyScope(staff, q, ownerRole.Id, owner, DateTimeOffset.UtcNow)
+            new UserPropertyScope(staff, q, Roles.Owner, owner, DateTimeOffset.UtcNow)
         );
-        await Should.ThrowAsync<InvalidOperationException>(() => context.SaveChangesAsync());
+        await Should.ThrowAsync<DbUpdateException>(() => context.SaveChangesAsync());
         context.ChangeTracker.Clear();
-        await context.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            INSERT INTO "UserPropertyScopes" ("UserId", "PropertyId", "RoleId", "IsActive", "CreatedAtUtc", "CreatedByUserId", "LastModifiedAtUtc", "LastModifiedByUserId")
-            VALUES ({staff}, {q}, {ownerRole.Id}, true, now(), {owner}, now(), {owner})
-            """
-        );
 
         var readable = (
             await service.GetPropertyScopeAsync(staff, Capabilities.PropertyRead)
@@ -156,7 +148,7 @@ public sealed class PropertyScopePolicyTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var manager = await RoleAsync(scope, Roles.Manager);
-        PropertyAccessAssignment[] assignments = [new(p, manager.Id)];
+        PropertyAccessAssignment[] assignments = [new(p, manager.Name!)];
         (
             await service.SetUserAccessAsync(
                 owner,
@@ -179,7 +171,7 @@ public sealed class PropertyScopePolicyTests : TestBase
                 staff,
                 granted,
                 false,
-                [.. assignments, new(q, manager.Id)]
+                [.. assignments, new(q, manager.Name!)]
             )
         ).ShouldSucceed();
         (await service.GetAccessVersionAsync(staff)).ShouldNotBe(granted);
@@ -191,19 +183,18 @@ public sealed class PropertyScopePolicyTests : TestBase
         var owner = await UserAsync("storage-owner", Roles.Owner);
         var staff = await UserAsync("storage-staff");
         var p = await PropertyAsync("STORAGE");
-        Guid roleId;
+        const string roleId = Roles.Manager;
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             var role = await RoleAsync(scope, Roles.Manager);
-            roleId = role.Id;
             (
                 await service.SetUserAccessAsync(
                     owner,
                     staff,
                     await service.GetAccessVersionAsync(staff),
                     false,
-                    [new(p, role.Id)]
+                    [new(p, role.Name!)]
                 )
             ).ShouldSucceed();
         }

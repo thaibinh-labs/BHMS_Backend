@@ -1273,16 +1273,19 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<Guid>("LastModifiedByUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("RoleId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.HasKey("UserId", "PropertyId");
 
-                    b.HasIndex("RoleId");
-
                     b.HasIndex("PropertyId", "IsActive");
 
-                    b.ToTable("UserPropertyScopes", (string)null);
+                    b.ToTable("UserPropertyScopes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_UserPropertyScopes_Role", "\"Role\" IN ('Manager', 'CashierAccountant')");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -1778,12 +1781,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
                         .WithMany()
                         .HasForeignKey("PropertyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("BHMS_Backend.Infrastructure.Identity.ApplicationRole", null)
-                        .WithMany()
-                        .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

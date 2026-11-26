@@ -67,10 +67,7 @@ public sealed class AuditMappingProfile : Profile
                         source.Actor.Kind,
                         source.Actor.Id,
                         source
-                            .Actor.Roles.Select(role => new AuditActorRoleResponse(
-                                role.Id,
-                                role.Name
-                            ))
+                            .Actor.Roles.Select(role => new AuditActorRoleResponse(role.Name))
                             .ToArray(),
                         source.Actor.Capabilities,
                         source.IsActorAccessRedacted

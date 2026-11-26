@@ -6,7 +6,7 @@ public static class AccessFields
     public const string Assignments = "assignments";
     public const string ExtraCapabilities = "extraCapabilities";
     public const string PropertyId = "propertyId";
-    public const string RoleId = "roleId";
+    public const string Role = "role";
     public const string Name = "name";
     public const string Search = "search";
     public const string Page = "page";

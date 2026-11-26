@@ -36,7 +36,7 @@ public sealed class AccessAuditProducerTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(property, cashier.Id)]
+                [new(property, cashier.Name!)]
             )
         ).ShouldSucceed();
         await AssertStored(
@@ -45,7 +45,7 @@ public sealed class AccessAuditProducerTests : TestBase
             null,
             [
                 new("IsGlobalOwner", "False", "False"),
-                new("Assignments", "", $"{property:D}:{cashier.Id:D}:"),
+                new("Assignments", "", $"{property:D}:{cashier.Name}:"),
             ]
         );
 

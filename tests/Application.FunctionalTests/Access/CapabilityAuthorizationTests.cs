@@ -32,7 +32,7 @@ public class CapabilityAuthorizationTests : TestBase
                 staff,
                 await service.GetAccessVersionAsync(staff),
                 false,
-                [new(a, manager.Id), new(b, cashier.Id)]
+                [new(a, manager.Name!), new(b, cashier.Name!)]
             )
         ).ShouldSucceed();
         var accessA = (await service.GetPropertyAccessAsync(staff, a)).ShouldSucceed();
@@ -48,7 +48,7 @@ public class CapabilityAuthorizationTests : TestBase
                 staff,
                 assigned.AccessVersion,
                 false,
-                [new(a, manager.Id), new(a, manager.Id)]
+                [new(a, manager.Name!), new(a, manager.Name!)]
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
     }
@@ -71,7 +71,7 @@ public class CapabilityAuthorizationTests : TestBase
                 target,
                 await service.GetAccessVersionAsync(target),
                 false,
-                [new(p, manager.Id)]
+                [new(p, manager.Name!)]
             );
             if (result.IsFailure)
             {
@@ -109,10 +109,10 @@ public class CapabilityAuthorizationTests : TestBase
         var manager = await RoleAsync(scope, Roles.Manager);
         var before = await service.GetAccessVersionAsync(staff);
         (
-            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, cashier.Id)])
+            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, cashier.Name!)])
         ).ShouldSucceed();
         (
-            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, manager.Id)])
+            await service.SetUserAccessAsync(owner, staff, before, false, [new(p, manager.Name!)])
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
         (await service.GetPropertyAccessAsync(staff, p))
             .ShouldSucceed()

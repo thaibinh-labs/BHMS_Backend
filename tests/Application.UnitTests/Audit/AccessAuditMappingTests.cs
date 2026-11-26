@@ -12,17 +12,17 @@ namespace BHMS_Backend.Application.UnitTests.Audit;
 public sealed class AccessAuditMappingTests
 {
     private static readonly Guid s_property = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    private static readonly Guid s_role = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private const string RoleName = "Manager";
 
     [Test]
     public void AllOperationsShouldPreserveApprovedPayloadsAndPassGateway()
     {
         Verify(
             AuditAction.ReplaceUserAccess,
-            AccessAuditEvents.UserAccess(new(true, []), new(false, [new(s_property, s_role)])),
+            AccessAuditEvents.UserAccess(new(true, []), new(false, [new(s_property, RoleName)])),
             [
                 new("IsGlobalOwner", "True", "False"),
-                new("Assignments", "", $"{s_property:D}:{s_role:D}:"),
+                new("Assignments", "", $"{s_property:D}:{RoleName}:"),
             ]
         );
     }
@@ -41,11 +41,11 @@ public sealed class AccessAuditMappingTests
     [Test]
     public void SnapshotsShouldOwnReadOnlyCopies()
     {
-        var assignments = new List<PropertyAccessAssignment> { new(s_property, s_role) };
+        var assignments = new List<PropertyAccessAssignment> { new(s_property, RoleName) };
         var user = new UserAccessAuditSnapshot(false, assignments);
         assignments.Clear();
 
-        user.Assignments.Single().ShouldBe(new(s_property, s_role));
+        user.Assignments.Single().ShouldBe(new(s_property, RoleName));
         Should.Throw<NotSupportedException>(() =>
             ((IList<PropertyAccessAssignment>)user.Assignments).Clear()
         );
@@ -55,7 +55,7 @@ public sealed class AccessAuditMappingTests
             AccessAuditEvents.UserAccess(user, new(false, [])),
             [
                 new("IsGlobalOwner", "False", "False"),
-                new("Assignments", $"{s_property:D}:{s_role:D}:", ""),
+                new("Assignments", $"{s_property:D}:{RoleName}:", ""),
             ]
         );
     }
@@ -81,7 +81,7 @@ public sealed class AccessAuditMappingTests
             AuditEventFactory.Succeeded(
                 operation,
                 AuditActorSnapshot.System,
-                s_role,
+                s_property,
                 operation.GlobalOnly ? null : s_property,
                 changes
             )

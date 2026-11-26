@@ -16,8 +16,6 @@ public class AuthorizationBehaviourTests
 {
     private static readonly Guid ActorId = Guid.Parse("019b629d-8a20-7000-8000-000000000042");
 
-    private static readonly Guid RoleId = Guid.Parse("019b629d-8a20-7000-8000-000000000001");
-
     private static readonly Guid ResourceId = Guid.Parse("019b629d-8a20-7000-8000-000000000007");
 
     private readonly Mock<IUser> _user = new();
@@ -154,7 +152,7 @@ public class AuthorizationBehaviourTests
         var actor = new AuditActorSnapshot(
             AuditActorKind.User,
             ActorId,
-            [new AuditActorRole(RoleId, "Reader")],
+            [new AuditActorRole("Reader")],
             Array.Empty<string>()
         );
         _accessService
@@ -214,7 +212,6 @@ public class AuthorizationBehaviourTests
                 Result<PropertyAccess>.Success(
                     new PropertyAccess(
                         ResourceId,
-                        RoleId,
                         "Local",
                         [Capabilities.PropertyRead],
                         [Capabilities.PropertyRead],
@@ -283,7 +280,6 @@ public class AuthorizationBehaviourTests
                 Result<PropertyAccess>.Success(
                     new PropertyAccess(
                         ResourceId,
-                        RoleId,
                         "Local admin",
                         [Capabilities.PropertyRead, Capabilities.AccessUsersManage],
                         [Capabilities.PropertyRead, Capabilities.AccessUsersManage],

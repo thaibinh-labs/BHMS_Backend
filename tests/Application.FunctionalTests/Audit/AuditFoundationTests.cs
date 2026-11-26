@@ -24,12 +24,11 @@ public class AuditFoundationTests : TestBase
         await SeedAccessModelAsync();
         var ownerId = await CreateUserAsync("audit-owner@local", Roles.Owner);
         var staffId = await CreateUserAsync("audit-staff@local");
-        Guid cashierId;
+        const string cashierId = Roles.CashierAccountant;
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
-            cashierId = await CashierRoleIdAsync(scope);
             var propertyId = await AddPropertyAsync();
             (
                 await service.SetUserAccessAsync(
@@ -52,7 +51,7 @@ public class AuditFoundationTests : TestBase
         auditEvent.ActorId.ShouldBe(ownerId);
         auditEvent.ActorRolesJson.ShouldContain(Roles.Owner);
         auditEvent.ActorCapabilitiesJson.ShouldContain(Capabilities.AccessUsersManage);
-        auditEvent.ChangesJson.ShouldContain(cashierId.ToString("D"));
+        auditEvent.ChangesJson.ShouldContain(cashierId);
         auditEvent.ReasonCode.ShouldBeNull();
     }
 
@@ -66,7 +65,7 @@ public class AuditFoundationTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var service = new ComposedAccess(scope.ServiceProvider, new RejectingAuditService());
-            var cashierId = await CashierRoleIdAsync(scope);
+            const string cashierId = Roles.CashierAccountant;
             var propertyId = await AddPropertyAsync();
             var version = await service.GetAccessVersionAsync(staffId);
             await Should.ThrowAsync<InvalidOperationException>(() =>
@@ -124,7 +123,7 @@ public class AuditFoundationTests : TestBase
         var propertyId = await AddPropertyAsync();
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
-        var cashierId = await CashierRoleIdAsync(scope);
+        const string cashierId = Roles.CashierAccountant;
         (
             await service.SetUserAccessAsync(
                 staffId,
@@ -239,11 +238,4 @@ public class AuditFoundationTests : TestBase
             throw new InvalidOperationException("Injected audit failure.");
         }
     }
-
-    private static Task<Guid> CashierRoleIdAsync(IServiceScope scope) =>
-        scope
-            .ServiceProvider.GetRequiredService<ApplicationDbContext>()
-            .Roles.Where(role => role.Name == Roles.CashierAccountant)
-            .Select(role => role.Id)
-            .SingleAsync();
 }

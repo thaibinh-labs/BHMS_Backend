@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Access;
@@ -39,19 +40,10 @@ public sealed class AccessAssignments(IAccessStore store)
             );
         }
 
-        var role = await store.GetRoleAsync(
-            assignment.RoleId,
-            assignment.PropertyId,
-            cancellationToken
-        );
-        if (role is null)
-        {
-            return Result.Failure(AccessErrors.NotFound(ResourceNames.Role, assignment.RoleId));
-        }
-        if (!role.IsAssignableAt)
+        if (!Roles.PropertyRoles.Contains(assignment.Role))
         {
             return Invalid(
-                AccessFields.RoleId,
+                AccessFields.Role,
                 AccessMessages.AssignableRoleRequired,
                 AuditReasonCode.InvalidAssignment
             );
@@ -60,7 +52,7 @@ public sealed class AccessAssignments(IAccessStore store)
             actorId,
             userId,
             assignment.PropertyId,
-            role.Id,
+            assignment.Role,
             cancellationToken
         );
         return Result.Success();

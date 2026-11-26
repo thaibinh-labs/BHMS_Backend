@@ -24,7 +24,7 @@ public static class AuditResourceType
     public const string Contract = "Contract";
 }
 
-public sealed record AuditActorRole(Guid Id, string Name);
+public sealed record AuditActorRole(string Name);
 
 public sealed record AuditActorSnapshot(
     string Kind,

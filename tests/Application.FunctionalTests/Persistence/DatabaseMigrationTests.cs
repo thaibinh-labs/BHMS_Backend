@@ -138,7 +138,7 @@ public class DatabaseMigrationTests : TestBase
                     user.Id,
                     await access.GetAccessVersionAsync(user.Id),
                     false,
-                    [new PropertyAccessAssignment(property.Id, manager.Id)]
+                    [new PropertyAccessAssignment(property.Id, manager.Name!)]
                 )
             ).ShouldSucceed();
             accessVersion = await access.GetAccessVersionAsync(user.Id);

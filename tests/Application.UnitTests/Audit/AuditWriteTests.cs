@@ -211,7 +211,7 @@ public sealed class AuditWriteTests
             PropertyAuditDefinitions.Address.Change("private", null),
         };
         var capabilities = new List<string> { Capabilities.PropertyRead };
-        var roles = new List<AuditActorRole> { new(Guid.NewGuid(), "Role") };
+        var roles = new List<AuditActorRole> { new("Role") };
         var draft = Draft() with
         {
             Changes = changes,
@@ -237,11 +237,11 @@ public sealed class AuditWriteTests
     public void TypedEncodersShouldPreservePersistedFormats()
     {
         var property = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        var role = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        const string role = "Manager";
         UserAuditEvents
             .Created(false, [new(property, role)])
             .Single(value => value.Name == "Assignments")
-            .After.ShouldBe($"{property:D}:{role:D}:");
+            .After.ShouldBe($"{property:D}:{role}:");
         UserAuditEvents.ProfileChanged().Single().After.ShouldBe("Changed");
         UserAuditEvents.StatusChanged(true, false).Single().After.ShouldBe("False");
         FloorAuditEvents.Updated(new("same", null), new("same", 12)).Single().After.ShouldBe("12");

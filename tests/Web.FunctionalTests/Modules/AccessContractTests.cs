@@ -18,7 +18,7 @@ public sealed class AccessContractTests
         var assignments = mapper.Map<PropertyAccessAssignment[]>(
             new PropertyAccessAssignmentContract[]
             {
-                missingAssignment ? null! : new(Guid.NewGuid(), Guid.NewGuid()),
+                missingAssignment ? null! : new(Guid.NewGuid(), "Manager"),
             }
         );
 
@@ -41,15 +41,16 @@ public sealed class AccessContractTests
         var userId = Guid.NewGuid();
         var propertyId = Guid.NewGuid();
         var roleId = Guid.NewGuid();
+        const string roleName = "Manager";
         var version = Guid.NewGuid();
         var document = mapper.Map<UserAccessResponse>(
-            new UserAccessDto(userId, version, false, [new(propertyId, roleId)])
+            new UserAccessDto(userId, version, false, [new(propertyId, roleName)])
         );
         document.UserId.ShouldBe(userId);
         document.AccessVersion.ShouldBe(version);
         document
             .Assignments.Single()
-            .ShouldBe(new PropertyAccessAssignmentContract(propertyId, roleId));
+            .ShouldBe(new PropertyAccessAssignmentContract(propertyId, roleName));
 
         var role = mapper.Map<RoleAccessResponse>(
             new RoleAccessDto(roleId, "Role", propertyId, true, false, version, ["property.read"])
@@ -60,8 +61,7 @@ public sealed class AccessContractTests
         var state = mapper.Map<PropertyAccessResponse>(
             new PropertyAccess(
                 propertyId,
-                roleId,
-                "Role",
+                roleName,
                 ["property.read"],
                 ["property.read"],
                 version,

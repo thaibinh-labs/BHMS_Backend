@@ -26,16 +26,16 @@ public sealed class PropertyDelegationContractTests : TestBase
         var owner = await UserAsync("failure-owner", Roles.Owner);
         var staff = await UserAsync("failure-staff");
         var p = await PropertyAsync("FAILURE");
-        Guid roleId;
-        Guid managerId;
+        string roleId;
+        string managerId;
         Guid revision;
         string? stamp;
         using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var service = setup.ServiceProvider.GetRequiredService<IAccessReader>();
             var cashier = await RoleAsync(setup, Roles.CashierAccountant);
-            roleId = cashier.Id;
-            managerId = (await RoleAsync(setup, Roles.Manager)).Id;
+            roleId = cashier.Name!;
+            managerId = Roles.Manager;
             (
                 await service.SetUserAccessAsync(
                     owner,
@@ -81,7 +81,7 @@ public sealed class PropertyDelegationContractTests : TestBase
         target.SecurityStamp.ShouldBe(stamp);
         (
             await context.UserPropertyScopes.SingleAsync(scope => scope.UserId == staff)
-        ).RoleId.ShouldBe(roleId);
+        ).Role.ShouldBe(roleId);
         (
             await context.AuditEvents.CountAsync(item =>
                 item.Action == AuditAction.ReplaceUserAccess

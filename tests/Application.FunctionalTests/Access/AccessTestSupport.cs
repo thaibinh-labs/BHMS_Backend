@@ -32,20 +32,17 @@ internal static class AccessTestSupport
             where assignment.UserId == userId
             select role
         ).ToArrayAsync();
-        var roleId =
+        var roleName =
             roles
                 .FirstOrDefault(role =>
                     role.Name == Roles.Manager || role.Name == Roles.CashierAccountant
                 )
-                ?.Id
-            ?? await context
-                .Roles.Where(role => role.Name == Roles.Manager)
-                .Select(role => role.Id)
-                .SingleAsync();
+                ?.Name
+            ?? Roles.Manager;
         var target = await context.Users.AsNoTracking().SingleAsync(user => user.Id == userId);
         var isOwner = roles.Any(role => role.Name == Roles.Owner);
         var assignments = properties
-            .Select(id => new PropertyAccessAssignment(id, roleId))
+            .Select(id => new PropertyAccessAssignment(id, roleName))
             .ToArray();
         var result = service is ComposedAccess composed
             ? await composed.SetUserAccessAsync(

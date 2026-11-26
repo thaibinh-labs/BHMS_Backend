@@ -22,8 +22,7 @@ public interface IConditionalPropertyCapabilities : IPropertyRequest
 
 public sealed record PropertyAccess(
     Guid PropertyId,
-    Guid? RoleId,
-    string? RoleName,
+    string? Role,
     IReadOnlyCollection<string> RoleCapabilities,
     IReadOnlyCollection<string> EffectiveCapabilities,
     Guid AccessVersion,
@@ -34,9 +33,9 @@ public sealed record PropertyAccess(
         new(
             AuditActorKind.User,
             userId,
-            RoleId is { } roleId ? [new AuditActorRole(roleId, RoleName ?? string.Empty)] : [],
+            Role is { } role ? [new AuditActorRole(role)] : [],
             EffectiveCapabilities
         );
 }
 
-public sealed record PropertyAccessAssignment(Guid PropertyId, Guid RoleId);
+public sealed record PropertyAccessAssignment(Guid PropertyId, string Role);

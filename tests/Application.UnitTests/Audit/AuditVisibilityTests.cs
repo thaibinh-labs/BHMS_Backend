@@ -315,7 +315,6 @@ public sealed class AuditVisibilityTests
             detail.Event.ResourceReference.ShouldBeNull();
             detail.Changes[0].IsRedacted.ShouldBeTrue();
             detail.BusinessReason.ShouldBeNull();
-            detail.Actor.Roles.Single().Id.ShouldBe(stored.Actor.Roles.Single().Id);
             detail.Actor.Roles.Single().Name.ShouldBeEmpty();
             detail.Actor.Capabilities.ShouldBeEmpty();
             detail.IsActorAccessRedacted.ShouldBeTrue();
@@ -531,7 +530,7 @@ public sealed class AuditVisibilityTests
         {
             Actor = stored.Actor with
             {
-                Roles = [new(Guid.NewGuid(), "Historical role")],
+                Roles = [new("Historical role")],
                 Capabilities = [Capabilities.PropertyRead, "unknown.capability"],
             },
         };

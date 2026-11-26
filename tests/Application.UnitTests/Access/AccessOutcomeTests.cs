@@ -57,7 +57,7 @@ public sealed class AccessOutcomeTests
         {
             0 => null,
             1 => [null!],
-            _ => [new(id, Guid.NewGuid()), new(id, Guid.NewGuid())],
+            _ => [new(id, "Manager"), new(id, "CashierAccountant")],
         };
         var result = AccessInputRules.Assignments(assignments);
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Validation);

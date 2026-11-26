@@ -160,7 +160,7 @@ Accepted by the owner on 2026-11-26.
 | D3 | Access is checked once per request, from current data; no re-check inside the transaction | A revocation that lands during a running write takes effect on the next request |
 | D4 | Serializable with one attempt for every command; a conflict returns 409 | Users and Access lose automatic retry; handlers become plain code |
 | D5 | Business rejections of audited commands are still audited, centrally in the pipeline | BR-AUDIT-002 holds without per-handler code |
-| D6 | The assignment stores `Role` as a column on `UserPropertyScopes`; the foreign key to custom roles goes | A data migration converts existing rows |
+| D6 | The assignment stores the role name (`Manager` or `CashierAccountant`) in a `Role` column on `UserPropertyScopes`; `RoleId` and its foreign key go (owner choice, 2026-11-26) | A data migration converts existing rows. The API takes and returns `role` instead of `roleId`; property access returns `role` instead of `roleId` and `roleName`. The `Assignments` audit value becomes `propertyId:Role:` and actor roles carry only a name; events written before the change still read, with role identifiers resolved while the role row exists |
 | D7 | Development data for custom roles and grants is removed by a new migration; shared migrations are not edited | Existing development databases lose that data |
 | D8 | The work runs on `refactor/access-simplification`, created after `refactor/backend-cleanup` is opened as a pull request | Each branch gets a reviewable pull request |
 | D9 | Simplifying audit reads is a separate plan, written after work item 5 | Audit read behaviour is unchanged by this plan |
@@ -210,7 +210,7 @@ group. The order keeps the build green and the tests passing after every commit.
 
 ### 5. Data
 
-- [ ] 5.1 Migration: add `Role` to `UserPropertyScopes`, fill it from the Manager and Cashier role
+- [x] 5.1 Migration: add `Role` to `UserPropertyScopes`, fill it from the Manager and Cashier role
   IDs, and remove assignments that point to custom roles.
 - [ ] 5.2 Migration: drop `UserPropertyGrants`, `RolePermissions`, `PermissionDefinitions` and the
   custom role rows.

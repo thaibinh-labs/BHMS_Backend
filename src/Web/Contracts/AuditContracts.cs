@@ -32,7 +32,7 @@ public sealed record AuditChangeResponse(
     bool IsRedacted
 );
 
-public sealed record AuditActorRoleResponse(Guid Id, string Name);
+public sealed record AuditActorRoleResponse(string Name);
 
 public sealed record AuditReferenceResponse(
     string Type,

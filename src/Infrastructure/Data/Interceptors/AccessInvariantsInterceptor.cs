@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace BHMS_Backend.Infrastructure.Data.Interceptors;
 
 /// <summary>
-/// The last guard for the access tables: role ownership, membership eligibility and the protected
-/// Owner role, checked before every save, synchronous or not.
+/// The last guard for the role table: role ownership and the protected Owner role, checked before
+/// every save, synchronous or not.
 /// </summary>
 internal sealed class AccessInvariantsInterceptor : SaveChangesInterceptor
 {
@@ -67,27 +67,6 @@ internal sealed class AccessInvariantsInterceptor : SaveChangesInterceptor
             )
             {
                 throw new InvalidOperationException("Role ownership cannot be changed.");
-            }
-        }
-
-        foreach (
-            var entry in context
-                .ChangeTracker.Entries<UserPropertyScope>()
-                .Where(entry =>
-                    (entry.State is EntityState.Added or EntityState.Modified)
-                    && entry.Entity.IsActive
-                )
-        )
-        {
-            var membership = entry.Entity;
-            var role = await context
-                .Roles.AsNoTracking()
-                .SingleOrDefaultAsync(role => role.Id == membership.RoleId, cancellationToken);
-            if (role is null || !MembershipEligibility.IsAssignable(role, membership.PropertyId))
-            {
-                throw new InvalidOperationException(
-                    "Active membership requires one assignable role in the same Property."
-                );
             }
         }
 

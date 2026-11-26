@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Audit;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
@@ -89,7 +90,7 @@ public partial class DatabaseConnectivityTests
         var membership = new UserPropertyScope(
             user.Id,
             p.Id,
-            role.Id,
+            Roles.Manager,
             user.Id,
             DateTimeOffset.UtcNow
         );

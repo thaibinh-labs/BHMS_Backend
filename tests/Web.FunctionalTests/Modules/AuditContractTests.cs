@@ -33,12 +33,7 @@ public sealed class AuditContractTests
                 null
             ),
             null,
-            new(
-                "User",
-                Guid.NewGuid(),
-                [new(Guid.NewGuid(), "private-role")],
-                ["private.capability"]
-            ),
+            new("User", Guid.NewGuid(), [new("private-role")], ["private.capability"]),
             [new("Unknown", "private-before", "private-after")],
             "private-reason",
             null
@@ -155,12 +150,7 @@ public sealed class AuditContractTests
             new AuditDetailDto(
                 summary,
                 "property.manage",
-                new(
-                    "User",
-                    summary.ActorId,
-                    [new(Guid.NewGuid(), "Recorded role")],
-                    ["audit.read"]
-                ),
+                new("User", summary.ActorId, [new("Recorded role")], ["audit.read"]),
                 [],
                 null,
                 false,
