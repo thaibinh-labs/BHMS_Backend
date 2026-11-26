@@ -9,7 +9,8 @@ namespace BHMS_Backend.Application.Common.Behaviours;
 public sealed class AuthorizationBehaviour<TRequest, TResponse>(
     IUser user,
     IAccessReader accessService,
-    IAuditService auditService
+    IAuditService auditService,
+    CurrentAccess currentAccess
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
     where TResponse : IApplicationResult<TResponse>
@@ -25,12 +26,9 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
         {
             return TResponse.Failure(ApplicationErrors.Unauthenticated());
         }
+        currentAccess.SetUser(userId);
 
         var attributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>().ToArray();
-        if (attributes.Length == 0)
-        {
-            return await next(cancellationToken);
-        }
 
         AuditActorSnapshot? actor = null;
         foreach (var attribute in attributes)
@@ -76,7 +74,8 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                     }
                     return TResponse.Failure(access.Error);
                 }
-                actor = access.Value.ToAuditActor(userId);
+                currentAccess.SetProperty(access.Value);
+                actor = currentAccess.AuditActor;
                 hasCapability =
                     access.Value.EffectiveCapabilities.Contains(attribute.Capability)
                     && (
@@ -88,13 +87,21 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
             }
             else if (attribute.Scope == AuthorizationScope.PropertyCollection)
             {
-                // The handler applies capability-aware scope before filtering and paging.
+                // The handler applies this scope before filtering and paging.
+                currentAccess.SetScope(
+                    await accessService.GetPropertyScopeAsync(
+                        userId,
+                        attribute.Capability,
+                        cancellationToken
+                    )
+                );
                 hasCapability = true;
             }
             else if (request is IAuditedRequest)
             {
                 // A Property snapshot can never establish global authority.
                 actor = await accessService.GetAccessSnapshotAsync(userId, cancellationToken);
+                currentAccess.SetAuditActor(actor);
                 hasCapability = actor.Capabilities.Contains(attribute.Capability);
             }
             else
@@ -121,6 +128,12 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
 
                 return TResponse.Failure(ApplicationErrors.Forbidden());
             }
+        }
+        if (request is IAuditedRequest && !currentAccess.HasAuditActor)
+        {
+            currentAccess.SetAuditActor(
+                await accessService.GetAccessSnapshotAsync(userId, cancellationToken)
+            );
         }
         return await next(cancellationToken);
     }

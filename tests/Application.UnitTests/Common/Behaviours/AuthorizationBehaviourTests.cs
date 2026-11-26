@@ -24,9 +24,12 @@ public class AuthorizationBehaviourTests
 
     private readonly Mock<IAuditService> _auditService = new();
 
+    private CurrentAccess _currentAccess = new();
+
     [SetUp]
     public void SetUp()
     {
+        _currentAccess = new();
         _user.Reset();
         _accessService.Reset();
         _auditService.Reset();
@@ -233,6 +236,43 @@ public class AuthorizationBehaviourTests
             Times.Once
         );
         _accessService.VerifyNoOtherCalls();
+        _currentAccess.UserId.ShouldBe(ActorId);
+        _currentAccess.Property.Role.ShouldBe("Local");
+        _currentAccess.AuditActor.Roles.Single().Name.ShouldBe("Local");
+        Should.Throw<InvalidOperationException>(() => _currentAccess.Scope);
+    }
+
+    [Test]
+    public async Task CollectionRequestShouldReadTheScopeOfItsCapabilityOnce()
+    {
+        var scope = new PropertyScope(false, new HashSet<Guid> { ResourceId });
+        _accessService
+            .Setup(service =>
+                service.GetPropertyScopeAsync(
+                    ActorId,
+                    Capabilities.PropertyRead,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(scope);
+        var result = await CreateBehaviour<CollectionReadRequest>()
+            .Handle(
+                new CollectionReadRequest(),
+                _ => Task.FromResult(Result<string>.Success("handled")),
+                CancellationToken.None
+            );
+        result.Value.ShouldBe("handled");
+        _currentAccess.Scope.ShouldBeSameAs(scope);
+        _accessService.Verify(
+            service =>
+                service.GetPropertyScopeAsync(
+                    ActorId,
+                    Capabilities.PropertyRead,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _accessService.VerifyNoOtherCalls();
     }
 
     [Test]
@@ -369,12 +409,16 @@ public class AuthorizationBehaviourTests
         return new AuthorizationBehaviour<TRequest, Result<string>>(
             _user.Object,
             _accessService.Object,
-            _auditService.Object
+            _auditService.Object,
+            _currentAccess
         );
     }
 
     [Authorize(Capabilities.PropertyRead)]
     private sealed record PropertyReadRequest;
+
+    [Authorize(Capabilities.PropertyRead, AuthorizationScope.PropertyCollection)]
+    private sealed record CollectionReadRequest;
 
     private sealed record UnmarkedRequest;
 

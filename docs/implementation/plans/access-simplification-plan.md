@@ -219,7 +219,7 @@ group. The order keeps the build green and the tests passing after every commit.
 
 ### 6. Pipeline
 
-- [ ] 6.1 Add scoped `ICurrentAccess`; the authorization behaviour fills it.
+- [x] 6.1 Add scoped `ICurrentAccess`; the authorization behaviour fills it.
 - [ ] 6.2 Read handlers use `ICurrentAccess` instead of `GetPropertyAccessAsync` or the scope
   resolver, and drop their `currentUser.Id` checks.
 - [ ] 6.3 Add `TransactionBehaviour` for commands: Serializable, one attempt, unique-constraint

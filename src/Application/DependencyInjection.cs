@@ -8,6 +8,7 @@ using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Auditing;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
@@ -27,6 +28,10 @@ public static class DependencyInjection
         IConfiguration configuration
     )
     {
+        services.AddScoped<CurrentAccess>();
+        services.AddScoped<ICurrentAccess>(services =>
+            services.GetRequiredService<CurrentAccess>()
+        );
         services.AddScoped<MutationExecutor>();
         services.AddScoped<UserAccountMutationRunner>();
         services.AddScoped<AccessMutationRunner>();
