@@ -225,8 +225,10 @@ group. The order keeps the build green and the tests passing after every commit.
 - [x] 6.3 Add `TransactionBehaviour` for commands: Serializable, one attempt, unique-constraint
   translation, 409 on conflict.
 - [x] 6.4 Write the business-rejection denial audit in the pipeline, after rollback.
-- [ ] 6.5 Architecture test: command handlers do not call `GetPropertyAccessAsync`, `MutationAudit`
-  or `MutationExecutor`.
+- [x] 6.5 Architecture test: command handlers do not call `GetPropertyAccessAsync`, `MutationAudit`
+  or `MutationExecutor`. It checks the handlers of `ITransactionalRequest` commands, which may not
+  depend on `IAccessReader`, `IPropertyScopeResolver`, `MutationExecutor` or the mutation runners;
+  it covers each handler as group 7 moves it.
 
 ### 7. Move handlers to the new flow (one commit per module)
 
