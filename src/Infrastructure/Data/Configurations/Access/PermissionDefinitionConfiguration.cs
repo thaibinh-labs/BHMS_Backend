@@ -2,7 +2,7 @@ using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace BHMS_Backend.Infrastructure.Data.Configurations;
+namespace BHMS_Backend.Infrastructure.Data.Configurations.Access;
 
 internal sealed class PermissionDefinitionConfiguration
     : IEntityTypeConfiguration<PermissionDefinition>

@@ -2,7 +2,7 @@ using BHMS_Backend.Infrastructure.Idempotency;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace BHMS_Backend.Infrastructure.Data.Configurations;
+namespace BHMS_Backend.Infrastructure.Data.Configurations.Common;
 
 internal sealed class IdempotencyRecordConfiguration : IEntityTypeConfiguration<IdempotencyRecord>
 {

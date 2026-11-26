@@ -1,4 +1,4 @@
-using BHMS_Backend.Infrastructure.Data.Configurations;
+using BHMS_Backend.Infrastructure.Data.Configurations.Audit;
 using Microsoft.EntityFrameworkCore;
 
 namespace BHMS_Backend.Infrastructure.Auditing;
