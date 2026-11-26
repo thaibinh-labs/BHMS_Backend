@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | draft |
+| Status | active |
 | Owner | Binh Vo |
-| Authority | Owner decisions of 2026-11-26 (this page, "Decisions"); a new specification decision is the first work item and must be approved before code changes; [coding standard](../../development/coding-standard.md) |
-| Last reviewed | 2026-11-26 (source review and size measurement; no tests run) |
+| Authority | Owner decisions of 2026-11-26 (this page, "Decisions"); [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền), accepted 2026-11-26; [coding standard](../../development/coding-standard.md) |
+| Last reviewed | 2026-11-26 (groups 1 and 2 delivered; role matrix tests run, see Status and evidence) |
 
 Replaces the configurable access model with three fixed roles, and replaces the per-handler
 authorization, transaction and audit code with pipeline behaviours. Command handlers keep only
@@ -20,9 +20,8 @@ business logic.
 - **Out of scope:** idempotency, rate limiting, Tenant and Contract business rules, and modules not
   built yet (Meter, Invoice, Payment, Report). Modules built later use the new flow from the start.
   Simplifying audit reads is a follow-up plan (work item 9).
-- **Dependency:** the specification currently requires custom roles, editable mappings, individual
-  grants and delegated administration. Work item 1 records the replacement decision in
-  `BHMS_Specifications`. No code changes before that decision is approved.
+- **Dependency:** DEC-087 in `BHMS_Specifications` replaces custom roles, editable mappings,
+  individual grants and delegated administration with three fixed roles; MG-06 is aligned with it.
 
 ## Problem
 
@@ -173,19 +172,20 @@ group. The order keeps the build green and the tests passing after every commit.
 
 ### 1. Specification and branch
 
-- [ ] 1.1 Add a decision to the `BHMS_Specifications` decision log (Vietnamese, business rules only):
+- [x] 1.1 Add a decision to the `BHMS_Specifications` decision log (Vietnamese, business rules only):
   three fixed roles; no custom roles, grants or delegated administration; access read on every
   request; denial audit. List the REQ and AC items it replaces.
-- [ ] 1.2 Update `01-domain/user-permission-audit-specification.md` sections 2–4, 9 and 11 to match.
-- [ ] 1.3 Create the branch from D8.
+- [x] 1.2 Update `01-domain/user-permission-audit-specification.md` sections 2–4, 9 and 11 to match.
+- [x] 1.3 Create the branch from D8.
 
 ### 2. Lock current behaviour
 
-- [ ] 2.1 List the tests that go with removed features (custom roles, grants, delegation) and the
+- [x] 2.1 List the tests that go with removed features (custom roles, grants, delegation) and the
   tests that must keep passing (scope, Owner-only, masking, last Owner, audit), in an appendix to this
-  plan.
-- [ ] 2.2 Add HTTP tests for the role matrix: each capability for Owner, Manager and Cashier on one
-  representative endpoint. They pass on the current code.
+  plan ([Appendix: test inventory](#appendix-test-inventory)).
+- [x] 2.2 Add HTTP tests for the role matrix: each capability for Owner, Manager and Cashier on one
+  representative endpoint. They pass on the current code
+  (`tests/Application.FunctionalTests/Access/RoleMatrixTests.cs`).
 
 ### 3. Fixed capability matrix
 
@@ -286,6 +286,63 @@ Based on file sizes, not counted line by line:
 | Users and Access return 409 instead of retrying | Low write volume; the client shows a retry message |
 | Existing audit events use removed actions or reason codes | Display labels kept |
 
+## Appendix: test inventory
+
+Tests that cover access today, sorted by what the plan does with them. "Keep" tests must pass
+unchanged through every group; "Rewrite" tests keep their intent with fixed roles; "Remove" tests
+cover only removed features and are deleted in the commit that removes the feature.
+
+### Keep unchanged
+
+| Test | Why it matters |
+| --- | --- |
+| `Access/RoleMatrixTests` | Role capabilities and enforcement per endpoint |
+| `Common/Security/CapabilityCatalogTests` (unit) | `DefaultRoleMappings` equal specification table 4.2 |
+| `Common/Security/RequestAuthorizationTests` (unit), `Requests/EndpointAuthorizationTests` (Web) | Every request and endpoint declares authorization |
+| `Access/PropertyScopePolicyTests`: resolver, read/write eligibility, unchanged-write session | Scope from active assignments only |
+| `Access/CapabilityAuthorizationTests.ConcurrentOwnerDemotionsShouldKeepOneProtectedOwner` | Last Owner |
+| `Access/AccessAuditReferenceTests.HttpDetailShouldKeepRecordedValuesAndResolveOnlyNeutralCurrentReferences` | Existing events stay readable |
+| `Access/AccessFailurePersistenceTests.RequiredDenialFailureShouldPropagateEvenWhenItLooksRetryable` | Denial audit failure is not hidden |
+| `Properties/PropertyManagementAuthorizationTests` except the custom reader case | Scope before paging, Cashier denial, Owner-only lifecycle, audit rollback |
+| `Properties/PropertyScopeAndLifecycleTests`, `Properties/CreatePropertyTests` | Scope and Owner-only create |
+| `Users/UserAccountTests` except the three listed below | Account lifecycle, credentials, audit rollback |
+| `AccessOutcomeTests.LastOwnerGuardShouldReturnAnExplicitLifecycleReason`, `MalformedAssignmentsShouldHaveNoDenialMetadata` (unit) | Last Owner and assignment shape |
+| Tenant, Contract and Audit functional suites, `Audit/AuditContractTests` | Business behaviour and audit output that group 7 must not change |
+
+### Rewrite with fixed roles
+
+| Test | New intent |
+| --- | --- |
+| `Access/AccessOutcomeContractTests` | Keep the cases global-scope, missing-capability, self, protected-target, invalid-assignment, readability, protected-state, stale-user, outside-property and shape-assignments; drop the rest |
+| `Access/CapabilityAuthorizationTests.ManagerAndCustomRoleWithAdditiveGrantsShouldRemainIsolated` | Manager at A and Cashier at B stay isolated |
+| `Access/CapabilityAuthorizationTests.StaleAccessAndRoleRevisionsShouldFailWithoutOverwritingChanges` | Stale user version only |
+| `Access/PropertyDelegationContractTests.AuditOrInvalidationFailureShouldRollbackMembershipGrantsAndSecurityStamp` | Audit failure rolls back an assignment change |
+| `Access/PropertyScopePolicyTests.WrongPropertyRoleAndOwnerMembershipShouldBeRejected`, `StorageShouldEnforceOneMembershipAndRestrictiveRolePropertyRelationships` | One assignment per Property; Owner is never assigned |
+| `Access/AccessAuditProducerTests.AccessProducersShouldPersistExactApprovedBeforeAndAfterValues` | Before and after values of assignment changes |
+| `Access/AccessAuditReferenceTests.RoleReferencesShouldRespectOwnershipProtectionAndMaskingAtTheEventProperty` | Role names of fixed roles |
+| `Properties/HierarchyAuthorizationTests.CustomRoleAndGrantsShouldAuthorizeOnlyTheirOwnPropertyForEveryMutation` | Manager at A only |
+| `Properties/PropertyManagementAuthorizationTests.OwnerCashierAndCustomReaderShouldReceiveOnlyTheirScopedReadModel` | Owner and Cashier only |
+| `Properties/RoomAccessRaceTests.RevocationOrCapabilityReductionShouldWaitForAuthorizedMutationThenRejectFreshWrites` | A request after revocation is denied (D3 drops the wait) |
+| `Users/UserAccountTests.StaffOnboardingShouldReuseContextualRolesGrantsAndSearchScoping`, `PropertyDelegateShouldBeDeniedEveryGlobalAccountOperation` | Onboarding without grants; staff denied every account operation |
+| `Users/UserAccountTests.ConcurrentAccountAndAccessWritesShouldHaveOneWinner` | One winner; the loser gets 409 instead of a retry (D4) |
+| `Common/Behaviours/AuthorizationBehaviourTests` (unit) | Also fills `ICurrentAccess` (group 6) |
+| `Modules/AccessContractTests` (Web) | New assignment payload and response without revisions |
+| Audit read tests that re-check the reader access version | Moved to the audit read plan (group 9) |
+
+### Remove with the feature
+
+| Test | Removed feature |
+| --- | --- |
+| `Access/CapabilityAuthorizationTests`: `UnknownAndOwnerOnlyCapabilitiesShouldBeRejectedInMappingsAndGrants`, `DelegatesShouldManageExistingMembersAndLocalRolesWithoutEscalation`, `ProtectedOwnerShouldRejectRenameDeletionAndCriticalCapabilityRemoval`, `SharedMappingEditShouldInvalidateAllAssignedUsersAcrossPropertiesButNotUnrelatedUsers` | Mappings, grants, delegation, role editing |
+| `Access/PropertyDelegationContractTests`: the other four tests | Delegation, role revisions, in-transaction re-check |
+| `Access/AccessFailurePersistenceTests`: `IntermediateRoleSaveShouldRollbackAndUseSharedTransientRetryPolicy`, `RealRoleNameConstraintRaceShouldReturnOneDuplicateAndOneSuccessWithOneDenial` | Custom roles, retry |
+| `Access/AccessAuditProducerTests.DeactivatingARoleShouldAuditEachMembershipItRemoves` | Role deactivation |
+| `Users/UserAccountTests.InactivePermissionDefinitionShouldNotCreateAnActiveUnreadableStaffAccount` | Permission definitions table |
+| `AccessOutcomeTests`: `ProtectedRoleGuardShouldRejectDisabledOrMissingCriticalCapabilities`, `UnknownAndOwnerOnlyKeysShouldRemainSemanticChecksAfterShapeValidation`, `MalformedCapabilityCollectionsShouldHaveNoDenialMetadata` (unit) | Role mappings |
+| `Identity/RoleOutcomeTranslatorTests` (Infrastructure unit) | Custom role persistence |
+| `Common/Persistence/MutationExecutorTests` (unit) | Replaced by `TransactionBehaviour` tests (group 6, removed in 7.7) |
+
 ## Status and evidence
 
-Not started. Results are recorded here per group as work completes.
+- 2026-11-26: groups 1 and 2 delivered. DEC-087 and the MG-06 alignment are merged in
+  `BHMS_Specifications`. `RoleMatrixTests` passed (6 tests) against the current access model.
