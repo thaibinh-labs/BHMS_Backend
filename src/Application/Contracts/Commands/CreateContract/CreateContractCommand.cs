@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Auditing;
@@ -22,7 +23,7 @@ public sealed record CreateContractCommand(
     long? AgreedDepositAmount = null,
     string? TextTerms = null,
     string? Note = null
-) : IRequest<Result<ContractCreatedDto>>, IPropertyRequest, IAuditedRequest
+) : IRequest<Result<ContractCreatedDto>>, IPropertyRequest, IAuditedRequest, ITransactionalRequest
 {
     public AuditOperationDefinition AuditOperation => ContractAuditDefinitions.Create;
     public Guid? AuditResourceId => null;

@@ -1,53 +1,15 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Contracts;
 
-/// <summary>What the Contract handlers share: access inside the transaction, loading, and rules.</summary>
+/// <summary>What the Contract handlers share: loading and rules.</summary>
 internal static class ContractMutationAccess
 {
-    /// <summary>Captures the audit context and checks the capability at the route Property.</summary>
-    internal static async Task<Result<PropertyAccess>> AuthorizeAsync(
-        IAccessReader accessService,
-        MutationAttempt attempt,
-        Guid actorId,
-        IAuditedRequest request,
-        Guid propertyId,
-        Guid? resourceId,
-        string capability,
-        CancellationToken token
-    )
-    {
-        MutationAudit.Capture(
-            attempt,
-            request,
-            new AuditActorSnapshot(AuditActorKind.User, actorId, [], []),
-            resourceId,
-            propertyId
-        );
-        // Recheck access inside the transaction, as the Property hierarchy writes do.
-        var access = await accessService.GetPropertyAccessAsync(actorId, propertyId, token);
-        if (access.IsFailure)
-        {
-            return access;
-        }
-        attempt.AuditContext = attempt.AuditContext! with
-        {
-            Actor = access.Value.ToAuditActor(actorId),
-        };
-        return access.Value.EffectiveCapabilities.Contains(capability)
-            ? access
-            : Result<PropertyAccess>.Failure(
-                ApplicationErrors.Forbidden(AuditReasonCode.MissingCapability)
-            );
-    }
-
     /// <summary>The Contract tracked, with its members, found only under the route Property.</summary>
     internal static async Task<Result<Contract>> LoadAsync(
         IApplicationDbContext context,

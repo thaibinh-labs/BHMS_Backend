@@ -12,12 +12,11 @@ namespace BHMS_Backend.Application.Contracts.Commands.AddContractAttachment;
 public sealed class AddContractAttachmentCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IUser currentUser,
-    IAccessReader accessService,
     IAuditService auditService,
     IFileStore files,
     TimeProvider timeProvider,
-    MutationExecutor mutations
+    ICurrentAccess access,
+    PendingFileDeletes pendingFiles
 ) : IRequestHandler<AddContractAttachmentCommand, Result<ContractAttachmentDto>>
 {
     public async Task<Result<ContractAttachmentDto>> Handle(
@@ -25,10 +24,6 @@ public sealed class AddContractAttachmentCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } actorId)
-        {
-            return Result<ContractAttachmentDto>.Failure(ApplicationErrors.Unauthenticated());
-        }
         if (request.Length < 1)
         {
             return Result<ContractAttachmentDto>.Failure(ContractErrors.FileEmpty());
@@ -51,94 +46,55 @@ public sealed class AddContractAttachmentCommandHandler(
             return Result<ContractAttachmentDto>.Failure(ContractErrors.FileTypeNotSupported());
         }
         request.Content.Position = 0;
-
-        string? storedKey = null;
-        var execution = new MutationExecution<ContractAttachment, Result<ContractAttachmentDto>>(
-            MutationProfile.Properties,
-            MutateAsync,
-            attachment =>
-                Result<ContractAttachmentDto>.Success(mapper.Map<ContractAttachmentDto>(attachment))
-        )
+        var loaded = await ContractMutationAccess.LoadAsync(
+            context,
+            request.PropertyId,
+            request.ContractId,
+            cancellationToken,
+            withParticipants: false
+        );
+        if (loaded.IsFailure)
         {
-            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
-        };
-        var result = await mutations.ExecuteAsync(execution, cancellationToken);
-        if (result.IsFailure && storedKey is not null)
+            return Result<ContractAttachmentDto>.Failure(loaded.Error);
+        }
+        if (!loaded.Value.AllowsFileChanges)
         {
-            // Nothing points at the file now, so it is removed rather than left behind.
-            await files.DeleteAfterCommitAsync([storedKey], cancellationToken);
+            return Result<ContractAttachmentDto>.Failure(ContractErrors.Lifecycle());
+        }
+        var count = await context.ContractAttachments.CountAsync(
+            candidate => candidate.ContractId == loaded.Value.Id,
+            cancellationToken
+        );
+        if (count >= ContractAttachment.MaxPerContract)
+        {
+            return Result<ContractAttachmentDto>.Failure(ContractErrors.TooManyFiles());
         }
 
-        return result;
-
-        async Task<Result<ContractAttachment>> MutateAsync(
-            MutationAttempt attempt,
-            CancellationToken token
-        )
-        {
-            storedKey = null;
-            var access = await ContractMutationAccess.AuthorizeAsync(
-                accessService,
-                attempt,
-                actorId,
-                request,
-                request.PropertyId,
-                request.ContractId,
-                Capabilities.ContractManage,
-                token
-            );
-            if (access.IsFailure)
-            {
-                return Result<ContractAttachment>.Failure(access.Error);
-            }
-            var loaded = await ContractMutationAccess.LoadAsync(
-                context,
-                request.PropertyId,
-                request.ContractId,
-                token,
-                withParticipants: false
-            );
-            if (loaded.IsFailure)
-            {
-                return Result<ContractAttachment>.Failure(loaded.Error);
-            }
-            if (!loaded.Value.AllowsFileChanges)
-            {
-                return Result<ContractAttachment>.Failure(ContractErrors.Lifecycle());
-            }
-            var count = await context.ContractAttachments.CountAsync(
-                candidate => candidate.ContractId == loaded.Value.Id,
-                token
-            );
-            if (count >= ContractAttachment.MaxPerContract)
-            {
-                return Result<ContractAttachment>.Failure(ContractErrors.TooManyFiles());
-            }
-
-            // The file is written first: a crash after this leaves an unreferenced file, never a
-            // row pointing at a missing one. A retried attempt writes a new key.
-            var blobKey = $"contracts/{loaded.Value.Id:N}/{Guid.NewGuid():N}";
-            request.Content.Position = 0;
-            await files.SaveAsync(blobKey, request.Content, contentType, token);
-            storedKey = blobKey;
-            var attachment = ContractAttachment.Create(
+        // The file is written first: a crash after this leaves an unreferenced file, never a
+        // row pointing at a missing one.
+        var blobKey = $"contracts/{loaded.Value.Id:N}/{Guid.NewGuid():N}";
+        request.Content.Position = 0;
+        await files.SaveAsync(blobKey, request.Content, contentType, cancellationToken);
+        pendingFiles.AfterRollback(blobKey);
+        var attachment = ContractAttachment.Create(
+            loaded.Value.Id,
+            contentType,
+            request.Length,
+            blobKey,
+            timeProvider.GetUtcNow()
+        );
+        context.ContractAttachments.Add(attachment);
+        auditService.StageSucceeded(
+            AuditEventFactory.Succeeded(
+                request.AuditOperation,
+                access.AuditActor,
                 loaded.Value.Id,
-                contentType,
-                request.Length,
-                blobKey,
-                timeProvider.GetUtcNow()
-            );
-            context.ContractAttachments.Add(attachment);
-            auditService.StageSucceeded(
-                AuditEventFactory.Succeeded(
-                    request.AuditOperation,
-                    attempt.AuditContext!.Actor,
-                    loaded.Value.Id,
-                    request.PropertyId,
-                    []
-                )
-            );
-            return Result<ContractAttachment>.Success(attachment);
-        }
+                request.PropertyId,
+                []
+            )
+        );
+        // Saved here so the response carries the new version.
+        await context.SaveChangesAsync(cancellationToken);
+        return Result<ContractAttachmentDto>.Success(mapper.Map<ContractAttachmentDto>(attachment));
     }
 }

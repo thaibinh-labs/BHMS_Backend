@@ -1,7 +1,6 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Contracts;
@@ -12,103 +11,65 @@ namespace BHMS_Backend.Application.Contracts.Commands.VoidDeposit;
 public sealed class VoidDepositCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IUser currentUser,
-    IAccessReader accessService,
     IAuditService auditService,
     TimeProvider timeProvider,
-    MutationExecutor mutations
+    ICurrentAccess access
 ) : IRequestHandler<VoidDepositCommand, Result<DepositRecordedDto>>
 {
-    public Task<Result<DepositRecordedDto>> Handle(
+    public async Task<Result<DepositRecordedDto>> Handle(
         VoidDepositCommand request,
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } actorId)
+        var loaded = await ContractMutationAccess.LoadAsync(
+            context,
+            request.PropertyId,
+            request.ContractId,
+            cancellationToken,
+            withParticipants: false
+        );
+        if (loaded.IsFailure)
         {
-            return Task.FromResult(
-                Result<DepositRecordedDto>.Failure(ApplicationErrors.Unauthenticated())
-            );
+            return Result<DepositRecordedDto>.Failure(loaded.Error);
         }
-        var execution = new MutationExecution<ContractDeposit, Result<DepositRecordedDto>>(
-            MutationProfile.Properties,
-            MutateAsync,
-            deposit => Result<DepositRecordedDto>.Success(mapper.Map<DepositRecordedDto>(deposit))
-        )
+        // Only before activation: a held deposit is never voided.
+        if (loaded.Value.Status is not (ContractStatus.Draft or ContractStatus.PendingSignature))
         {
-            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
-        };
-        return mutations.ExecuteAsync(execution, cancellationToken);
-
-        async Task<Result<ContractDeposit>> MutateAsync(
-            MutationAttempt attempt,
-            CancellationToken token
-        )
+            return Result<DepositRecordedDto>.Failure(ContractErrors.Lifecycle());
+        }
+        var deposit = await context.ContractDeposits.SingleOrDefaultAsync(
+            candidate =>
+                candidate.Id == request.DepositId && candidate.ContractId == loaded.Value.Id,
+            cancellationToken
+        );
+        if (deposit is null)
         {
-            var access = await ContractMutationAccess.AuthorizeAsync(
-                accessService,
-                attempt,
-                actorId,
-                request,
-                request.PropertyId,
-                request.ContractId,
-                Capabilities.DepositRecord,
-                token
-            );
-            if (access.IsFailure)
-            {
-                return Result<ContractDeposit>.Failure(access.Error);
-            }
-            var loaded = await ContractMutationAccess.LoadAsync(
-                context,
-                request.PropertyId,
-                request.ContractId,
-                token,
-                withParticipants: false
-            );
-            if (loaded.IsFailure)
-            {
-                return Result<ContractDeposit>.Failure(loaded.Error);
-            }
-            // Only before activation: a held deposit is never voided.
-            if (
-                loaded.Value.Status is not (ContractStatus.Draft or ContractStatus.PendingSignature)
-            )
-            {
-                return Result<ContractDeposit>.Failure(ContractErrors.Lifecycle());
-            }
-            var deposit = await context.ContractDeposits.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == request.DepositId && candidate.ContractId == loaded.Value.Id,
-                token
-            );
-            if (deposit is null)
-            {
-                return Result<ContractDeposit>.Failure(
-                    ApplicationErrors.NotFound(
-                        ResourceNames.Deposit,
-                        request.DepositId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
-
-            var outcome = deposit.Void(request.Reason, actorId, timeProvider.GetUtcNow());
-            if (outcome != LifecycleTransitionOutcome.Succeeded)
-            {
-                return Result<ContractDeposit>.Failure(ContractErrors.Lifecycle());
-            }
-            auditService.StageSucceeded(
-                AuditEventFactory.Succeeded(
-                    request.AuditOperation,
-                    attempt.AuditContext!.Actor,
-                    loaded.Value.Id,
-                    request.PropertyId,
-                    [],
-                    businessReason: request.Reason.Trim()
+            return Result<DepositRecordedDto>.Failure(
+                ApplicationErrors.NotFound(
+                    ResourceNames.Deposit,
+                    request.DepositId,
+                    AuditReasonCode.TargetNotFound
                 )
             );
-            return Result<ContractDeposit>.Success(deposit);
         }
+
+        var outcome = deposit.Void(request.Reason, access.UserId, timeProvider.GetUtcNow());
+        if (outcome != LifecycleTransitionOutcome.Succeeded)
+        {
+            return Result<DepositRecordedDto>.Failure(ContractErrors.Lifecycle());
+        }
+        auditService.StageSucceeded(
+            AuditEventFactory.Succeeded(
+                request.AuditOperation,
+                access.AuditActor,
+                loaded.Value.Id,
+                request.PropertyId,
+                [],
+                businessReason: request.Reason.Trim()
+            )
+        );
+        // Saved here so the response carries the new version.
+        await context.SaveChangesAsync(cancellationToken);
+        return Result<DepositRecordedDto>.Success(mapper.Map<DepositRecordedDto>(deposit));
     }
 }

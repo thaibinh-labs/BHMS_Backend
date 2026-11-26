@@ -1,15 +1,13 @@
 using System.Net;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Contracts.Commands.CloseContract;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.FunctionalTests.Tenants;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Infrastructure.Data;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static BHMS_Backend.Application.FunctionalTests.Contracts.ContractFlow;
@@ -543,34 +541,22 @@ public sealed class ContractClosureTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var s = scope.ServiceProvider;
-            var context = new HierarchyTestSupport.FailAfterSaveContext(
-                s.GetRequiredService<IApplicationDbContext>()
+            using var context = TestDbContext.Use(
+                inner => new HierarchyTestSupport.FailAfterSaveContext(inner)
             );
-            var handler = new CloseContractCommandHandler(
-                context,
-                s.GetRequiredService<IMapper>(),
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<TimeProvider>(),
-                new MutationExecutor(
-                    context,
-                    s.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    s.GetRequiredService<IAuditService>()
-                )
-            );
+
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new CloseContractCommand(
-                        setup.Property.Id,
-                        active.ContractId,
-                        Today,
-                        "available",
-                        "Hết thuê",
-                        active.Version
-                    ),
-                    CancellationToken.None
-                )
+                s.GetRequiredService<ISender>()
+                    .Send(
+                        new CloseContractCommand(
+                            setup.Property.Id,
+                            active.ContractId,
+                            Today,
+                            "available",
+                            "Hết thuê",
+                            active.Version
+                        )
+                    )
             );
         }
 

@@ -1,9 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Contracts.Commands.ActivateContract;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.FunctionalTests.Tenants;
@@ -13,6 +10,7 @@ using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Data;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
@@ -644,34 +642,21 @@ public sealed class ContractActivationTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var s = scope.ServiceProvider;
-            var context = new HierarchyTestSupport.FailAfterSaveContext(
-                s.GetRequiredService<IApplicationDbContext>()
+            using var context = TestDbContext.Use(
+                inner => new HierarchyTestSupport.FailAfterSaveContext(inner)
             );
-            var handler = new ActivateContractCommandHandler(
-                context,
-                s.GetRequiredService<IMapper>(),
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<IDatabaseExceptionClassifier>(),
-                s.GetRequiredService<TimeProvider>(),
-                new MutationExecutor(
-                    context,
-                    s.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    s.GetRequiredService<IAuditService>()
-                )
-            );
+
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new ActivateContractCommand(
-                        setup.Property.Id,
-                        pending.ContractId,
-                        s_start,
-                        Today,
-                        pending.Version
-                    ),
-                    CancellationToken.None
-                )
+                s.GetRequiredService<ISender>()
+                    .Send(
+                        new ActivateContractCommand(
+                            setup.Property.Id,
+                            pending.ContractId,
+                            s_start,
+                            Today,
+                            pending.Version
+                        )
+                    )
             );
         }
 
