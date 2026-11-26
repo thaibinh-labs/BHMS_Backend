@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.EndpointGroups;
 
 public static class MethodInfoExtensions
 {

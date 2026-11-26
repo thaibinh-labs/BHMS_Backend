@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.Errors;
 
 public sealed class ProblemDetailsExceptionHandler(
     IProblemDetailsService problemDetailsService,

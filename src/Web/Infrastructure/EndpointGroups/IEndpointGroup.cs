@@ -1,4 +1,4 @@
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.EndpointGroups;
 
 /// <summary>
 /// Defines a group of related Minimal API endpoints.

@@ -1,4 +1,4 @@
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.Errors;
 
 internal static class ProblemDetailsKeys
 {

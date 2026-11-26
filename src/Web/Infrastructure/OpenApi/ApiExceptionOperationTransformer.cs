@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.OpenApi;
 
 /// <summary>
 /// Adds standard error responses to every OpenAPI operation. A 400 Bad Request is added to all

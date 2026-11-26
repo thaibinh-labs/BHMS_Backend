@@ -3,7 +3,7 @@ using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.Security;
 
 internal sealed class ActiveAccountMiddleware : IMiddleware
 {

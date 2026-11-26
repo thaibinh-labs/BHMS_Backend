@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using BHMS_Backend.Infrastructure.Identity;
-using BHMS_Backend.Web.Infrastructure;
+using BHMS_Backend.Web.Infrastructure.Errors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;

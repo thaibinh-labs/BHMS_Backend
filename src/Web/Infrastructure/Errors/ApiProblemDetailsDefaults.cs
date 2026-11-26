@@ -3,7 +3,7 @@ using BHMS_Backend.Application.Common.Observability;
 using BHMS_Backend.Web.Infrastructure.Messages;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.Errors;
 
 internal static class ApiProblemDetailsDefaults
 {

@@ -2,7 +2,7 @@ using BHMS_Backend.Application.Common.Results;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.Errors;
 
 public static class ApplicationProblemDetails
 {

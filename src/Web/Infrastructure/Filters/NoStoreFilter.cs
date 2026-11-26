@@ -1,4 +1,4 @@
-namespace BHMS_Backend.Web.Infrastructure;
+namespace BHMS_Backend.Web.Infrastructure.Filters;
 
 /// <summary>For responses that carry tokens or audit history, which no cache may keep.</summary>
 internal sealed class NoStoreFilter : IEndpointFilter

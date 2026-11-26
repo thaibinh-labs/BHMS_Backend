@@ -2,7 +2,7 @@ using System.Globalization;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Infrastructure;
+using BHMS_Backend.Web.Infrastructure.Errors;
 using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using FluentValidation;
 using MediatR;
