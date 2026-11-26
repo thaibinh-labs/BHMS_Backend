@@ -18,7 +18,7 @@ public sealed class AccessAuditReferenceEnricherTests
     private const string OtherPropertyId = "22222222-2222-4222-8222-222222222222";
     private const string RoleId = "33333333-3333-4333-8333-333333333333";
     private readonly Guid _reader = Guid.NewGuid();
-    private Mock<IAccessService> _access = null!;
+    private Mock<IAccessReader> _access = null!;
     private Mock<IAuditReadStore> _store = null!;
     private AuditIdentityBatch? _batch;
 
@@ -253,19 +253,6 @@ public sealed class AccessAuditReferenceEnricherTests
         ).ShouldBeEmpty();
         _access.VerifyNoOtherCalls();
         _store.VerifyNoOtherCalls();
-    }
-
-    [Test]
-    public async Task RepeatedStaffIdsShouldOnlyResolveOnceAndKeepNullCurrentWhenUnavailable()
-    {
-        var result = await Enrich(
-            Detail(
-                AuditAction.ResetDevelopmentAccess,
-                new AuditChangeDto("DeactivatedStaffIds", null, $"{RoleId},{RoleId}", false)
-            )
-        );
-        result.Single().ShouldBe(new AuditReferenceDto("User", Guid.Parse(RoleId), null, null));
-        _batch!.Targets.Single().ShouldBe(new AuditIdentityKey("User", Guid.Parse(RoleId), null));
     }
 
     [TestCase(false)]

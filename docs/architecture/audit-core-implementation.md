@@ -82,7 +82,7 @@ Application/Audit/
   IAuditReadStore.cs       scoped read and identity lookup port
 ```
 
-`AuditReadAccess` depends only on `IUser` and `IAccessService`. It authenticates the reader,
+`AuditReadAccess` depends only on `IUser` and `IAccessReader`. It authenticates the reader,
 resolves capability-aware audit scope, authorizes requested Properties and rechecks access revision.
 `AuditSearchNormalizer` depends only on `TimeProvider` and `IAuditCursorCodec`. It owns text/date
 normalization, effective search defaults, protected filter matching and next-cursor construction.

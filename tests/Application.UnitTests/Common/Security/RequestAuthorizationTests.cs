@@ -1,4 +1,5 @@
 using System.Reflection;
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users;
 using MediatR;
@@ -16,6 +17,7 @@ public sealed class RequestAuthorizationTests
     private static readonly Type[] s_selfService =
     [
         typeof(ChangeOwnPasswordCommand),
+        typeof(GetCurrentPropertyAccessQuery),
         typeof(GetCurrentUserQuery),
         typeof(LogoutCommand),
     ];

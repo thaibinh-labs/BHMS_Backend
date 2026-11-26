@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.RemoveTenantAttachment;
 public sealed class RemoveTenantAttachmentCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IFileStore files,
     TimeProvider timeProvider,

@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFl
 public sealed class UpdateFloorCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IMapper mapper,
     MutationExecutor mutations

@@ -42,7 +42,7 @@ public sealed class PropertyResultTransactionTests : TestBase
             rejectReadsAfterClear: true
         );
         var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var audit = services.GetRequiredService<IAuditService>();
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
         var mapper = services.GetRequiredService<IMapper>();
@@ -114,7 +114,7 @@ public sealed class PropertyResultTransactionTests : TestBase
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
         var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var audit = services.GetRequiredService<IAuditService>();
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
         var mapper = services.GetRequiredService<IMapper>();
@@ -197,7 +197,7 @@ public sealed class PropertyResultTransactionTests : TestBase
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
         var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var audit = services.GetRequiredService<IAuditService>();
         var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
         var mapper = services.GetRequiredService<IMapper>();

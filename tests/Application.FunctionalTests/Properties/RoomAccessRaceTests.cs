@@ -36,7 +36,7 @@ public sealed class RoomAccessRaceTests : TestBase
         var db = services.GetRequiredService<ApplicationDbContext>();
         var manager = await db.Roles.SingleAsync(r => r.Name == Roles.Manager);
         var cashier = await db.Roles.SingleAsync(r => r.Name == Roles.CashierAccountant);
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         (
             await access.SetUserAccessAsync(
                 owner,
@@ -77,7 +77,7 @@ public sealed class RoomAccessRaceTests : TestBase
         );
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(15));
         using var revokeScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var revoke = revokeScope.ServiceProvider.GetRequiredService<IAccessService>();
+        var revoke = revokeScope.ServiceProvider.GetRequiredService<IAccessReader>();
         var revocation = revoke.SetMemberAccessAsync(
             owner,
             a.Id,
@@ -154,7 +154,7 @@ public sealed class RoomAccessRaceTests : TestBase
         new(
             context,
             s.GetRequiredService<IUser>(),
-            s.GetRequiredService<IAccessService>(),
+            s.GetRequiredService<IAccessReader>(),
             s.GetRequiredService<IAuditService>(),
             s.GetRequiredService<IMapper>(),
             new MutationExecutor(

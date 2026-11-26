@@ -359,7 +359,7 @@ public sealed class BuildingHierarchyTests : TestBase
         var handler = new CreateBuildingCommandHandler(
             context,
             services.GetRequiredService<IUser>(),
-            services.GetRequiredService<IAccessService>(),
+            services.GetRequiredService<IAccessReader>(),
             new RejectingAuditService(),
             services.GetRequiredService<IDatabaseExceptionClassifier>(),
             services.GetRequiredService<IMapper>(),

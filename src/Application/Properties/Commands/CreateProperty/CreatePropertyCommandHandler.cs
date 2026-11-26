@@ -12,7 +12,7 @@ namespace BHMS_Backend.Application.Properties.Commands.CreateProperty;
 public sealed class CreatePropertyCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
     IMapper mapper,

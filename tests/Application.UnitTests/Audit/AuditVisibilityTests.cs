@@ -36,7 +36,6 @@ public sealed class AuditVisibilityTests
         yield return Case(AuditAction.ResetUserPassword, "User", "");
         yield return Case(AuditAction.ChangeUserPassword, "User", "");
         yield return Case(AuditAction.ReplaceUserAccess, "User", "IsGlobalOwner,Assignments");
-        yield return Case(AuditAction.ResetDevelopmentAccess, "User", "DeactivatedStaffIds");
         yield return Case(AuditAction.ReplacePropertyAccess, "User", "RoleId,Grants");
         yield return Case(AuditAction.CreateRole, "Role", "Capabilities");
         yield return Case(AuditAction.SetRoleCapabilities, "Role", "Capabilities,IsActive");

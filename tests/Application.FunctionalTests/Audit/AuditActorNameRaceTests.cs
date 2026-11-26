@@ -97,16 +97,16 @@ public sealed class AuditActorNameRaceTests : TestBase
             var result = await new GetAuditDetailQueryHandler(
                 store,
                 readAccess,
-                services.GetRequiredService<IAccessService>(),
+                services.GetRequiredService<IAccessReader>(),
                 projector,
                 new AuditIdentityEnricher(
                     store,
-                    services.GetRequiredService<IAccessService>(),
+                    services.GetRequiredService<IAccessReader>(),
                     services.GetRequiredService<AuditContractCatalog>()
                 ),
                 new AccessAuditReferenceEnricher(
                     store,
-                    services.GetRequiredService<IAccessService>()
+                    services.GetRequiredService<IAccessReader>()
                 )
             ).Handle(new(eventId), CancellationToken.None);
             result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
@@ -120,7 +120,7 @@ public sealed class AuditActorNameRaceTests : TestBase
                 projector,
                 new AuditIdentityEnricher(
                     store,
-                    services.GetRequiredService<IAccessService>(),
+                    services.GetRequiredService<IAccessReader>(),
                     services.GetRequiredService<AuditContractCatalog>()
                 )
             ).Handle(new(), CancellationToken.None);

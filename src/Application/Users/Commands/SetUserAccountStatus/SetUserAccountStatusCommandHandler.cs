@@ -8,7 +8,8 @@ public sealed class SetUserAccountStatusCommandHandler(
     IUser user,
     IIdentityService identity,
     IUserAccountStore store,
-    IAccessService access,
+    IAccessStore accessStore,
+    IAccessReader access,
     IAuditService audit,
     TimeProvider clock,
     UserAccountMutationRunner mutations
@@ -55,8 +56,7 @@ public sealed class SetUserAccountStatusCommandHandler(
                 {
                     return await UserAccountDocuments.ReadAsync(
                         store,
-                        access,
-                        actorId,
+                        accessStore,
                         target.Id,
                         cancellationToken
                     );
@@ -120,8 +120,7 @@ public sealed class SetUserAccountStatusCommandHandler(
                 );
                 return await UserAccountDocuments.ReadAsync(
                     store,
-                    access,
-                    actorId,
+                    accessStore,
                     target.Id,
                     cancellationToken
                 );

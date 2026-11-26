@@ -109,7 +109,7 @@ internal sealed class IdempotencyFilter(string capability, bool propertyScoped, 
         CancellationToken cancellationToken
     )
     {
-        var access = http.RequestServices.GetRequiredService<IAccessService>();
+        var access = http.RequestServices.GetRequiredService<IAccessReader>();
         if (propertyScoped)
         {
             var propertyId = Guid.Parse((string)http.Request.RouteValues["propertyId"]!);

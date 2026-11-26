@@ -88,7 +88,7 @@ public sealed class TenantReplayAndLimitTests : TestBase
             var handler = new CreateTenantCommandHandler(
                 context,
                 services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessService>(),
+                services.GetRequiredService<IAccessReader>(),
                 rejecting,
                 classifier,
                 services.GetRequiredService<TimeProvider>(),

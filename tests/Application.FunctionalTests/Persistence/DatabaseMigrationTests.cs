@@ -131,7 +131,7 @@ public class DatabaseMigrationTests : TestBase
             roomId = room.Id;
             roomVersion = room.Version;
             var manager = await firstContext.Roles.SingleAsync(role => role.Name == Roles.Manager);
-            var access = firstScope.ServiceProvider.GetRequiredService<IAccessService>();
+            var access = firstScope.ServiceProvider.GetRequiredService<IAccessReader>();
             (
                 await access.SetUserAccessAsync(
                     owner,

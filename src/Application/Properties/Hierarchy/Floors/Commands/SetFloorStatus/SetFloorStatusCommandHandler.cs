@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloor
 public sealed class SetFloorStatusCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IMapper mapper,
     MutationExecutor mutations

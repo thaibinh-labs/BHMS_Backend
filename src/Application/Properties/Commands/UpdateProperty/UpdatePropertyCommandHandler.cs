@@ -12,7 +12,7 @@ namespace BHMS_Backend.Application.Properties.Commands.UpdateProperty;
 public sealed class UpdatePropertyCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IPropertyScopeResolver scopeResolver,
     IAuditService auditService,
     IMapper mapper,

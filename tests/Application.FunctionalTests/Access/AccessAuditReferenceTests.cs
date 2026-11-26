@@ -36,7 +36,7 @@ public sealed class AccessAuditReferenceTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var role = (
             await access.CreatePropertyRoleAsync(owner, p, "Cashier", [Capabilities.PropertyRead])
         ).ShouldSucceed();
@@ -171,20 +171,6 @@ public sealed class AccessAuditReferenceTests : TestBase
             await db.AuditEvents.AsNoTracking().SingleAsync(value => value.Id == stored.Id)
         ).ChangesJson.ShouldBe(evidence);
         (await db.AuditEvents.CountAsync()).ShouldBe(count);
-
-        var staffRecord = await db.Users.SingleAsync(value => value.Id == staff);
-        staffRecord.DisplayName = "Staff current name";
-        await db.SaveChangesAsync();
-        (await access.ResetDevelopmentAccessAsync(owner)).ShouldSucceed();
-        var reset = await db
-            .AuditEvents.AsNoTracking()
-            .SingleAsync(value => value.Action == AuditAction.ResetDevelopmentAccess);
-        var resetDetail = (await Send(owner, reset.Id)).ShouldSucceed();
-        resetDetail.Changes.Single().Before.ShouldBeNull();
-        resetDetail.Changes.Single().After.ShouldBe(staff.ToString("D"));
-        resetDetail
-            .References.Single()
-            .ShouldBe(new AuditReferenceDto("User", staff, null, new(null, "Staff current name")));
     }
 
     [Test]
@@ -198,7 +184,7 @@ public sealed class AccessAuditReferenceTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var local = (
             await access.CreatePropertyRoleAsync(
                 owner,

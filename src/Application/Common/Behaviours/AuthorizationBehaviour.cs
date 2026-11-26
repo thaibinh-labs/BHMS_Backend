@@ -8,7 +8,7 @@ namespace BHMS_Backend.Application.Common.Behaviours;
 
 public sealed class AuthorizationBehaviour<TRequest, TResponse>(
     IUser user,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull

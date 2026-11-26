@@ -13,7 +13,7 @@ namespace BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 public sealed class SetPropertyStatusCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IPropertyScopeResolver scopeResolver,
     IAuditService auditService,
     IMapper mapper,

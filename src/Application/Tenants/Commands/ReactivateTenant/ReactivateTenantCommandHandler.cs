@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.ReactivateTenant;
 public sealed class ReactivateTenantCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     TimeProvider timeProvider,
     MutationExecutor mutations

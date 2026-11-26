@@ -12,7 +12,7 @@ namespace BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 public sealed class CreateRoomCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
     IMapper mapper,

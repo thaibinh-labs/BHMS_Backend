@@ -37,7 +37,7 @@ public sealed class HierarchyAuthorizationTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = scope.ServiceProvider;
-            var access = services.GetRequiredService<IAccessService>();
+            var access = services.GetRequiredService<IAccessReader>();
             var custom = (
                 await access.CreatePropertyRoleAsync(
                     owner,
@@ -143,7 +143,7 @@ public sealed class HierarchyAuthorizationTests : TestBase
         }
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var access = scope.ServiceProvider.GetRequiredService<IAccessService>();
+            var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             (
                 await access.SetUserAccessAsync(
                     owner,

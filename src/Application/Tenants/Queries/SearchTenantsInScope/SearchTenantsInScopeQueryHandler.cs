@@ -12,7 +12,7 @@ public sealed class SearchTenantsInScopeQueryHandler(
     IApplicationDbContext context,
     IMapper mapper,
     IUser currentUser,
-    IAccessService accessService
+    IAccessReader accessService
 ) : IRequestHandler<SearchTenantsInScopeQuery, Result<PagedResult<TenantSummaryDto>>>
 {
     public async Task<Result<PagedResult<TenantSummaryDto>>> Handle(

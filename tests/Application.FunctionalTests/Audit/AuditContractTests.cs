@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
@@ -168,7 +169,7 @@ public sealed class AuditContractTests : TestBase
             );
             ((TestAuditService)services.GetRequiredService<IAuditService>()).Override = rejecting;
             var sender = services.GetRequiredService<ISender>();
-            var access = services.GetRequiredService<IAccessService>();
+            var access = services.GetRequiredService<IAccessReader>();
             Func<Task> change = module switch
             {
                 "Property" => async () =>
@@ -191,11 +192,12 @@ public sealed class AuditContractTests : TestBase
                 _ => async () =>
                 {
                     (
-                        await access.CreatePropertyRoleAsync(
-                            owner,
-                            property,
-                            "Must rollback role",
-                            [Capabilities.PropertyRead]
+                        await sender.Send(
+                            new CreatePropertyRoleCommand(
+                                property,
+                                "Must rollback role",
+                                [Capabilities.PropertyRead]
+                            )
                         )
                     ).ShouldSucceed();
                 },

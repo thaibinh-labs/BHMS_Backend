@@ -28,8 +28,7 @@ internal static class UserAccountDocuments
 
     internal static async Task<Result<UserAccountDto>> ReadAsync(
         IUserAccountStore store,
-        IAccessService accessService,
-        Guid actorId,
+        IAccessStore accessStore,
         Guid userId,
         CancellationToken cancellationToken
     )
@@ -41,17 +40,13 @@ internal static class UserAccountDocuments
         }
 
         var account = target.Value;
-        var accessResult = await accessService.GetUserAccessAsync(
-            actorId,
-            userId,
-            cancellationToken
-        );
-        if (accessResult.IsFailure)
+        var access = await accessStore.GetUserAccessAsync(userId, cancellationToken);
+        if (access is null)
         {
-            return Result<UserAccountDto>.Failure(accessResult.Error);
+            return Result<UserAccountDto>.Failure(
+                ApplicationErrors.NotFound(ResourceNames.User, userId)
+            );
         }
-
-        var access = accessResult.Value;
         return Result<UserAccountDto>.Success(
             new UserAccountDto(
                 account.Id,

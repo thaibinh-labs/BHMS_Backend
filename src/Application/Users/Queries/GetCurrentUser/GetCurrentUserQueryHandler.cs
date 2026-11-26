@@ -6,7 +6,7 @@ namespace BHMS_Backend.Application.Users;
 public sealed class GetCurrentUserQueryHandler(
     IUser currentUser,
     IUserAccountStore accounts,
-    IAccessService access
+    IAccessReader access
 ) : IRequestHandler<GetCurrentUserQuery, Result<CurrentUserDto>>
 {
     public async Task<Result<CurrentUserDto>> Handle(

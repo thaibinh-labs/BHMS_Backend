@@ -1,21 +1,19 @@
 using System.Data;
 using System.Reflection;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Auditing;
+using BHMS_Backend.Infrastructure.Data.Interceptors;
 using BHMS_Backend.Infrastructure.Idempotency;
 using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-// The inherited Roles table hides the role-name constants.
-using RoleNames = BHMS_Backend.Domain.Constants.Roles;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
@@ -94,9 +92,6 @@ public class ApplicationDbContext
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ValidateAuditAppendOnly();
-        // EF also exposes synchronous writes. Apply the same guards at that compatibility
-        // boundary so callers cannot bypass them; normal application writes use SaveChangesAsync.
-        ValidateAccessInvariantsAsync(CancellationToken.None).GetAwaiter().GetResult();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -109,7 +104,6 @@ public class ApplicationDbContext
     )
     {
         ValidateAuditAppendOnly();
-        await ValidateAccessInvariantsAsync(cancellationToken);
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -125,181 +119,14 @@ public class ApplicationDbContext
         }
     }
 
+    // Added here, not through DI, so every context checks the access invariants, including ones
+    // built by hand in tests and at design time.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.AddInterceptors(AccessInvariantsInterceptor.Instance);
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
-    }
-
-    private async Task ValidateAccessInvariantsAsync(CancellationToken cancellationToken)
-    {
-        foreach (
-            var entry in ChangeTracker
-                .Entries<ApplicationRole>()
-                .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
-        )
-        {
-            if (
-                entry.Entity.IsDefault && entry.Entity.PropertyId is not null
-                || !entry.Entity.IsDefault
-                    && entry.Entity.IsActive
-                    && entry.Entity.PropertyId is null
-            )
-            {
-                throw new InvalidOperationException(
-                    "Default roles are global; active custom roles require Property ownership."
-                );
-            }
-            if (
-                entry.State == EntityState.Modified
-                && entry.Entity.PropertyId
-                    != entry.OriginalValues.GetValue<Guid?>(nameof(ApplicationRole.PropertyId))
-            )
-            {
-                throw new InvalidOperationException("Role ownership cannot be changed.");
-            }
-        }
-
-        foreach (
-            var entry in ChangeTracker
-                .Entries<UserPropertyScope>()
-                .Where(entry =>
-                    (entry.State is EntityState.Added or EntityState.Modified)
-                    && entry.Entity.IsActive
-                )
-        )
-        {
-            var membership = entry.Entity;
-            var role = await Roles
-                .AsNoTracking()
-                .SingleOrDefaultAsync(role => role.Id == membership.RoleId, cancellationToken);
-            if (role is null || !MembershipEligibility.IsAssignable(role, membership.PropertyId))
-            {
-                throw new InvalidOperationException(
-                    "Active membership requires one assignable role in the same Property."
-                );
-            }
-        }
-
-        if (
-            ChangeTracker
-                .Entries<UserPropertyGrant>()
-                .Any(entry =>
-                    (entry.State is EntityState.Added or EntityState.Modified)
-                    && entry.Entity.IsActive
-                    && !CapabilityCatalog.IsPropertyEligible(entry.Entity.CapabilityKey)
-                )
-        )
-        {
-            throw new InvalidOperationException(
-                "Individual grants must reference known property-eligible capabilities."
-            );
-        }
-
-        if (
-            ChangeTracker
-                .Entries<PermissionDefinition>()
-                .Any(entry =>
-                    entry.State == EntityState.Added && !CapabilityCatalog.IsKnown(entry.Entity.Key)
-                )
-        )
-        {
-            throw new InvalidOperationException(
-                "PermissionDefinition keys must come from the code-owned capability catalog."
-            );
-        }
-
-        if (
-            ChangeTracker
-                .Entries<RolePermission>()
-                .Any(entry =>
-                    entry.Entity.IsActive
-                    && entry.State is EntityState.Added or EntityState.Modified
-                    && !CapabilityCatalog.IsKnown(entry.Entity.PermissionKey)
-                )
-        )
-        {
-            throw new InvalidOperationException(
-                "RolePermission cannot activate an unknown capability key."
-            );
-        }
-
-        foreach (var entry in ChangeTracker.Entries<ApplicationRole>())
-        {
-            var wasProtected =
-                entry.State != EntityState.Added
-                && entry.OriginalValues.GetValue<bool>(nameof(ApplicationRole.IsProtected));
-            if (
-                entry.Entity.IsProtected
-                && !wasProtected
-                && (
-                    !entry.Entity.IsDefault
-                    || !entry.Entity.IsActive
-                    || entry.Entity.Name != RoleNames.Owner
-                )
-            )
-            {
-                throw new InvalidOperationException(
-                    "Only the active default Owner role can be marked as protected."
-                );
-            }
-
-            if (entry.State == EntityState.Deleted && wasProtected)
-            {
-                throw new InvalidOperationException("The protected Owner role cannot be deleted.");
-            }
-
-            if (entry.State == EntityState.Modified && wasProtected)
-            {
-                var originalName = entry.OriginalValues.GetValue<string>(
-                    nameof(ApplicationRole.Name)
-                );
-                var originalNormalizedName = entry.OriginalValues.GetValue<string>(
-                    nameof(ApplicationRole.NormalizedName)
-                );
-                if (
-                    !entry.Entity.IsProtected
-                    || !entry.Entity.IsDefault
-                    || !entry.Entity.IsActive
-                    || entry.Entity.Name != originalName
-                    || entry.Entity.NormalizedName != originalNormalizedName
-                )
-                {
-                    throw new InvalidOperationException(
-                        "The protected Owner role cannot be renamed, disabled, or unprotected."
-                    );
-                }
-            }
-        }
-
-        var affectedCriticalMappings = ChangeTracker
-            .Entries<RolePermission>()
-            .Where(entry =>
-                CapabilityCatalog.CriticalOwnerKeys.Contains(entry.Entity.PermissionKey)
-                && (
-                    entry.State == EntityState.Deleted
-                    || (entry.State == EntityState.Modified && !entry.Entity.IsActive)
-                )
-            )
-            .Select(entry => entry.Entity.RoleId)
-            .Distinct()
-            .ToArray();
-        if (affectedCriticalMappings.Length == 0)
-        {
-            return;
-        }
-
-        var affectsProtectedRole = await Roles
-            .AsNoTracking()
-            .AnyAsync(
-                role => affectedCriticalMappings.Contains(role.Id) && role.IsProtected,
-                cancellationToken
-            );
-        if (affectsProtectedRole)
-        {
-            throw new InvalidOperationException(
-                "Critical access-management capabilities cannot be removed from the protected Owner role."
-            );
-        }
     }
 }

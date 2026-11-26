@@ -3,7 +3,7 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Infrastructure.Identity;
 
-public sealed class PropertyScopeResolver(IAccessService accessService) : IPropertyScopeResolver
+public sealed class PropertyScopeResolver(IAccessReader accessService) : IPropertyScopeResolver
 {
     public Task<PropertyScope> ResolveAsync(
         Guid userId,

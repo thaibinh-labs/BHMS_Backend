@@ -241,15 +241,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Reset development access.
-        /// </summary>
-        internal static string ResetDevelopmentAccess {
-            get {
-                return ResourceManager.GetString("ResetDevelopmentAccess", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Reset user password.
         /// </summary>
         internal static string ResetUserPassword {

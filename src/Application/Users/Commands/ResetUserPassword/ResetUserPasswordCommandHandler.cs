@@ -8,7 +8,7 @@ public sealed class ResetUserPasswordCommandHandler(
     IUser user,
     IIdentityService identity,
     IUserAccountStore store,
-    IAccessService access,
+    IAccessStore accessStore,
     IAuditService audit,
     TimeProvider clock,
     UserAccountMutationRunner mutations
@@ -85,8 +85,7 @@ public sealed class ResetUserPasswordCommandHandler(
 
                 return await UserAccountDocuments.ReadAsync(
                     store,
-                    access,
-                    actorId,
+                    accessStore,
                     target.Id,
                     cancellationToken
                 );

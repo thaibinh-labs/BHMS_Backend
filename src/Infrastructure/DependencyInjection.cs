@@ -137,7 +137,11 @@ public static class DependencyInjection
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IIdentityService, IdentityService>();
         builder.Services.AddScoped<IUserAccountStore, UserAccountStore>();
-        builder.Services.AddScoped<IAccessService, AccessService>();
+        builder.Services.AddScoped<AccessReader>();
+        builder.Services.AddScoped<IAccessReader>(services =>
+            services.GetRequiredService<AccessReader>()
+        );
+        builder.Services.AddScoped<IAccessStore, AccessStore>();
         builder.Services.AddScoped<IPropertyScopeResolver, PropertyScopeResolver>();
         builder.Services.AddScoped<IAuditEventWriter, AuditEventWriter>();
         builder

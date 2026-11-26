@@ -28,7 +28,7 @@ public class CapabilityAuthorizationTests : TestBase
         var a = await PropertyAsync("A");
         var b = await PropertyAsync("B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var manager = await RoleAsync(scope, Roles.Manager);
         var custom = (
             await service.CreatePropertyRoleAsync(
@@ -84,7 +84,7 @@ public class CapabilityAuthorizationTests : TestBase
         var staff = await UserAsync("catalog-staff");
         var p = await PropertyAsync("CATALOG");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         foreach (
             var key in new[]
             {
@@ -127,7 +127,7 @@ public class CapabilityAuthorizationTests : TestBase
         var p = await PropertyAsync("DELEGATE-P");
         var q = await PropertyAsync("DELEGATE-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var cashier = await RoleAsync(scope, Roles.CashierAccountant);
         var adminCaps = new[]
         {
@@ -246,7 +246,7 @@ public class CapabilityAuthorizationTests : TestBase
         var owner = await UserAsync("protected-owner", Roles.Owner);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var role = await RoleAsync(scope, Roles.Owner);
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         (
             await service.UpdateRoleAsync(
                 owner,
@@ -275,7 +275,7 @@ public class CapabilityAuthorizationTests : TestBase
         var a = await PropertyAsync("STAMP-A");
         var b = await PropertyAsync("STAMP-B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var manager = await RoleAsync(scope, Roles.Manager);
         var cashier = await RoleAsync(scope, Roles.CashierAccountant);
         foreach (
@@ -340,10 +340,10 @@ public class CapabilityAuthorizationTests : TestBase
         var p = await PropertyAsync("OWNER-RACE");
         using var firstScope = FunctionalTestSetup.ScopeFactory.CreateScope();
         using var secondScope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var a = firstScope.ServiceProvider.GetRequiredService<IAccessService>();
-        var b = secondScope.ServiceProvider.GetRequiredService<IAccessService>();
+        var a = firstScope.ServiceProvider.GetRequiredService<IAccessReader>();
+        var b = secondScope.ServiceProvider.GetRequiredService<IAccessReader>();
         var manager = await RoleAsync(firstScope, Roles.Manager);
-        async Task<bool> Demote(IAccessService service, Guid actor, Guid target)
+        async Task<bool> Demote(IAccessReader service, Guid actor, Guid target)
         {
             var result = await service.SetUserAccessAsync(
                 actor,
@@ -366,7 +366,7 @@ public class CapabilityAuthorizationTests : TestBase
         var results = await Task.WhenAll(Demote(a, first, second), Demote(b, second, first));
         results.Count(success => success).ShouldBe(1);
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = verify.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = verify.ServiceProvider.GetRequiredService<IAccessReader>();
         new[]
         {
             await service.HasGlobalPropertyAccessAsync(first),
@@ -383,7 +383,7 @@ public class CapabilityAuthorizationTests : TestBase
         var staff = await UserAsync("revision-staff");
         var p = await PropertyAsync("REVISION");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var role = (
             await service.CreatePropertyRoleAsync(owner, p, "Reader", [Capabilities.PropertyRead])
         ).ShouldSucceed();

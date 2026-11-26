@@ -550,7 +550,7 @@ public sealed class ContractClosureTests : TestBase
                 context,
                 s.GetRequiredService<IMapper>(),
                 s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessService>(),
+                s.GetRequiredService<IAccessReader>(),
                 s.GetRequiredService<IAuditService>(),
                 s.GetRequiredService<TimeProvider>(),
                 new MutationExecutor(

@@ -46,7 +46,10 @@ HTTP authentication + active-account validation
 
 Collections apply capability-aware scope before filters, totals, and pagination. Property/hierarchy,
 Users, and Access mutations use shared transaction execution with module-specific attempt profiles.
-The Users and Access coordinators retain authorization, ordered locking, and direct-port orchestration.
+The Users and Access mutation runners re-check authority inside the transaction after ordered row
+locks. Access administration runs as Application commands and queries like every module: decisions in
+the handlers, Identity and membership rows behind the `IAccessStore` port, authority reads through
+`IAccessReader`, and the Access table invariants in a save interceptor every context applies.
 Modules own current-access refresh, concurrency guards, domain rules, and audit snapshots.
 Required success audit commits with the business write; required denials are written separately
 after rollback. Shared execution translates known persistence conflicts; unknown faults remain exceptional. See [result handling](result-handling.md),

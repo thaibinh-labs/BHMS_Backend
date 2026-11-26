@@ -188,7 +188,7 @@ public sealed class PropertyMutationOutcomeTests
         public readonly List<string> Events = [];
         public readonly Mock<IApplicationDbContext> Context = new(MockBehavior.Strict);
         public readonly Mock<IApplicationTransaction> Transaction = new(MockBehavior.Strict);
-        public readonly Mock<IAccessService> Access = new(MockBehavior.Strict);
+        public readonly Mock<IAccessReader> Access = new(MockBehavior.Strict);
         public readonly Mock<IAuditService> Audit = new(MockBehavior.Strict);
         public readonly Mock<IDatabaseExceptionClassifier> Classifier = new(MockBehavior.Strict);
         private readonly Mock<IUser> _user = new(MockBehavior.Strict);

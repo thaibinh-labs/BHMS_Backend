@@ -110,7 +110,7 @@ public sealed class ResultPipelineTests
         builder.Services.AddApplicationServices(builder.Configuration);
         var user = new Mock<IUser>();
         user.SetupGet(value => value.Id).Returns(authenticated ? Guid.NewGuid() : null);
-        var access = new Mock<IAccessService>();
+        var access = new Mock<IAccessReader>();
         access
             .Setup(value =>
                 value.GetAccessSnapshotAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())

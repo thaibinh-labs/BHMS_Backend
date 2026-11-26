@@ -14,7 +14,7 @@ internal static class ContractMutationAccess
 {
     /// <summary>Captures the audit context and checks the capability at the route Property.</summary>
     internal static async Task<Result<PropertyAccess>> AuthorizeAsync(
-        IAccessService accessService,
+        IAccessReader accessService,
         MutationAttempt attempt,
         Guid actorId,
         IAuditedRequest request,

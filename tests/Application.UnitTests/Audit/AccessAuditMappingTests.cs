@@ -55,11 +55,6 @@ public sealed class AccessAuditMappingTests
                 new("IsActive", "True", "False"),
             ]
         );
-        Verify(
-            AuditAction.ResetDevelopmentAccess,
-            AccessAuditEvents.Reset([s_role, s_property, s_property]),
-            [new("DeactivatedStaffIds", null, $"{s_property:D},{s_property:D},{s_role:D}")]
-        );
     }
 
     [Test]
@@ -132,21 +127,13 @@ public sealed class AccessAuditMappingTests
     }
 
     [Test]
-    public void CreationAndResetFactoriesShouldEncodeValuesBeforeSourceCollectionsChange()
+    public void CreationFactoryShouldEncodeValuesBeforeSourceCollectionsChange()
     {
         var capabilities = new List<string> { Capabilities.PropertyRead };
-        var ids = new List<Guid> { s_property };
         var created = AccessAuditEvents.RoleCreated(capabilities);
-        var reset = AccessAuditEvents.Reset(ids);
         capabilities.Clear();
-        ids.Clear();
 
         Verify(AuditAction.CreateRole, created, [new("Capabilities", null, "property.read")]);
-        Verify(
-            AuditAction.ResetDevelopmentAccess,
-            reset,
-            [new("DeactivatedStaffIds", null, s_property.ToString("D"))]
-        );
     }
 
     private static void Verify(

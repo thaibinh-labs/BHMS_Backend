@@ -1,6 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
@@ -11,7 +10,6 @@ using BHMS_Backend.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace BHMS_Backend.Application.FunctionalTests.Audit;
@@ -28,7 +26,7 @@ public class AuditFoundationTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+            var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
             var propertyId = await AddPropertyAsync();
             var result = (
                 await service.CreatePropertyRoleAsync(
@@ -66,20 +64,7 @@ public class AuditFoundationTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var service = new AccessService(
-                context,
-                scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>(),
-                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
-                new RejectingAuditService(),
-                scope.ServiceProvider.GetRequiredService<TimeProvider>(),
-                scope.ServiceProvider.GetRequiredService<IHostEnvironment>(),
-                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
-                new MutationExecutor(
-                    context,
-                    scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            var service = new ComposedAccess(scope.ServiceProvider, new RejectingAuditService());
 
             var propertyId = await AddPropertyAsync();
             await Should.ThrowAsync<InvalidOperationException>(() =>
@@ -134,7 +119,7 @@ public class AuditFoundationTests : TestBase
         var staffId = await CreateUserAsync("audit-denied@local", Roles.Manager);
         var propertyId = await AddPropertyAsync();
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IAccessService>();
+        var service = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         (
             await service.CreatePropertyRoleAsync(
                 staffId,

@@ -109,7 +109,7 @@ public sealed class RoomConcurrencyTests : TestBase
             var result = await new UpdateRoomCommandHandler(
                 context,
                 s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessService>(),
+                s.GetRequiredService<IAccessReader>(),
                 s.GetRequiredService<IAuditService>(),
                 s.GetRequiredService<IMapper>(),
                 Executor(s, context)
@@ -202,7 +202,7 @@ public sealed class RoomConcurrencyTests : TestBase
                 var result = await new UpdateRoomCommandHandler(
                     context,
                     s.GetRequiredService<IUser>(),
-                    s.GetRequiredService<IAccessService>(),
+                    s.GetRequiredService<IAccessReader>(),
                     s.GetRequiredService<IAuditService>(),
                     s.GetRequiredService<IMapper>(),
                     Executor(s, context)
@@ -225,7 +225,7 @@ public sealed class RoomConcurrencyTests : TestBase
             var status = await new SetRoomStatusCommandHandler(
                 context,
                 s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessService>(),
+                s.GetRequiredService<IAccessReader>(),
                 s.GetRequiredService<IAuditService>(),
                 s.GetRequiredService<IMapper>(),
                 Executor(s, context)
@@ -244,7 +244,7 @@ public sealed class RoomConcurrencyTests : TestBase
                 gate
             );
             var user = s.GetRequiredService<IUser>();
-            var access = s.GetRequiredService<IAccessService>();
+            var access = s.GetRequiredService<IAccessReader>();
             var audit = s.GetRequiredService<IAuditService>();
             var mapper = s.GetRequiredService<IMapper>();
             var executor = Executor(s, context);

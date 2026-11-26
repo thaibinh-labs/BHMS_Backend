@@ -13,7 +13,7 @@ public sealed class AddContractAttachmentCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IFileStore files,
     TimeProvider timeProvider,

@@ -6,7 +6,7 @@ using BHMS_Backend.Application.Common.Security;
 namespace BHMS_Backend.Application.Access.Auditing;
 
 // Only consume masked detail. Recorded values are never rewritten by reference enrichment.
-public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessService access)
+public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessReader access)
 {
     public async Task<IReadOnlyList<AuditReferenceDto>> EnrichAsync(
         AuditDetailDto detail,
@@ -132,12 +132,6 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessS
             ) => ReferenceKind.Assignments,
             (AuditAction.ReplacePropertyAccess, AuditResourceType.User, "RoleId", true) =>
                 ReferenceKind.Role,
-            (
-                AuditAction.ResetDevelopmentAccess,
-                AuditResourceType.User,
-                "DeactivatedStaffIds",
-                false
-            ) => ReferenceKind.Staff,
             _ => ReferenceKind.None,
         };
 
@@ -173,23 +167,11 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessS
             }
             return true;
         }
-        if (kind == ReferenceKind.Role)
+        if (!TryId(text, out var roleId))
         {
-            if (!TryId(text, out var role))
-            {
-                return false;
-            }
-            references.Add(new(AuditResourceType.Role, role, propertyId));
-            return true;
+            return false;
         }
-        foreach (var item in text.Length == 0 ? [] : text.Split(','))
-        {
-            if (!TryId(item, out var user))
-            {
-                return false;
-            }
-            references.Add(new(AuditResourceType.User, user, null));
-        }
+        references.Add(new(AuditResourceType.Role, roleId, propertyId));
         return true;
     }
 
@@ -217,6 +199,5 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessS
         None,
         Assignments,
         Role,
-        Staff,
     }
 }

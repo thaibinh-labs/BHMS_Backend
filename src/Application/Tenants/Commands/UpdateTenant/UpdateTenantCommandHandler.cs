@@ -12,7 +12,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 public sealed class UpdateTenantCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
     IFileStore files,

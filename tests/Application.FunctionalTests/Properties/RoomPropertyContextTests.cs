@@ -36,7 +36,7 @@ public sealed class RoomPropertyContextTests : TestBase
         using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = setup.ServiceProvider;
-            var access = services.GetRequiredService<IAccessService>();
+            var access = services.GetRequiredService<IAccessReader>();
             var role = (
                 await services
                     .GetRequiredService<RoleManager<ApplicationRole>>()

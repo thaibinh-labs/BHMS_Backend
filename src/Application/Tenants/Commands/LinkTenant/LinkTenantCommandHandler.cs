@@ -10,7 +10,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.LinkTenant;
 public sealed class LinkTenantCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     TimeProvider timeProvider,
     MutationExecutor mutations

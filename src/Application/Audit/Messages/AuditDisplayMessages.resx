@@ -30,9 +30,6 @@
   <data name="ReplacePropertyAccess" xml:space="preserve">
     <value>Replace property access</value>
   </data>
-  <data name="ResetDevelopmentAccess" xml:space="preserve">
-    <value>Reset development access</value>
-  </data>
   <data name="CreateUser" xml:space="preserve">
     <value>Create user account</value>
   </data>

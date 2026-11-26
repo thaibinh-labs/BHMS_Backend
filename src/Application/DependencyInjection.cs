@@ -1,4 +1,5 @@
 using System.Reflection;
+using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
@@ -28,6 +29,9 @@ public static class DependencyInjection
     {
         services.AddScoped<MutationExecutor>();
         services.AddScoped<UserAccountMutationRunner>();
+        services.AddScoped<AccessMutationRunner>();
+        services.AddScoped<AccessAssignments>();
+        services.AddScoped<AccessOnboarding>();
         services.AddScoped<AuditReadAccess>();
         services.AddScoped<AuditSearchNormalizer>();
         services.AddScoped<AuditIdentityEnricher>();

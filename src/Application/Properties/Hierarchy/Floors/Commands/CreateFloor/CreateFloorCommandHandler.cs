@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFl
 public sealed class CreateFloorCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IDatabaseExceptionClassifier databaseExceptionClassifier,
     IMapper mapper,

@@ -31,14 +31,6 @@ public sealed class AccessAuditDefinitions : IAuditDefinitionProvider
             AuditValueFormats.IsAssignments
         );
 
-    public static AuditField<IEnumerable<Guid>?> DeactivatedStaffIds { get; } =
-        new(
-            "DeactivatedStaffIds",
-            AuditVisibilityRequirement.Owner,
-            AuditValueFormats.Identifiers,
-            AuditValueFormats.IsIdentifiers
-        );
-
     public static AuditField<Guid?> RoleId { get; } =
         new(
             "RoleId",
@@ -82,13 +74,6 @@ public sealed class AccessAuditDefinitions : IAuditDefinitionProvider
             AuditAction.ReplaceUserAccess,
             AuditResourceType.User,
             [IsGlobalOwner, Assignments],
-            requiredCapability: Capabilities.AccessUsersManage,
-            globalOnly: true
-        );
-        yield return new(
-            AuditAction.ResetDevelopmentAccess,
-            AuditResourceType.User,
-            [DeactivatedStaffIds],
             requiredCapability: Capabilities.AccessUsersManage,
             globalOnly: true
         );

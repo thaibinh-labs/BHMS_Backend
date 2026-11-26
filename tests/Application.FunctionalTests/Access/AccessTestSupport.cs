@@ -16,7 +16,7 @@ internal static class AccessTestSupport
     /// tests exercise the route's visibility rules. The role's Property comes from storage.
     /// </summary>
     public static async Task<Result<RoleAccessDto>> UpdateRoleAsync(
-        this IAccessService service,
+        this IAccessReader service,
         Guid actorId,
         Guid roleId,
         Guid version,
@@ -30,25 +30,35 @@ internal static class AccessTestSupport
             .Roles.Where(role => role.Id == roleId)
             .Select(role => role.PropertyId)
             .SingleOrDefaultAsync();
-        return await service.UpdateScopedRoleAsync(
-            actorId,
-            propertyId,
-            roleId,
-            version,
-            capabilities,
-            isActive
-        );
+        // A composed service keeps its injected collaborators; any other sends the request.
+        return service is ComposedAccess composed
+            ? await composed.UpdateScopedRoleAsync(
+                actorId,
+                propertyId,
+                roleId,
+                version,
+                capabilities,
+                isActive
+            )
+            : await service.UpdateScopedRoleAsync(
+                actorId,
+                propertyId,
+                roleId,
+                version,
+                capabilities,
+                isActive
+            );
     }
 
     /// <summary>The global capabilities of a user, as the authorization pipeline reads them.</summary>
     public static async Task<IReadOnlyCollection<string>> GetCapabilitiesAsync(
-        this IAccessService service,
+        this IAccessReader service,
         Guid userId
     ) => (await service.GetAccessSnapshotAsync(userId)).Capabilities;
 
     // Explicit fixture adaptation only: production never derives property roles from legacy assignments.
     public static async Task<Result> AssignTestPropertyScopesAsync(
-        this IAccessService service,
+        this IAccessReader service,
         Guid actorId,
         Guid userId,
         IReadOnlyCollection<Guid> properties
@@ -73,13 +83,25 @@ internal static class AccessTestSupport
                 .Select(role => role.Id)
                 .SingleAsync();
         var target = await context.Users.AsNoTracking().SingleAsync(user => user.Id == userId);
-        var result = await service.SetUserAccessAsync(
-            actorId,
-            userId,
-            target.AccessVersion,
-            roles.Any(role => role.Name == Roles.Owner),
-            properties.Select(id => new PropertyAccessAssignment(id, roleId, [])).ToArray()
-        );
+        var isOwner = roles.Any(role => role.Name == Roles.Owner);
+        var assignments = properties
+            .Select(id => new PropertyAccessAssignment(id, roleId, []))
+            .ToArray();
+        var result = service is ComposedAccess composed
+            ? await composed.SetUserAccessAsync(
+                actorId,
+                userId,
+                target.AccessVersion,
+                isOwner,
+                assignments
+            )
+            : await service.SetUserAccessAsync(
+                actorId,
+                userId,
+                target.AccessVersion,
+                isOwner,
+                assignments
+            );
         return result.IsFailure ? Result.Failure(result.Error) : Result.Success();
     }
 }

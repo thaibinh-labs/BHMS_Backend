@@ -19,7 +19,7 @@ public sealed class MutationCompositionTests
 
         firstScope.ServiceProvider.GetRequiredService<MutationExecutor>().ShouldBeSameAs(first);
         secondScope.ServiceProvider.GetRequiredService<MutationExecutor>().ShouldNotBeSameAs(first);
-        firstScope.ServiceProvider.GetRequiredService<IAccessService>().ShouldNotBeNull();
+        firstScope.ServiceProvider.GetRequiredService<IAccessReader>().ShouldNotBeNull();
         firstScope
             .ServiceProvider.GetRequiredService<UserAccountMutationRunner>()
             .ShouldNotBeNull();

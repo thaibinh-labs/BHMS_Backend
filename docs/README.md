@@ -160,6 +160,7 @@ Historical narratives and completed plans; follow current successors.
 - [Centralized error messages — completed plan](archive/plans/centralized-error-messages-plan.md) — typed `.resx` messages delivered; closure checks not re-run.
 - [Rate limiting — completed plan](archive/plans/rate-limiting-plan.md) — one policy catalogue replacing the Identity and Tenant limiters; full suite left to the PR.
 - [Folder organization — completed plan](archive/plans/folder-organization-plan.md) — Web infrastructure, EF configurations and functional test projects grouped by concern; moves only.
+- [Access administration in Application — completed plan](archive/plans/access-application-plan.md) — AccessService replaced by commands, queries, a reader and a store; one commit.
 
 ## Templates
 

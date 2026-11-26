@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
 public sealed class EndTenantLinkCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     TimeProvider timeProvider,
     MutationExecutor mutations

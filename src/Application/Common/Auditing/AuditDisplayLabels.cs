@@ -34,7 +34,6 @@ internal static class AuditDisplayLabels
             AuditAction.RemoveContractAttachment => AuditDisplayMessages.RemoveContractAttachment,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.ReplacePropertyAccess => AuditDisplayMessages.ReplacePropertyAccess,
-            AuditAction.ResetDevelopmentAccess => AuditDisplayMessages.ResetDevelopmentAccess,
             AuditAction.CreateUser => AuditDisplayMessages.CreateUser,
             AuditAction.UpdateUserProfile => AuditDisplayMessages.UpdateUserProfile,
             AuditAction.ResetUserPassword => AuditDisplayMessages.ResetUserPassword,

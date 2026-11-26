@@ -13,7 +13,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.SetTenantAttachment;
 public sealed class SetTenantAttachmentCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IAccessService accessService,
+    IAccessReader accessService,
     IAuditService auditService,
     IFileStore files,
     TimeProvider timeProvider,

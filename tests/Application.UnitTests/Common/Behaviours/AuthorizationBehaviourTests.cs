@@ -22,7 +22,7 @@ public class AuthorizationBehaviourTests
 
     private readonly Mock<IUser> _user = new();
 
-    private readonly Mock<IAccessService> _accessService = new();
+    private readonly Mock<IAccessReader> _accessService = new();
 
     private readonly Mock<IAuditService> _auditService = new();
 

@@ -10,7 +10,7 @@ namespace BHMS_Backend.Application.Audit;
 public sealed class GetAuditDetailQueryHandler(
     IAuditReadStore store,
     AuditReadAccess readAccess,
-    IAccessService access,
+    IAccessReader access,
     AuditReadProjector projector,
     AuditIdentityEnricher identities,
     AccessAuditReferenceEnricher references

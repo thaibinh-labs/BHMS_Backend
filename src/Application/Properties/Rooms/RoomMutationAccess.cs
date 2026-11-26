@@ -11,7 +11,7 @@ internal static class RoomMutationAccess
 {
     internal static async Task<Result<Room>> LoadAsync(
         IApplicationDbContext context,
-        IAccessService access,
+        IAccessReader access,
         MutationAttempt attempt,
         Guid actorId,
         IAuditedRequest request,

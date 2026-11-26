@@ -22,11 +22,8 @@ public sealed class AccessOutcomeContractTests : TestBase
     {
         (string Name, ApplicationErrorKind Kind, string? Reason)[] cases =
         [
-            (
-                "global-scope",
-                ApplicationErrorKind.Forbidden,
-                AuditReasonCode.GlobalPropertyScopeRequired
-            ),
+            // A staff member on a global route is denied by the pipeline, as in Users.
+            ("global-scope", ApplicationErrorKind.Forbidden, AuditReasonCode.MissingCapability),
             (
                 "missing-capability",
                 ApplicationErrorKind.Forbidden,
@@ -99,7 +96,7 @@ public sealed class AccessOutcomeContractTests : TestBase
         var outside = await PropertyAsync("OUTCOME-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        var access = services.GetRequiredService<IAccessService>();
+        var access = services.GetRequiredService<IAccessReader>();
         var db = services.GetRequiredService<ApplicationDbContext>();
         var local = (
             await access.CreatePropertyRoleAsync(
@@ -336,11 +333,13 @@ public sealed class AccessOutcomeContractTests : TestBase
         {
             var result = await invoke();
             result.Error.Kind.ShouldBe(expectedKind);
-            result.Error.DenialReasonCode.ShouldBe(expectedReason);
+            // The pipeline denies these before the handler; their reason is in the audit event.
+            result.Error.DenialReasonCode.ShouldBe(
+                scenario is "global-scope" or "missing-capability" ? null : expectedReason
+            );
             result.Error.CurrentVersion.ShouldBeNull();
+            // The request ran in its own scope; the stored state below shows nothing partial.
             db.Database.CurrentTransaction.ShouldBeNull();
-            db.ChangeTracker.Entries().ShouldBeEmpty();
-            (await db.SaveChangesAsync()).ShouldBe(0);
         }
 
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
