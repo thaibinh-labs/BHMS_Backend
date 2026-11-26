@@ -375,3 +375,10 @@ cover only removed features and are deleted in the commit that removes the featu
   unit (208), Application unit (480), Infrastructure unit (72) and integration (43), Application
   functional (460) and Web functional (245) passed at the end of the group, after two audit test
   expectations were updated to role names.
+- 2026-11-26: group 6 delivered in five commits. `ICurrentAccess` carries the user, the route
+  Property access (role, capabilities, global flag), the collection scope and the audit actor;
+  Property, Room, Contract, Tenant and Owner-only reads use it. `TransactionBehaviour` runs
+  `ITransactionalRequest` commands and writes the denial audit after rollback; no command uses it
+  yet, so group 7 moves them one module at a time. The full suite passed: Domain unit (208),
+  Application unit (490), Infrastructure unit (72) and integration (43), Application functional
+  (460) and Web functional (245), after the pipeline registration test learned the new behaviour.
