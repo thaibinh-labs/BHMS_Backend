@@ -10,25 +10,27 @@
 
 Source: [Users endpoints](../../../src/Web/Endpoints/Users.cs),
 [active-account middleware](../../../src/Web/Infrastructure/ActiveAccountMiddleware.cs), and
-[Identity rate limiting](../../../src/Web/Infrastructure/IdentityRateLimitPolicy.cs).
+[rate limit policies](../../../src/Web/Infrastructure/RateLimiting/RateLimitPolicies.cs).
 Business authorization follows [DEC-074 access](../access/property-authorization.md).
 
 ## Public surface
 
 | Method and route | Access | Behavior |
 | --- | --- | --- |
-| POST /api/v1/users/login | Anonymous; Identity rate limit | ASP.NET Identity LoginRequest; returns protected bearer access/refresh tokens for an active account |
-| POST /api/v1/users/refresh | Anonymous; refresh rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
+| POST /api/v1/users/login | Anonymous; `login` rate limit | ASP.NET Identity LoginRequest; returns protected bearer access/refresh tokens for an active account |
+| POST /api/v1/users/refresh | Anonymous; `refresh` rate limit | RefreshRequest; validates protected token expiry, security stamp, and active account before issuing tokens |
 | POST /api/v1/users/logout | Authenticated | Takes no body (an empty JSON object is still accepted), ends the user's sessions on every device, and returns 200; client discards its tokens |
 | GET /api/v1/users/me | Authenticated | Server-derived current identity and global access snapshot |
-| POST /api/v1/users/change-password | Authenticated; Identity rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
+| POST /api/v1/users/change-password | Authenticated; `credential-change` rate limit | Revision/current-password protected change; returns 204 and invalidates existing tokens |
 
 There is no public registration endpoint. Login credentials use the framework LoginRequest wire
 shape. Its optional two-factor fields are ignored, because MFA is `[Future P4]`. Login rejection
 returns a generic 401 without revealing unknown, inactive, locked, or incorrect-credential account state.
-Fixed-window limiters count per remote IP, with no queue. Login and self-password changes share
-the Identity limit of 10 requests per minute. Refresh has its own limit of 60 per minute, so silent
-token renewal doesn't use up login attempts. Rate rejection is 429 with a `Retry-After` header in
+Login is limited to 10 requests per minute and refresh to 60, each counted per client IP in fixed
+windows. Refresh has its own count, so silent token renewal doesn't use up login attempts. Changing
+your own password and an Owner resetting another user's password share the `credential-change` limit
+of 10 per minute, counted per signed-in user in a sliding window. No request is queued. The limits are
+configurable; see the [rate limiting design](../../architecture/rate-limiting.md). Rate rejection is 429 with a `Retry-After` header in
 whole seconds; clients should wait at least that long before retrying.
 
 Token lifetimes are the ASP.NET Core bearer defaults: the access token lasts 1 hour and the refresh

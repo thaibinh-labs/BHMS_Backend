@@ -5,6 +5,7 @@ using Azure.Identity;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Infrastructure.Localization;
+using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using BHMS_Backend.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -95,19 +96,7 @@ public static class DependencyInjection
                 );
         });
 
-        builder.Services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(
-                IdentityRateLimitPolicy.Name,
-                IdentityRateLimitPolicy.CreatePartition
-            );
-            options.AddPolicy(
-                IdentityRateLimitPolicy.RefreshName,
-                IdentityRateLimitPolicy.CreateRefreshPartition
-            );
-            options.OnRejected = IdentityRateLimitPolicy.WriteRetryAfterAsync;
-        });
+        builder.Services.AddApiRateLimiting(builder.Configuration);
 
         builder
             .Services.AddOptions<BrowserCorsOptions>()

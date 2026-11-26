@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Infrastructure.Messages;
+using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -22,13 +23,13 @@ public class Users : IEndpointGroup
             .MapPost(Login, "login")
             .AllowAnonymous()
             .AddEndpointFilter<NoStoreFilter>()
-            .RequireRateLimiting(IdentityRateLimitPolicy.Name);
+            .WithRateLimit(RateLimitPolicies.Login);
 
         groupBuilder
             .MapPost(Refresh, "refresh")
             .AllowAnonymous()
             .AddEndpointFilter<NoStoreFilter>()
-            .RequireRateLimiting(IdentityRateLimitPolicy.RefreshName);
+            .WithRateLimit(RateLimitPolicies.Refresh);
 
         groupBuilder.MapPost(Logout, "logout").Produces(StatusCodes.Status200OK);
 
@@ -37,11 +38,10 @@ public class Users : IEndpointGroup
         groupBuilder
             .MapPost(ChangePassword, "change-password")
             .Produces(StatusCodes.Status204NoContent)
-            .RequireRateLimiting(IdentityRateLimitPolicy.Name)
+            .WithRateLimit(RateLimitPolicies.CredentialChange)
             .ProducesProblem(400)
             .ProducesProblem(401)
-            .ProducesProblem(409)
-            .ProducesProblem(429);
+            .ProducesProblem(409);
     }
 
     [EndpointSummary("Change own password")]

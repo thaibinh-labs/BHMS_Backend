@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Infrastructure;
+using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -85,10 +86,10 @@ internal sealed class ProblemDetailsContractStartupFilter : IStartupFilter
                 );
                 endpoints
                     .MapGet("/__tests/localization/limited", () => Results.Ok())
-                    .RequireRateLimiting(IdentityRateLimitPolicy.Name);
+                    .RequireRateLimiting(RateLimitPolicies.Login);
                 endpoints
                     .MapGet("/__tests/localization/refresh-limited", () => Results.Ok())
-                    .RequireRateLimiting(IdentityRateLimitPolicy.RefreshName);
+                    .RequireRateLimiting(RateLimitPolicies.Refresh);
                 endpoints
                     .MapGet("/__tests/localization/protected", () => Results.Ok())
                     .RequireAuthorization();

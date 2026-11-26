@@ -35,8 +35,8 @@ Cors__AllowedOrigins__1=https://admin.example.com
 ```text
 ExceptionHandler / StatusCodePages
   -> HSTS outside Development
-  -> HTTPS redirection -> Routing -> CORS -> RateLimiter
-  -> Authentication -> ActiveAccountMiddleware -> Authorization
+  -> HTTPS redirection -> Routing -> CORS
+  -> Authentication -> RateLimiter -> ActiveAccountMiddleware -> Authorization
   -> Development-only OpenAPI / health / API endpoints
 ```
 
@@ -45,8 +45,8 @@ exclusion. A published AppHost sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` f
 Apps ingress. The framework then applies `X-Forwarded-For` and `X-Forwarded-Proto` before all other
 middleware, from any sender, so the container must be reachable only through that ingress. Other hosts
 need their own reviewed forwarding setup. This guide does not establish deployed certificates or proxy
-trust. Identity rate limiting and token/account checks are documented in the
-[session contract](../integration/users/identity.md).
+trust. Rate limiting is described in the [rate limiting design](../architecture/rate-limiting.md);
+token/account checks are documented in the [session contract](../integration/users/identity.md).
 
 ## Request and response limits
 

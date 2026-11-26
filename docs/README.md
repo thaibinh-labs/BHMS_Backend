@@ -34,6 +34,7 @@ Responsibilities and shared implementation rules.
 - [Modular audit visibility policy](architecture/audit-visibility-policy.md)
 - [Application result handling - contributor guidance](architecture/result-handling.md)
 - [Backend localization](architecture/backend-localization.md) — bounded header negotiation, resource ownership, invariant data, and localized errors.
+- [Rate limiting](architecture/rate-limiting.md) — draft: one catalogue of policies, global limit, partitions and the single-replica boundary.
 
 ## Development
 
@@ -81,6 +82,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 3 implementation plan](implementation/plans/stage-3-implementation-plan.md) — Tenant checkpoints; 3.1 authorized by DEC-082
 - [Tenant update, linking and attachments plan](implementation/plans/tenant-update-linking-attachments-plan.md) — three PRs authorized by DEC-083 and DEC-084
 - [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
+- [Rate limiting implementation plan](implementation/plans/rate-limiting-plan.md) — four commits replacing the Identity and Tenant limiters
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
 - [Stage 4 traceability](implementation/traceability/stage-4-traceability.md) — Contract and Deposit slices A to G mapped to acceptance criteria and tests.
