@@ -1,8 +1,8 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Domain.Properties;
 
@@ -10,84 +10,63 @@ namespace BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 
 public sealed class UpdateRoomCommandHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IAccessReader accessService,
     IAuditService auditService,
     IMapper mapper,
-    MutationExecutor mutations
+    ICurrentAccess access
 ) : IRequestHandler<UpdateRoomCommand, Result<RoomDto>>
 {
-    public Task<Result<RoomDto>> Handle(
-        UpdateRoomCommand request,
-        CancellationToken cancellationToken
-    )
+    public async Task<Result<RoomDto>> Handle(UpdateRoomCommand request, CancellationToken token)
     {
-        if (currentUser.Id is not { } actorId)
+        var loaded = await RoomMutationAccess.LoadAsync(
+            context,
+            request.PropertyId,
+            request.RoomId,
+            token
+        );
+        if (loaded.IsFailure)
         {
-            return Task.FromResult(Result<RoomDto>.Failure(ApplicationErrors.Unauthenticated()));
+            return Result<RoomDto>.Failure(loaded.Error);
         }
-        var execution = new MutationExecution<Room, Result<RoomDto>>(
-            MutationProfile.Properties,
-            MutateAsync,
-            room => Result<RoomDto>.Success(mapper.Map<RoomDto>(room))
-        )
+        var room = loaded.Value;
+        if (room.Version != request.Version)
         {
-            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
-        };
-        return mutations.ExecuteAsync(execution, cancellationToken);
-        async Task<Result<Room>> MutateAsync(MutationAttempt attempt, CancellationToken token)
-        {
-            var loaded = await RoomMutationAccess.LoadAsync(
-                context,
-                accessService,
-                attempt,
-                actorId,
-                request,
-                request.PropertyId,
-                request.RoomId,
-                token
+            return Result<RoomDto>.Failure(
+                ApplicationErrors.Concurrency(denialReason: AuditReasonCode.RoomConcurrencyConflict)
             );
-            if (loaded.IsFailure)
-            {
-                return loaded;
-            }
-            var room = loaded.Value;
-            if (room.Version != request.Version)
-            {
-                return attempt.RejectStaleRevision<Room>(AuditReasonCode.RoomConcurrencyConflict);
-            }
-            var branch = await RoomMutationAccess.ValidateActiveBranchAsync(
-                context,
+        }
+        var branch = await RoomMutationAccess.ValidateActiveBranchAsync(
+            context,
+            room.PropertyId,
+            request.BuildingId,
+            request.FloorId,
+            token
+        );
+        if (branch.IsFailure)
+        {
+            return Result<RoomDto>.Failure(branch.Error);
+        }
+        var before = RoomDetailsAuditSnapshot.Capture(room);
+        room.UpdateDetails(
+            request.TypeLabel,
+            request.Area,
+            Money.Create(request.CurrentRentalAmount),
+            request.Capacity,
+            request.BuildingId,
+            request.FloorId
+        );
+        var changes = before.ChangesTo(RoomDetailsAuditSnapshot.Capture(room));
+        context.SetOriginalVersion(room, request.Version);
+        auditService.StageSucceeded(
+            AuditEventFactory.Succeeded(
+                request.AuditOperation,
+                access.AuditActor,
+                room.Id,
                 room.PropertyId,
-                request.BuildingId,
-                request.FloorId,
-                token
-            );
-            if (branch.IsFailure)
-            {
-                return Result<Room>.Failure(branch.Error);
-            }
-            var before = RoomDetailsAuditSnapshot.Capture(room);
-            room.UpdateDetails(
-                request.TypeLabel,
-                request.Area,
-                Money.Create(request.CurrentRentalAmount),
-                request.Capacity,
-                request.BuildingId,
-                request.FloorId
-            );
-            var changes = before.ChangesTo(RoomDetailsAuditSnapshot.Capture(room));
-            context.SetOriginalVersion(room, request.Version);
-            auditService.StageSucceeded(
-                AuditEventFactory.Succeeded(
-                    request.AuditOperation,
-                    attempt.AuditContext!.Actor,
-                    room.Id,
-                    room.PropertyId,
-                    changes
-                )
-            );
-            return Result<Room>.Success(room);
-        }
+                changes
+            )
+        );
+        // Saved here so the response carries the new version.
+        await context.SaveChangesAsync(token);
+        return Result<RoomDto>.Success(mapper.Map<RoomDto>(room));
     }
 }

@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
@@ -16,7 +17,7 @@ public sealed record UpdateRoomCommand(
     Guid? BuildingId,
     Guid? FloorId,
     uint Version
-) : IRequest<Result<RoomDto>>, IPropertyRequest, IAuditedRequest
+) : IRequest<Result<RoomDto>>, IPropertyRequest, IAuditedRequest, ITransactionalRequest
 {
     public AuditOperationDefinition AuditOperation => RoomAuditDefinitions.Update;
     public Guid? AuditResourceId => RoomId;

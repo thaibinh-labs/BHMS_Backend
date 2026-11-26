@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
@@ -12,7 +13,7 @@ public sealed record SetBuildingStatusCommand(
     bool Reactivate,
     string Reason,
     uint Version
-) : IRequest<Result<BuildingDto>>, IPropertyRequest, IAuditedRequest
+) : IRequest<Result<BuildingDto>>, IPropertyRequest, IAuditedRequest, ITransactionalRequest
 {
     public string AuditAction => AuditOperation.Action;
 

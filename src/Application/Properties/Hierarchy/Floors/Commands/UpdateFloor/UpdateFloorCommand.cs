@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
@@ -13,7 +14,7 @@ public sealed record UpdateFloorCommand(
     string Name,
     int? DisplayOrder,
     uint Version
-) : IRequest<Result<FloorDto>>, IPropertyRequest, IAuditedRequest
+) : IRequest<Result<FloorDto>>, IPropertyRequest, IAuditedRequest, ITransactionalRequest
 {
     public string AuditAction => AuditOperation.Action;
 

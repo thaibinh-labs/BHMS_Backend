@@ -2,16 +2,15 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
@@ -419,25 +418,13 @@ public class CreatePropertyTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var handler = new CreatePropertyCommandHandler(
-                scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
-                scope.ServiceProvider.GetRequiredService<IUser>(),
-                scope.ServiceProvider.GetRequiredService<IAccessReader>(),
-                new RejectingAuditService(),
-                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
-                scope.ServiceProvider.GetRequiredService<IMapper>(),
-                new MutationExecutor(
-                    scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
-                    scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            ((TestAuditService)scope.ServiceProvider.GetRequiredService<IAuditService>()).Override =
+                new RejectingAuditService();
 
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new CreatePropertyCommand("P-05", "Rollback", null, null),
-                    CancellationToken.None
-                )
+                scope
+                    .ServiceProvider.GetRequiredService<ISender>()
+                    .Send(new CreatePropertyCommand("P-05", "Rollback", null, null))
             );
         }
 

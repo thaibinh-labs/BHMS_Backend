@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
@@ -9,7 +10,8 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.Creat
 public sealed record CreateBuildingCommand(Guid PropertyId, string Code, string Name)
     : IRequest<Result<BuildingDto>>,
         IPropertyRequest,
-        IAuditedRequest
+        IAuditedRequest,
+        ITransactionalRequest
 {
     public string AuditAction => AuditOperation.Action;
 
@@ -25,4 +27,10 @@ public sealed record CreateBuildingCommand(Guid PropertyId, string Code, string 
     public Guid? AuditPropertyId => PropertyId;
 
     public string? AuditWorkflowReference => null;
+
+    public IReadOnlyDictionary<string, Func<ApplicationError>> UniqueConstraints =>
+        new Dictionary<string, Func<ApplicationError>>
+        {
+            [PropertyConstraintNames.BuildingNormalizedCodeUnique] = BuildingErrors.DuplicateCode,
+        };
 }

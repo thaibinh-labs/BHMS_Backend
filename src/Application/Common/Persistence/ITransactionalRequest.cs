@@ -5,7 +5,8 @@ namespace BHMS_Backend.Application.Common.Persistence;
 
 /// <summary>
 /// A command whose handler runs inside one Serializable transaction that the pipeline opens,
-/// saves and commits. The handler only changes tracked entities and stages audit events.
+/// saves and commits. The handler changes tracked entities and stages audit events; it saves
+/// itself only to read values the database generates, such as the new version for the response.
 /// </summary>
 public interface ITransactionalRequest
 {

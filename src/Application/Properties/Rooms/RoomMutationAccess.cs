@@ -1,6 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Domain.Properties;
@@ -11,24 +10,12 @@ internal static class RoomMutationAccess
 {
     internal static async Task<Result<Room>> LoadAsync(
         IApplicationDbContext context,
-        IAccessReader access,
-        MutationAttempt attempt,
-        Guid actorId,
-        IAuditedRequest request,
         Guid propertyId,
         Guid roomId,
         CancellationToken token
     )
     {
-        var parent = await HierarchyMutationAccess.LoadPropertyAsync(
-            context,
-            access,
-            attempt,
-            actorId,
-            request,
-            propertyId,
-            token
-        );
+        var parent = await HierarchyQueries.LoadPropertyAsync(context, propertyId, token);
         if (parent.IsFailure)
         {
             return Result<Room>.Failure(parent.Error);

@@ -1,8 +1,5 @@
 using System.Net;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
@@ -10,6 +7,7 @@ using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -501,76 +499,30 @@ public sealed class FloorHierarchyTests : TestBase
         }
         await TestApp.AddAsync(floor);
         var originalStatus = floor.Status;
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var services = scope.ServiceProvider;
-        var context = new HierarchyTestSupport.FailAfterSaveContext(
-            services.GetRequiredService<IApplicationDbContext>()
-        );
-        var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessReader>();
-        var audit = services.GetRequiredService<IAuditService>();
-        var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-        Func<Task> action = operation switch
+        IBaseRequest command = operation switch
         {
-            "create" => async () =>
-            {
-                await new CreateFloorCommandHandler(
-                    context,
-                    user,
-                    access,
-                    audit,
-                    classifier,
-                    services.GetRequiredService<IMapper>(),
-                    new MutationExecutor(context, classifier, audit)
-                ).Handle(
-                    new CreateFloorCommand(property.Id, building.Id, "NEW", "New", null),
-                    CancellationToken.None
-                );
-            },
-            "update" => async () =>
-            {
-                await new UpdateFloorCommandHandler(
-                    context,
-                    user,
-                    access,
-                    audit,
-                    services.GetRequiredService<IMapper>(),
-                    new MutationExecutor(context, classifier, audit)
-                ).Handle(
-                    new UpdateFloorCommand(
-                        property.Id,
-                        building.Id,
-                        floor.Id,
-                        "Changed",
-                        2,
-                        floor.Version
-                    ),
-                    CancellationToken.None
-                );
-            },
-            _ => async () =>
-            {
-                await new SetFloorStatusCommandHandler(
-                    context,
-                    user,
-                    access,
-                    audit,
-                    services.GetRequiredService<IMapper>(),
-                    new MutationExecutor(context, classifier, audit)
-                ).Handle(
-                    new SetFloorStatusCommand(
-                        property.Id,
-                        building.Id,
-                        floor.Id,
-                        operation == "reactivate",
-                        "Reason",
-                        floor.Version
-                    ),
-                    CancellationToken.None
-                );
-            },
+            "create" => new CreateFloorCommand(property.Id, building.Id, "NEW", "New", null),
+            "update" => new UpdateFloorCommand(
+                property.Id,
+                building.Id,
+                floor.Id,
+                "Changed",
+                2,
+                floor.Version
+            ),
+            _ => new SetFloorStatusCommand(
+                property.Id,
+                building.Id,
+                floor.Id,
+                operation == "reactivate",
+                "Reason",
+                floor.Version
+            ),
         };
-        await Should.ThrowAsync<InvalidOperationException>(action);
+        using (TestDbContext.Use(inner => new HierarchyTestSupport.FailAfterSaveContext(inner)))
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(command));
+        }
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
         var db = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var persisted = await db.Floors.SingleAsync();

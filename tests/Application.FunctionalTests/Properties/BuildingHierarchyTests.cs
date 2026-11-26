@@ -1,13 +1,12 @@
 using System.Net;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -349,25 +348,12 @@ public sealed class BuildingHierarchyTests : TestBase
         var property = await HierarchyTestSupport.AddPropertyAsync("ROLLBACK-B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        var handler = new CreateBuildingCommandHandler(
-            context,
-            services.GetRequiredService<IUser>(),
-            services.GetRequiredService<IAccessReader>(),
-            new RejectingAuditService(),
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            services.GetRequiredService<IMapper>(),
-            new MutationExecutor(
-                context,
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                new RejectingAuditService()
-            )
-        );
+        ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
+            new RejectingAuditService();
         await Should.ThrowAsync<InvalidOperationException>(() =>
-            handler.Handle(
-                new CreateBuildingCommand(property.Id, "FAIL", "Failure"),
-                CancellationToken.None
-            )
+            services
+                .GetRequiredService<ISender>()
+                .Send(new CreateBuildingCommand(property.Id, "FAIL", "Failure"))
         );
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
         var check = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();

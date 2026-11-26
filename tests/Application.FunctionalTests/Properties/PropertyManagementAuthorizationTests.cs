@@ -1,11 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Access;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
@@ -14,6 +11,7 @@ using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
@@ -296,59 +294,39 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using (var updateScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = updateScope.ServiceProvider;
-            var handler = new UpdatePropertyCommandHandler(
-                services.GetRequiredService<IApplicationDbContext>(),
-                services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessReader>(),
-                services.GetRequiredService<IPropertyScopeResolver>(),
-                new RejectingAuditService(),
-                services.GetRequiredService<IMapper>(),
-                new MutationExecutor(
-                    services.GetRequiredService<IApplicationDbContext>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
+                new RejectingAuditService();
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new UpdatePropertyCommand(
-                        updateProperty.Id,
-                        "Should roll back",
-                        null,
-                        null,
-                        updateProperty.Version
-                    ),
-                    CancellationToken.None
-                )
+                services
+                    .GetRequiredService<ISender>()
+                    .Send(
+                        new UpdatePropertyCommand(
+                            updateProperty.Id,
+                            "Should roll back",
+                            null,
+                            null,
+                            updateProperty.Version
+                        )
+                    )
             );
         }
 
         using (var lifecycleScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = lifecycleScope.ServiceProvider;
-            var handler = new SetPropertyStatusCommandHandler(
-                services.GetRequiredService<IApplicationDbContext>(),
-                services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessReader>(),
-                services.GetRequiredService<IPropertyScopeResolver>(),
-                new RejectingAuditService(),
-                services.GetRequiredService<IMapper>(),
-                new MutationExecutor(
-                    services.GetRequiredService<IApplicationDbContext>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
+                new RejectingAuditService();
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new SetPropertyStatusCommand(
-                        lifecycleProperty.Id,
-                        Reactivate: false,
-                        "Should roll back",
-                        lifecycleProperty.Version
-                    ),
-                    CancellationToken.None
-                )
+                services
+                    .GetRequiredService<ISender>()
+                    .Send(
+                        new SetPropertyStatusCommand(
+                            lifecycleProperty.Id,
+                            Reactivate: false,
+                            "Should roll back",
+                            lifecycleProperty.Version
+                        )
+                    )
             );
         }
 

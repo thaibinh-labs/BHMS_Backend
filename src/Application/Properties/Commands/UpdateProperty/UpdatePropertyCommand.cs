@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
@@ -12,7 +13,7 @@ public sealed record UpdatePropertyCommand(
     string? Address,
     string? Description,
     uint Version
-) : IRequest<Result<PropertyDto>>, IAuditedRequest, IPropertyRequest
+) : IRequest<Result<PropertyDto>>, IAuditedRequest, IPropertyRequest, ITransactionalRequest
 {
     public string AuditAction => AuditOperation.Action;
 

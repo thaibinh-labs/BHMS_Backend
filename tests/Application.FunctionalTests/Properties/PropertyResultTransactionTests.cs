@@ -1,11 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
@@ -17,6 +13,7 @@ using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStat
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,49 +33,23 @@ public sealed class PropertyResultTransactionTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
-        var context = new HierarchyTestSupport.FailAfterSaveContext(
-            db,
-            new DbUpdateConcurrencyException("Injected after real save."),
-            rejectReadsAfterClear: true
+        using var context = TestDbContext.Use(
+            inner => new HierarchyTestSupport.FailAfterSaveContext(
+                inner,
+                new DbUpdateConcurrencyException("Injected after real save."),
+                rejectReadsAfterClear: true
+            )
         );
-        var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessReader>();
-        var audit = services.GetRequiredService<IAuditService>();
-        var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-        var mapper = services.GetRequiredService<IMapper>();
+        var sender = services.GetRequiredService<ISender>();
         IApplicationResult result = resource switch
         {
-            "property" => await new UpdatePropertyCommandHandler(
-                context,
-                user,
-                access,
-                services.GetRequiredService<IPropertyScopeResolver>(),
-                audit,
-                mapper,
-                new MutationExecutor(context, classifier, audit)
-            ).Handle(
-                new UpdatePropertyCommand(property.Id, "Changed", null, null, property.Version),
-                CancellationToken.None
+            "property" => await sender.Send(
+                new UpdatePropertyCommand(property.Id, "Changed", null, null, property.Version)
             ),
-            "building" => await new UpdateBuildingCommandHandler(
-                context,
-                user,
-                access,
-                audit,
-                mapper,
-                new MutationExecutor(context, classifier, audit)
-            ).Handle(
-                new UpdateBuildingCommand(property.Id, building.Id, "Changed", building.Version),
-                CancellationToken.None
+            "building" => await sender.Send(
+                new UpdateBuildingCommand(property.Id, building.Id, "Changed", building.Version)
             ),
-            _ => await new UpdateFloorCommandHandler(
-                context,
-                user,
-                access,
-                audit,
-                mapper,
-                new MutationExecutor(context, classifier, audit)
-            ).Handle(
+            _ => await sender.Send(
                 new UpdateFloorCommand(
                     property.Id,
                     building.Id,
@@ -86,8 +57,7 @@ public sealed class PropertyResultTransactionTests : TestBase
                     "Changed",
                     7,
                     floor.Version
-                ),
-                CancellationToken.None
+                )
             ),
         };
 
@@ -113,48 +83,17 @@ public sealed class PropertyResultTransactionTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
-        var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessReader>();
-        var audit = services.GetRequiredService<IAuditService>();
-        var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-        var mapper = services.GetRequiredService<IMapper>();
+        var sender = services.GetRequiredService<ISender>();
         IApplicationResult result = resource switch
         {
-            "property" => await new CreatePropertyCommandHandler(
-                db,
-                user,
-                access,
-                audit,
-                classifier,
-                mapper,
-                new MutationExecutor(db, classifier, audit)
-            ).Handle(
-                new CreatePropertyCommand(" p ", "Duplicate", null, null),
-                CancellationToken.None
+            "property" => await sender.Send(
+                new CreatePropertyCommand(" p ", "Duplicate", null, null)
             ),
-            "building" => await new CreateBuildingCommandHandler(
-                db,
-                user,
-                access,
-                audit,
-                classifier,
-                mapper,
-                new MutationExecutor(db, classifier, audit)
-            ).Handle(
-                new CreateBuildingCommand(property.Id, " b ", "Duplicate"),
-                CancellationToken.None
+            "building" => await sender.Send(
+                new CreateBuildingCommand(property.Id, " b ", "Duplicate")
             ),
-            _ => await new CreateFloorCommandHandler(
-                db,
-                user,
-                access,
-                audit,
-                classifier,
-                mapper,
-                new MutationExecutor(db, classifier, audit)
-            ).Handle(
-                new CreateFloorCommand(property.Id, building.Id, " f ", "Duplicate", null),
-                CancellationToken.None
+            _ => await sender.Send(
+                new CreateFloorCommand(property.Id, building.Id, " f ", "Duplicate", null)
             ),
         };
 
@@ -196,50 +135,22 @@ public sealed class PropertyResultTransactionTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
-        var user = services.GetRequiredService<IUser>();
-        var access = services.GetRequiredService<IAccessReader>();
-        var audit = services.GetRequiredService<IAuditService>();
-        var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-        var mapper = services.GetRequiredService<IMapper>();
+        var sender = services.GetRequiredService<ISender>();
         IApplicationResult result = resource switch
         {
-            "property" => await new SetPropertyStatusCommandHandler(
-                db,
-                user,
-                access,
-                services.GetRequiredService<IPropertyScopeResolver>(),
-                audit,
-                mapper,
-                new MutationExecutor(db, classifier, audit)
-            ).Handle(
-                new SetPropertyStatusCommand(property.Id, true, "Reason", property.Version),
-                CancellationToken.None
+            "property" => await sender.Send(
+                new SetPropertyStatusCommand(property.Id, true, "Reason", property.Version)
             ),
-            "building" => await new SetBuildingStatusCommandHandler(
-                db,
-                user,
-                access,
-                audit,
-                mapper,
-                new MutationExecutor(db, classifier, audit)
-            ).Handle(
+            "building" => await sender.Send(
                 new SetBuildingStatusCommand(
                     property.Id,
                     building.Id,
                     true,
                     "Reason",
                     building.Version
-                ),
-                CancellationToken.None
+                )
             ),
-            _ => await new SetFloorStatusCommandHandler(
-                db,
-                user,
-                access,
-                audit,
-                mapper,
-                new MutationExecutor(db, classifier, audit)
-            ).Handle(
+            _ => await sender.Send(
                 new SetFloorStatusCommand(
                     property.Id,
                     building.Id,
@@ -247,8 +158,7 @@ public sealed class PropertyResultTransactionTests : TestBase
                     true,
                     "Reason",
                     floor.Version
-                ),
-                CancellationToken.None
+                )
             ),
         };
 

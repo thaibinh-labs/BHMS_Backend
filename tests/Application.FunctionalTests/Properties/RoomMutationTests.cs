@@ -1,15 +1,13 @@
 using System.Net;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -436,62 +434,41 @@ public sealed class RoomMutationTests : TestBase
         var room = await AddRoomAsync(property.Id);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var s = scope.ServiceProvider;
-        var context = new HierarchyTestSupport.FailAfterSaveContext(
-            s.GetRequiredService<IApplicationDbContext>()
-        );
-        var executor = new MutationExecutor(
-            context,
-            s.GetRequiredService<IDatabaseExceptionClassifier>(),
-            s.GetRequiredService<IAuditService>()
+        using var context = TestDbContext.Use(
+            inner => new HierarchyTestSupport.FailAfterSaveContext(inner)
         );
         if (lifecycle)
         {
-            var handler = new SetRoomStatusCommandHandler(
-                context,
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<IMapper>(),
-                executor
-            );
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new SetRoomStatusCommand(
-                        room.PropertyId,
-                        room.Id,
-                        false,
-                        "Close",
-                        room.Version
-                    ),
-                    CancellationToken.None
-                )
+                s.GetRequiredService<ISender>()
+                    .Send(
+                        new SetRoomStatusCommand(
+                            room.PropertyId,
+                            room.Id,
+                            false,
+                            "Close",
+                            room.Version
+                        )
+                    )
             );
         }
         else
         {
-            var handler = new UpdateRoomCommandHandler(
-                context,
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<IMapper>(),
-                executor
-            );
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new UpdateRoomCommand(
-                        room.PropertyId,
-                        room.Id,
-                        "Changed",
-                        null,
-                        200,
-                        3,
-                        null,
-                        null,
-                        room.Version
-                    ),
-                    CancellationToken.None
-                )
+                s.GetRequiredService<ISender>()
+                    .Send(
+                        new UpdateRoomCommand(
+                            room.PropertyId,
+                            room.Id,
+                            "Changed",
+                            null,
+                            200,
+                            3,
+                            null,
+                            null,
+                            room.Version
+                        )
+                    )
             );
         }
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
