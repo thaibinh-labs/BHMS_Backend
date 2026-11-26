@@ -34,6 +34,7 @@ public sealed class ResultPipelineTests
                 typeof(LoggingBehaviour<,>),
                 typeof(AuthorizationBehaviour<,>),
                 typeof(ValidationBehaviour<,>),
+                typeof(TransactionBehaviour<,>),
             }
         );
 
@@ -142,6 +143,9 @@ public sealed class ResultPipelineTests
         builder.Services.AddSingleton(access.Object);
         builder.Services.AddSingleton(audit.Object);
         builder.Services.AddSingleton(state);
+        // The probe is not transactional; the transaction behaviour only needs to resolve.
+        builder.Services.AddSingleton(Mock.Of<IApplicationDbContext>());
+        builder.Services.AddSingleton(Mock.Of<IDatabaseExceptionClassifier>());
         builder.Services.AddTransient<IRequestHandler<Probe, Result<string>>, ProbeHandler>();
         builder.Services.AddTransient<IValidator<Probe>, ProbeValidator>();
         return builder.Build();

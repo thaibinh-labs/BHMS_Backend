@@ -1,0 +1,102 @@
+using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Results;
+
+namespace BHMS_Backend.Application.Common.Behaviours;
+
+/// <summary>
+/// Runs a transactional command in one Serializable transaction with one attempt. A successful
+/// result is saved and committed; anything else rolls back. A write conflict returns 409 and a
+/// named unique-constraint violation returns the command's duplicate error.
+/// </summary>
+public sealed class TransactionBehaviour<TRequest, TResponse>(
+    IApplicationDbContext context,
+    IDatabaseExceptionClassifier databaseExceptions,
+    IMutationCommitHook? commitHook = null
+) : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : notnull
+    where TResponse : IApplicationResult<TResponse>
+{
+    public async Task<TResponse> Handle(
+        TRequest request,
+        RequestHandlerDelegate<TResponse> next,
+        CancellationToken cancellationToken
+    )
+    {
+        if (request is not ITransactionalRequest command)
+        {
+            return await next(cancellationToken);
+        }
+
+        TResponse response;
+        var committed = false;
+        var transaction = await context.BeginSerializableTransactionAsync(cancellationToken);
+        try
+        {
+            try
+            {
+                response = await next(cancellationToken);
+                if (response.IsSuccess)
+                {
+                    await context.SaveChangesAsync(cancellationToken);
+                    if (commitHook is not null)
+                    {
+                        await commitHook.BeforeCommitAsync(cancellationToken);
+                    }
+                    await transaction.CommitAsync(cancellationToken);
+                    committed = true;
+                }
+            }
+            catch (Exception exception) when (Translate(command, exception) is { } error)
+            {
+                response = TResponse.Failure(error);
+            }
+        }
+        finally
+        {
+            if (!committed)
+            {
+                await RollbackAsync(transaction);
+            }
+            await transaction.DisposeAsync();
+            if (!committed)
+            {
+                context.ClearTracking();
+            }
+        }
+        return response;
+    }
+
+    private ApplicationError? Translate(ITransactionalRequest command, Exception exception)
+    {
+        if (
+            databaseExceptions.IsOptimisticConcurrency(exception)
+            || databaseExceptions.IsSerializationFailure(exception)
+            || databaseExceptions.IsDeadlock(exception)
+        )
+        {
+            return ApplicationErrors.Concurrency();
+        }
+        foreach (var (constraint, error) in command.UniqueConstraints)
+        {
+            if (databaseExceptions.IsUniqueConstraintViolation(exception, constraint))
+            {
+                return error();
+            }
+        }
+        return null;
+    }
+
+    private static async Task RollbackAsync(IApplicationTransaction transaction)
+    {
+        try
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+        }
+        catch
+        {
+            // Nothing was committed, so a failed rollback (often on a broken connection) loses no
+            // data; it must not hide the failure that is already being returned or thrown.
+        }
+    }
+}

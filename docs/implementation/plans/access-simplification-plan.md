@@ -222,7 +222,7 @@ group. The order keeps the build green and the tests passing after every commit.
 - [x] 6.1 Add scoped `ICurrentAccess`; the authorization behaviour fills it.
 - [x] 6.2 Read handlers use `ICurrentAccess` instead of `GetPropertyAccessAsync` or the scope
   resolver, and drop their `currentUser.Id` checks.
-- [ ] 6.3 Add `TransactionBehaviour` for commands: Serializable, one attempt, unique-constraint
+- [x] 6.3 Add `TransactionBehaviour` for commands: Serializable, one attempt, unique-constraint
   translation, 409 on conflict.
 - [ ] 6.4 Write the business-rejection denial audit in the pipeline, after rollback.
 - [ ] 6.5 Architecture test: command handlers do not call `GetPropertyAccessAsync`, `MutationAudit`
