@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved by the owner on 2026-11-27; not started |
+| Status | Approved by the owner on 2026-11-27; groups 1–2 delivered |
 | Parent plan | [Access simplification](access-simplification-plan.md), group 9 |
 | Design | Pipeline recording with declarative change capture (option B + C below), chosen by the owner on 2026-11-26 |
 | Scope | Audit writing and reading in Application, Infrastructure and Web; `docs/integration/audit/audit-read-api-contract.md`; `docs/architecture/audit-*.md` |
@@ -224,20 +224,30 @@ functional test classes it touched, and, because the pipeline changes, the full 
 
 ### Group 2 — Recorder and declaration (B)
 
-- [ ] 2.1 `[Audited]`, `AuditCatalog` with the command, capability and convention checks, and the
+- [x] 2.1 `[Audited]`, `AuditCatalog` with the command, capability and convention checks, and the
   architecture test (W1).
-- [ ] 2.2 `AuditRecorder` with `Succeeded`, `Denied` and `System`; `IAuditScope` with `Resource`,
+- [x] 2.2 `AuditRecorder` with `Succeeded`, `Denied` and `System`; `IAuditScope` with `Resource`,
   `Change`, `Workflow` and `Skip`. Unit tests cover resource, Property, reason and reference
   resolution, skip, and every validation failure.
-- [ ] 2.3 Both behaviours record through the recorder; `IAuditedRequest` remains only as the
+- [x] 2.3 Both behaviours record through the recorder; `IAuditedRequest` remains only as the
   fallback for commands not yet moved.
-- [ ] 2.4–2.8 Move modules one commit each: Properties (Property, Building, Floor, Room), Tenants,
+- [x] 2.4–2.8 Move modules one commit each: Properties (Property, Building, Floor, Room), Tenants,
   Contracts, Users, Access. Each command gets `[Audited]`; handlers replace their success call
   with `audit.Change`, `Resource` or `Skip` where needed; snapshot diffs stay until group 3.
   Parity tests stay green.
-- [ ] 2.9 Bootstrap Owner records through `AuditRecorder.System`.
-- [ ] 2.10 Remove `IAuditedRequest`, `IAuditService`, `ApplicationAuditService`,
+- [x] 2.9 Bootstrap Owner records through `AuditRecorder.System`.
+- [x] 2.10 Remove `IAuditedRequest`, `IAuditService`, `ApplicationAuditService`,
   `AuditEventFactory`, `UserAuditEvents.Succeeded` and `RequiredCapability` on definitions.
+- 2026-11-27: group 2 delivered. Differences from the design above, all keeping the stored events
+  equal (the parity tests pass unchanged):
+  - A command that both deactivates and reactivates declares
+    `[Audited(deactivate, Reactivation = reactivate)]`; the catalog requires its `Reactivate` flag.
+  - `AuditContractCatalog` is renamed `AuditCatalog` and receives the command types to register.
+  - With `RequiredCapability` gone, validation checks only that an event's capability is known.
+  - `audit.Skip()` covers six no-op paths: the four named in 3.4 plus unchanged Contract terms and
+    unchanged Contract participants.
+  - Tests inject audit failures through the event writer (`TestAuditEventWriter`), which replaces
+    the test audit service.
 
 ### Group 3 — Change capture (C)
 
