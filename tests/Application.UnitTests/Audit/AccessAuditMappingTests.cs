@@ -64,7 +64,7 @@ public sealed class AccessAuditMappingTests
     )
     {
         changes.ShouldBe(expected);
-        var operation = AccessAuditDefinitions.For(action);
+        var operation = new AccessAuditDefinitions().Definition(action);
         var validated = ValidatedAuditEvent.Prepare(
             new AuditEventDraft(
                 AuditActorSnapshot.System,

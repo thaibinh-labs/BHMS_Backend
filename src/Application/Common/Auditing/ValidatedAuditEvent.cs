@@ -116,9 +116,10 @@ public sealed class ValidatedAuditEvent
             && (!definition.RequiresReason || !string.IsNullOrWhiteSpace(draft.BusinessReason))
             && (definition.AllowsReason || draft.BusinessReason is null)
             && (
-                !definition.RequiresReference || !string.IsNullOrWhiteSpace(draft.ResourceReference)
-            )
-            && (definition.AllowsReference || draft.ResourceReference is null);
+                definition.HasReference
+                    ? !string.IsNullOrWhiteSpace(draft.ResourceReference)
+                    : draft.ResourceReference is null
+            );
     }
 
     private static bool Within(string? value, int length) =>

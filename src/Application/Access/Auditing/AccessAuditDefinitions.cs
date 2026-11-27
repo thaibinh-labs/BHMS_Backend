@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
 
@@ -16,12 +15,7 @@ public sealed class AccessAuditDefinitions : IAuditDefinitionProvider
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.AccessUsersManage);
 
     public static AuditField<bool?> IsGlobalOwner { get; } =
-        new(
-            "IsGlobalOwner",
-            AuditVisibilityRequirement.Owner,
-            AuditValueFormats.Boolean,
-            AuditValueFormats.IsBoolean
-        );
+        AuditField.Boolean("IsGlobalOwner", AuditVisibilityRequirement.Owner);
 
     public static AuditField<IEnumerable<PropertyAccessAssignment>?> Assignments { get; } =
         new(
@@ -32,13 +26,7 @@ public sealed class AccessAuditDefinitions : IAuditDefinitionProvider
         );
 
     public static AuditField<Guid?> RoleId { get; } =
-        new(
-            "RoleId",
-            s_memberRead,
-            AuditValueFormats.Identifier,
-            AuditValueFormats.IsIdentifier,
-            allowNullAfter: true
-        );
+        AuditField.Identifier("RoleId", s_memberRead, allowNullAfter: true);
 
     public static AuditField<IEnumerable<string>?> Grants { get; } =
         new(
@@ -56,42 +44,23 @@ public sealed class AccessAuditDefinitions : IAuditDefinitionProvider
             AuditValueFormats.IsCapabilities
         );
 
-    public static AuditField<bool?> IsActive { get; } =
-        new("IsActive", RoleRead, AuditValueFormats.Boolean, AuditValueFormats.IsBoolean);
+    public static AuditField<bool?> IsActive { get; } = AuditField.Boolean("IsActive", RoleRead);
 
-    private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
-        Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);
-
-    public IEnumerable<AuditOperationDefinition> Definitions => s_operations.Values;
-
-    public static AuditOperationDefinition For(string action) =>
-        s_operations.GetValueOrDefault(action)
-        ?? throw new AuditContractViolationException(AuditContractViolationKind.UnknownOperation);
-
-    private static IEnumerable<AuditOperationDefinition> Build()
-    {
-        yield return new(
+    public IEnumerable<AuditOperationDefinition> Definitions { get; } =
+    [
+        new(
             AuditAction.ReplaceUserAccess,
             AuditResourceType.User,
             [IsGlobalOwner, Assignments],
-            globalOnly: true
-        );
-        yield return new(
-            AuditAction.ReplacePropertyAccess,
-            AuditResourceType.User,
-            [RoleId, Grants],
-            requiresProperty: true
-        );
-        yield return new(
-            AuditAction.CreateRole,
-            AuditResourceType.Role,
-            [CapabilitiesField],
-            requiresProperty: true
-        );
-        yield return new(
+            AuditOperationScope.Global
+        ),
+        new(AuditAction.ReplacePropertyAccess, AuditResourceType.User, [RoleId, Grants]),
+        new(AuditAction.CreateRole, AuditResourceType.Role, [CapabilitiesField]),
+        new(
             AuditAction.SetRoleCapabilities,
             AuditResourceType.Role,
-            [CapabilitiesField, IsActive]
-        );
-    }
+            [CapabilitiesField, IsActive],
+            AuditOperationScope.Any
+        ),
+    ];
 }

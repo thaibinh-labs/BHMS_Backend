@@ -7,154 +7,67 @@ namespace BHMS_Backend.Application.Contracts.Auditing;
 /// <summary>Contract audit holds ids and field names, never terms, amounts or participant data.</summary>
 public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
 {
+    private static readonly AuditVisibilityRequirement s_read =
+        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.ContractRead);
+
+    private static readonly AuditReason s_manageReason = AuditReason.Required(
+        AuditVisibilityRequirement.OwnerOrAnyCapability(
+            Capabilities.ContractManage,
+            Capabilities.ContractRead
+        )
+    );
+
     /// <summary>Comma-separated names from <see cref="ContractTermsAuditSnapshot.FieldNames"/>.</summary>
     public static AuditField<string?> ChangedFields { get; } =
-        new(
-            "ChangedFields",
-            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.ContractRead),
-            value => value,
-            value =>
-                value is null
-                || value
-                    .Split(',')
-                    .All(name =>
-                        ContractTermsAuditSnapshot.FieldNames.Contains(name, StringComparer.Ordinal)
-                    )
-        );
-
-    public static AuditOperationDefinition Create { get; } =
-        new(AuditAction.CreateContract, AuditResourceType.Contract, [], requiresProperty: true);
-
-    public static AuditOperationDefinition Update { get; } =
-        new(
-            AuditAction.UpdateContract,
-            AuditResourceType.Contract,
-            [ChangedFields],
-            variableFields: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition Submit { get; } =
-        new(AuditAction.SubmitContract, AuditResourceType.Contract, [], requiresProperty: true);
-
-    public static AuditOperationDefinition Revise { get; } =
-        new(AuditAction.ReviseContract, AuditResourceType.Contract, [], requiresProperty: true);
-
-    public static AuditOperationDefinition SaveParticipants { get; } =
-        new(
-            AuditAction.SaveContractParticipants,
-            AuditResourceType.Contract,
-            [],
-            requiresProperty: true
-        );
+        AuditField.NameList("ChangedFields", s_read, ContractTermsAuditSnapshot.FieldNames);
 
     /// <summary>How the money came in: cash or bank transfer. Never the amount or the reference.</summary>
     public static AuditField<string?> DepositMethodField { get; } =
-        new(
-            "Method",
-            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.ContractRead),
-            value => value,
-            value => value is null || DepositMethod.IsValid(value),
-            DepositMethod.All
-        );
-
-    public static AuditOperationDefinition RecordDeposit { get; } =
-        new(
-            AuditAction.RecordContractDeposit,
-            AuditResourceType.Contract,
-            [DepositMethodField],
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition VoidDeposit { get; } =
-        new(
-            AuditAction.VoidContractDeposit,
-            AuditResourceType.Contract,
-            [],
-            businessReason: AuditVisibilityRequirement.OwnerOrAnyCapability(
-                Capabilities.DepositRecord,
-                Capabilities.ContractRead
-            ),
-            requiresReason: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition Activate { get; } =
-        new(AuditAction.ActivateContract, AuditResourceType.Contract, [], requiresProperty: true);
-
-    public static AuditOperationDefinition ConfirmMoveIn { get; } =
-        new(
-            AuditAction.ConfirmContractMoveIn,
-            AuditResourceType.Contract,
-            [],
-            requiresProperty: true
-        );
+        AuditField.Text("Method", s_read, DepositMethod.All);
 
     /// <summary>Where the Room goes after closure: available or inactive.</summary>
     public static AuditField<string?> RoomTarget { get; } =
         new(
             "RoomTarget",
-            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.ContractRead),
+            s_read,
             value => value,
             value => value is null || Contract.IsValidRoomTarget(value)
         );
 
-    public static AuditOperationDefinition Cancel { get; } =
+    public IEnumerable<AuditOperationDefinition> Definitions { get; } =
+    [
+        new(AuditAction.CreateContract, AuditResourceType.Contract, []),
         new(
-            AuditAction.CancelContract,
+            AuditAction.UpdateContract,
+            AuditResourceType.Contract,
+            [ChangedFields],
+            variableFields: true
+        ),
+        new(AuditAction.SubmitContract, AuditResourceType.Contract, []),
+        new(AuditAction.ReviseContract, AuditResourceType.Contract, []),
+        new(AuditAction.SaveContractParticipants, AuditResourceType.Contract, []),
+        new(AuditAction.RecordContractDeposit, AuditResourceType.Contract, [DepositMethodField]),
+        new(
+            AuditAction.VoidContractDeposit,
             AuditResourceType.Contract,
             [],
-            businessReason: AuditVisibilityRequirement.OwnerOrAnyCapability(
-                Capabilities.ContractManage,
-                Capabilities.ContractRead
-            ),
-            requiresReason: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition Close { get; } =
+            reason: AuditReason.Required(
+                AuditVisibilityRequirement.OwnerOrAnyCapability(
+                    Capabilities.DepositRecord,
+                    Capabilities.ContractRead
+                )
+            )
+        ),
+        new(AuditAction.ActivateContract, AuditResourceType.Contract, []),
+        new(AuditAction.ConfirmContractMoveIn, AuditResourceType.Contract, []),
+        new(AuditAction.CancelContract, AuditResourceType.Contract, [], reason: s_manageReason),
         new(
             AuditAction.CloseContract,
             AuditResourceType.Contract,
             [RoomTarget],
-            businessReason: AuditVisibilityRequirement.OwnerOrAnyCapability(
-                Capabilities.ContractManage,
-                Capabilities.ContractRead
-            ),
-            requiresReason: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition AddAttachment { get; } =
-        new(
-            AuditAction.AddContractAttachment,
-            AuditResourceType.Contract,
-            [],
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition RemoveAttachment { get; } =
-        new(
-            AuditAction.RemoveContractAttachment,
-            AuditResourceType.Contract,
-            [],
-            requiresProperty: true
-        );
-
-    public IEnumerable<AuditOperationDefinition> Definitions =>
-        [
-            Create,
-            Update,
-            Submit,
-            Revise,
-            SaveParticipants,
-            RecordDeposit,
-            VoidDeposit,
-            Activate,
-            ConfirmMoveIn,
-            Cancel,
-            Close,
-            AddAttachment,
-            RemoveAttachment,
-        ];
+            reason: s_manageReason
+        ),
+        new(AuditAction.AddContractAttachment, AuditResourceType.Contract, []),
+        new(AuditAction.RemoveContractAttachment, AuditResourceType.Contract, []),
+    ];
 }

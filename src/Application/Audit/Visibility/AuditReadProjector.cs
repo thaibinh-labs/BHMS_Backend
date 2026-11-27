@@ -81,7 +81,7 @@ public sealed class AuditReadProjector(AuditCatalog catalog)
     ) =>
         value with
         {
-            ResourceReference = definition is { HasSafeResourceReference: true }
+            ResourceReference = definition is { HasReference: true }
                 ? value.ResourceReference
                 : null,
         };

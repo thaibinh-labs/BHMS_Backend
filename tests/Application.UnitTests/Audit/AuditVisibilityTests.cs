@@ -443,7 +443,7 @@ public sealed class AuditVisibilityTests
             "sample.action",
             "Sample",
             location == "field" ? [new("Value", unknown)] : [],
-            businessReason: location == "reason" ? unknown : null
+            reason: location == "reason" ? AuditReason.Optional(unknown) : null
         );
         Should.Throw<ArgumentException>(() =>
             new AuditCatalog(
@@ -460,7 +460,7 @@ public sealed class AuditVisibilityTests
             "sample.action",
             "Sample",
             [new("Value", AuditVisibilityRequirement.AuditReader)],
-            hasSafeResourceReference: true
+            reference: true
         );
         var catalog = new AuditCatalog(
             [new SampleProvider(definition)],

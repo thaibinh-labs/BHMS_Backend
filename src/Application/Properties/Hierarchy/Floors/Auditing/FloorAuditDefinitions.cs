@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
@@ -10,75 +9,47 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
     private static readonly AuditVisibilityRequirement s_read =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyRead);
 
-    private static readonly AuditVisibilityRequirement s_manage =
-        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage);
+    private static readonly AuditReason s_reason = AuditReason.Required(
+        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage)
+    );
 
     public static AuditField<string?> Code { get; } =
-        new("Code", AuditVisibilityRequirement.AuditReader, value => value, _ => true);
+        AuditField.Text("Code", AuditVisibilityRequirement.AuditReader);
 
     public static AuditField<string?> Status { get; } =
-        new(
+        AuditField.Canonical<PropertyStatus>(
             "Status",
             AuditVisibilityRequirement.AuditReader,
-            value => value,
-            value => value is null || PropertyStatusExtensions.TryFromCanonicalValue(value, out _)
+            PropertyStatusExtensions.TryFromCanonicalValue
         );
 
-    public static AuditField<string?> Name { get; } =
-        new("Name", s_read, value => value, _ => true);
+    public static AuditField<string?> Name { get; } = AuditField.Text("Name", s_read);
 
     public static AuditField<int?> DisplayOrder { get; } =
+        AuditField.Integer("DisplayOrder", s_read, allowNullAfter: true);
+
+    public IEnumerable<AuditOperationDefinition> Definitions { get; } =
+    [
+        new(AuditAction.CreateFloor, AuditResourceType.Floor, [Code, Status]),
         new(
-            "DisplayOrder",
-            s_read,
-            AuditValueFormats.Integer,
-            AuditValueFormats.IsInteger,
-            allowNullAfter: true
-        );
-
-    private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
-        Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);
-
-    public IEnumerable<AuditOperationDefinition> Definitions => s_operations.Values;
-
-    public static AuditOperationDefinition For(string action) =>
-        s_operations.GetValueOrDefault(action)
-        ?? throw new AuditContractViolationException(AuditContractViolationKind.UnknownOperation);
-
-    private static IEnumerable<AuditOperationDefinition> Build()
-    {
-        yield return new(
-            AuditAction.CreateFloor,
-            AuditResourceType.Floor,
-            [Code, Status],
-            requiresProperty: true
-        );
-        yield return new(
             AuditAction.UpdateFloor,
             AuditResourceType.Floor,
             [Name, DisplayOrder],
-            variableFields: true,
-            requiresProperty: true
-        );
-        yield return new(
+            variableFields: true
+        ),
+        new(
             AuditAction.DeactivateFloor,
             AuditResourceType.Floor,
             [Status],
-            hasSafeResourceReference: true,
-            businessReason: s_manage,
-            requiresReason: true,
-            requiresProperty: true,
-            requiresReference: true
-        );
-        yield return new(
+            reason: s_reason,
+            reference: true
+        ),
+        new(
             AuditAction.ReactivateFloor,
             AuditResourceType.Floor,
             [Status],
-            hasSafeResourceReference: true,
-            businessReason: s_manage,
-            requiresReason: true,
-            requiresProperty: true,
-            requiresReference: true
-        );
-    }
+            reason: s_reason,
+            reference: true
+        ),
+    ];
 }

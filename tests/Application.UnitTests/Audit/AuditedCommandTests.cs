@@ -12,14 +12,14 @@ public sealed class AuditedCommandTests
         "test.update",
         AuditResourceType.Room,
         [],
-        allowsReason: true
+        reason: AuditReason.Optional(AuditVisibilityRequirement.Denied)
     );
 
     private static readonly AuditOperationDefinition s_reactivate = new(
         "test.reactivate",
         AuditResourceType.Room,
         [],
-        requiresReason: true
+        reason: AuditReason.Required(AuditVisibilityRequirement.Denied)
     );
 
     private static readonly AuditOperationDefinition s_silent = new(

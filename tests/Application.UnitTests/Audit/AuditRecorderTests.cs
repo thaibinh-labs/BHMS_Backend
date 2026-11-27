@@ -189,13 +189,18 @@ public sealed class AuditRecorderTests
                     Update,
                     AuditResourceType.Room,
                     [s_name],
-                    variableFields: true,
-                    allowsReason: true,
-                    requiresProperty: true
+                    reason: AuditReason.Optional(AuditVisibilityRequirement.Denied),
+                    variableFields: true
                 ),
-                new(Create, AuditResourceType.Room, [s_name], allowsReference: true),
-                new(PropertyChange, AuditResourceType.Property, []),
-                new(Own, AuditResourceType.User, [], globalOnly: true),
+                new(
+                    Create,
+                    AuditResourceType.Room,
+                    [s_name],
+                    AuditOperationScope.Any,
+                    reference: true
+                ),
+                new(PropertyChange, AuditResourceType.Property, [], AuditOperationScope.Any),
+                new(Own, AuditResourceType.User, [], AuditOperationScope.Global),
             ];
     }
 

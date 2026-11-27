@@ -54,7 +54,7 @@ public sealed class AuditWriteTests
             "field" => draft with { Changes = [new("Secret", null, "credential-content")] },
             "marker" => draft with { Changes = [new("Address", "set", "sensitive-address")] },
             "fixed" => Succeeded(
-                PropertyAuditDefinitions.For(AuditAction.CreateProperty),
+                new PropertyAuditDefinitions().Definition(AuditAction.CreateProperty),
                 draft.Actor,
                 draft.ResourceId!.Value,
                 draft.PropertyId,
@@ -87,7 +87,7 @@ public sealed class AuditWriteTests
     {
         var draft = Draft();
         var denial = Denied(
-            PropertyAuditDefinitions.For(AuditAction.UpdateProperty),
+            new PropertyAuditDefinitions().Definition(AuditAction.UpdateProperty),
             draft.Actor,
             draft.ResourceId,
             null,
@@ -165,7 +165,7 @@ public sealed class AuditWriteTests
     {
         var draft = Draft();
         var lifecycle = Succeeded(
-            PropertyAuditDefinitions.For(AuditAction.DeactivateProperty),
+            new PropertyAuditDefinitions().Definition(AuditAction.DeactivateProperty),
             draft.Actor,
             draft.ResourceId!.Value,
             draft.PropertyId,
@@ -192,7 +192,7 @@ public sealed class AuditWriteTests
                     ReasonCode = AuditReasonCode.MissingCapability,
                 },
                 Succeeded(
-                    UserAuditDefinitions.For(AuditAction.ResetUserPassword),
+                    new UserAuditDefinitions().Definition(AuditAction.ResetUserPassword),
                     draft.Actor,
                     draft.ResourceId.Value,
                     null,
@@ -258,7 +258,7 @@ public sealed class AuditWriteTests
         Service()
             .StageSucceeded(
                 Succeeded(
-                    FloorAuditDefinitions.For(AuditAction.UpdateFloor),
+                    new FloorAuditDefinitions().Definition(AuditAction.UpdateFloor),
                     draft.Actor,
                     draft.ResourceId!.Value,
                     draft.PropertyId,
@@ -273,7 +273,7 @@ public sealed class AuditWriteTests
 
     private static AuditEventDraft Draft() =>
         Succeeded(
-            PropertyAuditDefinitions.For(AuditAction.UpdateProperty),
+            new PropertyAuditDefinitions().Definition(AuditAction.UpdateProperty),
             new("User", Guid.NewGuid(), [], [Capabilities.PropertyRead]),
             Guid.NewGuid(),
             Guid.NewGuid(),

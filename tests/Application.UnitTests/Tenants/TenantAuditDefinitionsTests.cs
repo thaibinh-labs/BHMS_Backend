@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Tenants.Auditing;
 using NUnit.Framework;
 using Shouldly;
@@ -17,7 +18,9 @@ public sealed class TenantAuditDefinitionsTests
     [Test]
     public void UpdateShouldRequireAReasonAndAllowOnlyNamesAndThePreviousNumber()
     {
-        var update = TenantAuditDefinitions.Update;
+        var update = new TenantAuditDefinitions().Definitions.Single(value =>
+            value.Action == AuditAction.UpdateTenant
+        );
 
         update.RequiresReason.ShouldBeTrue();
         update.Fields.Keys.Order().ShouldBe(["ChangedFields", "PreviousDocumentNumber"]);

@@ -10,13 +10,19 @@ namespace BHMS_Backend.Application.Tenants.Auditing;
 /// </summary>
 public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
 {
+    private static readonly AuditVisibilityRequirement s_read =
+        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantRead);
+
+    private static readonly AuditVisibilityRequirement s_sensitive =
+        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantSensitiveRead);
+
     private static readonly AuditVisibilityRequirement s_manage =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantManage);
 
     public static AuditField<bool?> HasIdentityDocument { get; } =
         new(
             "HasIdentityDocument",
-            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantRead),
+            s_read,
             value =>
                 value is null ? null
                 : value.Value ? "true"
@@ -26,23 +32,12 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
 
     /// <summary>Comma-separated names from <see cref="TenantProfileAuditSnapshot.FieldNames"/>, never values.</summary>
     public static AuditField<string?> ChangedFields { get; } =
-        new(
-            "ChangedFields",
-            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantRead),
-            value => value,
-            value =>
-                value is null
-                || value
-                    .Split(',')
-                    .All(name =>
-                        TenantProfileAuditSnapshot.FieldNames.Contains(name, StringComparer.Ordinal)
-                    )
-        );
+        AuditField.NameList("ChangedFields", s_read, TenantProfileAuditSnapshot.FieldNames);
 
     public static AuditField<string?> PreviousDocumentNumber { get; } =
         new(
             "PreviousDocumentNumber",
-            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantSensitiveRead),
+            s_sensitive,
             value => value,
             value => value is null || value.Length <= IdentityDocument.NumberMaxLength,
             allowNullAfter: true
@@ -50,82 +45,38 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
 
     /// <summary>Front or back. Never the file content, its name or its type.</summary>
     public static AuditField<string?> Side { get; } =
-        new(
-            "Side",
-            AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.TenantSensitiveRead),
-            value => value,
-            value => value is null || AttachmentSide.IsValid(value),
-            AttachmentSide.All
-        );
+        AuditField.Text("Side", s_sensitive, AttachmentSide.All);
 
-    public static AuditOperationDefinition Create { get; } =
-        new(
-            AuditAction.CreateTenant,
-            AuditResourceType.Tenant,
-            [HasIdentityDocument],
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition Update { get; } =
+    public IEnumerable<AuditOperationDefinition> Definitions { get; } =
+    [
+        new(AuditAction.CreateTenant, AuditResourceType.Tenant, [HasIdentityDocument]),
         new(
             AuditAction.UpdateTenant,
             AuditResourceType.Tenant,
             [ChangedFields, PreviousDocumentNumber],
-            businessReason: s_manage,
-            variableFields: true,
-            requiresReason: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition Link { get; } =
-        new(AuditAction.LinkTenant, AuditResourceType.Tenant, [], requiresProperty: true);
-
-    public static AuditOperationDefinition EndLink { get; } =
+            reason: AuditReason.Required(s_manage),
+            variableFields: true
+        ),
+        new(AuditAction.LinkTenant, AuditResourceType.Tenant, []),
         new(
             AuditAction.EndTenantLink,
             AuditResourceType.Tenant,
             [],
-            businessReason: s_manage,
-            allowsReason: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition Deactivate { get; } =
+            reason: AuditReason.Optional(s_manage)
+        ),
         new(
             AuditAction.DeactivateTenant,
             AuditResourceType.Tenant,
             [],
-            businessReason: s_manage,
-            requiresReason: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition Reactivate { get; } =
+            reason: AuditReason.Required(s_manage)
+        ),
         new(
             AuditAction.ReactivateTenant,
             AuditResourceType.Tenant,
             [],
-            businessReason: s_manage,
-            requiresReason: true,
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition SetAttachment { get; } =
-        new(
-            AuditAction.SetTenantAttachment,
-            AuditResourceType.Tenant,
-            [Side],
-            requiresProperty: true
-        );
-
-    public static AuditOperationDefinition RemoveAttachment { get; } =
-        new(
-            AuditAction.RemoveTenantAttachment,
-            AuditResourceType.Tenant,
-            [Side],
-            requiresProperty: true
-        );
-
-    public IEnumerable<AuditOperationDefinition> Definitions =>
-        [Create, Update, Link, EndLink, Deactivate, Reactivate, SetAttachment, RemoveAttachment];
+            reason: AuditReason.Required(s_manage)
+        ),
+        new(AuditAction.SetTenantAttachment, AuditResourceType.Tenant, [Side]),
+        new(AuditAction.RemoveTenantAttachment, AuditResourceType.Tenant, [Side]),
+    ];
 }

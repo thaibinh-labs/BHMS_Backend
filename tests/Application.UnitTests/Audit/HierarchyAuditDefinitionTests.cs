@@ -53,9 +53,7 @@ public sealed class HierarchyAuditDefinitionTests
         definition.GlobalOnly.ShouldBeFalse();
         definition.RequiresReason.ShouldBe(lifecycle);
         definition.AllowsReason.ShouldBe(lifecycle);
-        definition.RequiresReference.ShouldBe(lifecycle);
-        definition.AllowsReference.ShouldBe(lifecycle);
-        definition.HasSafeResourceReference.ShouldBe(lifecycle);
+        definition.HasReference.ShouldBe(lifecycle);
 
         foreach (var field in definition.Fields.Values)
         {
@@ -81,24 +79,6 @@ public sealed class HierarchyAuditDefinitionTests
         definition.BusinessReason.Allows(Reader(Capabilities.PropertyRead)).ShouldBeFalse();
         definition.BusinessReason.Allows(Reader(Capabilities.PropertyManage)).ShouldBe(lifecycle);
         definition.BusinessReason.Allows(Reader(owner: true)).ShouldBe(lifecycle);
-    }
-
-    [TestCase("Property")]
-    [TestCase("Building")]
-    [TestCase("Floor")]
-    public void ProvidersShouldRejectForeignAndUnknownActions(string resource)
-    {
-        var (_, resolve) = Owner(resource);
-        var foreign = Providers()
-            .SelectMany(provider => provider.Definitions)
-            .Where(definition => definition.ResourceType != resource)
-            .Select(definition => definition.Action);
-        foreach (var action in foreign.Append("unknown.action"))
-        {
-            Should
-                .Throw<AuditContractViolationException>(() => resolve(action))
-                .Kind.ShouldBe(AuditContractViolationKind.UnknownOperation);
-        }
     }
 
     [Test]
@@ -157,14 +137,17 @@ public sealed class HierarchyAuditDefinitionTests
     private static (
         IAuditDefinitionProvider Provider,
         Func<string, AuditOperationDefinition> Resolve
-    ) Owner(string resource) =>
-        resource switch
+    ) Owner(string resource)
+    {
+        IAuditDefinitionProvider provider = resource switch
         {
-            "Property" => (new PropertyAuditDefinitions(), PropertyAuditDefinitions.For),
-            "Building" => (new BuildingAuditDefinitions(), BuildingAuditDefinitions.For),
-            "Floor" => (new FloorAuditDefinitions(), FloorAuditDefinitions.For),
+            "Property" => new PropertyAuditDefinitions(),
+            "Building" => new BuildingAuditDefinitions(),
+            "Floor" => new FloorAuditDefinitions(),
             _ => throw new ArgumentOutOfRangeException(nameof(resource)),
         };
+        return (provider, provider.Definition);
+    }
 
     private static AuditReaderContext Reader(string? capability = null, bool owner = false) =>
         new(

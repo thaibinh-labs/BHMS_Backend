@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
 
@@ -6,106 +5,62 @@ namespace BHMS_Backend.Application.Users.Auditing;
 
 public sealed class UserAuditDefinitions : IAuditDefinitionProvider
 {
-    public static AuditField<bool?> IsActive { get; } =
-        new(
-            "IsActive",
-            AuditVisibilityRequirement.Owner,
-            AuditValueFormats.Boolean,
-            AuditValueFormats.IsBoolean
-        );
+    private static readonly AuditVisibilityRequirement s_owner = AuditVisibilityRequirement.Owner;
+
+    private static readonly AuditReason s_reason = AuditReason.Required(s_owner);
+
+    public static AuditField<bool?> IsActive { get; } = AuditField.Boolean("IsActive", s_owner);
 
     public static AuditField<bool?> IsGlobalOwner { get; } =
-        new(
-            "IsGlobalOwner",
-            AuditVisibilityRequirement.Owner,
-            AuditValueFormats.Boolean,
-            AuditValueFormats.IsBoolean
-        );
+        AuditField.Boolean("IsGlobalOwner", s_owner);
 
-    public static AuditField<string?> Role { get; } =
-        new("Role", AuditVisibilityRequirement.Owner, value => value, _ => true);
+    public static AuditField<string?> Role { get; } = AuditField.Text("Role", s_owner);
 
     public static AuditField<string?> Profile { get; } =
-        new(
-            "Profile",
-            AuditVisibilityRequirement.Owner,
-            value => value,
-            _ => true,
-            [UserAuditMarkers.Created]
-        );
+        AuditField.Text("Profile", s_owner, [UserAuditMarkers.Created]);
 
     public static AuditField<string?> DisplayName { get; } =
-        new(
-            "DisplayName",
-            AuditVisibilityRequirement.Owner,
-            value => value,
-            _ => true,
-            [UserAuditMarkers.Changed]
-        );
+        AuditField.Text("DisplayName", s_owner, [UserAuditMarkers.Changed]);
 
     public static AuditField<IEnumerable<PropertyAccessAssignment>?> Assignments { get; } =
+        new("Assignments", s_owner, AuditValueFormats.Assignments, AuditValueFormats.IsAssignments);
+
+    public IEnumerable<AuditOperationDefinition> Definitions { get; } =
+    [
         new(
-            "Assignments",
-            AuditVisibilityRequirement.Owner,
-            AuditValueFormats.Assignments,
-            AuditValueFormats.IsAssignments
-        );
-
-    private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
-        Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);
-
-    public IEnumerable<AuditOperationDefinition> Definitions => s_operations.Values;
-
-    public static AuditOperationDefinition For(string action) =>
-        s_operations.GetValueOrDefault(action)
-        ?? throw new AuditContractViolationException(AuditContractViolationKind.UnknownOperation);
-
-    private static IEnumerable<AuditOperationDefinition> Build()
-    {
-        var owner = AuditVisibilityRequirement.Owner;
-        yield return new(
             AuditAction.BootstrapOwner,
             AuditResourceType.User,
             [IsActive, Role],
-            globalOnly: true
-        );
-        yield return new(
+            AuditOperationScope.Global
+        ),
+        new(
             AuditAction.CreateUser,
             AuditResourceType.User,
             [IsActive, IsGlobalOwner, Profile, Assignments],
-            businessReason: owner,
-            requiresReason: true,
-            globalOnly: true
-        );
-        yield return new(
+            AuditOperationScope.Global,
+            s_reason
+        ),
+        new(
             AuditAction.UpdateUserProfile,
             AuditResourceType.User,
             [DisplayName],
-            businessReason: owner,
-            requiresReason: true,
-            globalOnly: true
-        );
-        yield return new(
+            AuditOperationScope.Global,
+            s_reason
+        ),
+        new(
             AuditAction.SetUserStatus,
             AuditResourceType.User,
             [IsActive],
-            businessReason: owner,
-            requiresReason: true,
-            globalOnly: true
-        );
-        yield return new(
+            AuditOperationScope.Global,
+            s_reason
+        ),
+        new(
             AuditAction.ResetUserPassword,
             AuditResourceType.User,
             [],
-            businessReason: owner,
-            requiresReason: true,
-            globalOnly: true
-        );
-        yield return new(
-            AuditAction.ChangeUserPassword,
-            AuditResourceType.User,
-            [],
-            globalOnly: true
-        );
-    }
+            AuditOperationScope.Global,
+            s_reason
+        ),
+        new(AuditAction.ChangeUserPassword, AuditResourceType.User, [], AuditOperationScope.Global),
+    ];
 }

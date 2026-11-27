@@ -153,12 +153,12 @@ public sealed class PropertyAuditMappingTests
             AuditAction.CreateBuilding
             or AuditAction.UpdateBuilding
             or AuditAction.DeactivateBuilding
-            or AuditAction.ReactivateBuilding => BuildingAuditDefinitions.For(action),
+            or AuditAction.ReactivateBuilding => new BuildingAuditDefinitions().Definition(action),
             AuditAction.CreateFloor
             or AuditAction.UpdateFloor
             or AuditAction.DeactivateFloor
-            or AuditAction.ReactivateFloor => FloorAuditDefinitions.For(action),
-            _ => PropertyAuditDefinitions.For(action),
+            or AuditAction.ReactivateFloor => new FloorAuditDefinitions().Definition(action),
+            _ => new PropertyAuditDefinitions().Definition(action),
         };
         var validated = ValidatedAuditEvent.Prepare(
             new AuditEventDraft(
@@ -171,7 +171,7 @@ public sealed class PropertyAuditMappingTests
                 null,
                 changes,
                 BusinessReason: operation.RequiresReason ? "Reason" : null,
-                ResourceReference: operation.RequiresReference ? "R-1" : null
+                ResourceReference: operation.HasReference ? "R-1" : null
             ),
             AuditOutcome.Succeeded,
             new AuditCatalog(
