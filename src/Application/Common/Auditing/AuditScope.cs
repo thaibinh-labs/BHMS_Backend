@@ -65,15 +65,20 @@ public sealed class AuditScope(AuditCatalog catalog) : IAuditScope
         return tracked.Map.ChangedNames(tracked.Before, tracked.Map.Capture(entity));
     }
 
-    /// <summary>Called by persistence when it starts tracking an entity; the first snapshot wins.</summary>
+    /// <summary>
+    /// Called by persistence when it starts tracking an entity. The same instance keeps its first
+    /// snapshot; another instance with the same id means the earlier one was detached.
+    /// </summary>
     public void Track(object entity, bool added)
     {
-        if (catalog.Entity(entity.GetType()) is { } map)
+        if (catalog.Entity(entity.GetType()) is not { } map)
         {
-            _tracked.TryAdd(
-                (map.EntityType, map.IdOf(entity)),
-                new(map, entity, added ? null : map.Capture(entity))
-            );
+            return;
+        }
+        var key = (map.EntityType, map.IdOf(entity));
+        if (_tracked.GetValueOrDefault(key) is not { } tracked || tracked.Entity != entity)
+        {
+            _tracked[key] = new(map, entity, added ? null : map.Capture(entity));
         }
     }
 

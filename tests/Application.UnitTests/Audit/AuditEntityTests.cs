@@ -116,6 +116,18 @@ public sealed class AuditEntityTests
     }
 
     [Test]
+    public void AnotherInstanceWithTheSameIdShouldReplaceADetachedSnapshot()
+    {
+        var added = new Sample { Name = "Old" };
+        _scope.Track(added, added: true);
+        var reloaded = new Sample(added.Id) { Name = "Old" };
+        _scope.Track(reloaded, added: false);
+        reloaded.Name = "New";
+
+        Captured(Rename, reloaded).ShouldBe([new("Name", "Old", "New")]);
+    }
+
+    [Test]
     public void RecaptureShouldTakeOwnedValuesThatArriveAfterTheOwner()
     {
         var sample = new Sample { Phone = "1" };
@@ -158,9 +170,9 @@ public sealed class AuditEntityTests
 
     private sealed record Document(string Number, string Place);
 
-    private sealed class Sample
+    private sealed class Sample(Guid? id = null)
     {
-        public Guid Id { get; } = Guid.NewGuid();
+        public Guid Id { get; } = id ?? Guid.NewGuid();
 
         public string? Code { get; set; }
 
