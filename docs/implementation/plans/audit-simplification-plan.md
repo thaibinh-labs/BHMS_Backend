@@ -1,0 +1,287 @@
+# Audit Redesign Plan
+
+| Field | Value |
+| --- | --- |
+| Status | Approved by the owner on 2026-11-27; not started |
+| Parent plan | [Access simplification](access-simplification-plan.md), group 9 |
+| Design | Pipeline recording with declarative change capture (option B + C below), chosen by the owner on 2026-11-26 |
+| Scope | Audit writing and reading in Application, Infrastructure and Web; `docs/integration/audit/audit-read-api-contract.md`; `docs/architecture/audit-*.md` |
+| Created | 2026-11-26 |
+
+## 1. Outcome
+
+One audit model from command to viewer:
+
+- A command declares the action it audits. Nothing else about auditing lives on the request.
+- The pipeline records every outcome: the success event before commit, the denial event after
+  rollback, from one recorder.
+- Changed fields of domain entities are captured from a declarative map; a handler adds only what
+  no entity holds (a computed value, a workflow reference) or marks a no-op.
+- Audit readers use the access the request already read; masking follows the reader's role at the
+  event's Property.
+
+Source rules: MG-06 `REQ-AUDIT-001`–`009`, `BR-AUDIT-001`–`008`, `WF-AUDIT-001`–`002`,
+`REQ-PRIVACY-006`, `BR-PRIVACY-006`, `AC-MG06-005`–`006`; DEC-087 (fixed roles); D3 of the parent
+plan (access is read once per request).
+
+Constraints:
+
+- The audit HTTP routes and response shapes do not change, so the frontend is not affected. Only
+  cursor validity changes (decision R1).
+- Stored events are never rewritten (`REQ-AUDIT-004`). Each migrated operation must produce the
+  same action, resource, Property, actor, capability, changes, reason, reference and workflow
+  reference as before; a difference is allowed only when this plan names it.
+- Events written before DEC-087 (role ids, role operations) stay readable.
+
+## 2. Current model and why it is replaced
+
+Measured on 2026-11-26: about 4,900 lines of audit source and 5,800 lines of audit tests for 45
+operations; 39 handlers carry audit code; 9 snapshot types exist only to compute changed fields.
+
+| Concern | Today | Problem |
+| --- | --- | --- |
+| What a command audits | `IAuditedRequest`, 4–5 members on each of 39 commands | Boilerplate: 32 repeat `AuditPropertyId => PropertyId`, all 39 return a null workflow reference |
+| Guarding capability | `[Authorize]` and `AuditOperationDefinition.RequiredCapability` | Two sources, never compared |
+| Success event | 41 handler calls to `AuditEventFactory.Succeeded` or `UserAuditEvents` | Operation, actor and Property passed by hand; a new command can forget it |
+| Changed fields | Snapshot types and module `*AuditEvents` helpers | Diff code per module |
+| Denial event | `AuthorizationBehaviour` and `TransactionBehaviour` | Two builders; the own-account resource rule exists in one only |
+| Reader access | `AuditReadAccess`, two enrichers, detail handler | Up to five access reads per list request and eleven per detail request, all already known |
+| Role-era history | Mixed with live definitions | `access.roles.manage` still offered as a capability |
+
+Designs considered (production references in brackets):
+
+| Option | Idea | Verdict |
+| --- | --- | --- |
+| A. Explicit calls, consolidated | Keep handler calls, share builders | Least risk, but snapshot and diff code stay and a success event can still be forgotten |
+| B. Pipeline recording [AWS CloudTrail, ABP audit logs] | The pipeline records every audited request; the handler adds details | One recorder, nothing to forget; changed fields still computed by hand |
+| C. Declarative change capture [ABP entity changes, Audit.NET EF provider] | Entity changes captured against a map | Removes snapshot code; records data, not intent, so it needs B |
+| D. Domain events projected to audit | Aggregates raise events; a projector writes audit | Largest change; worth it only with a second consumer of domain events |
+| E. Database capture [triggers, CDC] | Rows changed in the database | Rejected: no actor, reason or denials |
+
+**Chosen: B + C.** B owns the event and its metadata; C supplies changed fields of domain entities.
+D stays possible later: a projector could write through the same recorder.
+
+## 3. Target architecture
+
+### 3.1 Components
+
+| Component | Layer | Responsibility |
+| --- | --- | --- |
+| `[Audited(action)]` | Application, on the command | Names the operation; optional `ResourceIsActor` for own-account commands |
+| `AuditOperationDefinition` | Application, per module | Action, resource type, recorded fields and their visibility, reason and reference rules. Loses `RequiredCapability` |
+| `AuditEntity<T>` map | Application, per module | Per domain entity: which properties are recorded, how (mode, encoder), which property is the resource reference |
+| `IAuditScope` / `AuditScope` | Application, scoped | Per request: captured entity snapshots, handler additions (`Resource`, `Change`, `Workflow`, `Skip`) |
+| Change capture hook | Infrastructure, `ApplicationDbContext` | On `ChangeTracker.Tracked`, hands each mapped entity to the scope, which snapshots its recorded fields |
+| `AuditRecorder` | Application | Builds every event: `Succeeded(request)`, `Denied(request, reason)`, `System(...)`; validates against the definition; writes through `IAuditEventWriter` |
+| `IAuditEventWriter` | Infrastructure, unchanged | Stages success in the business context; writes denial in its own `AuditDbContext` |
+| `AuditCatalog` | Application | Definitions by action, the command type and `[Authorize]` capability of each action, history definitions; validated at startup |
+
+Removed: `IAuditedRequest`, `IAuditService`, `ApplicationAuditService`, `AuditEventFactory`,
+module `*AuditEvents` helpers, the snapshot types, `AuditResourceIsActor`,
+`AuditOperationDefinition.RequiredCapability`.
+
+### 3.2 Writing a successful command
+
+```text
+TransactionBehaviour (command has [Audited])
+  1. begin Serializable transaction
+  2. handler runs; every mapped entity it loads or adds is snapshotted when EF starts tracking it
+  3. handler returns success
+  4. AuditRecorder.Succeeded(request):
+       skip if the handler called audit.Skip()
+       resource id   = audit.Resource(...) if set
+                     else request.<ResourceType>Id if the command has it
+                     else the single added entity of the resource's mapped type
+       changes       = diff of the resource entity's snapshot against its current state,
+                       restricted to the operation's recorded fields, plus audit.Change(...)
+       actor         = ICurrentAccess.AuditActor
+       Property      = resource id when the resource is a Property, else request.PropertyId
+       capability    = the command's [Authorize] capability
+       reason        = request.Reason, trimmed, when the operation allows a reason
+       reference     = the map's reference property of the resource entity, when allowed
+       workflow ref  = audit.Workflow(...) if set
+       validate against the definition (as ValidatedAuditEvent does today)
+       stage the event in the business context
+  5. SaveChanges, commit hook, commit
+```
+
+The diff uses the entity instance in memory, so it does not matter whether the handler already
+saved. An entity tracked as `Added` has a null before value for every field.
+
+### 3.3 Writing a denial
+
+```text
+AuthorizationBehaviour: missing capability or hidden Property → AuditRecorder.Denied(request, reason)
+TransactionBehaviour:   rejection with DenialReasonCode, after rollback → AuditRecorder.Denied(request, reason)
+
+Denied(request, reason):
+  resource id = actor id when [Audited(ResourceIsActor = true)], else request.<ResourceType>Id, else null
+  Property    = request.PropertyId (or the resource when it is a Property)
+  actor, capability as for success; no changes, reason text or reference (as today)
+  written in its own context, after the business transaction is gone
+```
+
+### 3.4 Declaring changes
+
+Each recorded field is declared once, on the entity, and selected by operations:
+
+```csharp
+// Module map: how a Room field is read and encoded.
+public static readonly AuditEntity<Room> RoomAudit = AuditEntity.For<Room>(AuditResourceType.Room)
+    .Reference(room => room.Code.Value)
+    .Field(RoomFields.Code, room => room.Code.Value)
+    .Field(RoomFields.Status, room => room.Status.ToCanonicalValue())
+    .Field(RoomFields.CurrentRentalAmount, room => room.CurrentRentalAmount.Amount);
+
+// Operation: which fields it records (unchanged names and visibility).
+public static AuditOperationDefinition Update { get; } = new(
+    AuditAction.UpdateRoom, AuditResourceType.Room,
+    [RoomFields.TypeLabel, RoomFields.Area, RoomFields.CurrentRentalAmount, RoomFields.Capacity,
+     RoomFields.BuildingId, RoomFields.FloorId],
+    variableFields: true);
+```
+
+Field modes:
+
+| Mode | Recorded | Used by |
+| --- | --- | --- |
+| Value | before and after, encoded | Code, Status, Name, DisplayOrder, Room details, BuildingId, FloorId |
+| Marker | `set`/`unset` or `Changed` | Property Address and Description |
+| Name list | the field's name inside one list field (`ChangedFields`) | Tenant profile, Contract terms |
+| Derived | a value computed from the entity | Tenant `HasIdentityDocument` |
+
+Recorded through `audit.Change(...)` by the handler, because no single entity holds the value:
+Access `IsGlobalOwner` and `Assignments`, account fields (the account entity is an Identity type
+outside Application), Tenant `PreviousDocumentNumber`, attachment `Side`, deposit `Method`,
+Contract closure `RoomTarget`, and the onboarding workflow reference.
+
+A handler calls `audit.Skip()` where a repeated request must not add a second success event:
+unchanged Tenant update, Tenant already active or inactive, account status already set.
+
+### 3.5 Reading
+
+```text
+[Authorize(AuditRead, PropertyCollection)] → ICurrentAccess.Scope (Property ids and the reader's role at each)
+Handler → normalize filters and cursor → store reads with the scope applied first
+        → projector masks each field by AuditReaderContext(IsOwner, role capabilities at the event Property)
+        → enrichers show current names allowed by the scope and the Owner flag
+```
+
+- `AuditReadAccess`, `AuditReaderSession` and the end-of-request version check are removed (D3).
+- An Owner's explicit `propertyId` that does not exist returns 404 from one existence check.
+- `PropertyScope` carries the reader's role per Property, filled by the membership query that
+  already builds it; masking uses that role's capability mapping, so a Manager sees what it sees
+  today.
+- The identity and reference enrichers derive their three scopes from the scope and the Owner flag
+  (`property.read` is held wherever `audit.read` is; account and access administration are
+  Owner-only).
+- Cursor version 2 carries the reader, purpose and filters, not the access version (R1).
+
+### 3.6 Visibility
+
+Requirements stay capability-based (`Owner`, `AuditReader`, `OwnerOrAnyCapability(...)`,
+`Denied`). Under the fixed roles their effect equals two levels, Owner and audit reader, but the
+capability form follows the role mapping if a role ever changes.
+
+### 3.7 History
+
+Role-era operations (`access.role.create`, `access.role.capabilities.set`,
+`access.property.replace`) and the `Role` resource type move to one read-only
+`HistoricalAuditDefinitions` provider; the recorder rejects them. `access.roles.manage` leaves the
+capability catalogue and the capabilities list; Role events are visible to the Owner only, which
+equals today's effect. Old actor snapshots listing that capability show it as unknown, like any
+retired capability. The role-id branch of the reference enricher stays for old events.
+
+## 4. Decisions
+
+| ID | Decision | Recommendation | Owner choice |
+| --- | --- | --- | --- |
+| W1 | Resource and Property by convention (`<ResourceType>Id`, `PropertyId`, `Reason` on the request) | Yes; an architecture test checks every audited command | Approved 2026-11-27 |
+| W2 | No-op success | Explicit `audit.Skip()` in the four no-op paths; no automatic skip | Approved 2026-11-27 |
+| W3 | Account and access changes | Recorded by the handler through `audit.Change`, not the map | Approved 2026-11-27 |
+| R1 | Cursor binding | Drop the access version; cursor version 2; version-1 cursors return `validation_failed` on `cursor` | Approved 2026-11-27 |
+| R2 | Masking role source | Role per Property in `PropertyScope` | Approved 2026-11-27 |
+| V1 | Visibility form | Keep capability-based requirements | Approved 2026-11-27 |
+| H1 | Role-era history | Read-only definitions; retire `access.roles.manage` | Approved 2026-11-27 |
+| O1 | Outcome wording | Keep `Denied` for every rejected sensitive command and no event for technical failures, as the API contract states; ask the specification owner whether `BR-AUDIT-002` wording needs an amendment | Approved 2026-11-27 |
+
+## 5. Delivery
+
+Each item is one commit. A group ends with the Application unit tests, the audit and module
+functional test classes it touched, and, because the pipeline changes, the full suite.
+
+### Group 1 — Parity safety net
+
+- [ ] 1.1 `AuditParityTests`: for every live operation, send the command through the pipeline and
+  assert the stored event (action, resource, Property, actor, capability, changes, reason,
+  reference, workflow reference) and one denial where the operation has one. It runs green on the
+  current code before any change.
+
+### Group 2 — Recorder and declaration (B)
+
+- [ ] 2.1 `[Audited]`, `AuditCatalog` with the command, capability and convention checks, and the
+  architecture test (W1).
+- [ ] 2.2 `AuditRecorder` with `Succeeded`, `Denied` and `System`; `IAuditScope` with `Resource`,
+  `Change`, `Workflow` and `Skip`. Unit tests cover resource, Property, reason and reference
+  resolution, skip, and every validation failure.
+- [ ] 2.3 Both behaviours record through the recorder; `IAuditedRequest` remains only as the
+  fallback for commands not yet moved.
+- [ ] 2.4–2.8 Move modules one commit each: Properties (Property, Building, Floor, Room), Tenants,
+  Contracts, Users, Access. Each command gets `[Audited]`; handlers replace their success call
+  with `audit.Change`, `Resource` or `Skip` where needed; snapshot diffs stay until group 3.
+  Parity tests stay green.
+- [ ] 2.9 Bootstrap Owner records through `AuditRecorder.System`.
+- [ ] 2.10 Remove `IAuditedRequest`, `IAuditService`, `ApplicationAuditService`,
+  `AuditEventFactory`, `UserAuditEvents.Succeeded` and `RequiredCapability` on definitions.
+
+### Group 3 — Change capture (C)
+
+- [ ] 3.1 `AuditEntity<T>` maps and the `ChangeTracker.Tracked` hook into the scope; unit tests for
+  value, marker, name-list and derived fields, added entities, and an entity tracked twice.
+- [ ] 3.2–3.4 Move Properties, Tenants and Contracts to maps one commit each, deleting their
+  snapshot types and `*AuditEvents` helpers. Parity tests stay green.
+
+### Group 4 — Reading
+
+- [ ] 4.1 Role per Property in `PropertyScope` (R2); `AccessReaderTests` cover Owner, Manager and
+  Cashier.
+- [ ] 4.2 The four audit queries read `ICurrentAccess.Scope`; remove `AuditReadAccess` and the
+  version re-check.
+- [ ] 4.3 Detail masking from the scope; enrichers from the scope and the Owner flag.
+- [ ] 4.4 Cursor version 2 (R1).
+
+### Group 5 — History and close-out
+
+- [ ] 5.1 `HistoricalAuditDefinitions`; retire `access.roles.manage` (H1). Test: a role-era event
+  stays readable by the Owner.
+- [ ] 5.2 Docs: `audit-read-api-contract.md` (cursor, access change), `audit-core-implementation.md`,
+  `audit-visibility-policy.md`, the coding standard's write row, `docs/development/new-module.md`
+  (how a new command audits).
+- [ ] 5.3 Record the result in the parent plan.
+
+## 6. Tests
+
+| Kind | Kept | Rewritten | Added |
+| --- | --- | --- | --- |
+| Writing | `ValidatedAuditEvent` rules, append-only storage, denial in its own context, rollback leaves no success event | Handler unit tests that mocked `IAuditService` assert `IAuditScope` calls instead | Parity tests (1.1), recorder and capture unit tests, convention architecture test |
+| Reading | Masking matrix, scope filtering, 404 rules, cursor tamper, purpose and filter mismatch | Tests expecting rejection after an access change | Version-1 cursor rejected; a Manager removed from a Property loses its events on the next page; role-era event readable |
+
+## 7. Effect on the parent plan
+
+- Groups 1–8 are delivered and unaffected.
+- Group 9 is this plan.
+- Group 10 (frontend) is unaffected while the audit responses keep their shape; it checks that the
+  frontend no longer depends on `access.roles.manage`.
+- Group 11 (close-out) no longer covers audit docs or `access.roles.manage`.
+
+## 8. Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| A moved operation records a different event | Parity tests written first and kept green on every commit |
+| Implicit recording is harder to follow | The recorder is the only writer; `[Audited]` and the operation definition sit next to each other; the architecture test lists unaudited commands |
+| An entity is tracked before the scope can snapshot it | The hook snapshots from request start, not from the handler; a test loads an entity in a validator |
+| Identity saves on its own | Account fields are recorded by the handler (W3), not the map |
+| Masking changes for some reader | Role-based capabilities equal today's; the masking matrix runs unchanged |
+| An open cursor shows events the reader lost | Scope applies on every page; tested |
+| Scope creep into Meter, Invoice, Payment | Out of scope; they use this model when built |

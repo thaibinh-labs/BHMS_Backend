@@ -295,8 +295,11 @@ Notes from the move:
 
 ### 9. Audit reads (separate plan)
 
-- [ ] 9.1 Write the plan after group 6: drop the access-version re-check, base visibility on
-  `ICurrentAccess`, and review masking and cursor paging.
+- [x] 9.1 Write the plan after group 6: drop the access-version re-check, base visibility on
+  `ICurrentAccess`, and review masking and cursor paging. Written as the
+  [audit redesign plan](audit-simplification-plan.md), which covers audit writing as well
+  as reading; its decisions were approved on 2026-11-27, and its delivery is tracked there, not
+  in this plan. Audit docs and the `access.roles.manage` capability move from group 11 to that plan.
 
 ### 10. Frontend
 
@@ -432,3 +435,4 @@ cover only removed features and are deleted in the commit that removes the featu
   Properties, Tenants and Contracts classes of Application functional (331) passed. The
   documentation check script needs PowerShell 7, which this machine lacks; it fails the same way
   without these changes.
+- 2026-11-27: group 9 delivered as the audit redesign plan, approved by the owner. No code changed.
