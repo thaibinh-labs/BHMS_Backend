@@ -41,6 +41,9 @@ public static class DependencyInjection
         // Construct now so invalid definitions or audited commands fail before serving requests.
         services.AddSingleton(CreateAuditCatalog());
         services.AddSingleton<AuditReadProjector>();
+        services.AddScoped<AuditScope>();
+        services.AddScoped<IAuditScope>(services => services.GetRequiredService<AuditScope>());
+        services.AddScoped<AuditRecorder>();
         services.AddScoped<ApplicationAuditService>();
         services.AddScoped<IAuditService>(services =>
             services.GetRequiredService<ApplicationAuditService>()
