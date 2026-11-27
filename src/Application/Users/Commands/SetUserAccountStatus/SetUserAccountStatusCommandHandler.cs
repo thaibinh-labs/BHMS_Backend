@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -10,7 +11,7 @@ public sealed class SetUserAccountStatusCommandHandler(
     IUserAccountStore store,
     IAccessStore accessStore,
     IAccessReader access,
-    IAuditService audit,
+    IAuditScope audit,
     TimeProvider clock,
     ICurrentAccess currentAccess
 ) : IRequestHandler<SetUserAccountStatusCommand, Result<UserAccountDto>>
@@ -43,6 +44,8 @@ public sealed class SetUserAccountStatusCommandHandler(
         var target = targetResult.Value;
         if (target.IsActive == request.IsActive)
         {
+            // Already in the requested state: no second effect and no second audit.
+            audit.Skip();
             return await UserAccountDocuments.ReadAsync(
                 store,
                 accessStore,
@@ -88,15 +91,7 @@ public sealed class SetUserAccountStatusCommandHandler(
             return Result<UserAccountDto>.Failure(invalidation.Error);
         }
 
-        audit.StageSucceeded(
-            UserAuditEvents.Succeeded(
-                currentAccess.AuditActor,
-                request.AuditOperation,
-                target.Id,
-                request.Reason.Trim(),
-                UserAuditEvents.StatusChanged(target.IsActive, request.IsActive)
-            )
-        );
+        audit.Change(UserAuditEvents.StatusChanged(target.IsActive, request.IsActive));
         return await UserAccountDocuments.ReadAsync(
             store,
             accessStore,

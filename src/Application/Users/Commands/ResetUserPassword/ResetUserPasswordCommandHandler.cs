@@ -1,7 +1,6 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Users.Auditing;
 
 namespace BHMS_Backend.Application.Users;
 
@@ -9,7 +8,6 @@ public sealed class ResetUserPasswordCommandHandler(
     IIdentityService identity,
     IUserAccountStore store,
     IAccessStore accessStore,
-    IAuditService audit,
     TimeProvider clock,
     ICurrentAccess currentAccess
 ) : IRequestHandler<ResetUserPasswordCommand, Result<UserAccountDto>>
@@ -61,16 +59,6 @@ public sealed class ResetUserPasswordCommandHandler(
         {
             return Result<UserAccountDto>.Failure(passwordReset.Error);
         }
-
-        audit.StageSucceeded(
-            UserAuditEvents.Succeeded(
-                currentAccess.AuditActor,
-                request.AuditOperation,
-                target.Id,
-                request.Reason.Trim(),
-                []
-            )
-        );
 
         return await UserAccountDocuments.ReadAsync(
             store,

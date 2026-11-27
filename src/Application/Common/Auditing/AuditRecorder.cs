@@ -33,7 +33,7 @@ public sealed class AuditRecorder(
                 return;
             }
             var definition = command.Definition(request);
-            var resourceId = scope.ResourceId ?? command.ResourceId(request);
+            var resourceId = scope.ResourceId ?? ResourceOf(command, request);
             writer.StageSucceeded(
                 Prepare(
                     new AuditEventDraft(
@@ -64,7 +64,7 @@ public sealed class AuditRecorder(
         scope.Clear();
         var command = Command(request);
         var definition = command.Definition(request);
-        var resourceId = command.ResourceIsActor ? access.UserId : command.ResourceId(request);
+        var resourceId = ResourceOf(command, request);
         return writer.WriteDeniedAsync(
             Prepare(
                 new AuditEventDraft(
@@ -112,6 +112,9 @@ public sealed class AuditRecorder(
         ?? throw new InvalidOperationException(
             $"{request.GetType().Name} is not an audited command."
         );
+
+    private Guid? ResourceOf(AuditedCommand command, object request) =>
+        command.ResourceIsActor ? access.UserId : command.ResourceId(request);
 
     private static Guid? PropertyOf(
         AuditOperationDefinition definition,

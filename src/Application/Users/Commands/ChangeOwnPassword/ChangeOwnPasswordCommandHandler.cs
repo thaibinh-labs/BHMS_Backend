@@ -1,14 +1,12 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Users.Auditing;
 
 namespace BHMS_Backend.Application.Users;
 
 public sealed class ChangeOwnPasswordCommandHandler(
     IIdentityService identity,
     IUserAccountStore store,
-    IAuditService audit,
     TimeProvider clock,
     ICurrentAccess currentAccess
 ) : IRequestHandler<ChangeOwnPasswordCommand, Result>
@@ -58,16 +56,6 @@ public sealed class ChangeOwnPasswordCommandHandler(
         {
             return Result.Failure(passwordChange.Error);
         }
-
-        audit.StageSucceeded(
-            UserAuditEvents.Succeeded(
-                currentAccess.AuditActor,
-                request.AuditOperation,
-                currentAccess.UserId,
-                null,
-                []
-            )
-        );
 
         return Result.Success();
     }

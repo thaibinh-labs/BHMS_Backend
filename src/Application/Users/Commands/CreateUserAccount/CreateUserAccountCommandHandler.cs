@@ -14,7 +14,7 @@ public sealed class CreateUserAccountCommandHandler(
     IAccessStore accessStore,
     IAccessReader access,
     AccessOnboarding onboardingAccess,
-    IAuditService audit,
+    IAuditScope audit,
     TimeProvider clock,
     ICurrentAccess currentAccess
 ) : IRequestHandler<CreateUserAccountCommand, Result<UserAccountDto>>
@@ -111,14 +111,10 @@ public sealed class CreateUserAccountCommandHandler(
             }
         }
 
-        audit.StageSucceeded(
-            UserAuditEvents.Succeeded(
-                currentAccess.AuditActor,
-                request.AuditOperation,
-                userId,
-                request.Reason.Trim(),
-                UserAuditEvents.Created(request.Access.IsGlobalOwner, request.Access.Assignments)
-            )
+        audit.Resource(userId);
+        audit.Workflow($"user-onboarding:{userId:D}");
+        audit.Change(
+            UserAuditEvents.Created(request.Access.IsGlobalOwner, request.Access.Assignments)
         );
 
         return await UserAccountDocuments.ReadAsync(store, accessStore, userId, cancellationToken);

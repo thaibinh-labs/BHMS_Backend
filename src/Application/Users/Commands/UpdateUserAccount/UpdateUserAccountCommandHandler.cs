@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -8,7 +9,7 @@ namespace BHMS_Backend.Application.Users;
 public sealed class UpdateUserAccountCommandHandler(
     IUserAccountStore store,
     IAccessStore accessStore,
-    IAuditService audit,
+    IAuditScope audit,
     TimeProvider clock,
     ICurrentAccess currentAccess
 ) : IRequestHandler<UpdateUserAccountCommand, Result<UserAccountDto>>
@@ -46,15 +47,7 @@ public sealed class UpdateUserAccountCommandHandler(
         }
 
         // Audit the field without copying its personal values.
-        audit.StageSucceeded(
-            UserAuditEvents.Succeeded(
-                currentAccess.AuditActor,
-                request.AuditOperation,
-                target.Id,
-                request.Reason.Trim(),
-                UserAuditEvents.ProfileChanged()
-            )
-        );
+        audit.Change(UserAuditEvents.ProfileChanged());
 
         return await UserAccountDocuments.ReadAsync(
             store,

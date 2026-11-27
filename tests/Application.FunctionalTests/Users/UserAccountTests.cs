@@ -457,11 +457,7 @@ public sealed class UserAccountTests : TestBase
         var before = (await manager.FindByIdAsync(target.Id.ToString()))!;
         var stamp = before.SecurityStamp;
         var hash = before.PasswordHash;
-        var audit = new Mock<IAuditService>();
-        audit
-            .Setup(item => item.StageSucceeded(It.IsAny<AuditEventDraft>()))
-            .Throws(new InvalidOperationException("Injected audit failure"));
-        ((TestAuditService)services.GetRequiredService<IAuditService>()).Override = audit.Object;
+        TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
         var accounts = new UserAccountTestClient(services);
         var createRequest = OwnerRequest("must-rollback@example.com");
         if (operation == "create-staff")

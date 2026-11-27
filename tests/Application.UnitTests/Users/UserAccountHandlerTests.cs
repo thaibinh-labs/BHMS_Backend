@@ -22,7 +22,7 @@ public sealed class UserAccountHandlerTests
 
     private Mock<IAccessStore> _accessStore = null!;
 
-    private Mock<IAuditService> _audit = null!;
+    private AuditScope _audit = null!;
 
     private CurrentAccess _currentAccess = null!;
 
@@ -150,7 +150,7 @@ public sealed class UserAccountHandlerTests
             .Handle(new(_target.Id, Guid.NewGuid(), true, "No-op"), CancellationToken.None);
         failure.Error.CurrentVersion.ShouldBeNull();
         failure.Error.DenialReasonCode.ShouldBe(AuditReasonCode.UserConcurrencyConflict);
-        _audit.Verify(audit => audit.StageSucceeded(It.IsAny<AuditEventDraft>()), Times.Never);
+        _audit.Changes.ShouldBeEmpty();
     }
 
     [Test]
@@ -159,7 +159,7 @@ public sealed class UserAccountHandlerTests
         var result = await StatusHandler()
             .Handle(new(_target.Id, _target.AccessVersion, true, "No-op"), CancellationToken.None);
         result.Value.AccessVersion.ShouldBe(_target.AccessVersion);
-        _audit.Verify(audit => audit.StageSucceeded(It.IsAny<AuditEventDraft>()), Times.Never);
+        _audit.Skipped.ShouldBeTrue();
         _identity.Verify(
             identity =>
                 identity.InvalidateSessionsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
@@ -182,14 +182,7 @@ public sealed class UserAccountHandlerTests
                 identity.InvalidateSessionsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
-        _audit.Verify(audit =>
-            audit.StageSucceeded(
-                It.Is<AuditEventDraft>(draft =>
-                    draft.BusinessReason == "Correction"
-                    && draft.Changes.Single().After == "Changed"
-                )
-            )
-        );
+        _audit.Changes.Single().After.ShouldBe("Changed");
     }
 
     [Test]
@@ -262,7 +255,7 @@ public sealed class UserAccountHandlerTests
             .Handle(new(_accounts[_actorId].AccessVersion, "wrong", "new"), CancellationToken.None);
         failure.Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
         failure.Error.DenialReasonCode.ShouldBe(AuditReasonCode.UserCredentialRejected);
-        _audit.Verify(audit => audit.StageSucceeded(It.IsAny<AuditEventDraft>()), Times.Never);
+        _audit.Changes.ShouldBeEmpty();
     }
 
     [Test]
@@ -291,7 +284,7 @@ public sealed class UserAccountHandlerTests
             _accessStore.Object,
             _access.Object,
             new AccessOnboarding(_accessStore.Object, new AccessAssignments(_accessStore.Object)),
-            _audit.Object,
+            _audit,
             TimeProvider.System,
             _currentAccess
         );
@@ -344,11 +337,11 @@ public sealed class UserAccountHandlerTests
                 ),
             Times.Never
         );
-        _audit.Verify(audit => audit.StageSucceeded(It.IsAny<AuditEventDraft>()), Times.Never);
+        _audit.Changes.ShouldBeEmpty();
     }
 
     private UpdateUserAccountCommandHandler UpdateHandler() =>
-        new(_store.Object, _accessStore.Object, _audit.Object, TimeProvider.System, _currentAccess);
+        new(_store.Object, _accessStore.Object, _audit, TimeProvider.System, _currentAccess);
 
     private SetUserAccountStatusCommandHandler StatusHandler() =>
         new(
@@ -356,13 +349,13 @@ public sealed class UserAccountHandlerTests
             _store.Object,
             _accessStore.Object,
             _access.Object,
-            _audit.Object,
+            _audit,
             TimeProvider.System,
             _currentAccess
         );
 
     private ChangeOwnPasswordCommandHandler PasswordHandler() =>
-        new(_identity.Object, _store.Object, _audit.Object, TimeProvider.System, _currentAccess);
+        new(_identity.Object, _store.Object, TimeProvider.System, _currentAccess);
 
     private static UserAccountSnapshot Account(Guid id) =>
         new(id, "person@example.com", "Person", true, Guid.NewGuid(), null, null, null, null);
