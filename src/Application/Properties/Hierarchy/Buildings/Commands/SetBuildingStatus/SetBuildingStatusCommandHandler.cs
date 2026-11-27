@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Domain.Properties;
 
@@ -10,9 +9,8 @@ namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBu
 
 public sealed class SetBuildingStatusCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
-    IMapper mapper,
-    ICurrentAccess access
+    IAuditScope audit,
+    IMapper mapper
 ) : IRequestHandler<SetBuildingStatusCommand, Result<BuildingDto>>
 {
     public async Task<Result<BuildingDto>> Handle(
@@ -34,7 +32,6 @@ public sealed class SetBuildingStatusCommandHandler(
             return Result<BuildingDto>.Failure(found.Error);
         }
         var building = found.Value;
-        var actor = access.AuditActor;
         if (building.Version != request.Version)
         {
             return Result<BuildingDto>.Failure(
@@ -68,17 +65,8 @@ public sealed class SetBuildingStatusCommandHandler(
             beforeStatus,
             building.Status.ToCanonicalValue()
         );
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                actor,
-                building.Id,
-                property.Id,
-                changes,
-                businessReason: request.Reason.Trim(),
-                resourceReference: building.Code.Value
-            )
-        );
+        audit.Resource(building.Id, building.Code.Value);
+        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<BuildingDto>.Success(mapper.Map<BuildingDto>(building));

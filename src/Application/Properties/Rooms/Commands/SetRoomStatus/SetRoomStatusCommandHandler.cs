@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Domain.Properties;
 
@@ -10,9 +9,8 @@ namespace BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 
 public sealed class SetRoomStatusCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
-    IMapper mapper,
-    ICurrentAccess access
+    IAuditScope audit,
+    IMapper mapper
 ) : IRequestHandler<SetRoomStatusCommand, Result<RoomDto>>
 {
     public async Task<Result<RoomDto>> Handle(SetRoomStatusCommand request, CancellationToken token)
@@ -54,17 +52,8 @@ public sealed class SetRoomStatusCommandHandler(
             return Result<RoomDto>.Failure(RoomErrors.InvalidTransition());
         }
         context.SetOriginalVersion(room, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                room.Id,
-                room.PropertyId,
-                [RoomAuditDefinitions.Status.Change(before, room.Status.ToCanonicalValue())],
-                businessReason: request.Reason.Trim(),
-                resourceReference: room.Code.Value
-            )
-        );
+        audit.Resource(room.Id, room.Code.Value);
+        audit.Change([RoomAuditDefinitions.Status.Change(before, room.Status.ToCanonicalValue())]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<RoomDto>.Success(mapper.Map<RoomDto>(room));

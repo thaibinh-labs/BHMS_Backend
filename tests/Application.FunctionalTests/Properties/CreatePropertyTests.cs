@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -418,8 +417,8 @@ public class CreatePropertyTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            ((TestAuditService)scope.ServiceProvider.GetRequiredService<IAuditService>()).Override =
-                new RejectingAuditService();
+            TestAuditEventWriter.Of(scope.ServiceProvider).Override =
+                new RejectingAuditEventWriter();
 
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 scope
@@ -592,21 +591,5 @@ public class CreatePropertyTests : TestBase
             message.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         }
         return FunctionalTestSetup.Client.SendAsync(message);
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent)
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        )
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
     }
 }

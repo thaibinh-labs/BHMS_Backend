@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -348,8 +347,7 @@ public sealed class BuildingHierarchyTests : TestBase
         var property = await HierarchyTestSupport.AddPropertyAsync("ROLLBACK-B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
-            new RejectingAuditService();
+        TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
         await Should.ThrowAsync<InvalidOperationException>(() =>
             services
                 .GetRequiredService<ISender>()
@@ -375,16 +373,5 @@ public sealed class BuildingHierarchyTests : TestBase
         json.RootElement.GetProperty("code").GetString().ShouldBe(code);
         json.RootElement.GetProperty("status").GetInt32().ShouldBe((int)status);
         json.RootElement.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
-    }
-
-    internal sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent) =>
-            throw new InvalidOperationException("Injected audit failure.");
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        ) => throw new InvalidOperationException("Injected audit failure.");
     }
 }

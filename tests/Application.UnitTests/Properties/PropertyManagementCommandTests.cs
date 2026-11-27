@@ -18,10 +18,12 @@ public sealed class PropertyManagementCommandTests
             .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
             .Cast<AuthorizeAttribute>()
             .Single();
-        var command = new UpdatePropertyCommand(Guid.NewGuid(), "Name", null, null, 1);
-
         attribute.Capability.ShouldBe(Capabilities.PropertyManage);
-        command.AuditAction.ShouldBe(AuditAction.UpdateProperty);
+        typeof(UpdatePropertyCommand)
+            .GetCustomAttributes(typeof(AuditedAttribute), inherit: false)
+            .Cast<AuditedAttribute>()
+            .Single()
+            .Action.ShouldBe(AuditAction.UpdateProperty);
         typeof(UpdatePropertyCommand)
             .GetProperties()
             .Select(property => property.Name)

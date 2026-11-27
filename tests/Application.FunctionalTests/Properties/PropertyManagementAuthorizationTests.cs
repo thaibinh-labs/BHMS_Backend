@@ -294,8 +294,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using (var updateScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = updateScope.ServiceProvider;
-            ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
-                new RejectingAuditService();
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 services
                     .GetRequiredService<ISender>()
@@ -314,8 +313,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using (var lifecycleScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = lifecycleScope.ServiceProvider;
-            ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
-                new RejectingAuditService();
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 services
                     .GetRequiredService<ISender>()
@@ -429,21 +427,5 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent)
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        )
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
     }
 }

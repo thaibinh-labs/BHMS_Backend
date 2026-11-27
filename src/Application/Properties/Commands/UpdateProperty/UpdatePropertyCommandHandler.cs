@@ -2,16 +2,14 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
 
 namespace BHMS_Backend.Application.Properties.Commands.UpdateProperty;
 
 public sealed class UpdatePropertyCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
-    IMapper mapper,
-    ICurrentAccess access
+    IAuditScope audit,
+    IMapper mapper
 ) : IRequestHandler<UpdatePropertyCommand, Result<PropertyDto>>
 {
     public async Task<Result<PropertyDto>> Handle(
@@ -55,15 +53,7 @@ public sealed class UpdatePropertyCommandHandler(
             property.Description
         );
         context.SetOriginalVersion(property, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                property.Id,
-                property.Id,
-                PropertyAuditEvents.Updated(before, after)
-            )
-        );
+        audit.Change(PropertyAuditEvents.Updated(before, after));
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<PropertyDto>.Success(mapper.Map<PropertyDto>(property));

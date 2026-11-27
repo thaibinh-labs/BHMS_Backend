@@ -16,13 +16,12 @@ public class CreatePropertyCommandTests
             .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
             .Cast<AuthorizeAttribute>()
             .Single();
-        var command = new CreatePropertyCommand("P-01", "Name", null, null);
-
         attribute.Capability.ShouldBe(Capabilities.PropertyCreate);
-        command.AuditAction.ShouldBe(AuditAction.CreateProperty);
-        command.AuditResourceType.ShouldBe(AuditResourceType.Property);
-        command.AuditResourceId.ShouldBeNull();
-        command.AuditPropertyId.ShouldBeNull();
+        typeof(CreatePropertyCommand)
+            .GetCustomAttributes(typeof(AuditedAttribute), inherit: false)
+            .Cast<AuditedAttribute>()
+            .Single()
+            .Action.ShouldBe(AuditAction.CreateProperty);
     }
 
     [Test]

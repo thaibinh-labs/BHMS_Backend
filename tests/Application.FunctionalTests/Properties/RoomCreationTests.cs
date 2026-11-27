@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -450,8 +449,7 @@ public sealed class RoomCreationTests : TestBase
             : null;
         if (!afterSave)
         {
-            ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
-                new BuildingHierarchyTests.RejectingAuditService();
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
         }
         await Should.ThrowAsync<InvalidOperationException>(() =>
             services

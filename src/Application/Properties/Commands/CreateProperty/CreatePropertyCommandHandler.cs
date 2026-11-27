@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Domain.Properties;
 
@@ -10,9 +9,8 @@ namespace BHMS_Backend.Application.Properties.Commands.CreateProperty;
 
 public sealed class CreatePropertyCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
-    IMapper mapper,
-    ICurrentAccess access
+    IAuditScope audit,
+    IMapper mapper
 ) : IRequestHandler<CreatePropertyCommand, Result<PropertyDto>>
 {
     public async Task<Result<PropertyDto>> Handle(
@@ -27,18 +25,9 @@ public sealed class CreatePropertyCommandHandler(
             request.Description
         );
         context.Properties.Add(property);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                property.Id,
-                property.Id,
-                PropertyAuditEvents.Created(
-                    property.Code.Value,
-                    property.Status.ToCanonicalValue()
-                ),
-                workflowReference: request.AuditWorkflowReference
-            )
+        audit.Resource(property.Id);
+        audit.Change(
+            PropertyAuditEvents.Created(property.Code.Value, property.Status.ToCanonicalValue())
         );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
