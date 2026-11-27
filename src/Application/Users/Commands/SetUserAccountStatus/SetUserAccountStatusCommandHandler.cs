@@ -91,7 +91,7 @@ public sealed class SetUserAccountStatusCommandHandler(
             return Result<UserAccountDto>.Failure(invalidation.Error);
         }
 
-        audit.Change(UserAuditEvents.StatusChanged(target.IsActive, request.IsActive));
+        audit.Change(UserAuditDefinitions.IsActive.Change(target.IsActive, request.IsActive));
         return await UserAccountDocuments.ReadAsync(
             store,
             accessStore,

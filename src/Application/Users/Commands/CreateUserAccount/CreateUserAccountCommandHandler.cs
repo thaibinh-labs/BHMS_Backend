@@ -113,9 +113,12 @@ public sealed class CreateUserAccountCommandHandler(
 
         audit.Resource(userId);
         audit.Workflow($"user-onboarding:{userId:D}");
-        audit.Change(
-            UserAuditEvents.Created(request.Access.IsGlobalOwner, request.Access.Assignments)
-        );
+        audit.Change([
+            UserAuditDefinitions.IsActive.Change(null, true),
+            UserAuditDefinitions.IsGlobalOwner.Change(null, request.Access.IsGlobalOwner),
+            UserAuditDefinitions.Profile.Change(null, UserAuditMarkers.Created),
+            UserAuditDefinitions.Assignments.Change(null, request.Access.Assignments),
+        ]);
 
         return await UserAccountDocuments.ReadAsync(store, accessStore, userId, cancellationToken);
     }

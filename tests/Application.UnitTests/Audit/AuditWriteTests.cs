@@ -70,7 +70,7 @@ public sealed class AuditWriteTests
                 draft.ResourceId,
                 draft.PropertyId,
                 null,
-                UserAuditEvents.Bootstrapped("Owner")
+                UserAuditDefinitions.Bootstrapped("Owner")
             ),
             _ => draft,
         };
@@ -242,12 +242,10 @@ public sealed class AuditWriteTests
     {
         var property = Guid.Parse("11111111-1111-1111-1111-111111111111");
         const string role = "Manager";
-        UserAuditEvents
-            .Created(false, [new(property, role)])
-            .Single(value => value.Name == "Assignments")
+        UserAuditDefinitions
+            .Assignments.Change(null, [new(property, role)])
             .After.ShouldBe($"{property:D}:{role}:");
-        UserAuditEvents.ProfileChanged().Single().After.ShouldBe("Changed");
-        UserAuditEvents.StatusChanged(true, false).Single().After.ShouldBe("False");
+        UserAuditDefinitions.IsActive.Change(true, false).After.ShouldBe("False");
         FloorAuditDefinitions.DisplayOrder.Change(null, 12).After.ShouldBe("12");
     }
 

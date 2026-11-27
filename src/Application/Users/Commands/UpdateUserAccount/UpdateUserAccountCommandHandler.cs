@@ -47,7 +47,7 @@ public sealed class UpdateUserAccountCommandHandler(
         }
 
         // Audit the field without copying its personal values.
-        audit.Change(UserAuditEvents.ProfileChanged());
+        audit.Change(UserAuditDefinitions.DisplayName.Change(null, UserAuditMarkers.Changed));
 
         return await UserAccountDocuments.ReadAsync(
             store,

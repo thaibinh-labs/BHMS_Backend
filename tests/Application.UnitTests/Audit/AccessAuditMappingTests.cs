@@ -16,7 +16,7 @@ public sealed class AccessAuditMappingTests
     {
         Verify(
             AuditAction.ReplaceUserAccess,
-            AccessAuditEvents.UserAccess(new(true, []), new(false, [new(s_property, RoleName)])),
+            UserAccess(true, [], false, [new(s_property, RoleName)]),
             [
                 new("IsGlobalOwner", "True", "False"),
                 new("Assignments", "", $"{s_property:D}:{RoleName}:"),
@@ -27,35 +27,36 @@ public sealed class AccessAuditMappingTests
     [Test]
     public void UnchangedStatesShouldStillEmitEveryFixedField()
     {
-        var user = new UserAccessAuditSnapshot(false, []);
         Verify(
             AuditAction.ReplaceUserAccess,
-            AccessAuditEvents.UserAccess(user, user),
+            UserAccess(false, [], false, []),
             [new("IsGlobalOwner", "False", "False"), new("Assignments", "", "")]
         );
     }
 
     [Test]
-    public void SnapshotsShouldOwnReadOnlyCopies()
+    public void RemovedAssignmentsShouldMoveToTheBeforeValue()
     {
-        var assignments = new List<PropertyAccessAssignment> { new(s_property, RoleName) };
-        var user = new UserAccessAuditSnapshot(false, assignments);
-        assignments.Clear();
-
-        user.Assignments.Single().ShouldBe(new(s_property, RoleName));
-        Should.Throw<NotSupportedException>(() =>
-            ((IList<PropertyAccessAssignment>)user.Assignments).Clear()
-        );
-
         Verify(
             AuditAction.ReplaceUserAccess,
-            AccessAuditEvents.UserAccess(user, new(false, [])),
+            UserAccess(false, [new(s_property, RoleName)], false, []),
             [
                 new("IsGlobalOwner", "False", "False"),
                 new("Assignments", $"{s_property:D}:{RoleName}:", ""),
             ]
         );
     }
+
+    private static AuditFieldChange[] UserAccess(
+        bool wasOwner,
+        PropertyAccessAssignment[] before,
+        bool isOwner,
+        PropertyAccessAssignment[] after
+    ) =>
+        [
+            AccessAuditDefinitions.IsGlobalOwner.Change(wasOwner, isOwner),
+            AccessAuditDefinitions.Assignments.Change(before, after),
+        ];
 
     private static void Verify(
         string action,

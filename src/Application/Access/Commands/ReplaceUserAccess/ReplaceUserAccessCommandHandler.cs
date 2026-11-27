@@ -64,12 +64,12 @@ public sealed class ReplaceUserAccessCommandHandler(
         {
             return Result<UserAccessDto>.Failure(AccessErrors.NotFound(ResourceNames.User, userId));
         }
-        var before = new UserAccessAuditSnapshot(current.IsGlobalOwner, current.Assignments);
-        if (target.IsActive && before.IsGlobalOwner && !isOwner)
+        var previousAssignments = current.Assignments.ToArray();
+        if (target.IsActive && current.IsGlobalOwner && !isOwner)
         {
             var ownerGuard = AccessPolicy.PreserveLastOwner(
                 target.IsActive,
-                before.IsGlobalOwner,
+                current.IsGlobalOwner,
                 isOwner,
                 await reader.CountActiveOwnersAsync(cancellationToken)
             );
@@ -117,12 +117,14 @@ public sealed class ReplaceUserAccessCommandHandler(
             );
         }
 
-        var changes = AccessAuditEvents.UserAccess(
-            before,
-            new UserAccessAuditSnapshot(isOwner, requested)
-        );
-        // A write that changes nothing keeps the user signed in.
-        if (AccessAuditEvents.HasChanges(changes))
+        AuditFieldChange[] changes =
+        [
+            AccessAuditDefinitions.IsGlobalOwner.Change(current.IsGlobalOwner, isOwner),
+            AccessAuditDefinitions.Assignments.Change(previousAssignments, requested),
+        ];
+        // Audit values are canonical, so an equal before and after means nothing changed; a write
+        // that changes nothing keeps the user signed in.
+        if (changes.Any(change => change.Before != change.After))
         {
             await store.InvalidateAsync(userId, currentAccess.UserId, cancellationToken);
         }

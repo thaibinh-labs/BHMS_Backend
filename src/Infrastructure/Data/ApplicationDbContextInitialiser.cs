@@ -172,7 +172,7 @@ public class ApplicationDbContextInitialiser
             AuditAction.BootstrapOwner,
             AuditResourceType.User,
             owner.Id,
-            UserAuditEvents.Bootstrapped(Roles.Owner)
+            UserAuditDefinitions.Bootstrapped(Roles.Owner)
         );
         await _context.SaveChangesAsync();
 

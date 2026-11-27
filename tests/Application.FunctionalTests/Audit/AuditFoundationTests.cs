@@ -190,7 +190,7 @@ public class AuditFoundationTests : TestBase
                 AuditAction.BootstrapOwner,
                 AuditResourceType.User,
                 resourceId,
-                UserAuditEvents.Bootstrapped(Roles.Owner)
+                UserAuditDefinitions.Bootstrapped(Roles.Owner)
             );
 
     private static async Task<Guid> AddPropertyAsync()

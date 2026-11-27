@@ -25,6 +25,10 @@ public sealed class UserAuditDefinitions : IAuditDefinitionProvider
     public static AuditField<IEnumerable<PropertyAccessAssignment>?> Assignments { get; } =
         new("Assignments", s_owner, AuditValueFormats.Assignments, AuditValueFormats.IsAssignments);
 
+    /// <summary>The changes of the first Owner, created by the system at startup.</summary>
+    public static AuditFieldChange[] Bootstrapped(string role) =>
+        [IsActive.Change(null, true), Role.Change(null, role)];
+
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [
         new(
