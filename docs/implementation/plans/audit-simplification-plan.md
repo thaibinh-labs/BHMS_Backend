@@ -68,7 +68,8 @@ D stays possible later: a projector could write through the same recorder.
 | Component | Layer | Responsibility |
 | --- | --- | --- |
 | `[Audited(action)]` | Application, on the command | Names the operation; optional `ResourceIsActor` for own-account commands |
-| `AuditOperationDefinition` | Application, per module | Action, resource type, recorded fields and their visibility, reason and reference rules. Loses `RequiredCapability` |
+| `AuditOperationDefinition` | Application, per module | Action, resource type, recorded fields and their visibility; `scope` (Property, the default, or Global), `reason` (`AuditReason.None`, `Optional(visibility)` or `Required(visibility)`), `reference` and `variableFields`. Loses `RequiredCapability` |
+| `AuditField` factories | Application, shared | `Text`, `Canonical`, `Presence`, `Integer`, `Identifier`, `Boolean`, `NameList` and `OneOf`: each recorded value format and its check written once |
 | `AuditEntity<T>` map | Application, per module | Per domain entity: which properties are recorded, how (mode, encoder), which property is the resource reference |
 | `IAuditScope` / `AuditScope` | Application, scoped | Per request: captured entity snapshots, handler additions (`Resource`, `Change`, `Workflow`, `Skip`) |
 | Change capture hook | Infrastructure, `ApplicationDbContext` | On `ChangeTracker.Tracked`, hands each mapped entity to the scope, which snapshots its recorded fields |
@@ -77,8 +78,13 @@ D stays possible later: a projector could write through the same recorder.
 | `AuditCatalog` | Application | Definitions by action, the command type and `[Authorize]` capability of each action, history definitions; validated at startup |
 
 Removed: `IAuditedRequest`, `IAuditService`, `ApplicationAuditService`, `AuditEventFactory`,
-module `*AuditEvents` helpers, the snapshot types, `AuditResourceIsActor`,
-`AuditOperationDefinition.RequiredCapability`.
+module `*AuditEvents` helpers, the snapshot types, `UserAuditMarkers`, `AuditResourceIsActor`,
+`AuditOperationDefinition.RequiredCapability`, the per-module `For(action)` lookups and the
+per-operation static properties.
+
+Every module declares its audit the same way: one `XAuditDefinitions` class per resource type
+holding its fields, its `AuditEntity<T>` map where one applies, and one `Definitions` list. Lookup
+by action belongs to `AuditCatalog` only.
 
 ### 3.2 Writing a successful command
 
@@ -134,11 +140,16 @@ public static readonly AuditEntity<Room> RoomAudit = AuditEntity.For<Room>(Audit
     .Field(RoomFields.CurrentRentalAmount, room => room.CurrentRentalAmount.Amount);
 
 // Operation: which fields it records (unchanged names and visibility).
-public static AuditOperationDefinition Update { get; } = new(
-    AuditAction.UpdateRoom, AuditResourceType.Room,
-    [RoomFields.TypeLabel, RoomFields.Area, RoomFields.CurrentRentalAmount, RoomFields.Capacity,
-     RoomFields.BuildingId, RoomFields.FloorId],
-    variableFields: true);
+public IEnumerable<AuditOperationDefinition> Definitions =>
+[
+    new(AuditAction.CreateRoom, AuditResourceType.Room, [RoomFields.Code, RoomFields.Status]),
+    new(AuditAction.UpdateRoom, AuditResourceType.Room,
+        [RoomFields.TypeLabel, RoomFields.Area, RoomFields.CurrentRentalAmount, RoomFields.Capacity,
+         RoomFields.BuildingId, RoomFields.FloorId],
+        variableFields: true),
+    new(AuditAction.DeactivateRoom, AuditResourceType.Room, [RoomFields.Status],
+        reason: AuditReason.Required(s_manage), reference: true),
+];
 ```
 
 Field modes:
@@ -203,6 +214,7 @@ retired capability. The role-id branch of the reference enricher stays for old e
 | R2 | Masking role source | Role per Property in `PropertyScope` | Approved 2026-11-27 |
 | V1 | Visibility form | Keep capability-based requirements | Approved 2026-11-27 |
 | H1 | Role-era history | Read-only definitions; retire `access.roles.manage` | Approved 2026-11-27 |
+| D1 | Definition shape | One `Definitions` list per module, `AuditField` factories, `AuditOperationDefinition` options reduced to `scope`, `reason`, `reference` and `variableFields` | Approved 2026-11-27 |
 | O1 | Outcome wording | Keep `Denied` for every rejected sensitive command and no event for technical failures, as the API contract states; ask the specification owner whether `BR-AUDIT-002` wording needs an amendment | Approved 2026-11-27 |
 
 ## 5. Delivery
@@ -251,10 +263,26 @@ functional test classes it touched, and, because the pipeline changes, the full 
 
 ### Group 3 — Change capture (C)
 
+- [ ] 3.0 One definition shape (D1), one commit for the shared types and one per module:
+  - `AuditOperationDefinition` takes `scope`, `reason` and `reference` in place of
+    `requiresProperty`, `globalOnly`, `requiresReason`, `allowsReason`, `businessReason`,
+    `hasSafeResourceReference`, `requiresReference` and `allowsReference`. In the current
+    definitions every operation is either Property-bound (38) or global (7),
+    `hasSafeResourceReference` always comes with `requiresReference`, and `allowsReference` is
+    never set, so no stored event changes.
+  - `AuditField` factories replace the repeated encoders and checks: canonical `Status` in four
+    modules, `ChangedFields` in Tenant and Contract, and the number, identifier and boolean
+    lambdas.
+  - Every module exposes one `Definitions` list; the `For(action)` lookups, their frozen
+    dictionaries and the per-operation static properties are removed, and tests resolve
+    definitions through `AuditCatalog`.
+  - Parity tests stay green with unchanged approved files.
 - [ ] 3.1 `AuditEntity<T>` maps and the `ChangeTracker.Tracked` hook into the scope; unit tests for
   value, marker, name-list and derived fields, added entities, and an entity tracked twice.
-- [ ] 3.2–3.4 Move Properties, Tenants and Contracts to maps one commit each, deleting their
-  snapshot types and `*AuditEvents` helpers. Parity tests stay green.
+- [ ] 3.2–3.4 Move Properties (Property, Building, Floor, Room), Tenants and Contracts to maps one
+  commit each, deleting their snapshot types and `*AuditEvents` helpers. Users and Access keep
+  recording through `audit.Change` (W3) and lose `UserAuditEvents`, `AccessAuditEvents` and
+  `UserAuditMarkers` in favour of field factories. Parity tests stay green.
 
 ### Group 4 — Reading
 
@@ -295,6 +323,7 @@ functional test classes it touched, and, because the pipeline changes, the full 
 | --- | --- |
 | A moved operation records a different event | Parity tests written first and kept green on every commit |
 | Implicit recording is harder to follow | The recorder is the only writer; `[Audited]` and the operation definition sit next to each other; the architecture test lists unaudited commands |
+| Unifying definitions changes a field name or encoding | Field names and encoders move unchanged into the factories; the parity approved files must not change |
 | An entity is tracked before the scope can snapshot it | The hook snapshots from request start, not from the handler; a test loads an entity in a validator |
 | Identity saves on its own | Account fields are recorded by the handler (W3), not the map |
 | Masking changes for some reader | Role-based capabilities equal today's; the masking matrix runs unchanged |
