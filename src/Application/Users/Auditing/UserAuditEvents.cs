@@ -41,15 +41,9 @@ public static class UserAuditEvents
     public static AuditFieldChange[] StatusChanged(bool before, bool after) =>
         [UserAuditDefinitions.IsActive.Change(before, after)];
 
-    public static AuditEventDraft Bootstrap(Guid userId, string role) =>
-        AuditEventFactory.Succeeded(
-            UserAuditDefinitions.For(AuditAction.BootstrapOwner),
-            AuditActorSnapshot.System,
-            userId,
-            null,
-            [
-                UserAuditDefinitions.IsActive.Change(null, true),
-                UserAuditDefinitions.Role.Change(null, role),
-            ]
-        );
+    public static AuditFieldChange[] Bootstrapped(string role) =>
+        [
+            UserAuditDefinitions.IsActive.Change(null, true),
+            UserAuditDefinitions.Role.Change(null, role),
+        ];
 }

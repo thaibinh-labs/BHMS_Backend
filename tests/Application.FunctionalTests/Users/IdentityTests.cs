@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
@@ -45,7 +44,7 @@ public class IdentityTests : TestBase
                     Password = ValidPassword,
                 }
             ),
-            scope.ServiceProvider.GetRequiredService<IAuditService>()
+            scope.ServiceProvider.GetRequiredService<AuditRecorder>()
         );
 
         await initialiser.TrySeedAsync();

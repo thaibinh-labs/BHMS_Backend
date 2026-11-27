@@ -64,10 +64,16 @@ public sealed class AuditWriteTests
             ),
             "property" => draft with { PropertyId = null },
             "null-after" => draft with { Changes = [new("Name", "before", null)] },
-            "global-property" => UserAuditEvents.Bootstrap(draft.ResourceId!.Value, "Owner") with
-            {
-                PropertyId = draft.PropertyId,
-            },
+            "global-property" => new AuditEventDraft(
+                AuditActorSnapshot.System,
+                AuditAction.BootstrapOwner,
+                null,
+                AuditResourceType.User,
+                draft.ResourceId,
+                draft.PropertyId,
+                null,
+                UserAuditEvents.Bootstrapped("Owner")
+            ),
             _ => draft,
         };
         var error = Should.Throw<AuditContractViolationException>(() =>

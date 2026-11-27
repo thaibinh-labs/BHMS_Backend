@@ -99,10 +99,9 @@ public class AuditFoundationTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
             await using var transaction = await context.Database.BeginTransactionAsync();
 
-            auditService.StageSucceeded(CreateDraft(resourceId));
+            StageBootstrapEvent(scope.ServiceProvider, resourceId);
             await context.SaveChangesAsync();
             await transaction.RollbackAsync();
         }
@@ -149,8 +148,7 @@ public class AuditFoundationTests : TestBase
         using (var setupScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var context = setupScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var auditService = setupScope.ServiceProvider.GetRequiredService<IAuditService>();
-            auditService.StageSucceeded(CreateDraft(Guid.CreateVersion7()));
+            StageBootstrapEvent(setupScope.ServiceProvider, Guid.CreateVersion7());
             await context.SaveChangesAsync();
         }
 
@@ -185,10 +183,15 @@ public class AuditFoundationTests : TestBase
         }
     }
 
-    private static AuditEventDraft CreateDraft(Guid resourceId)
-    {
-        return UserAuditEvents.Bootstrap(resourceId, Roles.Owner);
-    }
+    private static void StageBootstrapEvent(IServiceProvider services, Guid resourceId) =>
+        services
+            .GetRequiredService<AuditRecorder>()
+            .System(
+                AuditAction.BootstrapOwner,
+                AuditResourceType.User,
+                resourceId,
+                UserAuditEvents.Bootstrapped(Roles.Owner)
+            );
 
     private static async Task<Guid> AddPropertyAsync()
     {
