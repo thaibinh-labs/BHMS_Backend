@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved by the owner on 2026-11-27; groups 1–2 delivered |
+| Status | Approved by the owner on 2026-11-27; groups 1–3 delivered |
 | Parent plan | [Access simplification](access-simplification-plan.md), group 9 |
 | Design | Pipeline recording with declarative change capture (option B + C below), chosen by the owner on 2026-11-26 |
 | Scope | Audit writing and reading in Application, Infrastructure and Web; `docs/integration/audit/audit-read-api-contract.md`; `docs/architecture/audit-*.md` |
@@ -69,7 +69,7 @@ D stays possible later: a projector could write through the same recorder.
 | --- | --- | --- |
 | `[Audited(action)]` | Application, on the command | Names the operation; optional `ResourceIsActor` for own-account commands |
 | `AuditOperationDefinition` | Application, per module | Action, resource type, recorded fields and their visibility; `scope` (Property, the default, or Global), `reason` (`AuditReason.None`, `Optional(visibility)` or `Required(visibility)`), `reference` and `variableFields`. Loses `RequiredCapability` |
-| `AuditField` factories | Application, shared | `Text`, `Canonical`, `Presence`, `Integer`, `Identifier`, `Boolean`, `NameList` and `OneOf`: each recorded value format and its check written once |
+| `AuditField` factories | Application, shared | `Text` (optionally with allowed values), `Canonical`, `Presence`, `Integer`, `Identifier`, `Boolean` and `NameList`: each recorded value format and its check written once |
 | `AuditEntity<T>` map | Application, per module | Per domain entity: which properties are recorded, how (mode, encoder), which property is the resource reference |
 | `IAuditScope` / `AuditScope` | Application, scoped | Per request: captured entity snapshots, handler additions (`Resource`, `Change`, `Workflow`, `Skip`) |
 | Change capture hook | Infrastructure, `ApplicationDbContext` | On `ChangeTracker.Tracked`, hands each mapped entity to the scope, which snapshots its recorded fields |
@@ -78,7 +78,7 @@ D stays possible later: a projector could write through the same recorder.
 | `AuditCatalog` | Application | Definitions by action, the command type and `[Authorize]` capability of each action, history definitions; validated at startup |
 
 Removed: `IAuditedRequest`, `IAuditService`, `ApplicationAuditService`, `AuditEventFactory`,
-module `*AuditEvents` helpers, the snapshot types, `UserAuditMarkers`, `AuditResourceIsActor`,
+module `*AuditEvents` helpers, the snapshot types, `AuditResourceIsActor`,
 `AuditOperationDefinition.RequiredCapability`, the per-module `For(action)` lookups and the
 per-operation static properties.
 
@@ -263,11 +263,12 @@ functional test classes it touched, and, because the pipeline changes, the full 
 
 ### Group 3 — Change capture (C)
 
-- [ ] 3.0 One definition shape (D1), one commit for the shared types and one per module:
+- [x] 3.0 One definition shape (D1):
   - `AuditOperationDefinition` takes `scope`, `reason` and `reference` in place of
     `requiresProperty`, `globalOnly`, `requiresReason`, `allowsReason`, `businessReason`,
     `hasSafeResourceReference`, `requiresReference` and `allowsReference`. In the current
-    definitions every operation is either Property-bound (38) or global (7),
+    definitions 38 operations are Property-bound and 7 global; the role-era
+    `access.role.capabilities.set` is neither and takes `Any` until group 5 moves it to history.
     `hasSafeResourceReference` always comes with `requiresReference`, and `allowsReference` is
     never set, so no stored event changes.
   - `AuditField` factories replace the repeated encoders and checks: canonical `Status` in four
@@ -277,12 +278,32 @@ functional test classes it touched, and, because the pipeline changes, the full 
     dictionaries and the per-operation static properties are removed, and tests resolve
     definitions through `AuditCatalog`.
   - Parity tests stay green with unchanged approved files.
-- [ ] 3.1 `AuditEntity<T>` maps and the `ChangeTracker.Tracked` hook into the scope; unit tests for
+- [x] 3.1 `AuditEntity<T>` maps and the `ChangeTracker.Tracked` hook into the scope; unit tests for
   value, marker, name-list and derived fields, added entities, and an entity tracked twice.
-- [ ] 3.2–3.4 Move Properties (Property, Building, Floor, Room), Tenants and Contracts to maps one
+- [x] 3.2–3.4 Move Properties (Property, Building, Floor, Room), Tenants and Contracts to maps one
   commit each, deleting their snapshot types and `*AuditEvents` helpers. Users and Access keep
-  recording through `audit.Change` (W3) and lose `UserAuditEvents`, `AccessAuditEvents` and
-  `UserAuditMarkers` in favour of field factories. Parity tests stay green.
+  recording through `audit.Change` (W3) and lose `UserAuditEvents`, `AccessAuditEvents` and the
+  access snapshot in favour of the definitions' fields. Parity tests stay green.
+- 2026-11-27: group 3 delivered with the parity approved files unchanged. Differences from the
+  design above:
+  - 3.0 landed as one commit: the constructor change reaches every module at once. A dump of every
+    definition (flags, reason and field visibility for each capability, allowed values, and the
+    value checks on sample inputs) was identical before and after.
+  - `OneOf` is `Text` with allowed values; Room `Area` and `CurrentRentalAmount`, Tenant
+    `HasIdentityDocument` and `PreviousDocumentNumber`, Contract `RoomTarget` and the access list
+    fields keep their own encoders because their formats are not shared.
+  - Snapshots live in `AuditScope` and survive the request-start reset, so an entity first loaded
+    by a validator keeps its loaded values. A success rebases them on the saved values;
+    `ClearTracking` drops them, and another instance tracked with the same id replaces a detached
+    one. An owned value tracked after its owner in the same query takes the
+    owner's snapshot again, because EF tracks the owner first.
+  - The map also gives the resource reference (the code) for operations that carry one, so
+    status handlers no longer pass it.
+  - `IAuditScope.Changed(entity)` lists the mapped values that differ. Tenant and Contract
+    updates use it to skip unchanged requests; the Contract update now applies the terms first
+    and clears tracking when nothing differs, as the Tenant update already did.
+  - `UserAuditMarkers` stays: an architecture test requires the `Created` and `Changed` markers
+    to come from it. The bootstrap Owner changes moved to `UserAuditDefinitions.Bootstrapped`.
 
 ### Group 4 — Reading
 
