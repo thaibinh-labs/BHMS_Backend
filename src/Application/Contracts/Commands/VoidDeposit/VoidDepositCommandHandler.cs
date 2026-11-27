@@ -11,7 +11,6 @@ namespace BHMS_Backend.Application.Contracts.Commands.VoidDeposit;
 public sealed class VoidDepositCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
     TimeProvider timeProvider,
     ICurrentAccess access
 ) : IRequestHandler<VoidDepositCommand, Result<DepositRecordedDto>>
@@ -56,16 +55,6 @@ public sealed class VoidDepositCommandHandler(
         {
             return Result<DepositRecordedDto>.Failure(ContractErrors.Lifecycle());
         }
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                loaded.Value.Id,
-                request.PropertyId,
-                [],
-                businessReason: request.Reason.Trim()
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<DepositRecordedDto>.Success(mapper.Map<DepositRecordedDto>(deposit));

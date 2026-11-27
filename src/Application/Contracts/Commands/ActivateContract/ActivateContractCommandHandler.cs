@@ -12,7 +12,6 @@ namespace BHMS_Backend.Application.Contracts.Commands.ActivateContract;
 public sealed class ActivateContractCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
     TimeProvider timeProvider,
     ICurrentAccess access
 ) : IRequestHandler<ActivateContractCommand, Result<ContractUpdatedDto>>
@@ -91,15 +90,6 @@ public sealed class ActivateContractCommandHandler(
             return Result<ContractUpdatedDto>.Failure(ContractErrors.RoomNotAvailable());
         }
         context.SetOriginalVersion(contract, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                contract.Id,
-                request.PropertyId,
-                []
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));

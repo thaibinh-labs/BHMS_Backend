@@ -3,15 +3,12 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Contracts.Commands.RemoveContractAttachment;
 
 public sealed class RemoveContractAttachmentCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
-    ICurrentAccess access,
     PendingFileDeletes pendingFiles
 ) : IRequestHandler<RemoveContractAttachmentCommand, Result<ContractAttachmentDto>>
 {
@@ -51,15 +48,6 @@ public sealed class RemoveContractAttachmentCommandHandler(
 
         context.ContractAttachments.Remove(attachment);
         pendingFiles.AfterCommit(attachment.BlobKey);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                loaded.Value.Id,
-                request.PropertyId,
-                []
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractAttachmentDto>.Success(mapper.Map<ContractAttachmentDto>(attachment));

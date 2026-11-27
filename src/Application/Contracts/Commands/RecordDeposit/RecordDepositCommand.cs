@@ -2,7 +2,6 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Contracts.Auditing;
 
 namespace BHMS_Backend.Application.Contracts.Commands.RecordDeposit;
 
@@ -10,6 +9,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.RecordDeposit;
 /// Records the deposit actually collected for a draft or pending Contract. The amount must equal
 /// the agreed deposit. A Cashier can do this; it is not a Payment and sits outside Debt.
 /// </summary>
+[Audited(AuditAction.RecordContractDeposit)]
 [Authorize(Capabilities.DepositRecord, AuthorizationScope.Property)]
 public sealed record RecordDepositCommand(
     Guid PropertyId,
@@ -18,13 +18,8 @@ public sealed record RecordDepositCommand(
     DateOnly CollectedOn,
     string Method,
     string? Reference
-) : IRequest<Result<DepositRecordedDto>>, IPropertyRequest, IAuditedRequest, ITransactionalRequest
+) : IRequest<Result<DepositRecordedDto>>, IPropertyRequest, ITransactionalRequest
 {
-    public AuditOperationDefinition AuditOperation => ContractAuditDefinitions.RecordDeposit;
-    public Guid? AuditResourceId => ContractId;
-    public Guid? AuditPropertyId => PropertyId;
-    public string? AuditWorkflowReference => null;
-
     public IReadOnlyDictionary<string, Func<ApplicationError>> UniqueConstraints =>
         new Dictionary<string, Func<ApplicationError>>
         {

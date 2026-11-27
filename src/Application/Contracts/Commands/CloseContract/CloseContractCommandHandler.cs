@@ -13,7 +13,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.CloseContract;
 public sealed class CloseContractCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
+    IAuditScope audit,
     TimeProvider timeProvider,
     ICurrentAccess access
 ) : IRequestHandler<CloseContractCommand, Result<ContractUpdatedDto>>
@@ -81,16 +81,7 @@ public sealed class CloseContractCommandHandler(
         }
         // The deposit is not touched: it stays held, and no refund or deduction happens here.
         context.SetOriginalVersion(contract, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                contract.Id,
-                request.PropertyId,
-                [ContractAuditDefinitions.RoomTarget.Change(null, request.RoomTarget)],
-                businessReason: request.Reason.Trim()
-            )
-        );
+        audit.Change([ContractAuditDefinitions.RoomTarget.Change(null, request.RoomTarget)]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));

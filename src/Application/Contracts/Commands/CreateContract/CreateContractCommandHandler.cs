@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Contracts;
 
 namespace BHMS_Backend.Application.Contracts.Commands.CreateContract;
@@ -11,9 +10,8 @@ public sealed class CreateContractCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
     IPropertySequences sequences,
-    IAuditService auditService,
-    TimeProvider timeProvider,
-    ICurrentAccess access
+    IAuditScope audit,
+    TimeProvider timeProvider
 ) : IRequestHandler<CreateContractCommand, Result<ContractCreatedDto>>
 {
     public async Task<Result<ContractCreatedDto>> Handle(
@@ -83,15 +81,7 @@ public sealed class CreateContractCommandHandler(
             timeProvider.GetUtcNow()
         );
         context.Contracts.Add(contract);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                contract.Id,
-                request.PropertyId,
-                []
-            )
-        );
+        audit.Resource(contract.Id);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractCreatedDto>.Success(mapper.Map<ContractCreatedDto>(contract));

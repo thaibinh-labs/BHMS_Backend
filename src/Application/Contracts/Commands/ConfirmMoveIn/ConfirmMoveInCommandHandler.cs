@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
@@ -13,9 +12,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.ConfirmMoveIn;
 public sealed class ConfirmMoveInCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
-    TimeProvider timeProvider,
-    ICurrentAccess access
+    TimeProvider timeProvider
 ) : IRequestHandler<ConfirmMoveInCommand, Result<ContractUpdatedDto>>
 {
     public async Task<Result<ContractUpdatedDto>> Handle(
@@ -89,15 +86,6 @@ public sealed class ConfirmMoveInCommandHandler(
             return Result<ContractUpdatedDto>.Failure(ContractErrors.Lifecycle());
         }
         context.SetOriginalVersion(contract, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                contract.Id,
-                request.PropertyId,
-                []
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));

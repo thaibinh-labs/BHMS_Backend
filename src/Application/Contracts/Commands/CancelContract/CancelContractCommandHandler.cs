@@ -11,7 +11,6 @@ namespace BHMS_Backend.Application.Contracts.Commands.CancelContract;
 public sealed class CancelContractCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
     TimeProvider timeProvider,
     ICurrentAccess access
 ) : IRequestHandler<CancelContractCommand, Result<ContractUpdatedDto>>
@@ -56,16 +55,6 @@ public sealed class CancelContractCommandHandler(
             return Result<ContractUpdatedDto>.Failure(ContractErrors.Lifecycle());
         }
         context.SetOriginalVersion(contract, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                contract.Id,
-                request.PropertyId,
-                [],
-                businessReason: request.Reason.Trim()
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));

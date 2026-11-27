@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Auditing;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
@@ -12,9 +11,8 @@ namespace BHMS_Backend.Application.Contracts.Commands.RecordDeposit;
 public sealed class RecordDepositCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
-    TimeProvider timeProvider,
-    ICurrentAccess access
+    IAuditScope audit,
+    TimeProvider timeProvider
 ) : IRequestHandler<RecordDepositCommand, Result<DepositRecordedDto>>
 {
     public async Task<Result<DepositRecordedDto>> Handle(
@@ -61,15 +59,7 @@ public sealed class RecordDepositCommandHandler(
             request.Reference
         );
         context.ContractDeposits.Add(deposit);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                contract.Id,
-                request.PropertyId,
-                [ContractAuditDefinitions.DepositMethodField.Change(null, deposit.Method)]
-            )
-        );
+        audit.Change([ContractAuditDefinitions.DepositMethodField.Change(null, deposit.Method)]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<DepositRecordedDto>.Success(mapper.Map<DepositRecordedDto>(deposit));

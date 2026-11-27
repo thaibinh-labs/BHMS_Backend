@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Contracts;
 
 namespace BHMS_Backend.Application.Contracts.Commands.SubmitContract;
@@ -10,9 +9,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.SubmitContract;
 public sealed class SubmitContractCommandHandler(
     IApplicationDbContext context,
     IMapper mapper,
-    IAuditService auditService,
-    TimeProvider timeProvider,
-    ICurrentAccess access
+    TimeProvider timeProvider
 ) : IRequestHandler<SubmitContractCommand, Result<ContractUpdatedDto>>
 {
     public async Task<Result<ContractUpdatedDto>> Handle(
@@ -69,15 +66,6 @@ public sealed class SubmitContractCommandHandler(
 
         contract.Submit(timeProvider.GetUtcNow());
         context.SetOriginalVersion(contract, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                contract.Id,
-                request.PropertyId,
-                []
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));
