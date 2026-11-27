@@ -212,10 +212,15 @@ functional test classes it touched, and, because the pipeline changes, the full 
 
 ### Group 1 — Parity safety net
 
-- [ ] 1.1 `AuditParityTests`: for every live operation, send the command through the pipeline and
+- [x] 1.1 `AuditParityTests`: for every live operation, send the command through the pipeline and
   assert the stored event (action, resource, Property, actor, capability, changes, reason,
   reference, workflow reference) and one denial where the operation has one. It runs green on the
   current code before any change.
+  - 2026-11-27: one scenario sends every live command, then replays each authorized command as an
+    unassigned user; it adds the handler denials (active descendants, stale Contract version,
+    unknown Room, self-assignment, wrong current password) and a Cashier missing capability. The
+    stored events, with ids replaced by names, are compared with approved files next to the test,
+    105 events plus the bootstrap Owner event. A mismatch writes a `.received.txt` file to diff.
 
 ### Group 2 — Recorder and declaration (B)
 
