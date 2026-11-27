@@ -17,9 +17,22 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
         )
     );
 
-    /// <summary>Comma-separated names from <see cref="ContractTermsAuditSnapshot.FieldNames"/>.</summary>
+    private static readonly string[] s_termFields =
+    [
+        nameof(Contract.RoomId),
+        nameof(Contract.StartDate),
+        nameof(Contract.PlannedEndDate),
+        nameof(ContractTerms.RentAmount),
+        nameof(ContractTerms.BillingDay),
+        nameof(ContractTerms.ChargeStartBasis),
+        nameof(ContractTerms.AgreedDepositAmount),
+        nameof(ContractTerms.TextTerms),
+        nameof(ContractTerms.Note),
+    ];
+
+    /// <summary>Comma-separated names of the changed draft values, never the values.</summary>
     public static AuditField<string?> ChangedFields { get; } =
-        AuditField.NameList("ChangedFields", s_read, ContractTermsAuditSnapshot.FieldNames);
+        AuditField.NameList("ChangedFields", s_read, s_termFields);
 
     /// <summary>How the money came in: cash or bank transfer. Never the amount or the reference.</summary>
     public static AuditField<string?> DepositMethodField { get; } =
@@ -33,6 +46,26 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             value => value,
             value => value is null || Contract.IsValidRoomTarget(value)
         );
+
+    private static readonly AuditEntity<Contract> s_entity = AuditEntity
+        .For<Contract>(AuditResourceType.Contract, contract => contract.Id)
+        .Names(
+            ChangedFields,
+            (nameof(Contract.RoomId), contract => contract.RoomId),
+            (nameof(Contract.StartDate), contract => contract.StartDate),
+            (nameof(Contract.PlannedEndDate), contract => contract.PlannedEndDate),
+            (nameof(ContractTerms.RentAmount), contract => contract.Terms?.RentAmount),
+            (nameof(ContractTerms.BillingDay), contract => contract.Terms?.BillingDay),
+            (nameof(ContractTerms.ChargeStartBasis), contract => contract.Terms?.ChargeStartBasis),
+            (
+                nameof(ContractTerms.AgreedDepositAmount),
+                contract => contract.Terms?.AgreedDepositAmount
+            ),
+            (nameof(ContractTerms.TextTerms), contract => contract.Terms?.TextTerms),
+            (nameof(ContractTerms.Note), contract => contract.Terms?.Note)
+        );
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
 
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [

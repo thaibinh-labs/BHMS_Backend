@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Contracts.Auditing;
 using BHMS_Backend.Domain.Contracts;
 
 namespace BHMS_Backend.Application.Contracts.Commands.UpdateContract;
@@ -89,27 +88,6 @@ public sealed class UpdateContractCommandHandler(
             request.TextTerms,
             request.Note
         );
-        var before = ContractTermsAuditSnapshot.Capture(contract);
-        var after = new ContractTermsAuditSnapshot(
-            request.RoomId,
-            request.StartDate,
-            request.PlannedEndDate,
-            terms.RentAmount,
-            terms.BillingDay,
-            terms.ChargeStartBasis,
-            terms.AgreedDepositAmount,
-            terms.TextTerms,
-            terms.Note
-        );
-        var changed = before.ChangedFieldsTo(after);
-        if (changed.Count == 0)
-        {
-            // Nothing differs: keep the version and write no audit.
-            audit.Skip();
-            // Saved here so the response carries the new version.
-            await context.SaveChangesAsync(cancellationToken);
-            return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));
-        }
         contract.UpdateDraft(
             request.RoomId,
             request.StartDate,
@@ -117,10 +95,15 @@ public sealed class UpdateContractCommandHandler(
             terms,
             timeProvider.GetUtcNow()
         );
+        if (audit.Changed(contract).Count == 0)
+        {
+            // Nothing differs: keep the version and write no audit.
+            audit.Skip();
+            // The equal terms replace the owned row, which would still raise the version.
+            context.ClearTracking();
+            return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));
+        }
         context.SetOriginalVersion(contract, request.Version);
-        audit.Change([
-            ContractAuditDefinitions.ChangedFields.Change(null, string.Join(',', changed)),
-        ]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));
