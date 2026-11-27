@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
@@ -247,6 +248,13 @@ public sealed class TransactionBehaviourTests
             _context.Object,
             _classifier.Object,
             _audit.Object,
+            new AuditRecorder(
+                new AuditCatalog([], AuditVisibilityRequirement.Owner),
+                Mock.Of<IAuditEventWriter>(),
+                _currentAccess,
+                new AuditScope(),
+                NullLogger<AuditRecorder>.Instance
+            ),
             _currentAccess,
             _files.Object,
             _pendingFiles
@@ -264,6 +272,13 @@ public sealed class TransactionBehaviourTests
             _context.Object,
             _classifier.Object,
             _audit.Object,
+            new AuditRecorder(
+                new AuditCatalog([], AuditVisibilityRequirement.Owner),
+                Mock.Of<IAuditEventWriter>(),
+                _currentAccess,
+                new AuditScope(),
+                NullLogger<AuditRecorder>.Instance
+            ),
             _currentAccess,
             _files.Object,
             _pendingFiles

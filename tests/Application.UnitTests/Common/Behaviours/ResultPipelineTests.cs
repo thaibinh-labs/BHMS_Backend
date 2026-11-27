@@ -147,6 +147,7 @@ public sealed class ResultPipelineTests
         builder.Services.AddSingleton(Mock.Of<IApplicationDbContext>());
         builder.Services.AddSingleton(Mock.Of<IDatabaseExceptionClassifier>());
         builder.Services.AddSingleton(Mock.Of<IFileStore>());
+        builder.Services.AddSingleton(Mock.Of<IAuditEventWriter>());
         builder.Services.AddTransient<IRequestHandler<Probe, Result<string>>, ProbeHandler>();
         builder.Services.AddTransient<IValidator<Probe>, ProbeValidator>();
         return builder.Build();

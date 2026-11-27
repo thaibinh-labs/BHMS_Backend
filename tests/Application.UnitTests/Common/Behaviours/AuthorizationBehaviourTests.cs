@@ -4,6 +4,7 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
@@ -410,6 +411,13 @@ public class AuthorizationBehaviourTests
             _user.Object,
             _accessService.Object,
             _auditService.Object,
+            new AuditRecorder(
+                new AuditCatalog([], AuditVisibilityRequirement.Owner),
+                Mock.Of<IAuditEventWriter>(),
+                _currentAccess,
+                new AuditScope(),
+                NullLogger<AuditRecorder>.Instance
+            ),
             _currentAccess
         );
     }

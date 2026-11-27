@@ -10,6 +10,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
     IUser user,
     IAccessReader accessService,
     IAuditService auditService,
+    AuditRecorder recorder,
     CurrentAccess currentAccess
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -27,10 +28,10 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
             return TResponse.Failure(ApplicationErrors.Unauthenticated());
         }
         currentAccess.SetUser(userId);
+        var audited = recorder.IsAudited(request) || request is IAuditedRequest;
 
         var attributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>().ToArray();
 
-        AuditActorSnapshot? actor = null;
         foreach (var attribute in attributes)
         {
             if (!CapabilityCatalog.IsKnown(attribute.Capability))
@@ -55,18 +56,13 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                 );
                 if (access.IsFailure)
                 {
-                    if (
-                        access.Error.Kind == ApplicationErrorKind.NotFound
-                        && request is IAuditedRequest hidden
-                    )
+                    if (access.Error.Kind == ApplicationErrorKind.NotFound && audited)
                     {
-                        var deniedActor = await accessService.GetAccessSnapshotAsync(
-                            userId,
-                            cancellationToken
+                        currentAccess.SetAuditActor(
+                            await accessService.GetAccessSnapshotAsync(userId, cancellationToken)
                         );
                         await WriteDeniedAsync(
-                            hidden,
-                            deniedActor,
+                            request,
                             propertyId,
                             AuditReasonCode.TargetNotFound,
                             cancellationToken
@@ -75,7 +71,6 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                     return TResponse.Failure(access.Error);
                 }
                 currentAccess.SetProperty(access.Value);
-                actor = currentAccess.AuditActor;
                 hasCapability =
                     access.Value.EffectiveCapabilities.Contains(attribute.Capability)
                     && (
@@ -97,10 +92,10 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                 );
                 hasCapability = true;
             }
-            else if (request is IAuditedRequest)
+            else if (audited)
             {
                 // A Property snapshot can never establish global authority.
-                actor = await accessService.GetAccessSnapshotAsync(userId, cancellationToken);
+                var actor = await accessService.GetAccessSnapshotAsync(userId, cancellationToken);
                 currentAccess.SetAuditActor(actor);
                 hasCapability = actor.Capabilities.Contains(attribute.Capability);
             }
@@ -115,12 +110,11 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
 
             if (!hasCapability)
             {
-                if (request is IAuditedRequest denied)
+                if (audited)
                 {
                     await WriteDeniedAsync(
-                        denied,
-                        actor!,
-                        propertyId ?? denied.AuditPropertyId,
+                        request,
+                        propertyId,
                         AuditReasonCode.MissingCapability,
                         cancellationToken
                     );
@@ -129,7 +123,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                 return TResponse.Failure(ApplicationErrors.Forbidden());
             }
         }
-        if (request is IAuditedRequest && !currentAccess.HasAuditActor)
+        if (audited && !currentAccess.HasAuditActor)
         {
             currentAccess.SetAuditActor(
                 await accessService.GetAccessSnapshotAsync(userId, cancellationToken)
@@ -138,22 +132,24 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
         return await next(cancellationToken);
     }
 
+    // The actor is the request's audit actor, read before the denial.
     private Task WriteDeniedAsync(
-        IAuditedRequest request,
-        AuditActorSnapshot actor,
+        TRequest request,
         Guid? propertyId,
         string reason,
         CancellationToken cancellationToken
     ) =>
-        auditService.WriteDeniedAsync(
-            AuditEventFactory.Denied(
-                request.AuditOperation,
-                actor,
-                request.AuditResourceId,
-                propertyId,
-                reason,
-                workflowReference: request.AuditWorkflowReference
-            ),
-            cancellationToken
-        );
+        request is IAuditedRequest legacy
+            ? auditService.WriteDeniedAsync(
+                AuditEventFactory.Denied(
+                    legacy.AuditOperation,
+                    currentAccess.AuditActor,
+                    legacy.AuditResourceId,
+                    propertyId ?? legacy.AuditPropertyId,
+                    reason,
+                    workflowReference: legacy.AuditWorkflowReference
+                ),
+                cancellationToken
+            )
+            : recorder.Denied(request, reason, cancellationToken);
 }

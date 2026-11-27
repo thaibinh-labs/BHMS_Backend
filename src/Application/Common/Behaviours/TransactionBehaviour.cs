@@ -17,6 +17,7 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
     IApplicationDbContext context,
     IDatabaseExceptionClassifier databaseExceptions,
     IAuditService auditService,
+    AuditRecorder recorder,
     ICurrentAccess currentAccess,
     IFileStore files,
     PendingFileDeletes pendingFiles,
@@ -36,6 +37,8 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
             return await next(cancellationToken);
         }
 
+        var audited = recorder.IsAudited(request);
+        recorder.Reset();
         TResponse response;
         var committed = false;
         var transaction = await context.BeginSerializableTransactionAsync(cancellationToken);
@@ -46,6 +49,10 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
                 response = await next(cancellationToken);
                 if (response.IsSuccess)
                 {
+                    if (audited)
+                    {
+                        recorder.Succeeded(request);
+                    }
                     await context.SaveChangesAsync(cancellationToken);
                     if (commitHook is not null)
                     {
@@ -78,7 +85,12 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
         }
         if (response.IsFailure && response.Error.DenialReasonCode is { } reason)
         {
-            if (request is not IAuditedRequest audited)
+            if (audited)
+            {
+                await recorder.Denied(request, reason, cancellationToken);
+                return response;
+            }
+            if (request is not IAuditedRequest legacy)
             {
                 throw new InvalidOperationException(
                     "A business rejection with a reason code requires an audited request."
@@ -86,12 +98,12 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
             }
             await auditService.WriteDeniedAsync(
                 AuditEventFactory.Denied(
-                    audited.AuditOperation,
+                    legacy.AuditOperation,
                     currentAccess.AuditActor,
-                    audited.AuditResourceIsActor ? currentAccess.UserId : audited.AuditResourceId,
-                    audited.AuditPropertyId,
+                    legacy.AuditResourceIsActor ? currentAccess.UserId : legacy.AuditResourceId,
+                    legacy.AuditPropertyId,
                     reason,
-                    audited.AuditWorkflowReference
+                    legacy.AuditWorkflowReference
                 ),
                 cancellationToken
             );

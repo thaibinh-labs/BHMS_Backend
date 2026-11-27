@@ -19,6 +19,9 @@ public sealed class AuditRecorder(
 {
     public bool IsAudited(object request) => catalog.Command(request.GetType()) is not null;
 
+    /// <summary>Drops what an earlier request in the same scope left behind.</summary>
+    public void Reset() => scope.Clear();
+
     /// <summary>Stages the success event in the business transaction, unless the handler skipped it.</summary>
     public void Succeeded(object request)
     {
