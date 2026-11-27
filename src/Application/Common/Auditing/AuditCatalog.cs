@@ -11,6 +11,7 @@ public sealed class AuditCatalog
         AuditOperationDefinition
     > _definitions;
     private readonly FrozenDictionary<Type, AuditedCommand> _commands;
+    private readonly FrozenDictionary<Type, AuditEntity> _entities;
 
     public AuditVisibilityRequirement ActorAccess { get; }
 
@@ -45,6 +46,10 @@ public sealed class AuditCatalog
         }
 
         _definitions = definitions.ToFrozenDictionary();
+        _entities = Entities(
+            providers.SelectMany(provider => provider.Entities),
+            definitions.Values
+        );
         var byAction = definitions
             .Values.GroupBy(value => value.Action, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
@@ -99,6 +104,33 @@ public sealed class AuditCatalog
 
     public AuditOperationDefinition? Find(string action, string resourceType) =>
         _definitions.GetValueOrDefault((action, resourceType));
+
+    /// <summary>The map of an entity type, or null when its changes are not recorded.</summary>
+    public AuditEntity? Entity(Type type) => _entities.GetValueOrDefault(type);
+
+    // Every mapped field must be one an operation on that resource records.
+    private static FrozenDictionary<Type, AuditEntity> Entities(
+        IEnumerable<AuditEntity> maps,
+        IEnumerable<AuditOperationDefinition> definitions
+    )
+    {
+        var byType = new Dictionary<Type, AuditEntity>();
+        foreach (var map in maps)
+        {
+            var fields = definitions
+                .Where(definition => definition.ResourceType == map.ResourceType)
+                .SelectMany(definition => definition.Fields.Keys)
+                .ToHashSet(StringComparer.Ordinal);
+            if (!byType.TryAdd(map.EntityType, map) || !map.FieldNames.All(fields.Contains))
+            {
+                throw new ArgumentException(
+                    $"Invalid audit entity map: {map.EntityType.Name}.",
+                    nameof(maps)
+                );
+            }
+        }
+        return byType.ToFrozenDictionary();
+    }
 
     private static void Validate(AuditVisibilityRequirement requirement)
     {

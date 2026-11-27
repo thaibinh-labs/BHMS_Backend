@@ -111,6 +111,8 @@ public sealed class AuditField<T>(
 {
     public AuditFieldChange Change(T before, T after) => new(Name, encode(before), encode(after));
 
+    public string? Encode(T value) => encode(value);
+
     public override bool AcceptsWrite(string? value) => validate(value) && Accepts(value);
 
     public override bool AcceptsAfterWrite(string? value) =>
@@ -221,4 +223,7 @@ public sealed class AuditOperationDefinition
 public interface IAuditDefinitionProvider
 {
     IEnumerable<AuditOperationDefinition> Definitions { get; }
+
+    /// <summary>The entity maps whose changes the pipeline records for these operations.</summary>
+    IEnumerable<AuditEntity> Entities => [];
 }

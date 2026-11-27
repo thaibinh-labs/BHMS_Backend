@@ -315,18 +315,21 @@ public sealed class TransactionBehaviourTests
         []
     );
 
-    private AuditRecorder Recorder() =>
-        new(
-            new AuditCatalog(
-                [new UserAuditDefinitions()],
-                AuditVisibilityRequirement.Owner,
-                [typeof(AuditedCommand), typeof(OwnAccountCommand)]
-            ),
+    private AuditRecorder Recorder()
+    {
+        var catalog = new AuditCatalog(
+            [new UserAuditDefinitions()],
+            AuditVisibilityRequirement.Owner,
+            [typeof(AuditedCommand), typeof(OwnAccountCommand)]
+        );
+        return new(
+            catalog,
             _writer.Object,
             _currentAccess,
-            new AuditScope(),
+            new AuditScope(catalog),
             NullLogger<AuditRecorder>.Instance
         );
+    }
 
     [Audited(AuditAction.UpdateUserProfile)]
     [Authorize(Capabilities.AccessUsersManage)]

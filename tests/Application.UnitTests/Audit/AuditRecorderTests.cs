@@ -33,7 +33,6 @@ public sealed class AuditRecorderTests
     public void SetUp()
     {
         _writer = new();
-        _scope = new();
         var access = new CurrentAccess();
         access.SetUser(_actor);
         access.SetAuditActor(new(AuditActorKind.User, _actor, [new("Owner")], ["property.manage"]));
@@ -42,6 +41,7 @@ public sealed class AuditRecorderTests
             AuditVisibilityRequirement.Owner,
             typeof(AuditRecorderTests).GetNestedTypes(BindingFlags.NonPublic)
         );
+        _scope = new(catalog);
         _recorder = new(catalog, _writer, access, _scope, NullLogger<AuditRecorder>.Instance);
     }
 

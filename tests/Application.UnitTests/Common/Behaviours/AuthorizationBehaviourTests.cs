@@ -400,18 +400,19 @@ public class AuthorizationBehaviourTests
     private AuthorizationBehaviour<TRequest, Result<string>> CreateBehaviour<TRequest>()
         where TRequest : notnull
     {
+        var catalog = new AuditCatalog(
+            [new PropertyAuditDefinitions()],
+            AuditVisibilityRequirement.Owner,
+            [typeof(AuditedPropertyRequest), typeof(HiddenPropertyRequest)]
+        );
         return new AuthorizationBehaviour<TRequest, Result<string>>(
             _user.Object,
             _accessService.Object,
             new AuditRecorder(
-                new AuditCatalog(
-                    [new PropertyAuditDefinitions()],
-                    AuditVisibilityRequirement.Owner,
-                    [typeof(AuditedPropertyRequest), typeof(HiddenPropertyRequest)]
-                ),
+                catalog,
                 _writer.Object,
                 _currentAccess,
-                new AuditScope(),
+                new AuditScope(catalog),
                 NullLogger<AuditRecorder>.Instance
             ),
             _currentAccess

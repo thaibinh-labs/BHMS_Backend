@@ -72,7 +72,9 @@ public sealed class UserAccountHandlerTests
                         new UserAccessDto(id, _accounts[id].AccessVersion, true, [])
                     )
             );
-        _audit = new();
+        _audit = new(
+            Microsoft.Extensions.DependencyInjection.DependencyInjection.CreateAuditCatalog()
+        );
         _currentAccess = new CurrentAccess();
         _currentAccess.SetUser(_actorId);
         _currentAccess.SetAuditActor(

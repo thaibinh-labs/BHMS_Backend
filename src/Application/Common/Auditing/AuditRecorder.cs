@@ -44,7 +44,7 @@ public sealed class AuditRecorder(
                         resourceId,
                         PropertyOf(definition, resourceId, command.PropertyId(request)),
                         scope.WorkflowReference,
-                        scope.Changes.ToArray(),
+                        scope.Captured(definition, resourceId).Concat(scope.Changes).ToArray(),
                         BusinessReason: definition.AllowsReason ? command.Reason(request) : null,
                         ResourceReference: scope.Reference
                     ),
@@ -55,6 +55,7 @@ public sealed class AuditRecorder(
         finally
         {
             scope.Clear();
+            scope.Rebase();
         }
     }
 
