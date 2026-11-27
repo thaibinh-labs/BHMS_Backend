@@ -1,7 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Tenants.Auditing;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Commands.CreateTenant;
@@ -52,9 +51,6 @@ public sealed class CreateTenantCommandHandler(
         );
         context.Tenants.Add(tenant);
         audit.Resource(tenant.Id);
-        audit.Change([
-            TenantAuditDefinitions.HasIdentityDocument.Change(null, document is not null),
-        ]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantCreatedDto>.Success(

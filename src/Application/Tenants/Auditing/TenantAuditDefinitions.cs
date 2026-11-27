@@ -30,9 +30,27 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             value => value is null or "true" or "false"
         );
 
-    /// <summary>Comma-separated names from <see cref="TenantProfileAuditSnapshot.FieldNames"/>, never values.</summary>
+    /// <summary>The editable profile values an update may name.</summary>
+    public const string IdentityDocumentField = nameof(Tenant.IdentityDocument);
+
+    private static readonly string[] s_profileFields =
+    [
+        nameof(Tenant.FullName),
+        nameof(Tenant.Phone),
+        nameof(Tenant.Email),
+        nameof(Tenant.Gender),
+        nameof(Tenant.DateOfBirth),
+        nameof(Tenant.PermanentAddress),
+        nameof(Tenant.Occupation),
+        nameof(Tenant.WorkplaceOrSchool),
+        nameof(Tenant.Note),
+        nameof(Tenant.EmergencyContact),
+        IdentityDocumentField,
+    ];
+
+    /// <summary>Comma-separated names of changed profile values, never the values.</summary>
     public static AuditField<string?> ChangedFields { get; } =
-        AuditField.NameList("ChangedFields", s_read, TenantProfileAuditSnapshot.FieldNames);
+        AuditField.NameList("ChangedFields", s_read, s_profileFields);
 
     public static AuditField<string?> PreviousDocumentNumber { get; } =
         new(
@@ -46,6 +64,38 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
     /// <summary>Front or back. Never the file content, its name or its type.</summary>
     public static AuditField<string?> Side { get; } =
         AuditField.Text("Side", s_sensitive, AttachmentSide.All);
+
+    private static readonly AuditEntity<Tenant> s_entity = AuditEntity
+        .For<Tenant>(AuditResourceType.Tenant, tenant => tenant.Id)
+        .Field(HasIdentityDocument, tenant => tenant.IdentityDocument is not null)
+        .Names(
+            ChangedFields,
+            (nameof(Tenant.FullName), tenant => tenant.FullName),
+            (nameof(Tenant.Phone), tenant => tenant.Phone),
+            (nameof(Tenant.Email), tenant => tenant.Email),
+            (nameof(Tenant.Gender), tenant => tenant.Gender),
+            (nameof(Tenant.DateOfBirth), tenant => tenant.DateOfBirth),
+            (nameof(Tenant.PermanentAddress), tenant => tenant.PermanentAddress),
+            (nameof(Tenant.Occupation), tenant => tenant.Occupation),
+            (nameof(Tenant.WorkplaceOrSchool), tenant => tenant.WorkplaceOrSchool),
+            (nameof(Tenant.Note), tenant => tenant.Note),
+            (
+                nameof(Tenant.EmergencyContact),
+                tenant =>
+                    tenant.EmergencyContact is { } contact
+                        ? (contact.Name, contact.Relationship, contact.Phone, contact.Email)
+                        : null
+            ),
+            (
+                IdentityDocumentField,
+                tenant =>
+                    tenant.IdentityDocument is { } document
+                        ? (document.Type, document.Number, document.IssueDate, document.IssuePlace)
+                        : null
+            )
+        );
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
 
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [

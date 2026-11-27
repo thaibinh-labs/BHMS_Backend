@@ -71,7 +71,7 @@ public sealed class UpdateTenantCommandHandler(
         var canWriteSensitive = access.Property.EffectiveCapabilities.Contains(
             Capabilities.TenantSensitiveRead
         );
-        var before = TenantProfileAuditSnapshot.Capture(tenant);
+        var previousDocumentNumber = tenant.IdentityDocument?.Number;
         var previousType = tenant.IdentityDocument?.Type;
         var previousNumber = tenant.IdentityDocument?.NormalizedNumber;
         var input = request.IdentityDocument;
@@ -103,7 +103,7 @@ public sealed class UpdateTenantCommandHandler(
             document,
             timeProvider.GetUtcNow()
         );
-        var changed = before.ChangedFieldsTo(TenantProfileAuditSnapshot.Capture(tenant));
+        var changed = audit.Changed(tenant);
         if (changed.Count == 0)
         {
             audit.Skip();
@@ -133,20 +133,16 @@ public sealed class UpdateTenantCommandHandler(
                 pendingFiles.AfterCommit(discarded.BlobKey);
             }
         }
-        var changes = new List<AuditFieldChange>
-        {
-            TenantAuditDefinitions.ChangedFields.Change(null, string.Join(',', changed)),
-        };
+        // An update frees the previous number, and audit is its only trace.
         if (
-            changed.Contains(TenantProfileAuditSnapshot.IdentityDocumentField)
-            && before.IdentityDocument is { } previous
+            changed.Contains(TenantAuditDefinitions.IdentityDocumentField)
+            && previousDocumentNumber is not null
         )
         {
-            changes.Add(
-                TenantAuditDefinitions.PreviousDocumentNumber.Change(previous.Number, null)
+            audit.Change(
+                TenantAuditDefinitions.PreviousDocumentNumber.Change(previousDocumentNumber, null)
             );
         }
-        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantUpdatedDto>.Success(
