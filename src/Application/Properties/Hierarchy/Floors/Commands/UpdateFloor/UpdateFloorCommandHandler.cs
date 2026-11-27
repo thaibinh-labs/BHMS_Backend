@@ -2,16 +2,12 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.UpdateFloor;
 
-public sealed class UpdateFloorCommandHandler(
-    IApplicationDbContext context,
-    IAuditScope audit,
-    IMapper mapper
-) : IRequestHandler<UpdateFloorCommand, Result<FloorDto>>
+public sealed class UpdateFloorCommandHandler(IApplicationDbContext context, IMapper mapper)
+    : IRequestHandler<UpdateFloorCommand, Result<FloorDto>>
 {
     public async Task<Result<FloorDto>> Handle(UpdateFloorCommand request, CancellationToken token)
     {
@@ -54,12 +50,8 @@ public sealed class UpdateFloorCommandHandler(
             return Result<FloorDto>.Failure(FloorErrors.ParentsInactive());
         }
 
-        var before = new FloorDetailsAuditSnapshot(floor.Name, floor.DisplayOrder);
         floor.UpdateDetails(request.Name, request.DisplayOrder);
-        var after = new FloorDetailsAuditSnapshot(floor.Name, floor.DisplayOrder);
-        var changes = FloorAuditEvents.Updated(before, after);
         context.SetOriginalVersion(floor, request.Version);
-        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<FloorDto>.Success(mapper.Map<FloorDto>(floor));

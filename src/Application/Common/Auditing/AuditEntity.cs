@@ -19,6 +19,8 @@ public abstract class AuditEntity(Type entityType, string resourceType)
 
     internal abstract Guid IdOf(object entity);
 
+    internal abstract string? ReferenceOf(object entity);
+
     internal abstract object?[] Capture(object entity);
 
     /// <summary>Changes for the operation's fields; a null <paramref name="before"/> means added.</summary>
@@ -36,6 +38,7 @@ public sealed class AuditEntity<T> : AuditEntity
     where T : class
 {
     private readonly Func<T, Guid> _id;
+    private Func<T, string?> _reference = _ => null;
     private readonly List<(string Name, Func<T, object?> Read)> _values = [];
     private readonly List<(
         string Field,
@@ -46,6 +49,13 @@ public sealed class AuditEntity<T> : AuditEntity
         : base(typeof(T), resourceType) => _id = id;
 
     public override IEnumerable<string> FieldNames => _fields.Select(entry => entry.Field);
+
+    /// <summary>The safe reference, such as a code, for operations that carry one.</summary>
+    public AuditEntity<T> Reference(Func<T, string?> read)
+    {
+        _reference = read;
+        return this;
+    }
 
     /// <summary>Records the value before and after, encoded by the field.</summary>
     public AuditEntity<T> Field<TValue>(AuditField<TValue> field, Func<T, TValue> read)
@@ -98,6 +108,8 @@ public sealed class AuditEntity<T> : AuditEntity
     }
 
     internal override Guid IdOf(object entity) => _id((T)entity);
+
+    internal override string? ReferenceOf(object entity) => _reference((T)entity);
 
     internal override object?[] Capture(object entity)
     {

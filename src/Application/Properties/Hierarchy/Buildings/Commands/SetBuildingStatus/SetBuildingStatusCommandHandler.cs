@@ -2,16 +2,12 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 
-public sealed class SetBuildingStatusCommandHandler(
-    IApplicationDbContext context,
-    IAuditScope audit,
-    IMapper mapper
-) : IRequestHandler<SetBuildingStatusCommand, Result<BuildingDto>>
+public sealed class SetBuildingStatusCommandHandler(IApplicationDbContext context, IMapper mapper)
+    : IRequestHandler<SetBuildingStatusCommand, Result<BuildingDto>>
 {
     public async Task<Result<BuildingDto>> Handle(
         SetBuildingStatusCommand request,
@@ -54,19 +50,12 @@ public sealed class SetBuildingStatusCommandHandler(
             return Result<BuildingDto>.Failure(BuildingErrors.ActiveDescendants());
         }
 
-        var beforeStatus = building.Status.ToCanonicalValue();
         var transition = request.Reactivate ? building.Reactivate() : building.Deactivate();
         if (transition != LifecycleTransitionOutcome.Succeeded)
         {
             return Result<BuildingDto>.Failure(BuildingErrors.InvalidTransition());
         }
         context.SetOriginalVersion(building, request.Version);
-        var changes = BuildingAuditEvents.StatusChanged(
-            beforeStatus,
-            building.Status.ToCanonicalValue()
-        );
-        audit.Resource(building.Id, building.Code.Value);
-        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<BuildingDto>.Success(mapper.Map<BuildingDto>(building));

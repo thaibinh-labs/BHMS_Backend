@@ -2,16 +2,12 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 
-public sealed class SetFloorStatusCommandHandler(
-    IApplicationDbContext context,
-    IAuditScope audit,
-    IMapper mapper
-) : IRequestHandler<SetFloorStatusCommand, Result<FloorDto>>
+public sealed class SetFloorStatusCommandHandler(IApplicationDbContext context, IMapper mapper)
+    : IRequestHandler<SetFloorStatusCommand, Result<FloorDto>>
 {
     public async Task<Result<FloorDto>> Handle(
         SetFloorStatusCommand request,
@@ -70,16 +66,12 @@ public sealed class SetFloorStatusCommandHandler(
             return Result<FloorDto>.Failure(FloorErrors.ActiveRooms());
         }
 
-        var beforeStatus = floor.Status.ToCanonicalValue();
         var transition = request.Reactivate ? floor.Reactivate() : floor.Deactivate();
         if (transition != LifecycleTransitionOutcome.Succeeded)
         {
             return Result<FloorDto>.Failure(FloorErrors.InvalidTransition());
         }
         context.SetOriginalVersion(floor, request.Version);
-        var changes = FloorAuditEvents.StatusChanged(beforeStatus, floor.Status.ToCanonicalValue());
-        audit.Resource(floor.Id, floor.Code.Value);
-        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<FloorDto>.Success(mapper.Map<FloorDto>(floor));

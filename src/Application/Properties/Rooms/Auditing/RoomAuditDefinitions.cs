@@ -67,6 +67,20 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
     public static AuditField<Guid?> FloorId { get; } =
         AuditField.Identifier("FloorId", s_read, allowNullAfter: true);
 
+    private static readonly AuditEntity<Room> s_entity = AuditEntity
+        .For<Room>(AuditResourceType.Room, room => room.Id)
+        .Reference(room => room.Code?.Value)
+        .Field(Code, room => room.Code?.Value)
+        .Field(Status, room => room.Status.ToCanonicalValue())
+        .Field(TypeLabel, room => room.TypeLabel)
+        .Field(Area, room => room.Area)
+        .Field(CurrentRentalAmount, room => room.CurrentRentalPrice?.Amount)
+        .Field(Capacity, room => room.Capacity)
+        .Field(BuildingId, room => room.BuildingId)
+        .Field(FloorId, room => room.FloorId);
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
+
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [
         new(AuditAction.CreateRoom, AuditResourceType.Room, [Code, Status]),

@@ -2,16 +2,12 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 
-public sealed class UpdateRoomCommandHandler(
-    IApplicationDbContext context,
-    IAuditScope audit,
-    IMapper mapper
-) : IRequestHandler<UpdateRoomCommand, Result<RoomDto>>
+public sealed class UpdateRoomCommandHandler(IApplicationDbContext context, IMapper mapper)
+    : IRequestHandler<UpdateRoomCommand, Result<RoomDto>>
 {
     public async Task<Result<RoomDto>> Handle(UpdateRoomCommand request, CancellationToken token)
     {
@@ -42,7 +38,6 @@ public sealed class UpdateRoomCommandHandler(
         {
             return Result<RoomDto>.Failure(branch.Error);
         }
-        var before = RoomDetailsAuditSnapshot.Capture(room);
         room.UpdateDetails(
             request.TypeLabel,
             request.Area,
@@ -51,9 +46,7 @@ public sealed class UpdateRoomCommandHandler(
             request.BuildingId,
             request.FloorId
         );
-        var changes = before.ChangesTo(RoomDetailsAuditSnapshot.Capture(room));
         context.SetOriginalVersion(room, request.Version);
-        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<RoomDto>.Success(mapper.Map<RoomDto>(room));

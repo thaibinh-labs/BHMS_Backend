@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
@@ -42,9 +41,7 @@ public sealed class CreateFloorCommandHandler(
             request.DisplayOrder
         );
         context.Floors.Add(floor);
-        var changes = FloorAuditEvents.Created(floor.Code.Value, floor.Status.ToCanonicalValue());
         audit.Resource(floor.Id);
-        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<FloorDto>.Success(mapper.Map<FloorDto>(floor));

@@ -2,7 +2,6 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
@@ -40,10 +39,6 @@ public sealed class CreateRoomCommandHandler(
         );
         context.Rooms.Add(room);
         audit.Resource(room.Id);
-        audit.Change([
-            RoomAuditDefinitions.Code.Change(null, room.Code.Value),
-            RoomAuditDefinitions.Status.Change(null, room.Status.ToCanonicalValue()),
-        ]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(token);
         return Result<RoomDto>.Success(mapper.Map<RoomDto>(room));

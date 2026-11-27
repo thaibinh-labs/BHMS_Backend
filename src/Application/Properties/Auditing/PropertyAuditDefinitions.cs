@@ -30,6 +30,17 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
     public static AuditField<string?> Description { get; } =
         AuditField.Presence("Description", s_read);
 
+    private static readonly AuditEntity<Property> s_entity = AuditEntity
+        .For<Property>(AuditResourceType.Property, property => property.Id)
+        .Reference(property => property.Code?.Value)
+        .Field(Code, property => property.Code?.Value)
+        .Field(Status, property => property.Status.ToCanonicalValue())
+        .Field(Name, property => property.Name)
+        .Field(Address, property => property.Address)
+        .Field(Description, property => property.Description);
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
+
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [
         new(AuditAction.CreateProperty, AuditResourceType.Property, [Code, Status]),

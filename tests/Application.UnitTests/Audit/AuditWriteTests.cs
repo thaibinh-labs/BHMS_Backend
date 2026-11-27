@@ -169,7 +169,7 @@ public sealed class AuditWriteTests
             draft.Actor,
             draft.ResourceId!.Value,
             draft.PropertyId,
-            PropertyAuditEvents.StatusChanged("active", "inactive"),
+            [PropertyAuditDefinitions.Status.Change("active", "inactive")],
             "Reason",
             "P-1"
         );
@@ -248,7 +248,7 @@ public sealed class AuditWriteTests
             .After.ShouldBe($"{property:D}:{role}:");
         UserAuditEvents.ProfileChanged().Single().After.ShouldBe("Changed");
         UserAuditEvents.StatusChanged(true, false).Single().After.ShouldBe("False");
-        FloorAuditEvents.Updated(new("same", null), new("same", 12)).Single().After.ShouldBe("12");
+        FloorAuditDefinitions.DisplayOrder.Change(null, 12).After.ShouldBe("12");
     }
 
     [Test]
@@ -262,7 +262,7 @@ public sealed class AuditWriteTests
                     draft.Actor,
                     draft.ResourceId!.Value,
                     draft.PropertyId,
-                    FloorAuditEvents.Updated(new("same", 12), new("same", null))
+                    [FloorAuditDefinitions.DisplayOrder.Change(12, null)]
                 )
             );
         _writer.Verify(
@@ -277,7 +277,7 @@ public sealed class AuditWriteTests
             new("User", Guid.NewGuid(), [], [Capabilities.PropertyRead]),
             Guid.NewGuid(),
             Guid.NewGuid(),
-            PropertyAuditEvents.Updated(new("before", null, null), new("after", null, null))
+            [PropertyAuditDefinitions.Name.Change("before", "after")]
         );
 
     private static AuditEventDraft Succeeded(

@@ -2,17 +2,13 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 
-public sealed class SetPropertyStatusCommandHandler(
-    IApplicationDbContext context,
-    IAuditScope audit,
-    IMapper mapper
-) : IRequestHandler<SetPropertyStatusCommand, Result<PropertyStatusDto>>
+public sealed class SetPropertyStatusCommandHandler(IApplicationDbContext context, IMapper mapper)
+    : IRequestHandler<SetPropertyStatusCommand, Result<PropertyStatusDto>>
 {
     public async Task<Result<PropertyStatusDto>> Handle(
         SetPropertyStatusCommand request,
@@ -42,7 +38,6 @@ public sealed class SetPropertyStatusCommandHandler(
             );
         }
 
-        var beforeStatus = property.Status.ToCanonicalValue();
         if (
             !request.Reactivate
             && await context.AnyActiveAsync(property.Id, null, null, cancellationToken)
@@ -58,10 +53,6 @@ public sealed class SetPropertyStatusCommandHandler(
         }
 
         context.SetOriginalVersion(property, request.Version);
-        audit.Resource(property.Id, property.Code.Value);
-        audit.Change(
-            PropertyAuditEvents.StatusChanged(beforeStatus, property.Status.ToCanonicalValue())
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<PropertyStatusDto>.Success(mapper.Map<PropertyStatusDto>(property));

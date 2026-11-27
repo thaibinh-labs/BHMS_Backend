@@ -26,6 +26,15 @@ public sealed class BuildingAuditDefinitions : IAuditDefinitionProvider
             AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyRead)
         );
 
+    private static readonly AuditEntity<Building> s_entity = AuditEntity
+        .For<Building>(AuditResourceType.Building, building => building.Id)
+        .Reference(building => building.Code?.Value)
+        .Field(Code, building => building.Code?.Value)
+        .Field(Status, building => building.Status.ToCanonicalValue())
+        .Field(Name, building => building.Name);
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
+
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [
         new(AuditAction.CreateBuilding, AuditResourceType.Building, [Code, Status]),

@@ -28,6 +28,16 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
     public static AuditField<int?> DisplayOrder { get; } =
         AuditField.Integer("DisplayOrder", s_read, allowNullAfter: true);
 
+    private static readonly AuditEntity<Floor> s_entity = AuditEntity
+        .For<Floor>(AuditResourceType.Floor, floor => floor.Id)
+        .Reference(floor => floor.Code?.Value)
+        .Field(Code, floor => floor.Code?.Value)
+        .Field(Status, floor => floor.Status.ToCanonicalValue())
+        .Field(Name, floor => floor.Name)
+        .Field(DisplayOrder, floor => floor.DisplayOrder);
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
+
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [
         new(AuditAction.CreateFloor, AuditResourceType.Floor, [Code, Status]),

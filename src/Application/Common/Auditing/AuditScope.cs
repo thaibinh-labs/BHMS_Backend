@@ -97,17 +97,22 @@ public sealed class AuditScope(AuditCatalog catalog) : IAuditScope
         AuditOperationDefinition operation,
         Guid? resourceId
     ) =>
-        _tracked.Values.FirstOrDefault(tracked =>
-            tracked.Map.ResourceType == operation.ResourceType
-            && tracked.Map.IdOf(tracked.Entity) == resourceId
-        )
-            is { } resource
+        FindResource(operation, resourceId) is { } resource
             ? resource.Map.Changes(
                 resource.Before,
                 resource.Map.Capture(resource.Entity),
                 operation
             )
             : [];
+
+    /// <summary>The handler's reference, else the mapped one when the operation carries one.</summary>
+    internal string? ReferenceOf(AuditOperationDefinition operation, Guid? resourceId) =>
+        Reference
+        ?? (
+            operation.HasReference && FindResource(operation, resourceId) is { } resource
+                ? resource.Map.ReferenceOf(resource.Entity)
+                : null
+        );
 
     /// <summary>After a success the current values are the saved ones and the next baseline.</summary>
     internal void Rebase()
@@ -126,6 +131,12 @@ public sealed class AuditScope(AuditCatalog catalog) : IAuditScope
         WorkflowReference = null;
         Skipped = false;
     }
+
+    private Tracked? FindResource(AuditOperationDefinition operation, Guid? resourceId) =>
+        _tracked.Values.FirstOrDefault(tracked =>
+            tracked.Map.ResourceType == operation.ResourceType
+            && tracked.Map.IdOf(tracked.Entity) == resourceId
+        );
 
     private Tracked? Find(object entity) =>
         catalog.Entity(entity.GetType()) is { } map
