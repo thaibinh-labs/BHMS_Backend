@@ -63,7 +63,6 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             AuditAction.CreateTenant,
             AuditResourceType.Tenant,
             [HasIdentityDocument],
-            requiredCapability: Capabilities.TenantManage,
             requiresProperty: true
         );
 
@@ -73,20 +72,13 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.Tenant,
             [ChangedFields, PreviousDocumentNumber],
             businessReason: s_manage,
-            requiredCapability: Capabilities.TenantManage,
             variableFields: true,
             requiresReason: true,
             requiresProperty: true
         );
 
     public static AuditOperationDefinition Link { get; } =
-        new(
-            AuditAction.LinkTenant,
-            AuditResourceType.Tenant,
-            [],
-            requiredCapability: Capabilities.TenantManage,
-            requiresProperty: true
-        );
+        new(AuditAction.LinkTenant, AuditResourceType.Tenant, [], requiresProperty: true);
 
     public static AuditOperationDefinition EndLink { get; } =
         new(
@@ -94,7 +86,6 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.Tenant,
             [],
             businessReason: s_manage,
-            requiredCapability: Capabilities.TenantManage,
             allowsReason: true,
             requiresProperty: true
         );
@@ -105,7 +96,6 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.Tenant,
             [],
             businessReason: s_manage,
-            requiredCapability: Capabilities.TenantManage,
             requiresReason: true,
             requiresProperty: true
         );
@@ -116,7 +106,6 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.Tenant,
             [],
             businessReason: s_manage,
-            requiredCapability: Capabilities.TenantManage,
             requiresReason: true,
             requiresProperty: true
         );
@@ -126,7 +115,6 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             AuditAction.SetTenantAttachment,
             AuditResourceType.Tenant,
             [Side],
-            requiredCapability: Capabilities.TenantManage,
             requiresProperty: true
         );
 
@@ -135,7 +123,6 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             AuditAction.RemoveTenantAttachment,
             AuditResourceType.Tenant,
             [Side],
-            requiredCapability: Capabilities.TenantManage,
             requiresProperty: true
         );
 

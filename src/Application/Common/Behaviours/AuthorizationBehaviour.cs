@@ -9,7 +9,6 @@ namespace BHMS_Backend.Application.Common.Behaviours;
 public sealed class AuthorizationBehaviour<TRequest, TResponse>(
     IUser user,
     IAccessReader accessService,
-    IAuditService auditService,
     AuditRecorder recorder,
     CurrentAccess currentAccess
 ) : IPipelineBehavior<TRequest, TResponse>
@@ -28,7 +27,7 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
             return TResponse.Failure(ApplicationErrors.Unauthenticated());
         }
         currentAccess.SetUser(userId);
-        var audited = recorder.IsAudited(request) || request is IAuditedRequest;
+        var audited = recorder.IsAudited(request);
 
         var attributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>().ToArray();
 
@@ -61,9 +60,8 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                         currentAccess.SetAuditActor(
                             await accessService.GetAccessSnapshotAsync(userId, cancellationToken)
                         );
-                        await WriteDeniedAsync(
+                        await recorder.Denied(
                             request,
-                            propertyId,
                             AuditReasonCode.TargetNotFound,
                             cancellationToken
                         );
@@ -112,9 +110,8 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
             {
                 if (audited)
                 {
-                    await WriteDeniedAsync(
+                    await recorder.Denied(
                         request,
-                        propertyId,
                         AuditReasonCode.MissingCapability,
                         cancellationToken
                     );
@@ -131,25 +128,4 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
         }
         return await next(cancellationToken);
     }
-
-    // The actor is the request's audit actor, read before the denial.
-    private Task WriteDeniedAsync(
-        TRequest request,
-        Guid? propertyId,
-        string reason,
-        CancellationToken cancellationToken
-    ) =>
-        request is IAuditedRequest legacy
-            ? auditService.WriteDeniedAsync(
-                AuditEventFactory.Denied(
-                    legacy.AuditOperation,
-                    currentAccess.AuditActor,
-                    legacy.AuditResourceId,
-                    propertyId ?? legacy.AuditPropertyId,
-                    reason,
-                    workflowReference: legacy.AuditWorkflowReference
-                ),
-                cancellationToken
-            )
-            : recorder.Denied(request, reason, cancellationToken);
 }

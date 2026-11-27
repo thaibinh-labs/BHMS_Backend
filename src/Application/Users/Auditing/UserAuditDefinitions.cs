@@ -74,7 +74,6 @@ public sealed class UserAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.User,
             [IsActive, IsGlobalOwner, Profile, Assignments],
             businessReason: owner,
-            requiredCapability: Capabilities.AccessUsersManage,
             requiresReason: true,
             globalOnly: true
         );
@@ -83,7 +82,6 @@ public sealed class UserAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.User,
             [DisplayName],
             businessReason: owner,
-            requiredCapability: Capabilities.AccessUsersManage,
             requiresReason: true,
             globalOnly: true
         );
@@ -92,7 +90,6 @@ public sealed class UserAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.User,
             [IsActive],
             businessReason: owner,
-            requiredCapability: Capabilities.AccessUsersManage,
             requiresReason: true,
             globalOnly: true
         );
@@ -101,7 +98,6 @@ public sealed class UserAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.User,
             [],
             businessReason: owner,
-            requiredCapability: Capabilities.AccessUsersManage,
             requiresReason: true,
             globalOnly: true
         );

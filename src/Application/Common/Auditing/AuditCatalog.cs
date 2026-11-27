@@ -19,7 +19,7 @@ public sealed class AuditCatalog
     public AuditCatalog(
         IEnumerable<IAuditDefinitionProvider> providers,
         AuditVisibilityRequirement actorAccess,
-        Assembly? commands = null
+        IEnumerable<Type>? commands = null
     )
     {
         Validate(actorAccess);
@@ -28,17 +28,6 @@ public sealed class AuditCatalog
 
         foreach (var definition in providers.SelectMany(provider => provider.Definitions))
         {
-            if (
-                definition.RequiredCapability is { } capability
-                && !CapabilityCatalog.IsKnown(capability)
-            )
-            {
-                throw new ArgumentException(
-                    "Audit operations must use known capabilities.",
-                    nameof(providers)
-                );
-            }
-
             Validate(definition.BusinessReason);
 
             foreach (var field in definition.Fields.Values)
@@ -59,7 +48,7 @@ public sealed class AuditCatalog
         var byAction = definitions
             .Values.GroupBy(value => value.Action, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
-        _commands = (commands?.GetTypes() ?? [])
+        _commands = (commands ?? [])
             .Select(type => (Type: type, Audited: type.GetCustomAttribute<AuditedAttribute>()))
             .Where(value => value.Audited is not null)
             .ToFrozenDictionary(

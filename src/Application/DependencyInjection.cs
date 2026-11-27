@@ -5,7 +5,6 @@ using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
@@ -44,10 +43,6 @@ public static class DependencyInjection
         services.AddScoped<AuditScope>();
         services.AddScoped<IAuditScope>(services => services.GetRequiredService<AuditScope>());
         services.AddScoped<AuditRecorder>();
-        services.AddScoped<ApplicationAuditService>();
-        services.AddScoped<IAuditService>(services =>
-            services.GetRequiredService<ApplicationAuditService>()
-        );
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
         services
             .AddOptions<UseCaseObservabilityOptions>()
@@ -82,6 +77,6 @@ public static class DependencyInjection
                 new AccessAuditDefinitions(),
             ],
             AccessAuditDefinitions.RoleRead,
-            Assembly.GetExecutingAssembly()
+            Assembly.GetExecutingAssembly().GetTypes()
         );
 }

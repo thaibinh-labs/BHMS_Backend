@@ -6,7 +6,6 @@ using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Application.Users.Auditing;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
 using Shouldly;
@@ -17,7 +16,7 @@ public sealed class AuditWriteTests
 {
     private readonly Mock<IAuditEventWriter> _writer = new();
 
-    private ApplicationAuditService Service() =>
+    private Validating Service() =>
         new(
             new(
                 [
@@ -29,8 +28,7 @@ public sealed class AuditWriteTests
                 ],
                 AccessAuditDefinitions.RoleRead
             ),
-            _writer.Object,
-            NullLogger<ApplicationAuditService>.Instance
+            _writer.Object
         );
 
     [TestCase("unknown")]
@@ -48,14 +46,14 @@ public sealed class AuditWriteTests
         draft = invalid switch
         {
             "unknown" => draft with { Action = "unregistered.action" },
-            "metadata" => draft with { RequiredCapability = Capabilities.AccessUsersManage },
+            "metadata" => draft with { RequiredCapability = "unknown.capability" },
             "duplicate" => draft with
             {
                 Changes = [new("Name", null, "one"), new("Name", null, "two")],
             },
             "field" => draft with { Changes = [new("Secret", null, "credential-content")] },
             "marker" => draft with { Changes = [new("Address", "set", "sensitive-address")] },
-            "fixed" => AuditEventFactory.Succeeded(
+            "fixed" => Succeeded(
                 PropertyAuditDefinitions.For(AuditAction.CreateProperty),
                 draft.Actor,
                 draft.ResourceId!.Value,
@@ -88,7 +86,7 @@ public sealed class AuditWriteTests
     public async Task DenialsShouldHaveOnlyReasonAndMetadata()
     {
         var draft = Draft();
-        var denial = AuditEventFactory.Denied(
+        var denial = Denied(
             PropertyAuditDefinitions.For(AuditAction.UpdateProperty),
             draft.Actor,
             draft.ResourceId,
@@ -166,7 +164,7 @@ public sealed class AuditWriteTests
     public void LifecycleAndAccountReasonsShouldBeValidatedBeforeWriting()
     {
         var draft = Draft();
-        var lifecycle = AuditEventFactory.Succeeded(
+        var lifecycle = Succeeded(
             PropertyAuditDefinitions.For(AuditAction.DeactivateProperty),
             draft.Actor,
             draft.ResourceId!.Value,
@@ -193,9 +191,9 @@ public sealed class AuditWriteTests
                 {
                     ReasonCode = AuditReasonCode.MissingCapability,
                 },
-                UserAuditEvents.Succeeded(
-                    draft.Actor,
+                Succeeded(
                     UserAuditDefinitions.For(AuditAction.ResetUserPassword),
+                    draft.Actor,
                     draft.ResourceId.Value,
                     null,
                     []
@@ -259,7 +257,7 @@ public sealed class AuditWriteTests
         var draft = Draft();
         Service()
             .StageSucceeded(
-                AuditEventFactory.Succeeded(
+                Succeeded(
                     FloorAuditDefinitions.For(AuditAction.UpdateFloor),
                     draft.Actor,
                     draft.ResourceId!.Value,
@@ -274,11 +272,66 @@ public sealed class AuditWriteTests
     }
 
     private static AuditEventDraft Draft() =>
-        AuditEventFactory.Succeeded(
+        Succeeded(
             PropertyAuditDefinitions.For(AuditAction.UpdateProperty),
             new("User", Guid.NewGuid(), [], [Capabilities.PropertyRead]),
             Guid.NewGuid(),
             Guid.NewGuid(),
             PropertyAuditEvents.Updated(new("before", null, null), new("after", null, null))
         );
+
+    private static AuditEventDraft Succeeded(
+        AuditOperationDefinition operation,
+        AuditActorSnapshot actor,
+        Guid resourceId,
+        Guid? propertyId,
+        IReadOnlyCollection<AuditFieldChange> changes,
+        string? businessReason = null,
+        string? resourceReference = null
+    ) =>
+        new(
+            actor,
+            operation.Action,
+            Capabilities.PropertyManage,
+            operation.ResourceType,
+            resourceId,
+            propertyId,
+            null,
+            changes,
+            BusinessReason: businessReason,
+            ResourceReference: resourceReference
+        );
+
+    private static AuditEventDraft Denied(
+        AuditOperationDefinition operation,
+        AuditActorSnapshot actor,
+        Guid? resourceId,
+        Guid? propertyId,
+        string reasonCode
+    ) =>
+        new(
+            actor,
+            operation.Action,
+            Capabilities.PropertyManage,
+            operation.ResourceType,
+            resourceId,
+            propertyId,
+            null,
+            [],
+            reasonCode
+        );
+
+    // Validates the way AuditRecorder does before it hands an event to the writer.
+    private sealed class Validating(AuditCatalog catalog, IAuditEventWriter writer)
+    {
+        public void StageSucceeded(AuditEventDraft draft) =>
+            writer.StageSucceeded(
+                ValidatedAuditEvent.Prepare(draft, AuditOutcome.Succeeded, catalog)
+            );
+
+        public Task WriteDeniedAsync(AuditEventDraft draft) =>
+            writer.WriteDeniedAsync(
+                ValidatedAuditEvent.Prepare(draft, AuditOutcome.Denied, catalog)
+            );
+    }
 }

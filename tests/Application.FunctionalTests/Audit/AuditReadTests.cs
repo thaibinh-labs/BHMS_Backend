@@ -421,21 +421,19 @@ public sealed class AuditReadTests : TestBase
         var pendingContext =
             pendingScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await using var pendingTransaction = await pendingContext.Database.BeginTransactionAsync();
-        pendingScope
-            .ServiceProvider.GetRequiredService<IAuditService>()
-            .StageSucceeded(
-                new(
-                    new("User", owner, [], []),
-                    "property.update",
-                    Capabilities.PropertyManage,
-                    "Property",
-                    resource,
-                    p,
-                    null,
-                    []
-                )
-            );
-        await pendingContext.SaveChangesAsync();
+        await HistoricalAuditFixture.AppendAsync(
+            pendingContext,
+            new(
+                new("User", owner, [], []),
+                "property.update",
+                Capabilities.PropertyManage,
+                "Property",
+                resource,
+                p,
+                null,
+                []
+            )
+        );
         var first = (
             await SendAsync(
                 owner,

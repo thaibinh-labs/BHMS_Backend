@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Common.Security;
+
 namespace BHMS_Backend.Application.Common.Auditing;
 
 public sealed class ValidatedAuditEvent
@@ -88,7 +90,7 @@ public sealed class ValidatedAuditEvent
 
         if (
             !validActor
-            || draft.RequiredCapability != definition.RequiredCapability
+            || draft.RequiredCapability is { } capability && !CapabilityCatalog.IsKnown(capability)
             || draft.ResourceId == Guid.Empty
             || draft.PropertyId == Guid.Empty
             || definition.GlobalOnly && draft.PropertyId is not null

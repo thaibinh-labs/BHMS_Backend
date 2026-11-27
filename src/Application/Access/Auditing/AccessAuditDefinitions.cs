@@ -74,28 +74,24 @@ public sealed class AccessAuditDefinitions : IAuditDefinitionProvider
             AuditAction.ReplaceUserAccess,
             AuditResourceType.User,
             [IsGlobalOwner, Assignments],
-            requiredCapability: Capabilities.AccessUsersManage,
             globalOnly: true
         );
         yield return new(
             AuditAction.ReplacePropertyAccess,
             AuditResourceType.User,
             [RoleId, Grants],
-            requiredCapability: Capabilities.AccessUsersManage,
             requiresProperty: true
         );
         yield return new(
             AuditAction.CreateRole,
             AuditResourceType.Role,
             [CapabilitiesField],
-            requiredCapability: Capabilities.AccessRolesManage,
             requiresProperty: true
         );
         yield return new(
             AuditAction.SetRoleCapabilities,
             AuditResourceType.Role,
-            [CapabilitiesField, IsActive],
-            requiredCapability: Capabilities.AccessRolesManage
+            [CapabilitiesField, IsActive]
         );
     }
 }

@@ -106,14 +106,6 @@ public sealed class AuditedCommand
             throw Invalid(type, "has more than one capability");
         }
         var capability = authorize.SingleOrDefault()?.Capability;
-        if (
-            definition.RequiredCapability != capability
-            || reactivation is not null && reactivation.RequiredCapability != capability
-        )
-        {
-            throw Invalid(type, "is guarded by a capability its operation does not name");
-        }
-
         return new(
             definition,
             reactivation,

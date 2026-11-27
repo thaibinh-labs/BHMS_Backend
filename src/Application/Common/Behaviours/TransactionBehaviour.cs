@@ -2,7 +2,6 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Common.Behaviours;
 
@@ -16,9 +15,7 @@ namespace BHMS_Backend.Application.Common.Behaviours;
 public sealed class TransactionBehaviour<TRequest, TResponse>(
     IApplicationDbContext context,
     IDatabaseExceptionClassifier databaseExceptions,
-    IAuditService auditService,
     AuditRecorder recorder,
-    ICurrentAccess currentAccess,
     IFileStore files,
     PendingFileDeletes pendingFiles,
     IMutationCommitHook? commitHook = null
@@ -85,28 +82,13 @@ public sealed class TransactionBehaviour<TRequest, TResponse>(
         }
         if (response.IsFailure && response.Error.DenialReasonCode is { } reason)
         {
-            if (audited)
-            {
-                await recorder.Denied(request, reason, cancellationToken);
-                return response;
-            }
-            if (request is not IAuditedRequest legacy)
+            if (!audited)
             {
                 throw new InvalidOperationException(
                     "A business rejection with a reason code requires an audited request."
                 );
             }
-            await auditService.WriteDeniedAsync(
-                AuditEventFactory.Denied(
-                    legacy.AuditOperation,
-                    currentAccess.AuditActor,
-                    legacy.AuditResourceIsActor ? currentAccess.UserId : legacy.AuditResourceId,
-                    legacy.AuditPropertyId,
-                    reason,
-                    legacy.AuditWorkflowReference
-                ),
-                cancellationToken
-            );
+            await recorder.Denied(request, reason, cancellationToken);
         }
         return response;
     }

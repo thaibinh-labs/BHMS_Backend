@@ -53,8 +53,6 @@ public sealed class AuditOperationDefinition
 
     public AuditVisibilityRequirement BusinessReason { get; }
 
-    public string? RequiredCapability { get; }
-
     public bool VariableFields { get; }
 
     public bool RequiresReason { get; }
@@ -75,7 +73,6 @@ public sealed class AuditOperationDefinition
         IEnumerable<AuditFieldDefinition> fields,
         bool hasSafeResourceReference = false,
         AuditVisibilityRequirement? businessReason = null,
-        string? requiredCapability = null,
         bool variableFields = false,
         bool requiresReason = false,
         bool requiresProperty = false,
@@ -116,7 +113,6 @@ public sealed class AuditOperationDefinition
         Fields = byName.ToFrozenDictionary(StringComparer.Ordinal);
         HasSafeResourceReference = hasSafeResourceReference;
         BusinessReason = businessReason ?? AuditVisibilityRequirement.Denied;
-        RequiredCapability = requiredCapability;
         VariableFields = variableFields;
         RequiresReason = requiresReason;
         RequiresProperty = requiresProperty;

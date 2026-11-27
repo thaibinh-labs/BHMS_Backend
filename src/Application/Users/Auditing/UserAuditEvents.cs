@@ -5,25 +5,6 @@ namespace BHMS_Backend.Application.Users.Auditing;
 
 public static class UserAuditEvents
 {
-    public static AuditEventDraft Succeeded(
-        AuditActorSnapshot actor,
-        AuditOperationDefinition operation,
-        Guid userId,
-        string? reason,
-        IReadOnlyCollection<AuditFieldChange> changes
-    ) =>
-        AuditEventFactory.Succeeded(
-            operation,
-            actor,
-            userId,
-            null,
-            changes,
-            reason,
-            workflowReference: operation.Action == AuditAction.CreateUser
-                ? $"user-onboarding:{userId:D}"
-                : null
-        );
-
     public static AuditFieldChange[] Created(
         bool isOwner,
         IEnumerable<PropertyAccessAssignment> assignments

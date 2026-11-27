@@ -51,14 +51,12 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
             AuditAction.CreateFloor,
             AuditResourceType.Floor,
             [Code, Status],
-            requiredCapability: Capabilities.PropertyManage,
             requiresProperty: true
         );
         yield return new(
             AuditAction.UpdateFloor,
             AuditResourceType.Floor,
             [Name, DisplayOrder],
-            requiredCapability: Capabilities.PropertyManage,
             variableFields: true,
             requiresProperty: true
         );
@@ -68,7 +66,6 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
             [Status],
             hasSafeResourceReference: true,
             businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyManage,
             requiresReason: true,
             requiresProperty: true,
             requiresReference: true
@@ -79,7 +76,6 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
             [Status],
             hasSafeResourceReference: true,
             businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyManage,
             requiresReason: true,
             requiresProperty: true,
             requiresReference: true

@@ -19,7 +19,7 @@ public sealed class TransactionBehaviourTests
     private readonly List<string> _events = [];
     private Mock<IApplicationDbContext> _context = null!;
     private Mock<IDatabaseExceptionClassifier> _classifier = null!;
-    private Mock<IAuditService> _audit = null!;
+    private Mock<IAuditEventWriter> _writer = null!;
     private CurrentAccess _currentAccess = null!;
     private Mock<IFileStore> _files = null!;
     private PendingFileDeletes _pendingFiles = null!;
@@ -30,13 +30,19 @@ public sealed class TransactionBehaviourTests
         _events.Clear();
         _context = new Mock<IApplicationDbContext>(MockBehavior.Strict);
         _classifier = new Mock<IDatabaseExceptionClassifier>();
-        _audit = new Mock<IAuditService>(MockBehavior.Strict);
-        _audit
-            .Setup(audit =>
-                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>())
+        _writer = new Mock<IAuditEventWriter>(MockBehavior.Strict);
+        _writer
+            .Setup(writer =>
+                writer.WriteDeniedAsync(
+                    It.IsAny<ValidatedAuditEvent>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
             .Callback(() => _events.Add("deny"))
             .Returns(Task.CompletedTask);
+        _writer
+            .Setup(writer => writer.StageSucceeded(It.IsAny<ValidatedAuditEvent>()))
+            .Callback(() => _events.Add("stage"));
         _currentAccess = new CurrentAccess();
         _files = new Mock<IFileStore>(MockBehavior.Strict);
         _files
@@ -93,6 +99,16 @@ public sealed class TransactionBehaviourTests
 
         result.Value.ShouldBe(7);
         _events.ShouldBe(["begin", "handle", "save", "commit", "dispose"]);
+    }
+
+    [Test]
+    public async Task AuditedSuccessShouldStageItsEventBeforeSaving()
+    {
+        _currentAccess.SetUser(Guid.NewGuid());
+
+        await Run(new OwnAccountCommand(), () => Result<int>.Success(7));
+
+        _events.ShouldBe(["begin", "handle", "stage", "save", "commit", "dispose"]);
     }
 
     [Test]
@@ -154,15 +170,18 @@ public sealed class TransactionBehaviourTests
     public async Task ReasonedRejectionShouldBeAuditedAsDeniedAfterCleanup()
     {
         AuditEventDraft? denial = null;
-        _audit
-            .Setup(audit =>
-                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>())
+        _writer
+            .Setup(writer =>
+                writer.WriteDeniedAsync(
+                    It.IsAny<ValidatedAuditEvent>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
             .Callback(
-                (AuditEventDraft draft, CancellationToken _) =>
+                (ValidatedAuditEvent denied, CancellationToken _) =>
                 {
                     _events.Add("deny");
-                    denial = draft;
+                    denial = denied.Draft;
                 }
             )
             .Returns(Task.CompletedTask);
@@ -176,8 +195,8 @@ public sealed class TransactionBehaviourTests
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
         _events.ShouldBe(["begin", "handle", "rollback", "dispose", "clear", "deny"]);
         denial.ShouldNotBeNull();
-        denial.Actor.ShouldBeSameAs(Actor);
-        denial.ResourceId.ShouldBe(command.AuditResourceId);
+        denial.Actor.Id.ShouldBe(Actor.Id);
+        denial.ResourceId.ShouldBe(command.UserId);
         denial.ReasonCode.ShouldBe("stale_revision");
     }
 
@@ -185,17 +204,20 @@ public sealed class TransactionBehaviourTests
     public async Task OwnAccountRejectionShouldNameTheActorAsTheResource()
     {
         AuditEventDraft? denial = null;
-        _audit
-            .Setup(audit =>
-                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>())
+        _writer
+            .Setup(writer =>
+                writer.WriteDeniedAsync(
+                    It.IsAny<ValidatedAuditEvent>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
-            .Callback((AuditEventDraft draft, CancellationToken _) => denial = draft)
+            .Callback((ValidatedAuditEvent denied, CancellationToken _) => denial = denied.Draft)
             .Returns(Task.CompletedTask);
         var userId = Guid.NewGuid();
         _currentAccess.SetUser(userId);
 
         await Run(
-            new AuditedCommand(null, ResourceIsActor: true),
+            new OwnAccountCommand(),
             () => Result<int>.Failure(ApplicationErrors.Concurrency(denialReason: "stale_revision"))
         );
 
@@ -214,9 +236,12 @@ public sealed class TransactionBehaviourTests
                     )
             )
         );
-        _audit.Verify(
-            audit =>
-                audit.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>()),
+        _writer.Verify(
+            writer =>
+                writer.WriteDeniedAsync(
+                    It.IsAny<ValidatedAuditEvent>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -247,15 +272,7 @@ public sealed class TransactionBehaviourTests
         var behaviour = new TransactionBehaviour<string, Result<int>>(
             _context.Object,
             _classifier.Object,
-            _audit.Object,
-            new AuditRecorder(
-                new AuditCatalog([], AuditVisibilityRequirement.Owner),
-                Mock.Of<IAuditEventWriter>(),
-                _currentAccess,
-                new AuditScope(),
-                NullLogger<AuditRecorder>.Instance
-            ),
-            _currentAccess,
+            Recorder(),
             _files.Object,
             _pendingFiles
         );
@@ -271,15 +288,7 @@ public sealed class TransactionBehaviourTests
         new TransactionBehaviour<TRequest, Result<int>>(
             _context.Object,
             _classifier.Object,
-            _audit.Object,
-            new AuditRecorder(
-                new AuditCatalog([], AuditVisibilityRequirement.Owner),
-                Mock.Of<IAuditEventWriter>(),
-                _currentAccess,
-                new AuditScope(),
-                NullLogger<AuditRecorder>.Instance
-            ),
-            _currentAccess,
+            Recorder(),
             _files.Object,
             _pendingFiles
         ).Handle(
@@ -306,21 +315,26 @@ public sealed class TransactionBehaviourTests
         []
     );
 
-    private sealed record AuditedCommand(Guid? ResourceId, bool ResourceIsActor = false)
-        : ITransactionalRequest,
-            IAuditedRequest
-    {
-        public bool AuditResourceIsActor => ResourceIsActor;
+    private AuditRecorder Recorder() =>
+        new(
+            new AuditCatalog(
+                [new UserAuditDefinitions()],
+                AuditVisibilityRequirement.Owner,
+                [typeof(AuditedCommand), typeof(OwnAccountCommand)]
+            ),
+            _writer.Object,
+            _currentAccess,
+            new AuditScope(),
+            NullLogger<AuditRecorder>.Instance
+        );
 
-        public AuditOperationDefinition AuditOperation =>
-            UserAuditDefinitions.For(AuditAction.UpdateUserProfile);
+    [Audited(AuditAction.UpdateUserProfile)]
+    [Authorize(Capabilities.AccessUsersManage)]
+    private sealed record AuditedCommand(Guid UserId, string Reason = "Correction")
+        : ITransactionalRequest;
 
-        public Guid? AuditResourceId => ResourceId;
-
-        public Guid? AuditPropertyId => null;
-
-        public string? AuditWorkflowReference => null;
-    }
+    [Audited(AuditAction.ChangeUserPassword, ResourceIsActor = true)]
+    private sealed record OwnAccountCommand : ITransactionalRequest;
 
     private sealed record Command(
         IReadOnlyDictionary<string, Func<ApplicationError>>? Constraints = null

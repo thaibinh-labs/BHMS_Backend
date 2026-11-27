@@ -12,7 +12,6 @@ public sealed class AuditedCommandTests
         "test.update",
         AuditResourceType.Room,
         [],
-        requiredCapability: Capabilities.PropertyManage,
         allowsReason: true
     );
 
@@ -20,15 +19,13 @@ public sealed class AuditedCommandTests
         "test.reactivate",
         AuditResourceType.Room,
         [],
-        requiredCapability: Capabilities.PropertyManage,
         requiresReason: true
     );
 
     private static readonly AuditOperationDefinition s_silent = new(
         "test.silent",
         AuditResourceType.Room,
-        [],
-        requiredCapability: Capabilities.PropertyManage
+        []
     );
 
     [Test]
@@ -44,11 +41,7 @@ public sealed class AuditedCommandTests
         commands.ShouldNotBeEmpty();
         foreach (var command in commands)
         {
-            // Commands not yet moved to [Audited] are still audited by IAuditedRequest.
-            (
-                catalog.Command(command) is not null
-                || typeof(IAuditedRequest).IsAssignableFrom(command)
-            ).ShouldBeTrue(command.FullName);
+            catalog.Command(command).ShouldNotBeNull(command.FullName);
         }
     }
 
@@ -87,7 +80,6 @@ public sealed class AuditedCommandTests
     [TestCase(typeof(GoodCommand), "test.update", null, true, "resource twice")]
     [TestCase(typeof(GoodCommand), "test.silent", null, false, "does not record")]
     [TestCase(typeof(NoReasonCommand), "test.reactivate", null, false, "requires one")]
-    [TestCase(typeof(WrongCapabilityCommand), "test.update", null, false, "capability")]
     [TestCase(typeof(TextIdCommand), "test.update", null, false, "not a Guid")]
     public void ACommandThatBreaksTheConventionShouldBeRejected(
         Type type,
@@ -131,9 +123,6 @@ public sealed class AuditedCommandTests
 
     [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
     private sealed record NoReasonCommand(Guid RoomId) : ITransactionalRequest;
-
-    [Authorize(Capabilities.TenantManage, AuthorizationScope.Property)]
-    private sealed record WrongCapabilityCommand(Guid RoomId) : ITransactionalRequest;
 
     [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
     private sealed record TextIdCommand(string RoomId) : ITransactionalRequest;

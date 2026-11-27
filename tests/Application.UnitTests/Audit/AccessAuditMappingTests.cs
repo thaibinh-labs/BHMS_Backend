@@ -1,9 +1,6 @@
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using NUnit.Framework;
 using Shouldly;
 
@@ -68,29 +65,21 @@ public sealed class AccessAuditMappingTests
     {
         changes.ShouldBe(expected);
         var operation = AccessAuditDefinitions.For(action);
-        var writer = new Mock<IAuditEventWriter>();
-        var service = new ApplicationAuditService(
-            new AuditCatalog([new AccessAuditDefinitions()], AccessAuditDefinitions.RoleRead),
-            writer.Object,
-            NullLogger<ApplicationAuditService>.Instance
-        );
-        service.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                operation,
+        var validated = ValidatedAuditEvent.Prepare(
+            new AuditEventDraft(
                 AuditActorSnapshot.System,
+                operation.Action,
+                null,
+                operation.ResourceType,
                 s_property,
                 operation.GlobalOnly ? null : s_property,
+                null,
                 changes
-            )
+            ),
+            AuditOutcome.Succeeded,
+            new AuditCatalog([new AccessAuditDefinitions()], AccessAuditDefinitions.RoleRead)
         );
-        writer.Verify(
-            value =>
-                value.StageSucceeded(
-                    It.Is<ValidatedAuditEvent>(audit =>
-                        audit.Draft.Action == action && audit.Draft.Changes.SequenceEqual(expected)
-                    )
-                ),
-            Times.Once
-        );
+        validated.Draft.Action.ShouldBe(action);
+        validated.Draft.Changes.ShouldBe(expected);
     }
 }

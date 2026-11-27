@@ -1,11 +1,8 @@
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using NUnit.Framework;
 using Shouldly;
 
@@ -151,19 +148,6 @@ public sealed class PropertyAuditMappingTests
     )
     {
         changes.ShouldBe(expected);
-        var writer = new Mock<IAuditEventWriter>();
-        var service = new ApplicationAuditService(
-            new AuditCatalog(
-                [
-                    new PropertyAuditDefinitions(),
-                    new BuildingAuditDefinitions(),
-                    new FloorAuditDefinitions(),
-                ],
-                AuditVisibilityRequirement.Owner
-            ),
-            writer.Object,
-            NullLogger<ApplicationAuditService>.Instance
-        );
         var operation = action switch
         {
             AuditAction.CreateBuilding
@@ -176,25 +160,30 @@ public sealed class PropertyAuditMappingTests
             or AuditAction.ReactivateFloor => FloorAuditDefinitions.For(action),
             _ => PropertyAuditDefinitions.For(action),
         };
-        service.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                operation,
+        var validated = ValidatedAuditEvent.Prepare(
+            new AuditEventDraft(
                 AuditActorSnapshot.System,
+                operation.Action,
+                null,
+                operation.ResourceType,
                 Guid.NewGuid(),
                 Guid.NewGuid(),
+                null,
                 changes,
-                businessReason: operation.RequiresReason ? "Reason" : null,
-                resourceReference: operation.RequiresReference ? "R-1" : null
+                BusinessReason: operation.RequiresReason ? "Reason" : null,
+                ResourceReference: operation.RequiresReference ? "R-1" : null
+            ),
+            AuditOutcome.Succeeded,
+            new AuditCatalog(
+                [
+                    new PropertyAuditDefinitions(),
+                    new BuildingAuditDefinitions(),
+                    new FloorAuditDefinitions(),
+                ],
+                AuditVisibilityRequirement.Owner
             )
         );
-        writer.Verify(
-            value =>
-                value.StageSucceeded(
-                    It.Is<ValidatedAuditEvent>(audit =>
-                        audit.Draft.Action == action && audit.Draft.Changes.SequenceEqual(expected)
-                    )
-                ),
-            Times.Once
-        );
+        validated.Draft.Action.ShouldBe(action);
+        validated.Draft.Changes.ShouldBe(expected);
     }
 }

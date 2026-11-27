@@ -1,3 +1,4 @@
+using System.Reflection;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -39,7 +40,7 @@ public sealed class AuditRecorderTests
         var catalog = new AuditCatalog(
             [new TestDefinitions()],
             AuditVisibilityRequirement.Owner,
-            typeof(AuditRecorderTests).Assembly
+            typeof(AuditRecorderTests).GetNestedTypes(BindingFlags.NonPublic)
         );
         _recorder = new(catalog, _writer, access, _scope, NullLogger<AuditRecorder>.Instance);
     }
@@ -188,24 +189,12 @@ public sealed class AuditRecorderTests
                     Update,
                     AuditResourceType.Room,
                     [s_name],
-                    requiredCapability: Capabilities.PropertyManage,
                     variableFields: true,
                     allowsReason: true,
                     requiresProperty: true
                 ),
-                new(
-                    Create,
-                    AuditResourceType.Room,
-                    [s_name],
-                    requiredCapability: Capabilities.PropertyManage,
-                    allowsReference: true
-                ),
-                new(
-                    PropertyChange,
-                    AuditResourceType.Property,
-                    [],
-                    requiredCapability: Capabilities.PropertyManage
-                ),
+                new(Create, AuditResourceType.Room, [s_name], allowsReference: true),
+                new(PropertyChange, AuditResourceType.Property, []),
                 new(Own, AuditResourceType.User, [], globalOnly: true),
             ];
     }

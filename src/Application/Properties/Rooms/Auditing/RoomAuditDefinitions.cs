@@ -71,19 +71,12 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
             allowNullAfter: true
         );
     public static AuditOperationDefinition Create { get; } =
-        new(
-            AuditAction.CreateRoom,
-            AuditResourceType.Room,
-            [Code, Status],
-            requiredCapability: Capabilities.PropertyManage,
-            requiresProperty: true
-        );
+        new(AuditAction.CreateRoom, AuditResourceType.Room, [Code, Status], requiresProperty: true);
     public static AuditOperationDefinition Update { get; } =
         new(
             AuditAction.UpdateRoom,
             AuditResourceType.Room,
             [TypeLabel, Area, CurrentRentalAmount, Capacity, BuildingId, FloorId],
-            requiredCapability: Capabilities.PropertyManage,
             variableFields: true,
             requiresProperty: true
         );
@@ -101,7 +94,6 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
             [Status],
             hasSafeResourceReference: true,
             businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyManage,
             requiresReason: true,
             requiresProperty: true,
             requiresReference: true

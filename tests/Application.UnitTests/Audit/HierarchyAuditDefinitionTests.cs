@@ -12,102 +12,24 @@ public sealed class HierarchyAuditDefinitionTests
 {
     private static IEnumerable<TestCaseData> OperationCases()
     {
-        yield return new(
-            "Property",
-            AuditAction.CreateProperty,
-            "Code,Status",
-            Capabilities.PropertyCreate,
-            false,
-            false
-        );
+        yield return new("Property", AuditAction.CreateProperty, "Code,Status", false, false);
         yield return new(
             "Property",
             AuditAction.UpdateProperty,
             "Name,Address,Description",
-            Capabilities.PropertyManage,
             true,
             false
         );
-        yield return new(
-            "Property",
-            AuditAction.DeactivateProperty,
-            "Status",
-            Capabilities.PropertyCreate,
-            false,
-            true
-        );
-        yield return new(
-            "Property",
-            AuditAction.ReactivateProperty,
-            "Status",
-            Capabilities.PropertyCreate,
-            false,
-            true
-        );
-        yield return new(
-            "Building",
-            AuditAction.CreateBuilding,
-            "Code,Status",
-            Capabilities.PropertyManage,
-            false,
-            false
-        );
-        yield return new(
-            "Building",
-            AuditAction.UpdateBuilding,
-            "Name",
-            Capabilities.PropertyManage,
-            true,
-            false
-        );
-        yield return new(
-            "Building",
-            AuditAction.DeactivateBuilding,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
-        yield return new(
-            "Building",
-            AuditAction.ReactivateBuilding,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
-        yield return new(
-            "Floor",
-            AuditAction.CreateFloor,
-            "Code,Status",
-            Capabilities.PropertyManage,
-            false,
-            false
-        );
-        yield return new(
-            "Floor",
-            AuditAction.UpdateFloor,
-            "Name,DisplayOrder",
-            Capabilities.PropertyManage,
-            true,
-            false
-        );
-        yield return new(
-            "Floor",
-            AuditAction.DeactivateFloor,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
-        yield return new(
-            "Floor",
-            AuditAction.ReactivateFloor,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
+        yield return new("Property", AuditAction.DeactivateProperty, "Status", false, true);
+        yield return new("Property", AuditAction.ReactivateProperty, "Status", false, true);
+        yield return new("Building", AuditAction.CreateBuilding, "Code,Status", false, false);
+        yield return new("Building", AuditAction.UpdateBuilding, "Name", true, false);
+        yield return new("Building", AuditAction.DeactivateBuilding, "Status", false, true);
+        yield return new("Building", AuditAction.ReactivateBuilding, "Status", false, true);
+        yield return new("Floor", AuditAction.CreateFloor, "Code,Status", false, false);
+        yield return new("Floor", AuditAction.UpdateFloor, "Name,DisplayOrder", true, false);
+        yield return new("Floor", AuditAction.DeactivateFloor, "Status", false, true);
+        yield return new("Floor", AuditAction.ReactivateFloor, "Status", false, true);
     }
 
     [TestCaseSource(nameof(OperationCases))]
@@ -115,7 +37,6 @@ public sealed class HierarchyAuditDefinitionTests
         string resource,
         string action,
         string fields,
-        string capability,
         bool variable,
         bool lifecycle
     )
@@ -126,7 +47,6 @@ public sealed class HierarchyAuditDefinitionTests
         provider.Definitions.Single(value => value.Action == action).ShouldBeSameAs(definition);
         definition.Action.ShouldBe(action);
         definition.ResourceType.ShouldBe(resource);
-        definition.RequiredCapability.ShouldBe(capability);
         definition.Fields.Keys.Order().ShouldBe(fields.Split(',').Order());
         definition.VariableFields.ShouldBe(variable);
         definition.RequiresProperty.ShouldBeTrue();

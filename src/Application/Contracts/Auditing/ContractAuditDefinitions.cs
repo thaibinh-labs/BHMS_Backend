@@ -23,48 +23,28 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
         );
 
     public static AuditOperationDefinition Create { get; } =
-        new(
-            AuditAction.CreateContract,
-            AuditResourceType.Contract,
-            [],
-            requiredCapability: Capabilities.ContractManage,
-            requiresProperty: true
-        );
+        new(AuditAction.CreateContract, AuditResourceType.Contract, [], requiresProperty: true);
 
     public static AuditOperationDefinition Update { get; } =
         new(
             AuditAction.UpdateContract,
             AuditResourceType.Contract,
             [ChangedFields],
-            requiredCapability: Capabilities.ContractManage,
             variableFields: true,
             requiresProperty: true
         );
 
     public static AuditOperationDefinition Submit { get; } =
-        new(
-            AuditAction.SubmitContract,
-            AuditResourceType.Contract,
-            [],
-            requiredCapability: Capabilities.ContractManage,
-            requiresProperty: true
-        );
+        new(AuditAction.SubmitContract, AuditResourceType.Contract, [], requiresProperty: true);
 
     public static AuditOperationDefinition Revise { get; } =
-        new(
-            AuditAction.ReviseContract,
-            AuditResourceType.Contract,
-            [],
-            requiredCapability: Capabilities.ContractManage,
-            requiresProperty: true
-        );
+        new(AuditAction.ReviseContract, AuditResourceType.Contract, [], requiresProperty: true);
 
     public static AuditOperationDefinition SaveParticipants { get; } =
         new(
             AuditAction.SaveContractParticipants,
             AuditResourceType.Contract,
             [],
-            requiredCapability: Capabilities.ContractManage,
             requiresProperty: true
         );
 
@@ -83,7 +63,6 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             AuditAction.RecordContractDeposit,
             AuditResourceType.Contract,
             [DepositMethodField],
-            requiredCapability: Capabilities.DepositRecord,
             requiresProperty: true
         );
 
@@ -96,26 +75,18 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
                 Capabilities.DepositRecord,
                 Capabilities.ContractRead
             ),
-            requiredCapability: Capabilities.DepositRecord,
             requiresReason: true,
             requiresProperty: true
         );
 
     public static AuditOperationDefinition Activate { get; } =
-        new(
-            AuditAction.ActivateContract,
-            AuditResourceType.Contract,
-            [],
-            requiredCapability: Capabilities.ContractManage,
-            requiresProperty: true
-        );
+        new(AuditAction.ActivateContract, AuditResourceType.Contract, [], requiresProperty: true);
 
     public static AuditOperationDefinition ConfirmMoveIn { get; } =
         new(
             AuditAction.ConfirmContractMoveIn,
             AuditResourceType.Contract,
             [],
-            requiredCapability: Capabilities.ContractManage,
             requiresProperty: true
         );
 
@@ -137,7 +108,6 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
                 Capabilities.ContractManage,
                 Capabilities.ContractRead
             ),
-            requiredCapability: Capabilities.ContractManage,
             requiresReason: true,
             requiresProperty: true
         );
@@ -151,7 +121,6 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
                 Capabilities.ContractManage,
                 Capabilities.ContractRead
             ),
-            requiredCapability: Capabilities.ContractManage,
             requiresReason: true,
             requiresProperty: true
         );
@@ -161,7 +130,6 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             AuditAction.AddContractAttachment,
             AuditResourceType.Contract,
             [],
-            requiredCapability: Capabilities.ContractManage,
             requiresProperty: true
         );
 
@@ -170,7 +138,6 @@ public sealed class ContractAuditDefinitions : IAuditDefinitionProvider
             AuditAction.RemoveContractAttachment,
             AuditResourceType.Contract,
             [],
-            requiredCapability: Capabilities.ContractManage,
             requiresProperty: true
         );
 

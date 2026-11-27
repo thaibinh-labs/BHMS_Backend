@@ -60,14 +60,12 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             AuditAction.CreateProperty,
             AuditResourceType.Property,
             [Code, Status],
-            requiredCapability: Capabilities.PropertyCreate,
             requiresProperty: true
         );
         yield return new(
             AuditAction.UpdateProperty,
             AuditResourceType.Property,
             [Name, Address, Description],
-            requiredCapability: Capabilities.PropertyManage,
             variableFields: true,
             requiresProperty: true
         );
@@ -77,7 +75,6 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             [Status],
             hasSafeResourceReference: true,
             businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyCreate,
             requiresReason: true,
             requiresProperty: true,
             requiresReference: true
@@ -88,7 +85,6 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             [Status],
             hasSafeResourceReference: true,
             businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyCreate,
             requiresReason: true,
             requiresProperty: true,
             requiresReference: true

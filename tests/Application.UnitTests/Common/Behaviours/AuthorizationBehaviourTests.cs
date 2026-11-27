@@ -1,6 +1,7 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
@@ -23,7 +24,7 @@ public class AuthorizationBehaviourTests
 
     private readonly Mock<IAccessReader> _accessService = new();
 
-    private readonly Mock<IAuditService> _auditService = new();
+    private readonly Mock<IAuditEventWriter> _writer = new();
 
     private CurrentAccess _currentAccess = new();
 
@@ -33,7 +34,7 @@ public class AuthorizationBehaviourTests
         _currentAccess = new();
         _user.Reset();
         _accessService.Reset();
-        _auditService.Reset();
+        _writer.Reset();
         _user.SetupGet(user => user.Id).Returns(ActorId);
     }
 
@@ -174,15 +175,15 @@ public class AuthorizationBehaviourTests
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
 
-        _auditService.Verify(
-            service =>
-                service.WriteDeniedAsync(
-                    It.Is<AuditEventDraft>(draft =>
-                        draft.Actor == actor
-                        && draft.Action == "property.update"
-                        && draft.ResourceId == ResourceId
-                        && draft.ReasonCode == AuditReasonCode.MissingCapability
-                        && draft.Changes.Count == 0
+        _writer.Verify(
+            writer =>
+                writer.WriteDeniedAsync(
+                    It.Is<ValidatedAuditEvent>(denied =>
+                        denied.Draft.Actor.Id == actor.Id
+                        && denied.Draft.Action == "property.update"
+                        && denied.Draft.ResourceId == ResourceId
+                        && denied.Draft.ReasonCode == AuditReasonCode.MissingCapability
+                        && denied.Draft.Changes.Count == 0
                     ),
                     It.IsAny<CancellationToken>()
                 ),
@@ -365,20 +366,20 @@ public class AuthorizationBehaviourTests
             )
             .ReturnsAsync(new AuditActorSnapshot(AuditActorKind.User, ActorId, [], []));
         (
-            await CreateBehaviour<MixedScopeRequest>()
+            await CreateBehaviour<HiddenPropertyRequest>()
                 .Handle(
-                    new MixedScopeRequest(ResourceId),
+                    new HiddenPropertyRequest(ResourceId),
                     _ => Task.FromResult(Result<string>.Success("handled")),
                     CancellationToken.None
                 )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.NotFound);
-        _auditService.Verify(
-            service =>
-                service.WriteDeniedAsync(
-                    It.Is<AuditEventDraft>(draft =>
-                        draft.PropertyId == ResourceId
-                        && draft.ReasonCode == AuditReasonCode.TargetNotFound
-                        && draft.Changes.Count == 0
+        _writer.Verify(
+            writer =>
+                writer.WriteDeniedAsync(
+                    It.Is<ValidatedAuditEvent>(denied =>
+                        denied.Draft.PropertyId == ResourceId
+                        && denied.Draft.ReasonCode == AuditReasonCode.TargetNotFound
+                        && denied.Draft.Changes.Count == 0
                     ),
                     It.IsAny<CancellationToken>()
                 ),
@@ -388,21 +389,13 @@ public class AuthorizationBehaviourTests
 
     [Authorize(Capabilities.PropertyRead, AuthorizationScope.Property)]
     [Authorize(Capabilities.AccessUsersManage, AuthorizationScope.Global)]
-    private sealed record MixedScopeRequest(Guid PropertyId) : IPropertyRequest, IAuditedRequest
-    {
-        public AuditOperationDefinition AuditOperation =>
-            new("access.mixed", "Property", [], requiredCapability: Capabilities.AccessUsersManage);
+    private sealed record MixedScopeRequest(Guid PropertyId) : IPropertyRequest;
 
-        public string AuditAction => "access.mixed";
-
-        public string AuditResourceType => "Property";
-
-        public Guid? AuditResourceId => PropertyId;
-
-        public Guid? AuditPropertyId => PropertyId;
-
-        public string? AuditWorkflowReference => null;
-    }
+    [Audited(AuditActions.UpdateProperty)]
+    [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
+    private sealed record HiddenPropertyRequest(Guid PropertyId)
+        : IPropertyRequest,
+            ITransactionalRequest;
 
     private AuthorizationBehaviour<TRequest, Result<string>> CreateBehaviour<TRequest>()
         where TRequest : notnull
@@ -410,10 +403,13 @@ public class AuthorizationBehaviourTests
         return new AuthorizationBehaviour<TRequest, Result<string>>(
             _user.Object,
             _accessService.Object,
-            _auditService.Object,
             new AuditRecorder(
-                new AuditCatalog([], AuditVisibilityRequirement.Owner),
-                Mock.Of<IAuditEventWriter>(),
+                new AuditCatalog(
+                    [new PropertyAuditDefinitions()],
+                    AuditVisibilityRequirement.Owner,
+                    [typeof(AuditedPropertyRequest), typeof(HiddenPropertyRequest)]
+                ),
+                _writer.Object,
                 _currentAccess,
                 new AuditScope(),
                 NullLogger<AuditRecorder>.Instance
@@ -433,21 +429,8 @@ public class AuthorizationBehaviourTests
     [Authorize("unknown.capability")]
     private sealed record UnknownCapabilityRequest;
 
+    [Audited(AuditActions.UpdateProperty)]
     [Authorize(Capabilities.PropertyManage)]
-    private sealed record AuditedPropertyRequest(Guid ResourceId, string SensitivePayload)
-        : IAuditedRequest
-    {
-        public AuditOperationDefinition AuditOperation =>
-            PropertyAuditDefinitions.For(AuditActions.UpdateProperty);
-
-        public string AuditAction => "property.update";
-
-        public string AuditResourceType => "Property";
-
-        public Guid? AuditResourceId => ResourceId;
-
-        public Guid? AuditPropertyId => null;
-
-        public string? AuditWorkflowReference => null;
-    }
+    private sealed record AuditedPropertyRequest(Guid PropertyId, string SensitivePayload)
+        : ITransactionalRequest;
 }
