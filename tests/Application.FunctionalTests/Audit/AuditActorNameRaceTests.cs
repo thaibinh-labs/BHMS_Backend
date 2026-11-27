@@ -102,7 +102,7 @@ public sealed class AuditActorNameRaceTests : TestBase
                 new AuditIdentityEnricher(
                     store,
                     services.GetRequiredService<IAccessReader>(),
-                    services.GetRequiredService<AuditContractCatalog>()
+                    services.GetRequiredService<AuditCatalog>()
                 ),
                 new AccessAuditReferenceEnricher(
                     store,
@@ -121,7 +121,7 @@ public sealed class AuditActorNameRaceTests : TestBase
                 new AuditIdentityEnricher(
                     store,
                     services.GetRequiredService<IAccessReader>(),
-                    services.GetRequiredService<AuditContractCatalog>()
+                    services.GetRequiredService<AuditCatalog>()
                 )
             ).Handle(new(), CancellationToken.None);
             result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);

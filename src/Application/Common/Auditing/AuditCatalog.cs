@@ -1,22 +1,25 @@
 using System.Collections.Frozen;
+using System.Reflection;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Common.Auditing;
 
-public sealed class AuditContractCatalog
+public sealed class AuditCatalog
 {
     private readonly FrozenDictionary<
         (string Action, string ResourceType),
         AuditOperationDefinition
     > _definitions;
+    private readonly FrozenDictionary<Type, AuditedCommand> _commands;
 
     public AuditVisibilityRequirement ActorAccess { get; }
 
     public AuditFilterOptions Options { get; }
 
-    public AuditContractCatalog(
+    public AuditCatalog(
         IEnumerable<IAuditDefinitionProvider> providers,
-        AuditVisibilityRequirement actorAccess
+        AuditVisibilityRequirement actorAccess,
+        Assembly? commands = null
     )
     {
         Validate(actorAccess);
@@ -53,6 +56,21 @@ public sealed class AuditContractCatalog
         }
 
         _definitions = definitions.ToFrozenDictionary();
+        var byAction = definitions
+            .Values.GroupBy(value => value.Action, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
+        _commands = (commands?.GetTypes() ?? [])
+            .Select(type => (Type: type, Audited: type.GetCustomAttribute<AuditedAttribute>()))
+            .Where(value => value.Audited is not null)
+            .ToFrozenDictionary(
+                value => value.Type,
+                value =>
+                    AuditedCommand.Create(
+                        value.Type,
+                        value.Audited!,
+                        action => byAction.GetValueOrDefault(action) is [var single] ? single : null
+                    )
+            );
         Options = new(
             Array.AsReadOnly(
                 definitions
@@ -86,6 +104,9 @@ public sealed class AuditContractCatalog
             )
         );
     }
+
+    /// <summary>The audit declaration of a command type, or null when it is not audited.</summary>
+    public AuditedCommand? Command(Type type) => _commands.GetValueOrDefault(type);
 
     public AuditOperationDefinition? Find(string action, string resourceType) =>
         _definitions.GetValueOrDefault((action, resourceType));

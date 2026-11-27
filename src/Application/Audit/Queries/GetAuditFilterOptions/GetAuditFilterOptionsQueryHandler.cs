@@ -6,7 +6,7 @@ namespace BHMS_Backend.Application.Audit;
 
 public sealed class GetAuditFilterOptionsQueryHandler(
     AuditReadAccess readAccess,
-    AuditContractCatalog catalog,
+    AuditCatalog catalog,
     IMapper mapper
 ) : IRequestHandler<GetAuditFilterOptionsQuery, Result<AuditFilterOptionsDto>>
 {

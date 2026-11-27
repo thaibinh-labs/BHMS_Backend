@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Audit;
 public sealed class AuditIdentityEnricher(
     IAuditReadStore store,
     IAccessReader access,
-    AuditContractCatalog catalog
+    AuditCatalog catalog
 )
 {
     public async Task<AuditSummaryDto[]> EnrichAsync(

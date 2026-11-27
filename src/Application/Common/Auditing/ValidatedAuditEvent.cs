@@ -15,7 +15,7 @@ public sealed class ValidatedAuditEvent
     internal static ValidatedAuditEvent Prepare(
         AuditEventDraft draft,
         string outcome,
-        AuditContractCatalog catalog
+        AuditCatalog catalog
     )
     {
         ArgumentNullException.ThrowIfNull(draft);

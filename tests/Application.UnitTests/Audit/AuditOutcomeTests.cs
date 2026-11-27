@@ -167,11 +167,11 @@ public sealed class AuditOutcomeTests
             _store.Object,
             _readAccess,
             _search,
-            new AuditReadProjector(new AuditContractCatalog([], AuditVisibilityRequirement.Denied)),
+            new AuditReadProjector(new AuditCatalog([], AuditVisibilityRequirement.Denied)),
             new AuditIdentityEnricher(
                 _store.Object,
                 _access.Object,
-                new AuditContractCatalog([], AuditVisibilityRequirement.Denied)
+                new AuditCatalog([], AuditVisibilityRequirement.Denied)
             )
         );
 }

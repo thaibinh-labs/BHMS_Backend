@@ -302,7 +302,7 @@ public sealed class AccessAuditReferenceEnricherTests
             );
         var user = new Mock<IUser>();
         user.SetupGet(value => value.Id).Returns(_reader);
-        var catalog = new AuditContractCatalog(
+        var catalog = new AuditCatalog(
             [new UserAuditDefinitions(), new AccessAuditDefinitions()],
             AccessAuditDefinitions.RoleRead
         );

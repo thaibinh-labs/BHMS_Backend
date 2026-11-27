@@ -4,7 +4,7 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Audit.Visibility;
 
-public sealed class AuditReadProjector(AuditContractCatalog catalog)
+public sealed class AuditReadProjector(AuditCatalog catalog)
 {
     public AuditSummaryDto Summary(AuditSummaryDto value) =>
         ProjectSummary(value, catalog.Find(value.Action, value.ResourceType));

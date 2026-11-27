@@ -192,7 +192,7 @@ public sealed class HierarchyAuditDefinitionTests
             .Distinct()
             .Count()
             .ShouldBe(12);
-        var catalog = new AuditContractCatalog(providers, AuditVisibilityRequirement.Owner);
+        var catalog = new AuditCatalog(providers, AuditVisibilityRequirement.Owner);
         foreach (var definition in definitions)
         {
             catalog.Find(definition.Action, definition.ResourceType).ShouldBeSameAs(definition);
@@ -220,7 +220,7 @@ public sealed class HierarchyAuditDefinitionTests
         catalog.Options.Outcomes.Select(option => option.Code).ShouldBe(["Succeeded", "Denied"]);
         catalog.Options.ActorKinds.Select(option => option.Code).ShouldBe(["User", "System"]);
         Should.Throw<ArgumentException>(() =>
-            new AuditContractCatalog(
+            new AuditCatalog(
                 [.. providers, new BuildingAuditDefinitions()],
                 AuditVisibilityRequirement.Owner
             )

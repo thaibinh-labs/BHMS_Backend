@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace BHMS_Backend.Application.Common.Auditing;
 
 public sealed class ApplicationAuditService(
-    AuditContractCatalog catalog,
+    AuditCatalog catalog,
     IAuditEventWriter writer,
     ILogger<ApplicationAuditService> logger
 ) : IAuditService

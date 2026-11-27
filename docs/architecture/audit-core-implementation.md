@@ -14,7 +14,7 @@ Implementation date: 2026-10-14. This follows the selected plan to centralize au
 
 ```mermaid
 flowchart TD
-    D[Module audit definitions and typed fields] --> C[Immutable AuditContractCatalog]
+    D[Module audit definitions and typed fields] --> C[Immutable AuditCatalog]
     D --> F[Module payload factories]
     F --> E[AuditEventFactory]
     E --> S[IAuditService: ApplicationAuditService]
@@ -33,7 +33,7 @@ flowchart TD
 | Resource-owned `*AuditDefinitions.cs` under Application modules and hierarchy resources | Operation inventory and typed field definitions; all 23 existing actions |
 | Resource-owned `*AuditEvents.cs` beside their definitions | Compare business state where applicable and encode minimal field values once |
 | `AuditEventFactory` and `IAuditedRequest.AuditOperation` | Derive event metadata from the same canonical operation for success and denial |
-| `AuditContractCatalog` | Validate definitions at Application registration; provide immutable lookups to writes, projection, and filter options |
+| `AuditCatalog` | Validate definitions at Application registration; provide immutable lookups to writes, projection, and filter options |
 | `ApplicationAuditService` and `ValidatedAuditEvent` | Validate new writes, copy mutable input collections, and expose only validated envelopes to the writer |
 | `Infrastructure/Auditing/AuditEventWriter.cs` | Generate UUID v7/UTC/trace metadata, preserve JSON serialization, and persist using the appropriate existing context |
 | `Application/Audit/Visibility/AuditReadProjector.cs` | Apply current reader policy to historical values without performing I/O |

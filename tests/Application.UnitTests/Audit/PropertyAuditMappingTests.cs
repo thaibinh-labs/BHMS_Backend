@@ -153,7 +153,7 @@ public sealed class PropertyAuditMappingTests
         changes.ShouldBe(expected);
         var writer = new Mock<IAuditEventWriter>();
         var service = new ApplicationAuditService(
-            new AuditContractCatalog(
+            new AuditCatalog(
                 [
                     new PropertyAuditDefinitions(),
                     new BuildingAuditDefinitions(),

@@ -38,22 +38,8 @@ public static class DependencyInjection
         services.AddScoped<AuditSearchNormalizer>();
         services.AddScoped<AuditIdentityEnricher>();
         services.AddScoped<AccessAuditReferenceEnricher>();
-        // Construct now so invalid or duplicate definitions fail before serving requests.
-        services.AddSingleton(
-            new AuditContractCatalog(
-                [
-                    new PropertyAuditDefinitions(),
-                    new BuildingAuditDefinitions(),
-                    new FloorAuditDefinitions(),
-                    new RoomAuditDefinitions(),
-                    new TenantAuditDefinitions(),
-                    new ContractAuditDefinitions(),
-                    new UserAuditDefinitions(),
-                    new AccessAuditDefinitions(),
-                ],
-                AccessAuditDefinitions.RoleRead
-            )
-        );
+        // Construct now so invalid definitions or audited commands fail before serving requests.
+        services.AddSingleton(CreateAuditCatalog());
         services.AddSingleton<AuditReadProjector>();
         services.AddScoped<ApplicationAuditService>();
         services.AddScoped<IAuditService>(services =>
@@ -79,4 +65,20 @@ public static class DependencyInjection
         });
         return services;
     }
+
+    internal static AuditCatalog CreateAuditCatalog() =>
+        new AuditCatalog(
+            [
+                new PropertyAuditDefinitions(),
+                new BuildingAuditDefinitions(),
+                new FloorAuditDefinitions(),
+                new RoomAuditDefinitions(),
+                new TenantAuditDefinitions(),
+                new ContractAuditDefinitions(),
+                new UserAuditDefinitions(),
+                new AccessAuditDefinitions(),
+            ],
+            AccessAuditDefinitions.RoleRead,
+            Assembly.GetExecutingAssembly()
+        );
 }

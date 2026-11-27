@@ -70,10 +70,7 @@ public sealed class AccessAuditMappingTests
         var operation = AccessAuditDefinitions.For(action);
         var writer = new Mock<IAuditEventWriter>();
         var service = new ApplicationAuditService(
-            new AuditContractCatalog(
-                [new AccessAuditDefinitions()],
-                AccessAuditDefinitions.RoleRead
-            ),
+            new AuditCatalog([new AccessAuditDefinitions()], AccessAuditDefinitions.RoleRead),
             writer.Object,
             NullLogger<ApplicationAuditService>.Instance
         );

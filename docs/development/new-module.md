@@ -38,7 +38,7 @@ docs/integration/<module>/                 the HTTP contract
    before filters, counts and paging.
 4. Writes: go through `MutationExecutor`, so the change and its success audit commit together.
 5. Audit: add the action constants to `AuditAction`, a definitions class, and register it in the
-   `AuditContractCatalog` list in `Application/DependencyInjection.cs`. The catalog fails at
+   `AuditCatalog` list in `Application/DependencyInjection.cs`. The catalog fails at
    startup when a definition is invalid.
 6. Errors and messages: expected failures return `Result` with codes from the
    [API error contract](../integration/api-error-contract.md). Every message has an English and a

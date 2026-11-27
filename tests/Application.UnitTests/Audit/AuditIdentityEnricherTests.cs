@@ -15,7 +15,7 @@ namespace BHMS_Backend.Application.UnitTests.Audit;
 
 public sealed class AuditIdentityEnricherTests
 {
-    private static readonly AuditContractCatalog s_catalog = new(
+    private static readonly AuditCatalog s_catalog = new(
         [new PropertyAuditDefinitions(), new UserAuditDefinitions(), new AccessAuditDefinitions()],
         AccessAuditDefinitions.RoleRead
     );

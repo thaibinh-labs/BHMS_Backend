@@ -416,7 +416,7 @@ public sealed class AuditVisibilityTests
     {
         var definition = new AuditOperationDefinition("sample.action", "Sample", []);
         Should.Throw<ArgumentException>(() =>
-            new AuditContractCatalog(
+            new AuditCatalog(
                 [new SampleProvider(definition), new SampleProvider(definition)],
                 AuditVisibilityRequirement.Denied
             )
@@ -446,7 +446,7 @@ public sealed class AuditVisibilityTests
             businessReason: location == "reason" ? unknown : null
         );
         Should.Throw<ArgumentException>(() =>
-            new AuditContractCatalog(
+            new AuditCatalog(
                 [new SampleProvider(definition)],
                 location == "actor" ? unknown : AuditVisibilityRequirement.Denied
             )
@@ -462,7 +462,7 @@ public sealed class AuditVisibilityTests
             [new("Value", AuditVisibilityRequirement.AuditReader)],
             hasSafeResourceReference: true
         );
-        var catalog = new AuditContractCatalog(
+        var catalog = new AuditCatalog(
             [new SampleProvider(definition)],
             AuditVisibilityRequirement.Owner
         );
@@ -474,7 +474,7 @@ public sealed class AuditVisibilityTests
         catalog.Options.Actions.Single().Code.ShouldBe("sample.action");
     }
 
-    private static AuditContractCatalog Catalog() =>
+    private static AuditCatalog Catalog() =>
         new(
             [
                 new PropertyAuditDefinitions(),

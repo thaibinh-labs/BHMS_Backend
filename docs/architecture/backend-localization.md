@@ -66,7 +66,7 @@ or per-language Designer classes are needed. Standard ResourceManager fallback r
 build tests require exact Vietnamese coverage so fallback does not hide missing translations.
 
 [`AuditDisplayMessages`](../../src/Application/Audit/Messages/AuditDisplayMessages.resx) remains
-neutral English. `AuditContractCatalog` builds fallback labels once as a singleton. Clients
+neutral English. `AuditCatalog` builds fallback labels once as a singleton. Clients
 translate known codes, then use the neutral label or original code. Recorded values, custom
 names, business reasons, capability keys, resource names, and identifiers are never translated.
 
