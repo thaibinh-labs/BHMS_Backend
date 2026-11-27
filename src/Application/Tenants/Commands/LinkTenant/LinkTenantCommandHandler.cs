@@ -7,7 +7,6 @@ namespace BHMS_Backend.Application.Tenants.Commands.LinkTenant;
 
 public sealed class LinkTenantCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
     TimeProvider timeProvider,
     ICurrentAccess access
 ) : IRequestHandler<LinkTenantCommand, Result<TenantUpdatedDto>>
@@ -56,15 +55,6 @@ public sealed class LinkTenantCommandHandler(
         // Added explicitly: a link with a preset key found through the Tenant reads as existing.
         context.TenantPropertyLinks.Add(link);
         context.SetOriginalVersion(tenant, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                tenant.Id,
-                request.PropertyId,
-                []
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantUpdatedDto>.Success(

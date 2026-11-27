@@ -1,7 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Auditing;
 using BHMS_Backend.Domain.Tenants;
 
@@ -9,9 +8,8 @@ namespace BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 
 public sealed class CreateTenantCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
-    TimeProvider timeProvider,
-    ICurrentAccess access
+    IAuditScope audit,
+    TimeProvider timeProvider
 ) : IRequestHandler<CreateTenantCommand, Result<TenantCreatedDto>>
 {
     public async Task<Result<TenantCreatedDto>> Handle(
@@ -53,15 +51,10 @@ public sealed class CreateTenantCommandHandler(
             timeProvider.GetUtcNow()
         );
         context.Tenants.Add(tenant);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                tenant.Id,
-                request.PropertyId,
-                [TenantAuditDefinitions.HasIdentityDocument.Change(null, document is not null)]
-            )
-        );
+        audit.Resource(tenant.Id);
+        audit.Change([
+            TenantAuditDefinitions.HasIdentityDocument.Change(null, document is not null),
+        ]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantCreatedDto>.Success(

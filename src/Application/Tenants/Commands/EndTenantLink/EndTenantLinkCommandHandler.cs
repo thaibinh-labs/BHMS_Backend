@@ -1,16 +1,13 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Contracts;
 
 namespace BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
 
 public sealed class EndTenantLinkCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
-    TimeProvider timeProvider,
-    ICurrentAccess access
+    TimeProvider timeProvider
 ) : IRequestHandler<EndTenantLinkCommand, Result<TenantUpdatedDto>>
 {
     public async Task<Result<TenantUpdatedDto>> Handle(
@@ -69,18 +66,6 @@ public sealed class EndTenantLinkCommandHandler(
 
         tenant.EndLink(request.PropertyId, timeProvider.GetUtcNow());
         context.SetOriginalVersion(tenant, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                tenant.Id,
-                request.PropertyId,
-                [],
-                businessReason: string.IsNullOrWhiteSpace(request.Reason)
-                    ? null
-                    : request.Reason.Trim()
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantUpdatedDto>.Success(

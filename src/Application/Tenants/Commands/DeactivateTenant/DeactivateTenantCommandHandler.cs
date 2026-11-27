@@ -9,7 +9,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.DeactivateTenant;
 
 public sealed class DeactivateTenantCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
+    IAuditScope audit,
     TimeProvider timeProvider,
     ICurrentAccess access
 ) : IRequestHandler<DeactivateTenantCommand, Result<TenantUpdatedDto>>
@@ -50,6 +50,7 @@ public sealed class DeactivateTenantCommandHandler(
         if (tenant.Status == TenantStatus.Inactive)
         {
             // Already inactive: no second effect and no second audit.
+            audit.Skip();
             // Saved here so the response carries the new version.
             await context.SaveChangesAsync(cancellationToken);
             return Result<TenantUpdatedDto>.Success(
@@ -64,6 +65,7 @@ public sealed class DeactivateTenantCommandHandler(
 
         if (tenant.Deactivate(timeProvider.GetUtcNow()) != LifecycleTransitionOutcome.Succeeded)
         {
+            audit.Skip();
             // Saved here so the response carries the new version.
             await context.SaveChangesAsync(cancellationToken);
             return Result<TenantUpdatedDto>.Success(
@@ -71,16 +73,6 @@ public sealed class DeactivateTenantCommandHandler(
             );
         }
         context.SetOriginalVersion(tenant, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                tenant.Id,
-                request.PropertyId,
-                [],
-                businessReason: request.Reason.Trim()
-            )
-        );
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantUpdatedDto>.Success(

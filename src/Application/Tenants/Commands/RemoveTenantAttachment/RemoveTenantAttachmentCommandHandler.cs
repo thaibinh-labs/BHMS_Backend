@@ -9,7 +9,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.RemoveTenantAttachment;
 
 public sealed class RemoveTenantAttachmentCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
+    IAuditScope audit,
     TimeProvider timeProvider,
     ICurrentAccess access,
     PendingFileDeletes pendingFiles
@@ -64,15 +64,7 @@ public sealed class RemoveTenantAttachmentCommandHandler(
         pendingFiles.AfterCommit(removed.BlobKey);
         context.TenantAttachments.Remove(removed);
         context.SetOriginalVersion(tenant, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                tenant.Id,
-                request.PropertyId,
-                [TenantAuditDefinitions.Side.Change(null, request.Side)]
-            )
-        );
+        audit.Change([TenantAuditDefinitions.Side.Change(null, request.Side)]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantUpdatedDto>.Success(

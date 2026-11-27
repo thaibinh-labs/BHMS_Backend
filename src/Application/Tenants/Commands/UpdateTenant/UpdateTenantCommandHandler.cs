@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 
 public sealed class UpdateTenantCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
+    IAuditScope audit,
     TimeProvider timeProvider,
     ICurrentAccess access,
     PendingFileDeletes pendingFiles
@@ -106,6 +106,7 @@ public sealed class UpdateTenantCommandHandler(
         var changed = before.ChangedFieldsTo(TenantProfileAuditSnapshot.Capture(tenant));
         if (changed.Count == 0)
         {
+            audit.Skip();
             // Reassigned equal nested values would still write the row and raise the version.
             context.ClearTracking();
             // Saved here so the response carries the new version.
@@ -145,16 +146,7 @@ public sealed class UpdateTenantCommandHandler(
                 TenantAuditDefinitions.PreviousDocumentNumber.Change(previous.Number, null)
             );
         }
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                tenant.Id,
-                request.PropertyId,
-                changes,
-                businessReason: request.Reason.Trim()
-            )
-        );
+        audit.Change(changes);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantUpdatedDto>.Success(

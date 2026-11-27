@@ -11,7 +11,7 @@ namespace BHMS_Backend.Application.Tenants.Commands.SetTenantAttachment;
 
 public sealed class SetTenantAttachmentCommandHandler(
     IApplicationDbContext context,
-    IAuditService auditService,
+    IAuditScope audit,
     IFileStore files,
     TimeProvider timeProvider,
     ICurrentAccess access,
@@ -97,15 +97,7 @@ public sealed class SetTenantAttachmentCommandHandler(
             pendingFiles.AfterCommit(replacedKey);
         }
         context.SetOriginalVersion(tenant, request.Version);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                request.AuditOperation,
-                access.AuditActor,
-                tenant.Id,
-                request.PropertyId,
-                [TenantAuditDefinitions.Side.Change(null, request.Side)]
-            )
-        );
+        audit.Change([TenantAuditDefinitions.Side.Change(null, request.Side)]);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<TenantUpdatedDto>.Success(

@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 using BHMS_Backend.Domain.Constants;
@@ -82,8 +81,7 @@ public sealed class TenantReplayAndLimitTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = scope.ServiceProvider;
-            ((TestAuditService)services.GetRequiredService<IAuditService>()).Override =
-                new RejectingAuditService();
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 services
                     .GetRequiredService<ISender>()
@@ -295,16 +293,5 @@ public sealed class TenantReplayAndLimitTests : TestBase
                 messages.Enqueue($"{formatter(state, exception)} {values} {exception}");
             }
         }
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent) =>
-            throw new InvalidOperationException("Injected audit failure.");
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        ) => throw new InvalidOperationException("Injected audit failure.");
     }
 }
