@@ -13,18 +13,18 @@ namespace BHMS_Backend.Application.FunctionalTests.Support;
 
 /// <summary>
 /// Sends Access administration through the pipeline in one caller-owned scope, so a test can swap
-/// the audit service or arm the scope's user manager with a failing validator.
+/// the audit writer or arm the scope's user manager with a failing validator.
 /// </summary>
 internal sealed class ComposedAccess : IAccessReader
 {
     private readonly IServiceProvider _services;
-    private readonly IAuditService _audit;
+    private readonly IAuditEventWriter? _audit;
     private readonly AccessReader _reader;
 
     // The user manager is the scope's own instance; a test arms it before sending.
     public ComposedAccess(
         IServiceProvider services,
-        IAuditService audit,
+        IAuditEventWriter? audit = null,
         UserManager<ApplicationUser>? userManager = null
     )
     {
@@ -52,10 +52,9 @@ internal sealed class ComposedAccess : IAccessReader
     )
     {
         ((TestCurrentUser)_services.GetRequiredService<IUser>()).OverrideId = actorId;
-        var scoped = (TestAuditService)_services.GetRequiredService<IAuditService>();
-        if (!ReferenceEquals(_audit, scoped))
+        if (_audit is not null)
         {
-            scoped.Override = _audit;
+            TestAuditEventWriter.Of(_services).Override = _audit;
         }
         return _services
             .GetRequiredService<ISender>()

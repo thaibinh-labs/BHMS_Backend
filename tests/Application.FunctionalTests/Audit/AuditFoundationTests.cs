@@ -64,7 +64,10 @@ public class AuditFoundationTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var service = new ComposedAccess(scope.ServiceProvider, new RejectingAuditService());
+            var service = new ComposedAccess(
+                scope.ServiceProvider,
+                new RejectingAuditEventWriter()
+            );
             const string cashierId = Roles.CashierAccountant;
             var propertyId = await AddPropertyAsync();
             var version = await service.GetAccessVersionAsync(staffId);
@@ -221,21 +224,5 @@ public class AuditFoundationTests : TestBase
         }
 
         return user.Id;
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent)
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        )
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
     }
 }

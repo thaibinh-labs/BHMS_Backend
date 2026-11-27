@@ -27,7 +27,7 @@ public sealed class AccessFailurePersistenceTests : TestBase
             "",
             PostgresErrorCodes.SerializationFailure
         );
-        var audit = new DeniedFailureAudit(services.GetRequiredService<IAuditService>(), failure);
+        var audit = new DeniedFailureAudit(TestAuditEventWriter.Of(services).Inner, failure);
         var access = new ComposedAccess(services, audit);
         (
             // A stale version is a business rejection, so its denial must be written.
@@ -41,14 +41,15 @@ public sealed class AccessFailurePersistenceTests : TestBase
         (await db.AuditEvents.AnyAsync()).ShouldBeFalse();
     }
 
-    private sealed class DeniedFailureAudit(IAuditService inner, Exception failure) : IAuditService
+    private sealed class DeniedFailureAudit(IAuditEventWriter inner, Exception failure)
+        : IAuditEventWriter
     {
         public int Attempts { get; private set; }
 
-        public void StageSucceeded(AuditEventDraft draft) => inner.StageSucceeded(draft);
+        public void StageSucceeded(ValidatedAuditEvent draft) => inner.StageSucceeded(draft);
 
         public Task WriteDeniedAsync(
-            AuditEventDraft draft,
+            ValidatedAuditEvent draft,
             CancellationToken cancellationToken = default
         )
         {

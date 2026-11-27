@@ -176,7 +176,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = scope.ServiceProvider;
-            var service = new ComposedAccess(services, new RejectingAuditService());
+            var service = new ComposedAccess(services, new RejectingAuditEventWriter());
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [propertyId])
             );
@@ -445,21 +445,5 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent)
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        )
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
     }
 }

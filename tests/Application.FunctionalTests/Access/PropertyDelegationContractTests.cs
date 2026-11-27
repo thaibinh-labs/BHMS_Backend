@@ -56,18 +56,14 @@ public sealed class PropertyDelegationContractTests : TestBase
         {
             var services = mutation.ServiceProvider;
             var manager = services.GetRequiredService<UserManager<ApplicationUser>>();
-            var audit = services.GetRequiredService<IAuditService>();
+            IAuditEventWriter? audit = null;
             if (failInvalidation)
             {
                 manager.UserValidators.Add(new RejectingUserValidator());
             }
             else
             {
-                var rejecting = new Mock<IAuditService>();
-                rejecting
-                    .Setup(service => service.StageSucceeded(It.IsAny<AuditEventDraft>()))
-                    .Throws(new InvalidOperationException("Injected audit failure"));
-                audit = rejecting.Object;
+                audit = new RejectingAuditEventWriter();
             }
             var service = new ComposedAccess(services, audit, manager);
             await Should.ThrowAsync<InvalidOperationException>(() =>
@@ -88,30 +84,6 @@ public sealed class PropertyDelegationContractTests : TestBase
                 && item.Outcome == AuditOutcome.Succeeded
             )
         ).ShouldBe(1);
-    }
-
-    private sealed class BarrierAuditService(IAuditService inner) : IAuditService, IDisposable
-    {
-        public TaskCompletionSource Reached { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public ManualResetEventSlim Release { get; } = new(false);
-
-        public void StageSucceeded(AuditEventDraft draft)
-        {
-            inner.StageSucceeded(draft);
-            Reached.TrySetResult();
-            if (!Release.Wait(TimeSpan.FromSeconds(15)))
-            {
-                throw new TimeoutException("Test barrier was not released.");
-            }
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft draft,
-            CancellationToken cancellationToken = default
-        ) => inner.WriteDeniedAsync(draft, cancellationToken);
-
-        public void Dispose() => Release.Dispose();
     }
 
     private static async Task<string> LoginAsync(string name)

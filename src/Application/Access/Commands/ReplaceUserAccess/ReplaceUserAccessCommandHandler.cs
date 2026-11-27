@@ -11,7 +11,7 @@ public sealed class ReplaceUserAccessCommandHandler(
     IAccessStore store,
     IAccessReader reader,
     AccessAssignments assignments,
-    IAuditService auditService,
+    IAuditScope audit,
     ICurrentAccess currentAccess
 ) : IRequestHandler<ReplaceUserAccessCommand, Result<UserAccessDto>>
 {
@@ -127,15 +127,7 @@ public sealed class ReplaceUserAccessCommandHandler(
             await store.InvalidateAsync(userId, currentAccess.UserId, cancellationToken);
         }
         await store.SaveChangesAsync(cancellationToken);
-        auditService.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                ReplaceUserAccessCommand.Operation,
-                currentAccess.AuditActor,
-                userId,
-                null,
-                changes
-            )
-        );
+        audit.Change(changes);
 
         return Result<UserAccessDto>.Success(
             (await store.GetUserAccessAsync(userId, cancellationToken))!
