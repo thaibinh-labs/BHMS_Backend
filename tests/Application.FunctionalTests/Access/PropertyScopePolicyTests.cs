@@ -124,11 +124,22 @@ public sealed class PropertyScopePolicyTests : TestBase
         await Should.ThrowAsync<DbUpdateException>(() => context.SaveChangesAsync());
         context.ChangeTracker.Clear();
 
-        var readable = (
-            await service.GetPropertyScopeAsync(staff, Capabilities.PropertyRead)
-        ).PropertyIds;
+        var readableScope = await service.GetPropertyScopeAsync(staff, Capabilities.PropertyRead);
+        var readable = readableScope.PropertyIds;
 
         readable.ShouldBe(new HashSet<Guid> { p, r }, ignoreOrder: true);
+        readableScope.Roles.ShouldBe(
+            new Dictionary<Guid, string> { [p] = Roles.CashierAccountant, [r] = Roles.Manager },
+            ignoreOrder: true
+        );
+        // The audit scope carries each role, so masking uses that role's capabilities there.
+        var auditScope = await service.GetPropertyScopeAsync(staff, Capabilities.AuditRead);
+        auditScope.PropertyIds.ShouldBe(new HashSet<Guid> { r });
+        auditScope.CapabilitiesAt(r).ShouldContain(Capabilities.TenantSensitiveRead);
+        auditScope.CapabilitiesAt(p).ShouldBeEmpty();
+        var ownerScope = await service.GetPropertyScopeAsync(owner, Capabilities.AuditRead);
+        ownerScope.HasGlobalAccess.ShouldBeTrue();
+        ownerScope.Roles.ShouldBeEmpty();
         foreach (var property in new[] { p, q, r })
         {
             (await service.GetPropertyAccessAsync(staff, property)).IsSuccess.ShouldBe(

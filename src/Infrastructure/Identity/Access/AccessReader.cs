@@ -193,9 +193,10 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             return new PropertyScope(false, new HashSet<Guid>());
         }
 
-        var allowed = ReadableMembershipPropertyIds(userId, capability);
+        var roles = await ReadableMemberships(userId, capability)
+            .ToDictionaryAsync(scope => scope.PropertyId, scope => scope.Role, cancellationToken);
 
-        return new PropertyScope(false, await allowed.ToHashSetAsync(cancellationToken));
+        return new PropertyScope(false, roles.Keys.ToHashSet()) { Roles = roles };
     }
 
     public Task<bool> HasProtectedOwnerAssignmentAsync(
@@ -223,20 +224,17 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
     )
     {
         // Reactivation needs membership facts independently of the account's inactive status.
-        return ReadableMembershipPropertyIds(userId, Capabilities.PropertyRead)
-            .AnyAsync(cancellationToken);
+        return ReadableMemberships(userId, Capabilities.PropertyRead).AnyAsync(cancellationToken);
     }
 
-    private IQueryable<Guid> ReadableMembershipPropertyIds(Guid userId, string capability)
+    private IQueryable<UserPropertyScope> ReadableMemberships(Guid userId, string capability)
     {
         var rolesWithCapability = CapabilityCatalog
             .DefaultRoleMappings.Where(role => role.Value.Contains(capability))
             .Select(role => role.Key)
             .ToArray();
-        return context
-            .UserPropertyScopes.Where(scope =>
-                scope.UserId == userId && scope.IsActive && rolesWithCapability.Contains(scope.Role)
-            )
-            .Select(scope => scope.PropertyId);
+        return context.UserPropertyScopes.Where(scope =>
+            scope.UserId == userId && scope.IsActive && rolesWithCapability.Contains(scope.Role)
+        );
     }
 }
