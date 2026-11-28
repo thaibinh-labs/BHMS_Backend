@@ -118,10 +118,9 @@ public sealed class AuditOutcomeTests
             .Returns(
                 Result<AuditCursor>.Success(
                     new(
-                        1,
+                        2,
                         actors ? "actors" : "events",
                         _reader,
-                        _version,
                         new(PropertyId: property, ToUtc: DateTimeOffset.UtcNow, Limit: 50),
                         Guid.NewGuid(),
                         DateTimeOffset.UtcNow,

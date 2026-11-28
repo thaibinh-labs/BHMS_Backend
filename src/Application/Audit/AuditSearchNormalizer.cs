@@ -4,12 +4,14 @@ namespace BHMS_Backend.Application.Audit;
 
 public sealed class AuditSearchNormalizer(TimeProvider timeProvider, IAuditCursorCodec codec)
 {
+    // Version 1 cursors also carried the reader's access version.
+    private const int CursorVersion = 2;
+
     public Result<AuditSearch> Normalize(
         AuditFilters input,
         string? token,
         string purpose,
-        Guid readerId,
-        Guid version
+        Guid readerId
     )
     {
         var normalized = input with
@@ -33,11 +35,11 @@ public sealed class AuditSearchNormalizer(TimeProvider timeProvider, IAuditCurso
 
             var cursor = decoded.Value;
 
+            // A cursor is bound to its reader, purpose and filters; access is checked on every page.
             if (
-                cursor.Version != 1
+                cursor.Version != CursorVersion
                 || cursor.Purpose != purpose
                 || cursor.ReaderId != readerId
-                || cursor.AccessVersion != version
                 || cursor.Filters is null
                 || cursor.Filters.ToUtc is null
                 || cursor.Filters.Limit is null or < 1
@@ -107,14 +109,21 @@ public sealed class AuditSearchNormalizer(TimeProvider timeProvider, IAuditCurso
     public string NextCursor(
         string purpose,
         Guid readerId,
-        Guid version,
         AuditFilters filters,
         Guid lastId,
         DateTimeOffset? occurredAt = null,
         string? displayName = null
     ) =>
         codec.Protect(
-            new AuditCursor(1, purpose, readerId, version, filters, lastId, occurredAt, displayName)
+            new AuditCursor(
+                CursorVersion,
+                purpose,
+                readerId,
+                filters,
+                lastId,
+                occurredAt,
+                displayName
+            )
         );
 
     private static string? Text(string? value) =>

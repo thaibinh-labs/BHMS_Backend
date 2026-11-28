@@ -244,9 +244,8 @@ public sealed class InfrastructureProjectionTests : TestBase
         actorSql.ShouldNotContain("COUNT(");
         actorSql.ShouldNotContain("OFFSET");
         var cursor = new AuditCursor(
-            1,
+            2,
             "actors",
-            Guid.NewGuid(),
             Guid.NewGuid(),
             filters,
             actors[0].Id,

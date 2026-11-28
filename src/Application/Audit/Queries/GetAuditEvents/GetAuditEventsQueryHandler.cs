@@ -27,8 +27,7 @@ public sealed class GetAuditEventsQueryHandler(
             request.ToFilters(),
             request.Cursor,
             AuditCursorPurposes.Events,
-            reader.ReaderId,
-            reader.Version
+            reader.ReaderId
         );
         if (normalization.IsFailure)
         {
@@ -73,7 +72,6 @@ public sealed class GetAuditEventsQueryHandler(
                     ? search.NextCursor(
                         AuditCursorPurposes.Events,
                         reader.ReaderId,
-                        reader.Version,
                         filters,
                         items[^1].Id,
                         items[^1].OccurredAtUtc

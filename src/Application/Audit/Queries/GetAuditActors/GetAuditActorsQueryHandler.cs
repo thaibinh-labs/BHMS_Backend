@@ -24,8 +24,7 @@ public sealed class GetAuditActorsQueryHandler(
             request.ToFilters(),
             request.Cursor,
             AuditCursorPurposes.Actors,
-            reader.ReaderId,
-            reader.Version
+            reader.ReaderId
         );
         if (normalization.IsFailure)
         {
@@ -68,7 +67,6 @@ public sealed class GetAuditActorsQueryHandler(
                     ? search.NextCursor(
                         AuditCursorPurposes.Actors,
                         reader.ReaderId,
-                        reader.Version,
                         filters,
                         items[^1].Id,
                         displayName: items[^1].DisplayName
