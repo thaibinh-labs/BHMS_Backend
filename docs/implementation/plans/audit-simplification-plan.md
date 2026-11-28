@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved by the owner on 2026-11-27; groups 1–3 delivered |
+| Status | Approved by the owner on 2026-11-27; groups 1–4 delivered |
 | Parent plan | [Access simplification](access-simplification-plan.md), group 9 |
 | Design | Pipeline recording with declarative change capture (option B + C below), chosen by the owner on 2026-11-26 |
 | Scope | Audit writing and reading in Application, Infrastructure and Web; `docs/integration/audit/audit-read-api-contract.md`; `docs/architecture/audit-*.md` |
@@ -178,7 +178,8 @@ Handler → normalize filters and cursor → store reads with the scope applied 
         → enrichers show current names allowed by the scope and the Owner flag
 ```
 
-- `AuditReadAccess`, `AuditReaderSession` and the end-of-request version check are removed (D3).
+- The end-of-request version check is removed (D3); `AuditReadAccess` only checks the request's
+  scope.
 - An Owner's explicit `propertyId` that does not exist returns 404 from one existence check.
 - `PropertyScope` carries the reader's role per Property, filled by the membership query that
   already builds it; masking uses that role's capability mapping, so a Manager sees what it sees
@@ -307,12 +308,28 @@ functional test classes it touched, and, because the pipeline changes, the full 
 
 ### Group 4 — Reading
 
-- [ ] 4.1 Role per Property in `PropertyScope` (R2); `AccessReaderTests` cover Owner, Manager and
+- [x] 4.1 Role per Property in `PropertyScope` (R2); `AccessReaderTests` cover Owner, Manager and
   Cashier.
-- [ ] 4.2 The four audit queries read `ICurrentAccess.Scope`; remove `AuditReadAccess` and the
+- [x] 4.2 The four audit queries read `ICurrentAccess.Scope`; remove `AuditReadAccess` and the
   version re-check.
-- [ ] 4.3 Detail masking from the scope; enrichers from the scope and the Owner flag.
-- [ ] 4.4 Cursor version 2 (R1).
+- [x] 4.3 Detail masking from the scope; enrichers from the scope and the Owner flag.
+- [x] 4.4 Cursor version 2 (R1).
+- 2026-11-28: group 4 delivered. Differences from the design above:
+  - `PropertyScope` keeps `PropertyIds` and gains `Roles` and `CapabilitiesAt(propertyId)`; the
+    role per Property comes from the membership query that already built the scope. The checks
+    live in `PropertyScopePolicyTests` (no `AccessReaderTests` class exists): Manager and Cashier
+    roles, a Cashier Property outside the `audit.read` scope, and the Owner's global scope.
+  - `AuditReadAccess` and `AuditReaderSession` stay as the thin per-query check: they read the
+    request's scope instead of resolving access again, and the session has no access version.
+    The check still rejects an empty scope and a Property outside it, and an Owner's explicit
+    Property still needs the one existence read.
+  - The session gives the enrichers their name scopes: Property names from the `audit.read`
+    scope, User and Role names only to the Owner.
+  - 4.2 and 4.3 landed as one commit, since the session type change reaches both; 4.4 landed
+    first so the handlers no longer passed an access version to the cursor.
+  - `AuditActorNameRaceTests`, which checked the removed end-of-request revision check, is
+    deleted; `AuditReadTests` now shows a cursor surviving an access version change and a
+    Manager removed from a Property losing its events on the next page.
 
 ### Group 5 — History and close-out
 
