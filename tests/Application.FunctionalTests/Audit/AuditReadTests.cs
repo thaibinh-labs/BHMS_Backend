@@ -95,7 +95,7 @@ public sealed class AuditReadTests : TestBase
     }
 
     [Test]
-    public async Task CursorShouldTraverseEqualTimestampsAndRejectFilterAndAccessChanges()
+    public async Task CursorShouldTraverseEqualTimestampsAndRejectFilterChanges()
     {
         var owner = await UserAsync("audit-cursor-owner", Roles.Owner);
         var p = await PropertyAsync("CURSOR-P");
@@ -157,9 +157,10 @@ public sealed class AuditReadTests : TestBase
                     update.SetProperty(x => x.AccessVersion, Guid.NewGuid())
                 );
         }
+        // A cursor is not bound to the access version; access is checked on every page.
         (
             await SendAsync(owner, new GetAuditEventsQuery(Cursor: first.NextCursor))
-        ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
+        ).ShouldSucceed();
         (
             (
                 await SendAsync(
@@ -168,6 +169,37 @@ public sealed class AuditReadTests : TestBase
                 )
             ).ShouldSucceed()
         ).Items.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task AManagerRemovedFromAPropertyShouldLoseItsEventsOnTheNextPage()
+    {
+        var owner = await UserAsync("audit-removed-owner", Roles.Owner);
+        var manager = await UserAsync("audit-removed-manager");
+        var p = await PropertyAsync("REMOVED-P");
+        var q = await PropertyAsync("REMOVED-Q");
+        await AssignAsync(owner, manager, Roles.Manager, p, q);
+        for (var i = 0; i < 3; i++)
+        {
+            await AppendAsync(owner, p);
+            await AppendAsync(owner, q);
+        }
+        var first = (await SendAsync(manager, new GetAuditEventsQuery(Limit: 2))).ShouldSucceed();
+        first.HasMore.ShouldBeTrue();
+
+        await AssignAsync(owner, manager, Roles.Manager, q);
+        var rest = new List<AuditSummaryDto>();
+        var next = first.NextCursor;
+        while (next is not null)
+        {
+            var page = (
+                await SendAsync(manager, new GetAuditEventsQuery(Cursor: next))
+            ).ShouldSucceed();
+            rest.AddRange(page.Items);
+            next = page.NextCursor;
+        }
+        rest.ShouldNotBeEmpty();
+        rest.ShouldAllBe(item => item.PropertyId == q);
     }
 
     [Test]

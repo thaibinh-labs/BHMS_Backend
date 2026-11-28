@@ -54,16 +54,6 @@ public sealed class GetAuditEventsQueryHandler(
         var hasMore = rows.Count > items.Length;
         items = await identities.EnrichAsync(items, reader, cancellationToken);
 
-        var unchanged = await readAccess.EnsureUnchangedAsync(
-            reader.ReaderId,
-            reader.Version,
-            cancellationToken
-        );
-        if (unchanged.IsFailure)
-        {
-            return Result<AuditPage<AuditSummaryDto>>.Failure(unchanged.Error);
-        }
-
         return Result<AuditPage<AuditSummaryDto>>.Success(
             new(
                 items,

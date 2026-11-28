@@ -131,9 +131,9 @@ public sealed class AccessAuditReferenceTests : TestBase
             .Detail(document, new(true, null, []))
             .ShouldSucceed();
         capture.Reads = 0;
-        await new AccessAuditReferenceEnricher(store, access).EnrichAsync(
+        await new AccessAuditReferenceEnricher(store).EnrichAsync(
             masked,
-            new(owner, await access.GetAccessVersionAsync(owner), new(true, new HashSet<Guid>())),
+            new(owner, new(true, new HashSet<Guid>())),
             CancellationToken.None
         );
         capture.Reads.ShouldBe(1, "Property identity queries are batched across both sides.");

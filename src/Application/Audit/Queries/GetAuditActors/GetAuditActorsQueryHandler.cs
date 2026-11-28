@@ -49,16 +49,6 @@ public sealed class GetAuditActorsQueryHandler(
         var items = rows.Take(filters.Limit!.Value).ToArray();
         var hasMore = rows.Count > items.Length;
 
-        var unchanged = await readAccess.EnsureUnchangedAsync(
-            reader.ReaderId,
-            reader.Version,
-            cancellationToken
-        );
-        if (unchanged.IsFailure)
-        {
-            return Result<AuditPage<AuditActorDto>>.Failure(unchanged.Error);
-        }
-
         return Result<AuditPage<AuditActorDto>>.Success(
             new(
                 items,

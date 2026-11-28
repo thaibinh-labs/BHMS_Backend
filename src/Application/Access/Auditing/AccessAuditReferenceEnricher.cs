@@ -1,12 +1,11 @@
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Access.Auditing;
 
 // Only consume masked detail. Recorded values are never rewritten by reference enrichment.
-public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessReader access)
+public sealed class AccessAuditReferenceEnricher(IAuditReadStore store)
 {
     public async Task<IReadOnlyList<AuditReferenceDto>> EnrichAsync(
         AuditDetailDto detail,
@@ -48,30 +47,9 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessR
             return [];
         }
 
-        var empty = new PropertyScope(false, new HashSet<Guid>());
-        var propertyScope = references.Any(key => key.ResourceType == AuditResourceType.Property)
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.PropertyRead,
-                cancellationToken
-            )
-            : empty;
-        var usersScope = references.Any(key =>
-            key.ResourceType is AuditResourceType.Role or AuditResourceType.User
-        )
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.AccessUsersManage,
-                cancellationToken
-            )
-            : empty;
-        var rolesScope = references.Any(key => key.ResourceType == AuditResourceType.Role)
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.AccessRolesManage,
-                cancellationToken
-            )
-            : empty;
+        var propertyScope = reader.PropertyNames;
+        var usersScope = reader.AccessNames;
+        var rolesScope = reader.AccessNames;
         var batch = new AuditIdentityBatch(
             references
                 .Where(key =>

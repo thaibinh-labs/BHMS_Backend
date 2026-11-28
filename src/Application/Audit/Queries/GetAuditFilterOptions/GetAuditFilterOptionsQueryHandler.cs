@@ -21,18 +21,6 @@ public sealed class GetAuditFilterOptionsQueryHandler(
             return Result<AuditFilterOptionsDto>.Failure(authorization.Error);
         }
 
-        var reader = authorization.Value;
-
-        var unchanged = await readAccess.EnsureUnchangedAsync(
-            reader.ReaderId,
-            reader.Version,
-            cancellationToken
-        );
-        if (unchanged.IsFailure)
-        {
-            return Result<AuditFilterOptionsDto>.Failure(unchanged.Error);
-        }
-
         return Result<AuditFilterOptionsDto>.Success(
             mapper.Map<AuditFilterOptionsDto>(catalog.Options)
         );
