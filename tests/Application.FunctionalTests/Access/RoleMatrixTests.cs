@@ -101,7 +101,7 @@ public sealed class RoleMatrixTests : TestBase
             DepositRecord
         ),
         (Capabilities.AuditRead, HttpMethod.Get, "/api/v1/audit-events", null),
-        (Capabilities.AccessUsersManage, HttpMethod.Get, "/api/v1/properties/{p}/users", null),
+        (Capabilities.AccessUsersManage, HttpMethod.Get, "/api/v1/users?propertyId={p}", null),
         (Capabilities.AccessUsersManage, HttpMethod.Get, "/api/v1/users", null),
         (Capabilities.AccessUsersManage, HttpMethod.Get, "/api/v1/roles", null),
     ];

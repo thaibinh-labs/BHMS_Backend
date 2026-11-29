@@ -20,7 +20,6 @@ public sealed class HierarchyOpenApiTests : TestBase
                 "/api/v1/properties/{propertyId}/buildings",
                 "/api/v1/properties/{propertyId}/buildings/{buildingId}/floors",
                 "/api/v1/users",
-                "/api/v1/properties/{propertyId}/users",
             }
         )
         {

@@ -40,17 +40,11 @@ internal static class AccessAdministrationTestClient
         int pageSize,
         CancellationToken cancellationToken = default
     ) =>
-        propertyId is { } id
-            ? SendAsAsync(
-                actorId,
-                new GetPropertyMembersQuery(id, search, page, pageSize),
-                cancellationToken
-            )
-            : SendAsAsync(
-                actorId,
-                new GetAccessUsersQuery(search, page, pageSize),
-                cancellationToken
-            );
+        SendAsAsync(
+            actorId,
+            new GetAccessUsersQuery(propertyId, search, page, pageSize),
+            cancellationToken
+        );
 
     public static async Task<TResponse> SendAsAsync<TResponse>(
         Guid actorId,

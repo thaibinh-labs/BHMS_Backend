@@ -36,11 +36,6 @@ public sealed class AccessAdministration : IEndpointGroup
                 .MapGet("/properties/{propertyId:guid}/access", CurrentPropertyAccess)
                 .Produces<PropertyAccessResponse>(StatusCodes.Status200OK)
         );
-        Configure(
-            group
-                .MapGet("/properties/{propertyId:guid}/users", Members)
-                .Produces<PageResponse<AccessUserSummaryResponse>>(StatusCodes.Status200OK)
-        );
     }
 
     private static void Configure(RouteHandlerBuilder endpoint)
@@ -55,42 +50,20 @@ public sealed class AccessAdministration : IEndpointGroup
 
     [EndpointSummary("List users")]
     [EndpointDescription(
-        "Searches and paginates user accounts available to global access administrators."
+        "Searches and paginates user accounts for the Owner. With propertyId, only users with an active membership in that Property; the filter applies before counting and paging."
     )]
     public static async Task<IResult> Users(
         ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken,
+        [FromQuery] Guid? propertyId = null,
         [FromQuery] string? search = null,
         [FromQuery] int page = PaginationDefaults.Page,
         [FromQuery] int pageSize = PaginationDefaults.PageSize
     )
     {
         var result = await sender.Send(
-            new GetAccessUsersQuery(search, page, pageSize),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<PageResponse<AccessUserSummaryResponse>>(result.Value));
-    }
-
-    [EndpointSummary("List Property members")]
-    [EndpointDescription(
-        "Searches and paginates users with an active membership in the specified Property. Results are scoped before counting and paging."
-    )]
-    public static async Task<IResult> Members(
-        Guid propertyId,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken,
-        [FromQuery] string? search = null,
-        [FromQuery] int page = PaginationDefaults.Page,
-        [FromQuery] int pageSize = PaginationDefaults.PageSize
-    )
-    {
-        var result = await sender.Send(
-            new GetPropertyMembersQuery(propertyId, search, page, pageSize),
+            new GetAccessUsersQuery(propertyId, search, page, pageSize),
             cancellationToken
         );
         return result.IsFailure

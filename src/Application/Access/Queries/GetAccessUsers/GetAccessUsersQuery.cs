@@ -4,16 +4,10 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Access;
 
-/// <summary>Owner only: every account, for access administration.</summary>
+/// <summary>
+/// Owner only: every account, or the active members of one Property when
+/// <see cref="PropertyId"/> is set.
+/// </summary>
 [Authorize(Capabilities.AccessUsersManage)]
-public sealed record GetAccessUsersQuery(string? Search, int Page, int PageSize)
+public sealed record GetAccessUsersQuery(Guid? PropertyId, string? Search, int Page, int PageSize)
     : IRequest<Result<PagedResult<AccessUserSummaryDto>>>;
-
-/// <summary>The active members of one Property.</summary>
-[Authorize(Capabilities.AccessUsersManage, AuthorizationScope.Property)]
-public sealed record GetPropertyMembersQuery(
-    Guid PropertyId,
-    string? Search,
-    int Page,
-    int PageSize
-) : IRequest<Result<PagedResult<AccessUserSummaryDto>>>, IPropertyRequest;
