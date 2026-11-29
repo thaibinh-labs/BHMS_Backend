@@ -32,10 +32,7 @@ public sealed class Floors : IEndpointGroup
             .MapPut(UpdateFloor, "/{floorId:guid}")
             .Produces<FloorResponse>(StatusCodes.Status200OK);
         groupBuilder
-            .MapPost(DeactivateFloor, "/{floorId:guid}/deactivate")
-            .Produces<FloorResponse>(StatusCodes.Status200OK);
-        groupBuilder
-            .MapPost(ReactivateFloor, "/{floorId:guid}/reactivate")
+            .MapPut(SetFloorStatus, "/{floorId:guid}/status")
             .Produces<FloorResponse>(StatusCodes.Status200OK);
     }
 
@@ -141,12 +138,15 @@ public sealed class Floors : IEndpointGroup
             : TypedResults.Ok(mapper.Map<FloorResponse>(result.Value));
     }
 
-    [EndpointSummary("Deactivate Floor")]
-    public static async Task<IResult> DeactivateFloor(
+    [EndpointSummary("Set Floor status")]
+    [EndpointDescription(
+        "Sets a Floor of the selected Building active or inactive with the required reason and the current version. Requires contextual property.manage. Deactivation needs its Rooms inactive; activation needs an active Property and Building. A Floor already in the requested state is returned unchanged and records no audit. Blocked changes return 409 lifecycle_conflict; a stale version returns 409 concurrency_conflict."
+    )]
+    public static async Task<IResult> SetFloorStatus(
         Guid propertyId,
         Guid buildingId,
         Guid floorId,
-        [FromBody] FloorLifecycleRequest request,
+        [FromBody] FloorStatusRequest request,
         ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
@@ -157,34 +157,7 @@ public sealed class Floors : IEndpointGroup
                 propertyId,
                 buildingId,
                 floorId,
-                false,
-                request.Reason,
-                request.Version
-            ),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<FloorResponse>(result.Value));
-    }
-
-    [EndpointSummary("Reactivate Floor")]
-    public static async Task<IResult> ReactivateFloor(
-        Guid propertyId,
-        Guid buildingId,
-        Guid floorId,
-        [FromBody] FloorLifecycleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new SetFloorStatusCommand(
-                propertyId,
-                buildingId,
-                floorId,
-                true,
+                request.IsActive,
                 request.Reason,
                 request.Version
             ),

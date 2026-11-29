@@ -28,7 +28,7 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
                 );
                 table.HasCheckConstraint(
                     "CK_AuditEvents_PropertyLifecycleSnapshot",
-                    $"\"Action\" NOT IN ('{AuditAction.DeactivateProperty}', '{AuditAction.ReactivateProperty}', '{AuditAction.DeactivateBuilding}', '{AuditAction.ReactivateBuilding}', '{AuditAction.DeactivateFloor}', '{AuditAction.ReactivateFloor}', '{AuditAction.DeactivateRoom}', '{AuditAction.ReactivateRoom}') OR "
+                    $"\"Action\" NOT IN ('{AuditAction.SetPropertyStatus}', '{AuditAction.SetBuildingStatus}', '{AuditAction.SetFloorStatus}', '{AuditAction.SetRoomStatus}') OR "
                         + $"\"Outcome\" <> '{AuditOutcome.Succeeded}' OR "
                         + "(coalesce(length(btrim(\"BusinessReason\")), 0) > 0 "
                         + "AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)"

@@ -30,9 +30,14 @@ public sealed class FloorHierarchyTests : TestBase
         }
         using var response = await HierarchyTestSupport.SendAsync(
             await HierarchyTestSupport.TokenAsync(owner),
-            HttpMethod.Post,
-            $"/api/v1/properties/{property.Id}/deactivate",
-            new { Reason = "Stop", property.Version }
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Stop",
+                property.Version,
+            }
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             response,
@@ -44,13 +49,13 @@ public sealed class FloorHierarchyTests : TestBase
         (await context.Properties.SingleAsync()).Status.ShouldBe(PropertyStatus.Active);
         (
             await context.AuditEvents.AnyAsync(item =>
-                item.Action == AuditAction.DeactivateProperty
+                item.Action == AuditAction.SetPropertyStatus
                 && item.Outcome == AuditOutcome.Succeeded
             )
         ).ShouldBeFalse();
         (
             await context.AuditEvents.SingleAsync(item =>
-                item.Action == AuditAction.DeactivateProperty && item.Outcome == AuditOutcome.Denied
+                item.Action == AuditAction.SetPropertyStatus && item.Outcome == AuditOutcome.Denied
             )
         ).ReasonCode.ShouldBe(AuditReasonCode.HierarchyActiveDescendants);
     }
@@ -258,9 +263,14 @@ public sealed class FloorHierarchyTests : TestBase
         var buildingPath = $"/api/v1/properties/{property.Id}/buildings/{building.Id}";
         using var blocked = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{buildingPath}/deactivate",
-            new { Reason = "Sensitive submitted reason", building.Version }
+            HttpMethod.Put,
+            $"{buildingPath}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Sensitive submitted reason",
+                building.Version,
+            }
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             blocked,
@@ -269,17 +279,27 @@ public sealed class FloorHierarchyTests : TestBase
         );
         using var deactivated = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{floor.Id}/deactivate",
-            new { Reason = " Renovation ", floor.Version }
+            HttpMethod.Put,
+            $"{path}/{floor.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = " Renovation ",
+                floor.Version,
+            }
         );
         var inactive = await HierarchyTestSupport.ReadAsync<FloorResponse>(deactivated);
         inactive.Status.ShouldBe("inactive");
         using var stale = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{floor.Id}/reactivate",
-            new { Reason = "Resume", floor.Version }
+            HttpMethod.Put,
+            $"{path}/{floor.Id}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Resume",
+                floor.Version,
+            }
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             stale,
@@ -288,16 +308,26 @@ public sealed class FloorHierarchyTests : TestBase
         );
         using var stopped = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{buildingPath}/deactivate",
-            new { Reason = "Stop", building.Version }
+            HttpMethod.Put,
+            $"{buildingPath}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Stop",
+                building.Version,
+            }
         );
         var stoppedBuilding = await HierarchyTestSupport.ReadAsync<BuildingResponse>(stopped);
         using var parentInactive = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{floor.Id}/reactivate",
-            new { Reason = "Sensitive submitted reason", inactive.Version }
+            HttpMethod.Put,
+            $"{path}/{floor.Id}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Sensitive submitted reason",
+                inactive.Version,
+            }
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             parentInactive,
@@ -320,23 +350,38 @@ public sealed class FloorHierarchyTests : TestBase
         updatedUnderInactive.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         using var restarted = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{buildingPath}/reactivate",
-            new { Reason = "Resume", stoppedBuilding.Version }
+            HttpMethod.Put,
+            $"{buildingPath}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Resume",
+                stoppedBuilding.Version,
+            }
         );
         restarted.StatusCode.ShouldBe(HttpStatusCode.OK);
         using var resumed = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{floor.Id}/reactivate",
-            new { Reason = "Resume", inactive.Version }
+            HttpMethod.Put,
+            $"{path}/{floor.Id}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Resume",
+                inactive.Version,
+            }
         );
         (await HierarchyTestSupport.ReadAsync<FloorResponse>(resumed)).Status.ShouldBe("active");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var audit = await context.AuditEvents.SingleAsync(item =>
-            item.ResourceId == floor.Id && item.Action == AuditAction.DeactivateFloor
-        );
+        var audit = await context
+            .AuditEvents.Where(item =>
+                item.ResourceId == floor.Id
+                && item.Action == AuditAction.SetFloorStatus
+                && item.Outcome == AuditOutcome.Succeeded
+            )
+            .OrderBy(item => item.OccurredAtUtc)
+            .FirstAsync();
         audit.BusinessReason.ShouldBe("Renovation");
         audit.ResourceReference.ShouldBe("F");
         audit.PropertyId.ShouldBe(property.Id);
@@ -384,11 +429,8 @@ public sealed class FloorHierarchyTests : TestBase
         noBuilding.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         foreach (var operation in new[] { "detail", "update", "deactivate", "reactivate" })
         {
-            var method =
-                operation == "detail" ? HttpMethod.Get
-                : operation == "update" ? HttpMethod.Put
-                : HttpMethod.Post;
-            var suffix = operation is "detail" or "update" ? "" : $"/{operation}";
+            var method = operation == "detail" ? HttpMethod.Get : HttpMethod.Put;
+            var suffix = operation is "detail" or "update" ? "" : "/status";
             using var response = await HierarchyTestSupport.SendAsync(
                 token,
                 method,
@@ -397,7 +439,12 @@ public sealed class FloorHierarchyTests : TestBase
                 {
                     "detail" => null,
                     "update" => new { Name = "Wrong", floor.Version },
-                    _ => new { Reason = "Wrong", floor.Version },
+                    _ => new
+                    {
+                        IsActive = operation == "reactivate",
+                        Reason = "Wrong",
+                        floor.Version,
+                    },
                 }
             );
             response.StatusCode.ShouldBe(HttpStatusCode.NotFound);

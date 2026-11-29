@@ -66,14 +66,19 @@ public sealed class SharedPropertyMutationTests : TestBase
         var path =
             create ? root
             : update ? $"{root}/{id}"
-            : $"{root}/{id}/{(operation.EndsWith("reactivate", StringComparison.Ordinal) ? "reactivate" : "deactivate")}";
+            : $"{root}/{id}/status";
         object body =
             create ? new { Code = "NEW", Name = "Created" }
             : update ? new { Name = "Changed", Version = version }
-            : new { Reason = "Lifecycle reason", Version = version };
+            : new
+            {
+                IsActive = operation.EndsWith("reactivate", StringComparison.Ordinal),
+                Reason = "Lifecycle reason",
+                Version = version,
+            };
         using var response = await HierarchyTestSupport.SendAsync(
             await HierarchyTestSupport.TokenAsync(owner),
-            update ? HttpMethod.Put : HttpMethod.Post,
+            create ? HttpMethod.Post : HttpMethod.Put,
             path,
             body
         );
@@ -139,7 +144,12 @@ public sealed class SharedPropertyMutationTests : TestBase
             : resource == "building" ? $"/api/v1/properties/{property.Id}/buildings/{id}"
             : $"/api/v1/properties/{property.Id}/buildings/{building.Id}/floors/{id}";
         object body = lifecycle
-            ? new { Reason = "Never copy this rejected reason", Version = version - 1 }
+            ? new
+            {
+                IsActive = true,
+                Reason = "Never copy this rejected reason",
+                Version = version - 1,
+            }
             : new
             {
                 Name = resource == "property" ? property.Name
@@ -149,8 +159,8 @@ public sealed class SharedPropertyMutationTests : TestBase
             };
         using var response = await HierarchyTestSupport.SendAsync(
             await HierarchyTestSupport.TokenAsync(owner),
-            lifecycle ? HttpMethod.Post : HttpMethod.Put,
-            lifecycle ? $"{path}/reactivate" : path,
+            HttpMethod.Put,
+            lifecycle ? $"{path}/status" : path,
             body
         );
 

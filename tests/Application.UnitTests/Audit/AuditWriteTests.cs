@@ -165,7 +165,7 @@ public sealed class AuditWriteTests
     {
         var draft = Draft();
         var lifecycle = Succeeded(
-            new PropertyAuditDefinitions().Definition(AuditAction.DeactivateProperty),
+            new PropertyAuditDefinitions().Definition(AuditAction.SetPropertyStatus),
             draft.Actor,
             draft.ResourceId!.Value,
             draft.PropertyId,

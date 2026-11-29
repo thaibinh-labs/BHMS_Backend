@@ -6,8 +6,11 @@ using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 
-public sealed class SetFloorStatusCommandHandler(IApplicationDbContext context, IMapper mapper)
-    : IRequestHandler<SetFloorStatusCommand, Result<FloorDto>>
+public sealed class SetFloorStatusCommandHandler(
+    IApplicationDbContext context,
+    IAuditScope audit,
+    IMapper mapper
+) : IRequestHandler<SetFloorStatusCommand, Result<FloorDto>>
 {
     public async Task<Result<FloorDto>> Handle(
         SetFloorStatusCommand request,
@@ -48,8 +51,15 @@ public sealed class SetFloorStatusCommandHandler(IApplicationDbContext context, 
             );
         }
 
+        if ((floor.Status == PropertyStatus.Active) == request.IsActive)
+        {
+            // Already in the requested state: no change and no audit.
+            audit.Skip();
+            return Result<FloorDto>.Success(mapper.Map<FloorDto>(floor));
+        }
+
         if (
-            request.Reactivate
+            request.IsActive
             && (
                 property.Status != PropertyStatus.Active || building.Status != PropertyStatus.Active
             )
@@ -59,14 +69,14 @@ public sealed class SetFloorStatusCommandHandler(IApplicationDbContext context, 
         }
 
         if (
-            !request.Reactivate
+            !request.IsActive
             && await context.AnyActiveAsync(property.Id, building.Id, floor.Id, token)
         )
         {
             return Result<FloorDto>.Failure(FloorErrors.ActiveRooms());
         }
 
-        var transition = request.Reactivate ? floor.Reactivate() : floor.Deactivate();
+        var transition = request.IsActive ? floor.Reactivate() : floor.Deactivate();
         if (transition != LifecycleTransitionOutcome.Succeeded)
         {
             return Result<FloorDto>.Failure(FloorErrors.InvalidTransition());

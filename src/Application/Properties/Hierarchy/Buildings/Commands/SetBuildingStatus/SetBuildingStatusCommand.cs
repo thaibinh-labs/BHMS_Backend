@@ -5,12 +5,12 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 
-[Audited(AuditAction.DeactivateBuilding, Reactivation = AuditAction.ReactivateBuilding)]
+[Audited(AuditAction.SetBuildingStatus)]
 [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
 public sealed record SetBuildingStatusCommand(
     Guid PropertyId,
     Guid BuildingId,
-    bool Reactivate,
+    bool IsActive,
     string Reason,
     uint Version
 ) : IRequest<Result<BuildingDto>>, IPropertyRequest, ITransactionalRequest;

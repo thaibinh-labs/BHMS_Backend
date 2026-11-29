@@ -220,7 +220,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var managerResponse = await SendLifecycleAsync(
             await IssueAccessTokenAsync(managerId),
             property.Id,
-            "deactivate",
+            false,
             property.Version,
             "Manager attempt"
         );
@@ -229,7 +229,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var creatorResponse = await SendLifecycleAsync(
             await IssueAccessTokenAsync(creatorId),
             property.Id,
-            "deactivate",
+            false,
             property.Version,
             "Non-global attempt"
         );
@@ -239,7 +239,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var ownerResponse = await SendLifecycleAsync(
             ownerToken,
             property.Id,
-            "deactivate",
+            false,
             property.Version,
             "Owner stopped operations"
         );
@@ -250,11 +250,15 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var repeatedResponse = await SendLifecycleAsync(
             ownerToken,
             property.Id,
-            "deactivate",
+            false,
             changed.Version,
             "Repeated request"
         );
-        repeatedResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        // The state already reached is a no-op: same version, no second event.
+        repeatedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (
+            await repeatedResponse.Content.ReadFromJsonAsync<PropertyStatusResponse>()
+        )!.Version.ShouldBe(changed.Version);
 
         using var delete = Authorized(
             HttpMethod.Delete,
@@ -270,10 +274,10 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             await context.Properties.AsNoTracking().SingleAsync(item => item.Id == property.Id)
         ).Status.ShouldBe(PropertyStatus.Inactive);
         var audits = await context
-            .AuditEvents.Where(item => item.Action == AuditAction.DeactivateProperty)
+            .AuditEvents.Where(item => item.Action == AuditAction.SetPropertyStatus)
             .ToListAsync();
         audits.Count(item => item.Outcome == AuditOutcome.Succeeded).ShouldBe(1);
-        audits.Count(item => item.Outcome == AuditOutcome.Denied).ShouldBe(3);
+        audits.Count(item => item.Outcome == AuditOutcome.Denied).ShouldBe(2);
         audits
             .Single(item => item.Outcome == AuditOutcome.Succeeded)
             .BusinessReason.ShouldBe("Owner stopped operations");
@@ -320,7 +324,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
                     .Send(
                         new SetPropertyStatusCommand(
                             lifecycleProperty.Id,
-                            Reactivate: false,
+                            IsActive: false,
                             "Should roll back",
                             lifecycleProperty.Version
                         )
@@ -408,17 +412,24 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
     private static async Task<HttpResponseMessage> SendLifecycleAsync(
         string token,
         Guid propertyId,
-        string action,
+        bool isActive,
         uint version,
         string reason
     )
     {
         var request = Authorized(
-            HttpMethod.Post,
-            $"/api/v1/properties/{propertyId:D}/{action}",
+            HttpMethod.Put,
+            $"/api/v1/properties/{propertyId:D}/status",
             token
         );
-        request.Content = JsonContent.Create(new { Reason = reason, Version = version });
+        request.Content = JsonContent.Create(
+            new
+            {
+                IsActive = isActive,
+                Reason = reason,
+                Version = version,
+            }
+        );
         return await FunctionalTestSetup.Client.SendAsync(request);
     }
 

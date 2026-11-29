@@ -31,10 +31,7 @@ public sealed class Buildings : IEndpointGroup
             .MapPut(UpdateBuilding, "/{buildingId:guid}")
             .Produces<BuildingResponse>(StatusCodes.Status200OK);
         groupBuilder
-            .MapPost(DeactivateBuilding, "/{buildingId:guid}/deactivate")
-            .Produces<BuildingResponse>(StatusCodes.Status200OK);
-        groupBuilder
-            .MapPost(ReactivateBuilding, "/{buildingId:guid}/reactivate")
+            .MapPut(SetBuildingStatus, "/{buildingId:guid}/status")
             .Produces<BuildingResponse>(StatusCodes.Status200OK);
     }
 
@@ -119,11 +116,14 @@ public sealed class Buildings : IEndpointGroup
             : TypedResults.Ok(mapper.Map<BuildingResponse>(result.Value));
     }
 
-    [EndpointSummary("Deactivate Building")]
-    public static async Task<IResult> DeactivateBuilding(
+    [EndpointSummary("Set Building status")]
+    [EndpointDescription(
+        "Sets a Building of the selected Property active or inactive with the required reason and the current version. Requires contextual property.manage. Deactivation needs its Floors and Rooms inactive; activation needs an active Property. A Building already in the requested state is returned unchanged and records no audit. Blocked changes return 409 lifecycle_conflict; a stale version returns 409 concurrency_conflict."
+    )]
+    public static async Task<IResult> SetBuildingStatus(
         Guid propertyId,
         Guid buildingId,
-        [FromBody] BuildingLifecycleRequest request,
+        [FromBody] BuildingStatusRequest request,
         ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
@@ -133,32 +133,7 @@ public sealed class Buildings : IEndpointGroup
             new SetBuildingStatusCommand(
                 propertyId,
                 buildingId,
-                false,
-                request.Reason,
-                request.Version
-            ),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<BuildingResponse>(result.Value));
-    }
-
-    [EndpointSummary("Reactivate Building")]
-    public static async Task<IResult> ReactivateBuilding(
-        Guid propertyId,
-        Guid buildingId,
-        [FromBody] BuildingLifecycleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new SetBuildingStatusCommand(
-                propertyId,
-                buildingId,
-                true,
+                request.IsActive,
                 request.Reason,
                 request.Version
             ),

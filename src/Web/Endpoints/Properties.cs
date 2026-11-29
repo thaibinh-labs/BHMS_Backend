@@ -31,10 +31,7 @@ public sealed class Properties : IEndpointGroup
             .MapPut(Update, "/{propertyId:guid}")
             .Produces<PropertyResponse>(StatusCodes.Status200OK);
         groupBuilder
-            .MapPost(Deactivate, "/{propertyId:guid}/deactivate")
-            .Produces<PropertyStatusResponse>(StatusCodes.Status200OK);
-        groupBuilder
-            .MapPost(Reactivate, "/{propertyId:guid}/reactivate")
+            .MapPut(SetPropertyStatus, "/{propertyId:guid}/status")
             .Produces<PropertyStatusResponse>(StatusCodes.Status200OK);
     }
 
@@ -136,41 +133,25 @@ public sealed class Properties : IEndpointGroup
             : TypedResults.Ok(mapper.Map<PropertyResponse>(result.Value));
     }
 
-    [EndpointSummary("Deactivate Property")]
+    [EndpointSummary("Set Property status")]
     [EndpointDescription(
-        "Deactivates an active Property and records the required reason, using the supplied concurrency version. Requires property.create capability and global Property management scope."
+        "Sets an existing Property active or inactive with the required reason and the current version. Requires property.create and global Property management scope. Deactivation needs every Building, Floor and Room of the Property inactive. A Property already in the requested state is returned unchanged and records no audit. Blocked changes return 409 lifecycle_conflict; a stale version returns 409 concurrency_conflict."
     )]
-    public static async Task<IResult> Deactivate(
+    public static async Task<IResult> SetPropertyStatus(
         Guid propertyId,
-        [FromBody] PropertyLifecycleRequest request,
+        [FromBody] PropertyStatusRequest request,
         ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
     )
     {
         var result = await sender.Send(
-            new SetPropertyStatusCommand(propertyId, false, request.Reason, request.Version),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<PropertyStatusResponse>(result.Value));
-    }
-
-    [EndpointSummary("Reactivate Property")]
-    [EndpointDescription(
-        "Reactivates an inactive Property and records the required reason, using the supplied concurrency version. Requires property.create capability and global Property management scope."
-    )]
-    public static async Task<IResult> Reactivate(
-        Guid propertyId,
-        [FromBody] PropertyLifecycleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new SetPropertyStatusCommand(propertyId, true, request.Reason, request.Version),
+            new SetPropertyStatusCommand(
+                propertyId,
+                request.IsActive,
+                request.Reason,
+                request.Version
+            ),
             cancellationToken
         );
         return result.IsFailure

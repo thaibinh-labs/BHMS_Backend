@@ -6,8 +6,11 @@ using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 
-public sealed class SetBuildingStatusCommandHandler(IApplicationDbContext context, IMapper mapper)
-    : IRequestHandler<SetBuildingStatusCommand, Result<BuildingDto>>
+public sealed class SetBuildingStatusCommandHandler(
+    IApplicationDbContext context,
+    IAuditScope audit,
+    IMapper mapper
+) : IRequestHandler<SetBuildingStatusCommand, Result<BuildingDto>>
 {
     public async Task<Result<BuildingDto>> Handle(
         SetBuildingStatusCommand request,
@@ -37,20 +40,26 @@ public sealed class SetBuildingStatusCommandHandler(IApplicationDbContext contex
             );
         }
 
-        if (request.Reactivate && (property.Status != PropertyStatus.Active))
+        if ((building.Status == PropertyStatus.Active) == request.IsActive)
+        {
+            // Already in the requested state: no change and no audit.
+            audit.Skip();
+            return Result<BuildingDto>.Success(mapper.Map<BuildingDto>(building));
+        }
+
+        if (request.IsActive && (property.Status != PropertyStatus.Active))
         {
             return Result<BuildingDto>.Failure(BuildingErrors.ParentInactive());
         }
 
         if (
-            !request.Reactivate
-            && await context.AnyActiveAsync(property.Id, building.Id, null, token)
+            !request.IsActive && await context.AnyActiveAsync(property.Id, building.Id, null, token)
         )
         {
             return Result<BuildingDto>.Failure(BuildingErrors.ActiveDescendants());
         }
 
-        var transition = request.Reactivate ? building.Reactivate() : building.Deactivate();
+        var transition = request.IsActive ? building.Reactivate() : building.Deactivate();
         if (transition != LifecycleTransitionOutcome.Succeeded)
         {
             return Result<BuildingDto>.Failure(BuildingErrors.InvalidTransition());

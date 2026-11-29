@@ -520,19 +520,25 @@ public sealed class ContractTenantAndRoomLinkTests : TestBase
 
         using var held = await HierarchyTestSupport.SendAsync(
             setup.Manager,
-            HttpMethod.Post,
-            $"/api/v1/properties/{setup.Property.Id:D}/rooms/{setup.RoomId:D}/deactivate",
-            new { reason = "Đóng phòng", version = roomVersion }
+            HttpMethod.Put,
+            $"/api/v1/properties/{setup.Property.Id:D}/rooms/{setup.RoomId:D}/status",
+            new
+            {
+                IsActive = false,
+                reason = "Đóng phòng",
+                version = roomVersion,
+            }
         );
         (await ProblemAsync(held, HttpStatusCode.Conflict, "lifecycle_conflict")).Dispose();
         (await RoomStatusAsync(setup.RoomId)).ShouldBe("pending_move_in");
 
         using var free = await HierarchyTestSupport.SendAsync(
             setup.Manager,
-            HttpMethod.Post,
-            $"/api/v1/properties/{setup.Property.Id:D}/rooms/{other:D}/deactivate",
+            HttpMethod.Put,
+            $"/api/v1/properties/{setup.Property.Id:D}/rooms/{other:D}/status",
             new
             {
+                isActive = false,
                 reason = "Đóng phòng",
                 version = await RoomVersionAsync(setup.Manager, setup, other),
             }

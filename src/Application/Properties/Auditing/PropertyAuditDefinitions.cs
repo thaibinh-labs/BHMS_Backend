@@ -51,14 +51,7 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
             variableFields: true
         ),
         new(
-            AuditAction.DeactivateProperty,
-            AuditResourceType.Property,
-            [Status],
-            reason: s_reason,
-            reference: true
-        ),
-        new(
-            AuditAction.ReactivateProperty,
+            AuditAction.SetPropertyStatus,
             AuditResourceType.Property,
             [Status],
             reason: s_reason,

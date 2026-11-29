@@ -31,8 +31,7 @@ public sealed class RoomContractTests
                 [
                     "/api/v1/properties/{propertyId}/rooms",
                     "/api/v1/properties/{propertyId}/rooms/{roomId}",
-                    "/api/v1/properties/{propertyId}/rooms/{roomId}/deactivate",
-                    "/api/v1/properties/{propertyId}/rooms/{roomId}/reactivate",
+                    "/api/v1/properties/{propertyId}/rooms/{roomId}/status",
                 ],
                 ignoreOrder: true
             );
@@ -113,10 +112,10 @@ public sealed class RoomContractTests
                 ],
                 ignoreOrder: true
             );
-        schemas["RoomLifecycleRequest"]!["properties"]!
+        schemas["RoomStatusRequest"]!["properties"]!
             .AsObject()
             .Select(field => field.Key)
-            .ShouldBe(["reason", "version"], ignoreOrder: true);
+            .ShouldBe(["isActive", "reason", "version"], ignoreOrder: true);
         paths["/api/v1/properties/{propertyId}/rooms/{roomId}"]!
             .AsObject()
             .Select(pair => pair.Key)

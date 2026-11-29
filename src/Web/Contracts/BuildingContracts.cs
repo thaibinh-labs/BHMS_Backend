@@ -12,7 +12,8 @@ public sealed record UpdateBuildingRequest(
     [property: JsonRequired] uint Version
 );
 
-public sealed record BuildingLifecycleRequest(
+public sealed record BuildingStatusRequest(
+    [property: JsonRequired] bool IsActive,
     [property: JsonRequired] string Reason,
     [property: JsonRequired] uint Version
 );

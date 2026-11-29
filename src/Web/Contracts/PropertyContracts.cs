@@ -16,7 +16,8 @@ public sealed record UpdatePropertyRequest(
     [property: JsonRequired] uint Version
 );
 
-public sealed record PropertyLifecycleRequest(
+public sealed record PropertyStatusRequest(
+    [property: JsonRequired] bool IsActive,
     [property: JsonRequired] string Reason,
     [property: JsonRequired] uint Version
 );

@@ -132,20 +132,37 @@ public sealed class PropertyResultTransactionTests : TestBase
     {
         await TestApp.RunAsOwnerAsync();
         var (property, building, floor) = await SeedAsync();
+        if (resource == "floor")
+        {
+            await TestApp.AddAsync(
+                Room.Create(
+                    property.Id,
+                    building.Id,
+                    floor.Id,
+                    "R",
+                    "Studio",
+                    null,
+                    Money.Create(100),
+                    1,
+                    RoomStatus.Available
+                )
+            );
+        }
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ApplicationDbContext>();
         var sender = services.GetRequiredService<ISender>();
+        // Each still has an active descendant, so deactivation is refused.
         IApplicationResult result = resource switch
         {
             "property" => await sender.Send(
-                new SetPropertyStatusCommand(property.Id, true, "Reason", property.Version)
+                new SetPropertyStatusCommand(property.Id, false, "Reason", property.Version)
             ),
             "building" => await sender.Send(
                 new SetBuildingStatusCommand(
                     property.Id,
                     building.Id,
-                    true,
+                    false,
                     "Reason",
                     building.Version
                 )
@@ -155,7 +172,7 @@ public sealed class PropertyResultTransactionTests : TestBase
                     property.Id,
                     building.Id,
                     floor.Id,
-                    true,
+                    false,
                     "Reason",
                     floor.Version
                 )

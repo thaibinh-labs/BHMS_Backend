@@ -86,10 +86,7 @@ public sealed class PropertyAuditMappingTests
     {
         var building = Loaded(Building.Create(Guid.NewGuid(), "B-1", "Name"));
         building.Deactivate();
-        var deactivate = s_catalog.Find(
-            AuditAction.DeactivateBuilding,
-            AuditResourceType.Building
-        )!;
+        var deactivate = s_catalog.Find(AuditAction.SetBuildingStatus, AuditResourceType.Building)!;
 
         _scope.Captured(deactivate, building.Id).ShouldBe([new("Status", "active", "inactive")]);
         _scope.ReferenceOf(deactivate, building.Id).ShouldBe("B-1");

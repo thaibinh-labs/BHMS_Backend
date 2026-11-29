@@ -91,14 +91,7 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
             variableFields: true
         ),
         new(
-            AuditAction.DeactivateRoom,
-            AuditResourceType.Room,
-            [Status],
-            reason: s_reason,
-            reference: true
-        ),
-        new(
-            AuditAction.ReactivateRoom,
+            AuditAction.SetRoomStatus,
             AuditResourceType.Room,
             [Status],
             reason: s_reason,

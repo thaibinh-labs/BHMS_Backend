@@ -70,11 +70,11 @@ public sealed class HierarchyAuthorizationTests : TestBase
         reader.StatusCode.ShouldBe(HttpStatusCode.OK);
         foreach (var operation in new[] { "create", "update", "deactivate", "reactivate" })
         {
-            var method = operation == "update" ? HttpMethod.Put : HttpMethod.Post;
+            var method = operation == "create" ? HttpMethod.Post : HttpMethod.Put;
             var suffix =
                 operation == "create"
                     ? ""
-                    : $"/{targetId}" + (operation == "update" ? "" : $"/{operation}");
+                    : $"/{targetId}" + (operation == "update" ? "" : "/status");
             using var denied = await HierarchyTestSupport.SendAsync(
                 token,
                 method,
@@ -83,7 +83,13 @@ public sealed class HierarchyAuthorizationTests : TestBase
                 {
                     "create" => new { Code = "BORROW", Name = "Forbidden" },
                     "update" => new { Name = "Forbidden", Version = version },
-                    _ => (object)new { Reason = "Private reason", Version = version },
+                    _ => (object)
+                        new
+                        {
+                            IsActive = operation == "reactivate",
+                            Reason = "Private reason",
+                            Version = version,
+                        },
                 }
             );
             await BuildingHierarchyTests.AssertProblemAsync(
@@ -102,12 +108,12 @@ public sealed class HierarchyAuthorizationTests : TestBase
         {
             var method =
                 operation == "detail" ? HttpMethod.Get
-                : operation == "update" ? HttpMethod.Put
-                : HttpMethod.Post;
+                : operation == "create" ? HttpMethod.Post
+                : HttpMethod.Put;
             var suffix =
                 operation == "create"
                     ? ""
-                    : $"/{targetId}" + (operation is "detail" or "update" ? "" : $"/{operation}");
+                    : $"/{targetId}" + (operation is "detail" or "update" ? "" : "/status");
             using var hidden = await HierarchyTestSupport.SendAsync(
                 token,
                 method,
@@ -117,7 +123,13 @@ public sealed class HierarchyAuthorizationTests : TestBase
                     "detail" => null,
                     "create" => new { Code = "OUTSIDE", Name = "Forbidden" },
                     "update" => new { Name = "Forbidden", Version = version },
-                    _ => (object)new { Reason = "Private reason", Version = version },
+                    _ => (object)
+                        new
+                        {
+                            IsActive = operation == "reactivate",
+                            Reason = "Private reason",
+                            Version = version,
+                        },
                 }
             );
             hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound);

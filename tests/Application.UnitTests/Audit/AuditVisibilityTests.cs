@@ -38,12 +38,10 @@ public sealed class AuditVisibilityTests
         yield return Case(AuditAction.ReplaceUserAccess, "User", "IsGlobalOwner,Assignments");
         yield return Case(AuditAction.CreateProperty, "Property", "Code,Status");
         yield return Case(AuditAction.UpdateProperty, "Property", "Name,Address,Description");
-        yield return Case(AuditAction.DeactivateProperty, "Property", "Status");
-        yield return Case(AuditAction.ReactivateProperty, "Property", "Status");
+        yield return Case(AuditAction.SetPropertyStatus, "Property", "Status");
         yield return Case(AuditAction.CreateBuilding, "Building", "Code,Status");
         yield return Case(AuditAction.UpdateBuilding, "Building", "Name");
-        yield return Case(AuditAction.DeactivateBuilding, "Building", "Status");
-        yield return Case(AuditAction.ReactivateBuilding, "Building", "Status");
+        yield return Case(AuditAction.SetBuildingStatus, "Building", "Status");
         yield return Case(AuditAction.CreateFloor, "Floor", "Code,Status");
         yield return Case(AuditAction.CreateRoom, "Room", "Code,Status");
         yield return Case(
@@ -51,8 +49,7 @@ public sealed class AuditVisibilityTests
             "Room",
             "TypeLabel,Area,CurrentRentalAmount,Capacity,BuildingId,FloorId"
         );
-        yield return Case(AuditAction.DeactivateRoom, "Room", "Status");
-        yield return Case(AuditAction.ReactivateRoom, "Room", "Status");
+        yield return Case(AuditAction.SetRoomStatus, "Room", "Status");
         yield return Case(AuditAction.CreateTenant, "Tenant", "HasIdentityDocument");
         yield return Case(
             AuditAction.UpdateTenant,
@@ -64,8 +61,7 @@ public sealed class AuditVisibilityTests
         yield return Case(AuditAction.SetTenantAttachment, "Tenant", "Side");
         yield return Case(AuditAction.RemoveTenantAttachment, "Tenant", "Side");
         yield return Case(AuditAction.UpdateFloor, "Floor", "Name,DisplayOrder");
-        yield return Case(AuditAction.DeactivateFloor, "Floor", "Status");
-        yield return Case(AuditAction.ReactivateFloor, "Floor", "Status");
+        yield return Case(AuditAction.SetFloorStatus, "Floor", "Status");
     }
 
     private static TestCaseData Case(string action, string resource, string fields) =>
@@ -188,16 +184,13 @@ public sealed class AuditVisibilityTests
 
     [TestCase(AuditAction.CreateProperty, "Property", false)]
     [TestCase(AuditAction.UpdateProperty, "Property", false)]
-    [TestCase(AuditAction.DeactivateProperty, "Property", true)]
-    [TestCase(AuditAction.ReactivateProperty, "Property", true)]
+    [TestCase(AuditAction.SetPropertyStatus, "Property", true)]
     [TestCase(AuditAction.CreateBuilding, "Building", false)]
     [TestCase(AuditAction.UpdateBuilding, "Building", false)]
-    [TestCase(AuditAction.DeactivateBuilding, "Building", true)]
-    [TestCase(AuditAction.ReactivateBuilding, "Building", true)]
+    [TestCase(AuditAction.SetBuildingStatus, "Building", true)]
     [TestCase(AuditAction.CreateFloor, "Floor", false)]
     [TestCase(AuditAction.UpdateFloor, "Floor", false)]
-    [TestCase(AuditAction.DeactivateFloor, "Floor", true)]
-    [TestCase(AuditAction.ReactivateFloor, "Floor", true)]
+    [TestCase(AuditAction.SetFloorStatus, "Floor", true)]
     public void OnlyDeclaredReferenceProducersShouldExposeStoredReference(
         string action,
         string resource,
@@ -242,7 +235,7 @@ public sealed class AuditVisibilityTests
         var lifecycle = projector
             .Detail(
                 Stored(
-                    AuditAction.DeactivateProperty,
+                    AuditAction.SetPropertyStatus,
                     "Property",
                     [new("Status", "active", "inactive")]
                 ),

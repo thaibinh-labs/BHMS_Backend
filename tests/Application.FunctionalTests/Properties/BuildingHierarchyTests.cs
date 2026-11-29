@@ -171,38 +171,63 @@ public sealed class BuildingHierarchyTests : TestBase
         );
         using var blocked = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{property.Id}/deactivate",
-            new { Reason = "Stop", property.Version }
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Stop",
+                property.Version,
+            }
         );
         await AssertProblemAsync(blocked, HttpStatusCode.Conflict, "lifecycle_conflict");
         using var inactiveResponse = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{building.Id}/deactivate",
-            new { Reason = " Renovation ", building.Version }
+            HttpMethod.Put,
+            $"{path}/{building.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = " Renovation ",
+                building.Version,
+            }
         );
         var inactive = await HierarchyTestSupport.ReadAsync<BuildingResponse>(inactiveResponse);
         inactive.Status.ShouldBe("inactive");
         using var stale = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{building.Id}/reactivate",
-            new { Reason = "Resume", building.Version }
+            HttpMethod.Put,
+            $"{path}/{building.Id}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Resume",
+                building.Version,
+            }
         );
         await AssertProblemAsync(stale, HttpStatusCode.Conflict, "concurrency_conflict");
         using var stopped = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{property.Id}/deactivate",
-            new { Reason = "Stop", property.Version }
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Stop",
+                property.Version,
+            }
         );
         stopped.StatusCode.ShouldBe(HttpStatusCode.OK);
         using var parentInactive = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{building.Id}/reactivate",
-            new { Reason = "Resume", inactive.Version }
+            HttpMethod.Put,
+            $"{path}/{building.Id}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Resume",
+                inactive.Version,
+            }
         );
         await AssertProblemAsync(parentInactive, HttpStatusCode.Conflict, "lifecycle_conflict");
         using var deniedCreate = await HierarchyTestSupport.SendAsync(
@@ -222,7 +247,9 @@ public sealed class BuildingHierarchyTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var audit = await context.AuditEvents.SingleAsync(item =>
-            item.ResourceId == building.Id && item.Action == AuditAction.DeactivateBuilding
+            item.ResourceId == building.Id
+            && item.Action == AuditAction.SetBuildingStatus
+            && item.Outcome == AuditOutcome.Succeeded
         );
         audit.BusinessReason.ShouldBe("Renovation");
         audit.ResourceReference.ShouldBe("B");

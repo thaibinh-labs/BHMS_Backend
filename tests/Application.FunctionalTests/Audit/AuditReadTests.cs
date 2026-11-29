@@ -280,7 +280,7 @@ public sealed class AuditReadTests : TestBase
                 context,
                 new(
                     new("User", owner, [], []),
-                    "property.deactivate",
+                    AuditAction.SetPropertyStatus,
                     Capabilities.PropertyManage,
                     "Property",
                     p,

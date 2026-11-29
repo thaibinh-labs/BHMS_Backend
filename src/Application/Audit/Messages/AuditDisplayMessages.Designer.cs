@@ -142,74 +142,38 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate building.
+        ///   Looks up a localized string similar to Set building status.
         /// </summary>
-        internal static string DeactivateBuilding {
+        internal static string SetBuildingStatus {
             get {
-                return ResourceManager.GetString("DeactivateBuilding", resourceCulture);
+                return ResourceManager.GetString("SetBuildingStatus", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate floor.
+        ///   Looks up a localized string similar to Set floor status.
         /// </summary>
-        internal static string DeactivateFloor {
+        internal static string SetFloorStatus {
             get {
-                return ResourceManager.GetString("DeactivateFloor", resourceCulture);
+                return ResourceManager.GetString("SetFloorStatus", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate property.
+        ///   Looks up a localized string similar to Set property status.
         /// </summary>
-        internal static string DeactivateProperty {
+        internal static string SetPropertyStatus {
             get {
-                return ResourceManager.GetString("DeactivateProperty", resourceCulture);
+                return ResourceManager.GetString("SetPropertyStatus", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate room.
+        ///   Looks up a localized string similar to Set room status.
         /// </summary>
-        internal static string DeactivateRoom {
+        internal static string SetRoomStatus {
             get {
-                return ResourceManager.GetString("DeactivateRoom", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate building.
-        /// </summary>
-        internal static string ReactivateBuilding {
-            get {
-                return ResourceManager.GetString("ReactivateBuilding", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate floor.
-        /// </summary>
-        internal static string ReactivateFloor {
-            get {
-                return ResourceManager.GetString("ReactivateFloor", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate property.
-        /// </summary>
-        internal static string ReactivateProperty {
-            get {
-                return ResourceManager.GetString("ReactivateProperty", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate room.
-        /// </summary>
-        internal static string ReactivateRoom {
-            get {
-                return ResourceManager.GetString("ReactivateRoom", resourceCulture);
+                return ResourceManager.GetString("SetRoomStatus", resourceCulture);
             }
         }
         

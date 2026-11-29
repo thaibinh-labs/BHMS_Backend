@@ -47,7 +47,7 @@ public sealed class IdempotencyIntentTests
     [Test]
     public void TheBodyShouldCountWhateverNamespaceItsTypeIsIn()
     {
-        var decoy = new PropertyLifecycleRequest("Reason", 1);
+        var decoy = new PropertyStatusRequest(false, "Reason", 1);
 
         var first = Intent(typeof(LocalBody), decoy, new LocalBody("One"));
         var second = Intent(typeof(LocalBody), decoy, new LocalBody("Two"));
@@ -95,5 +95,5 @@ public sealed class IdempotencyIntentTests
 
     [Test]
     public void ARequestWithoutABodyShouldHaveNoBodyPart() =>
-        Intent(null, new PropertyLifecycleRequest("Reason", 1)).ShouldEndWith("\n");
+        Intent(null, new PropertyStatusRequest(false, "Reason", 1)).ShouldEndWith("\n");
 }

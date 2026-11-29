@@ -20,16 +20,13 @@ public sealed class HierarchyAuditDefinitionTests
             true,
             false
         );
-        yield return new("Property", AuditAction.DeactivateProperty, "Status", false, true);
-        yield return new("Property", AuditAction.ReactivateProperty, "Status", false, true);
+        yield return new("Property", AuditAction.SetPropertyStatus, "Status", false, true);
         yield return new("Building", AuditAction.CreateBuilding, "Code,Status", false, false);
         yield return new("Building", AuditAction.UpdateBuilding, "Name", true, false);
-        yield return new("Building", AuditAction.DeactivateBuilding, "Status", false, true);
-        yield return new("Building", AuditAction.ReactivateBuilding, "Status", false, true);
+        yield return new("Building", AuditAction.SetBuildingStatus, "Status", false, true);
         yield return new("Floor", AuditAction.CreateFloor, "Code,Status", false, false);
         yield return new("Floor", AuditAction.UpdateFloor, "Name,DisplayOrder", true, false);
-        yield return new("Floor", AuditAction.DeactivateFloor, "Status", false, true);
-        yield return new("Floor", AuditAction.ReactivateFloor, "Status", false, true);
+        yield return new("Floor", AuditAction.SetFloorStatus, "Status", false, true);
     }
 
     [TestCaseSource(nameof(OperationCases))]
@@ -43,7 +40,7 @@ public sealed class HierarchyAuditDefinitionTests
     {
         var (provider, resolve) = Owner(resource);
         var definition = resolve(action);
-        provider.Definitions.Count().ShouldBe(4);
+        provider.Definitions.Count().ShouldBe(3);
         provider.Definitions.Single(value => value.Action == action).ShouldBeSameAs(definition);
         definition.Action.ShouldBe(action);
         definition.ResourceType.ShouldBe(resource);
@@ -86,12 +83,12 @@ public sealed class HierarchyAuditDefinitionTests
     {
         var providers = Providers();
         var definitions = providers.SelectMany(provider => provider.Definitions).ToArray();
-        definitions.Length.ShouldBe(12);
+        definitions.Length.ShouldBe(9);
         definitions
             .Select(value => (value.Action, value.ResourceType))
             .Distinct()
             .Count()
-            .ShouldBe(12);
+            .ShouldBe(9);
         var catalog = new AuditCatalog(providers, AuditVisibilityRequirement.Owner);
         foreach (var definition in definitions)
         {
@@ -102,16 +99,13 @@ public sealed class HierarchyAuditDefinitionTests
         {
             AuditAction.CreateProperty,
             AuditAction.UpdateProperty,
-            AuditAction.DeactivateProperty,
-            AuditAction.ReactivateProperty,
+            AuditAction.SetPropertyStatus,
             AuditAction.CreateBuilding,
             AuditAction.UpdateBuilding,
-            AuditAction.DeactivateBuilding,
-            AuditAction.ReactivateBuilding,
+            AuditAction.SetBuildingStatus,
             AuditAction.CreateFloor,
             AuditAction.UpdateFloor,
-            AuditAction.DeactivateFloor,
-            AuditAction.ReactivateFloor,
+            AuditAction.SetFloorStatus,
         }.Order(StringComparer.Ordinal);
         catalog.Options.Actions.Select(option => option.Code).ShouldBe(expectedActions);
         catalog

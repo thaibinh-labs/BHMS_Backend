@@ -480,12 +480,12 @@ public class CreatePropertyTests : TestBase
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         json.ShouldContain("/api/v1/properties");
         json.ShouldContain("/api/v1/properties/{propertyId}");
-        json.ShouldContain("/api/v1/properties/{propertyId}/deactivate");
-        json.ShouldContain("/api/v1/properties/{propertyId}/reactivate");
+        json.ShouldContain("/api/v1/properties/{propertyId}/status");
+        json.ShouldNotContain("/api/v1/properties/{propertyId}/deactivate");
         json.ShouldContain("CreatePropertyRequest");
         json.ShouldContain("PropertyResponse");
         json.ShouldContain("UpdatePropertyRequest");
-        json.ShouldContain("PropertyLifecycleRequest");
+        json.ShouldContain("PropertyStatusRequest");
         json.ShouldNotContain("/api/v1/users/{userId}/property-scope");
         json.ShouldNotContain("SetUserPropertyScopesRequest");
         json.ShouldNotContain("auditAction", Case.Insensitive);

@@ -18,11 +18,8 @@
   <data name="UpdateRoom" xml:space="preserve">
     <value>Update room</value>
   </data>
-  <data name="DeactivateRoom" xml:space="preserve">
-    <value>Deactivate room</value>
-  </data>
-  <data name="ReactivateRoom" xml:space="preserve">
-    <value>Reactivate room</value>
+  <data name="SetRoomStatus" xml:space="preserve">
+    <value>Set room status</value>
   </data>
   <data name="ReplaceUserAccess" xml:space="preserve">
     <value>Replace user access</value>
@@ -51,11 +48,8 @@
   <data name="UpdateProperty" xml:space="preserve">
     <value>Update property</value>
   </data>
-  <data name="DeactivateProperty" xml:space="preserve">
-    <value>Deactivate property</value>
-  </data>
-  <data name="ReactivateProperty" xml:space="preserve">
-    <value>Reactivate property</value>
+  <data name="SetPropertyStatus" xml:space="preserve">
+    <value>Set property status</value>
   </data>
   <data name="CreateBuilding" xml:space="preserve">
     <value>Create building</value>
@@ -63,11 +57,8 @@
   <data name="UpdateBuilding" xml:space="preserve">
     <value>Update building</value>
   </data>
-  <data name="DeactivateBuilding" xml:space="preserve">
-    <value>Deactivate building</value>
-  </data>
-  <data name="ReactivateBuilding" xml:space="preserve">
-    <value>Reactivate building</value>
+  <data name="SetBuildingStatus" xml:space="preserve">
+    <value>Set building status</value>
   </data>
   <data name="CreateFloor" xml:space="preserve">
     <value>Create floor</value>
@@ -75,11 +66,8 @@
   <data name="UpdateFloor" xml:space="preserve">
     <value>Update floor</value>
   </data>
-  <data name="DeactivateFloor" xml:space="preserve">
-    <value>Deactivate floor</value>
-  </data>
-  <data name="ReactivateFloor" xml:space="preserve">
-    <value>Reactivate floor</value>
+  <data name="SetFloorStatus" xml:space="preserve">
+    <value>Set floor status</value>
   </data>
   <data name="ResourceUser" xml:space="preserve">
     <value>User account</value>

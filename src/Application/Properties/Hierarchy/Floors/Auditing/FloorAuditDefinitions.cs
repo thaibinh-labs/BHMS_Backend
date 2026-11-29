@@ -48,14 +48,7 @@ public sealed class FloorAuditDefinitions : IAuditDefinitionProvider
             variableFields: true
         ),
         new(
-            AuditAction.DeactivateFloor,
-            AuditResourceType.Floor,
-            [Status],
-            reason: s_reason,
-            reference: true
-        ),
-        new(
-            AuditAction.ReactivateFloor,
+            AuditAction.SetFloorStatus,
             AuditResourceType.Floor,
             [Status],
             reason: s_reason,

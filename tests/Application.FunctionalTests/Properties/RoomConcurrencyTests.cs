@@ -271,9 +271,14 @@ public sealed class RoomConcurrencyTests : TestBase
         var token = await HierarchyTestSupport.TokenAsync(owner);
         using var closure = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{property.Id}/buildings/{building.Id}/deactivate",
-            new { Reason = "Close", building.Version }
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/buildings/{building.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Close",
+                building.Version,
+            }
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             closure,
@@ -289,9 +294,9 @@ public sealed class RoomConcurrencyTests : TestBase
             )
             : await HierarchyTestSupport.SendAsync(
                 token,
-                HttpMethod.Post,
-                $"/api/v1/properties/{property.Id}/rooms/{room.Id}/reactivate",
-                new RoomLifecycleRequest("Resume", room.Version)
+                HttpMethod.Put,
+                $"/api/v1/properties/{property.Id}/rooms/{room.Id}/status",
+                new RoomStatusRequest(true, "Resume", room.Version)
             );
         var result = await HierarchyTestSupport.ReadAsync<RoomResponse>(changed);
         result.BuildingId.ShouldBe(building.Id);

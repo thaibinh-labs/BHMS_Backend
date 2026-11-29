@@ -40,14 +40,7 @@ public sealed class BuildingAuditDefinitions : IAuditDefinitionProvider
         new(AuditAction.CreateBuilding, AuditResourceType.Building, [Code, Status]),
         new(AuditAction.UpdateBuilding, AuditResourceType.Building, [Name], variableFields: true),
         new(
-            AuditAction.DeactivateBuilding,
-            AuditResourceType.Building,
-            [Status],
-            reason: s_reason,
-            reference: true
-        ),
-        new(
-            AuditAction.ReactivateBuilding,
+            AuditAction.SetBuildingStatus,
             AuditResourceType.Building,
             [Status],
             reason: s_reason,

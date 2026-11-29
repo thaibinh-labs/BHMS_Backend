@@ -81,9 +81,14 @@ public sealed class RoomHierarchyTests : TestBase
         {
             using var response = await HierarchyTestSupport.SendAsync(
                 token,
-                HttpMethod.Post,
-                parent.Path + "/deactivate",
-                new { Reason = "Sensitive submitted closure reason", parent.Version }
+                HttpMethod.Put,
+                parent.Path + "/status",
+                new
+                {
+                    IsActive = false,
+                    Reason = "Sensitive submitted closure reason",
+                    parent.Version,
+                }
             );
             if (status == RoomStatus.Inactive)
             {
@@ -116,7 +121,7 @@ public sealed class RoomHierarchyTests : TestBase
         }
         var audits = await check
             .AuditEvents.Where(item =>
-                item.PropertyId == property.Id && item.Action.EndsWith(".deactivate")
+                item.PropertyId == property.Id && item.Action.EndsWith(".status.set")
             )
             .ToListAsync();
         audits.Count.ShouldBe(paths.Count);

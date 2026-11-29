@@ -5,11 +5,11 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 
-[Audited(AuditAction.DeactivateProperty, Reactivation = AuditAction.ReactivateProperty)]
+[Audited(AuditAction.SetPropertyStatus)]
 [Authorize(Capabilities.PropertyCreate)]
 public sealed record SetPropertyStatusCommand(
     Guid PropertyId,
-    bool Reactivate,
+    bool IsActive,
     string Reason,
     uint Version
 ) : IRequest<Result<PropertyStatusDto>>, ITransactionalRequest;

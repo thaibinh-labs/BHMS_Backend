@@ -5,13 +5,13 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
 
-[Audited(AuditAction.DeactivateFloor, Reactivation = AuditAction.ReactivateFloor)]
+[Audited(AuditAction.SetFloorStatus)]
 [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
 public sealed record SetFloorStatusCommand(
     Guid PropertyId,
     Guid BuildingId,
     Guid FloorId,
-    bool Reactivate,
+    bool IsActive,
     string Reason,
     uint Version
 ) : IRequest<Result<FloorDto>>, IPropertyRequest, ITransactionalRequest;

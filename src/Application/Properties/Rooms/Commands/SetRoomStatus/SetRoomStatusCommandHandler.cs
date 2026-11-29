@@ -6,8 +6,11 @@ using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 
-public sealed class SetRoomStatusCommandHandler(IApplicationDbContext context, IMapper mapper)
-    : IRequestHandler<SetRoomStatusCommand, Result<RoomDto>>
+public sealed class SetRoomStatusCommandHandler(
+    IApplicationDbContext context,
+    IAuditScope audit,
+    IMapper mapper
+) : IRequestHandler<SetRoomStatusCommand, Result<RoomDto>>
 {
     public async Task<Result<RoomDto>> Handle(SetRoomStatusCommand request, CancellationToken token)
     {
@@ -27,7 +30,14 @@ public sealed class SetRoomStatusCommandHandler(IApplicationDbContext context, I
                 ApplicationErrors.Concurrency(denialReason: AuditReasonCode.RoomConcurrencyConflict)
             );
         }
-        if (request.Reactivate)
+
+        if ((room.Status != RoomStatus.Inactive) == request.IsActive)
+        {
+            // Already in the requested state: no change and no audit.
+            audit.Skip();
+            return Result<RoomDto>.Success(mapper.Map<RoomDto>(room));
+        }
+        if (request.IsActive)
         {
             var branch = await RoomRules.ValidateActiveBranchAsync(
                 context,
@@ -41,7 +51,7 @@ public sealed class SetRoomStatusCommandHandler(IApplicationDbContext context, I
                 return Result<RoomDto>.Failure(branch.Error);
             }
         }
-        var transition = request.Reactivate ? room.Reactivate() : room.Deactivate();
+        var transition = request.IsActive ? room.Reactivate() : room.Deactivate();
         if (transition != LifecycleTransitionOutcome.Succeeded)
         {
             return Result<RoomDto>.Failure(RoomErrors.InvalidTransition());

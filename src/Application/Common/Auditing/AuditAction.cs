@@ -4,8 +4,7 @@ public static class AuditAction
 {
     public const string CreateRoom = "room.create";
     public const string UpdateRoom = "room.update";
-    public const string DeactivateRoom = "room.deactivate";
-    public const string ReactivateRoom = "room.reactivate";
+    public const string SetRoomStatus = "room.status.set";
 
     public const string CreateTenant = "tenant.create";
     public const string UpdateTenant = "tenant.update";
@@ -48,23 +47,17 @@ public static class AuditAction
 
     public const string UpdateProperty = "property.update";
 
-    public const string DeactivateProperty = "property.deactivate";
-
-    public const string ReactivateProperty = "property.reactivate";
+    public const string SetPropertyStatus = "property.status.set";
 
     public const string CreateBuilding = "building.create";
 
     public const string UpdateBuilding = "building.update";
 
-    public const string DeactivateBuilding = "building.deactivate";
-
-    public const string ReactivateBuilding = "building.reactivate";
+    public const string SetBuildingStatus = "building.status.set";
 
     public const string CreateFloor = "floor.create";
 
     public const string UpdateFloor = "floor.update";
 
-    public const string DeactivateFloor = "floor.deactivate";
-
-    public const string ReactivateFloor = "floor.reactivate";
+    public const string SetFloorStatus = "floor.status.set";
 }

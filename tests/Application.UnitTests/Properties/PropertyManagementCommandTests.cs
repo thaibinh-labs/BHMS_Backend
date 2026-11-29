@@ -59,7 +59,7 @@ public sealed class PropertyManagementCommandTests
     {
         var validator = new SetPropertyStatusCommandValidator();
         var result = await validator.ValidateAsync(
-            new SetPropertyStatusCommand(Guid.NewGuid(), Reactivate: false, reason, Version: 1)
+            new SetPropertyStatusCommand(Guid.NewGuid(), IsActive: false, reason, Version: 1)
         );
 
         result.IsValid.ShouldBeFalse();
@@ -75,7 +75,7 @@ public sealed class PropertyManagementCommandTests
         var result = await validator.ValidateAsync(
             new SetPropertyStatusCommand(
                 Guid.NewGuid(),
-                Reactivate: true,
+                IsActive: true,
                 new string('R', 501),
                 Version: 0
             )

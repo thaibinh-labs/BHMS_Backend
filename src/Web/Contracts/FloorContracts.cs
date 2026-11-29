@@ -14,7 +14,8 @@ public sealed record UpdateFloorRequest(
     [property: JsonRequired] uint Version
 );
 
-public sealed record FloorLifecycleRequest(
+public sealed record FloorStatusRequest(
+    [property: JsonRequired] bool IsActive,
     [property: JsonRequired] string Reason,
     [property: JsonRequired] uint Version
 );

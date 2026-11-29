@@ -17,7 +17,7 @@ public sealed class FloorRouteTests
             .Endpoints.OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText!.Contains("/floors"))
             .ToArray();
-        routes.Length.ShouldBe(6);
+        routes.Length.ShouldBe(5);
         routes
             .All(endpoint => endpoint.RoutePattern.RawText!.StartsWith(Floors.RoutePrefix!))
             .ShouldBeTrue();
@@ -29,11 +29,6 @@ public sealed class FloorRouteTests
                 endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Contains("DELETE")
             )
             .ShouldBeFalse();
-        routes
-            .Count(endpoint =>
-                endpoint.RoutePattern.RawText!.EndsWith("/deactivate")
-                || endpoint.RoutePattern.RawText!.EndsWith("/reactivate")
-            )
-            .ShouldBe(2);
+        routes.Count(endpoint => endpoint.RoutePattern.RawText!.EndsWith("/status")).ShouldBe(1);
     }
 }

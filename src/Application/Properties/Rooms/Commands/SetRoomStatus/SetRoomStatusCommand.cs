@@ -5,12 +5,12 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 
-[Audited(AuditAction.DeactivateRoom, Reactivation = AuditAction.ReactivateRoom)]
+[Audited(AuditAction.SetRoomStatus)]
 [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
 public sealed record SetRoomStatusCommand(
     Guid PropertyId,
     Guid RoomId,
-    bool Reactivate,
+    bool IsActive,
     string Reason,
     uint Version
 ) : IRequest<Result<RoomDto>>, IPropertyRequest, ITransactionalRequest;

@@ -7,8 +7,11 @@ using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 
-public sealed class SetPropertyStatusCommandHandler(IApplicationDbContext context, IMapper mapper)
-    : IRequestHandler<SetPropertyStatusCommand, Result<PropertyStatusDto>>
+public sealed class SetPropertyStatusCommandHandler(
+    IApplicationDbContext context,
+    IAuditScope audit,
+    IMapper mapper
+) : IRequestHandler<SetPropertyStatusCommand, Result<PropertyStatusDto>>
 {
     public async Task<Result<PropertyStatusDto>> Handle(
         SetPropertyStatusCommand request,
@@ -38,15 +41,22 @@ public sealed class SetPropertyStatusCommandHandler(IApplicationDbContext contex
             );
         }
 
+        if ((property.Status == PropertyStatus.Active) == request.IsActive)
+        {
+            // Already in the requested state: no change and no audit.
+            audit.Skip();
+            return Result<PropertyStatusDto>.Success(mapper.Map<PropertyStatusDto>(property));
+        }
+
         if (
-            !request.Reactivate
+            !request.IsActive
             && await context.AnyActiveAsync(property.Id, null, null, cancellationToken)
         )
         {
             return Result<PropertyStatusDto>.Failure(PropertyErrors.ActiveDescendants());
         }
 
-        var transition = request.Reactivate ? property.Reactivate() : property.Deactivate();
+        var transition = request.IsActive ? property.Reactivate() : property.Deactivate();
         if (transition != LifecycleTransitionOutcome.Succeeded)
         {
             return Result<PropertyStatusDto>.Failure(PropertyErrors.InvalidTransition());
