@@ -295,7 +295,7 @@ public class AuthorizationBehaviourTests
     public void AccessAdministrationAndOwnerBusinessKeysShouldNotBePropertyEligible()
     {
         CapabilityCatalog.IsPropertyEligible(Capabilities.AccessUsersManage).ShouldBeFalse();
-        CapabilityCatalog.IsPropertyEligible(Capabilities.AccessRolesManage).ShouldBeFalse();
+        CapabilityCatalog.IsKnown("access.roles.manage").ShouldBeFalse();
 
         foreach (var key in CapabilityCatalog.OwnerOnlyKeys)
         {

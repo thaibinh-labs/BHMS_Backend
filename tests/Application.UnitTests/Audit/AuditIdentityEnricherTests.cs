@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
+using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Application.Users.Auditing;
 using Moq;
 using NUnit.Framework;
@@ -15,8 +16,13 @@ namespace BHMS_Backend.Application.UnitTests.Audit;
 public sealed class AuditIdentityEnricherTests
 {
     private static readonly AuditCatalog s_catalog = new(
-        [new PropertyAuditDefinitions(), new UserAuditDefinitions(), new AccessAuditDefinitions()],
-        AccessAuditDefinitions.RoleRead
+        [
+            new PropertyAuditDefinitions(),
+            new UserAuditDefinitions(),
+            new RoomAuditDefinitions(),
+            new AccessAuditDefinitions(),
+        ],
+        AccessAuditDefinitions.ActorRead
     );
     private readonly Guid _property = Guid.NewGuid();
     private readonly Guid _reader = Guid.NewGuid();
@@ -73,13 +79,10 @@ public sealed class AuditIdentityEnricherTests
         var store = Store();
         var target = Guid.NewGuid();
         var other = Guid.NewGuid();
-        var p = Row(AuditAction.ReplacePropertyAccess, AuditResourceType.User) with
-        {
-            ResourceId = target,
-        };
+        var p = Row(AuditAction.UpdateRoom, AuditResourceType.Room) with { ResourceId = target };
         var q = p with { Id = Guid.NewGuid(), PropertyId = other };
-        var key = new AuditIdentityKey(AuditResourceType.User, target, _property);
-        var otherKey = new AuditIdentityKey(AuditResourceType.User, target, other);
+        var key = new AuditIdentityKey(AuditResourceType.Room, target, _property);
+        var otherKey = new AuditIdentityKey(AuditResourceType.Room, target, other);
         store
             .Setup(value =>
                 value.ReadCurrentIdentitiesAsync(
@@ -270,7 +273,7 @@ public sealed class AuditIdentityEnricherTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public async Task RoleNamesAreShownOnlyToTheOwner(bool owner)
+    public async Task UserNamesAreShownOnlyToTheOwner(bool owner)
     {
         var store = Store();
         store
@@ -289,12 +292,17 @@ public sealed class AuditIdentityEnricherTests
                     new Dictionary<AuditIdentityKey, AuditCurrentIdentityDto>()
                 )
             );
-        var row = Row(AuditAction.SetRoleCapabilities, AuditResourceType.Role);
+        var row = Row(AuditAction.SetUserStatus, AuditResourceType.User) with { PropertyId = null };
         await new AuditIdentityEnricher(store.Object, s_catalog).EnrichAsync(
             [row],
             owner ? Owner() : Reader(),
             CancellationToken.None
         );
+        if (!owner)
+        {
+            // A staff reader resolves no name for a global event, so nothing is looked up.
+            store.VerifyNoOtherCalls();
+        }
     }
 
     private AuditSummaryDto Row(string action, string type) =>

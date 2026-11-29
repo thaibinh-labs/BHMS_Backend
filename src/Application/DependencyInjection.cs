@@ -76,7 +76,7 @@ public static class DependencyInjection
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],
-            AccessAuditDefinitions.RoleRead,
+            AccessAuditDefinitions.ActorRead,
             Assembly.GetExecutingAssembly().GetTypes()
         );
 }

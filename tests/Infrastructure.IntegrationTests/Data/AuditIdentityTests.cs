@@ -57,35 +57,7 @@ public partial class DatabaseConnectivityTests
             DisplayName = "   ",
             Email = "must-not-appear@example.invalid",
         };
-        var role = new ApplicationRole
-        {
-            Name = "AuditRole" + Guid.NewGuid(),
-            DisplayName = "Current role",
-            PropertyId = p.Id,
-            IsActive = true,
-        };
-        var shared = new ApplicationRole
-        {
-            Name = "AuditDefault" + Guid.NewGuid(),
-            DisplayName = "Shared role",
-            IsDefault = true,
-        };
-        var protectedRole = new ApplicationRole
-        {
-            Name = "Owner",
-            DisplayName = "Protected",
-            IsDefault = true,
-            IsProtected = true,
-        };
         context.Users.AddRange(user, blank);
-        var inactiveRole = new ApplicationRole
-        {
-            Name = "Inactive" + Guid.NewGuid(),
-            DisplayName = "Inactive role",
-            PropertyId = p.Id,
-            IsActive = false,
-        };
-        context.Roles.AddRange(role, shared, protectedRole, inactiveRole);
         await context.SaveChangesAsync();
         var membership = new UserPropertyScope(
             user.Id,
@@ -104,7 +76,6 @@ public partial class DatabaseConnectivityTests
             new("Floor", floor.Id, q.Id),
             new("Room", room.Id, p.Id),
             new("Room", room.Id, q.Id),
-            new("Role", inactiveRole.Id, p.Id),
             new("Property", p.Id, p.Id),
             new("Property", p.Id, q.Id),
             new("User", user.Id, p.Id),
@@ -112,14 +83,6 @@ public partial class DatabaseConnectivityTests
             new("User", user.Id, null),
             new("User", blank.Id, null),
             new("User", Guid.NewGuid(), null),
-            new("Role", role.Id, p.Id),
-            new("Role", role.Id, q.Id),
-            new("Role", role.Id, null),
-            new("Role", shared.Id, p.Id),
-            new("Role", shared.Id, q.Id),
-            new("Role", shared.Id, null),
-            new("Role", protectedRole.Id, p.Id),
-            new("Role", protectedRole.Id, null),
         };
         var store = new AuditReadStore(context, s_mapper);
         capture.Commands.Clear();
@@ -127,11 +90,10 @@ public partial class DatabaseConnectivityTests
             new(new HashSet<Guid> { p.Id }, keys),
             CancellationToken.None
         );
-        capture.Commands.Count.ShouldBe(6);
+        capture.Commands.Count.ShouldBe(5);
         result.Resources[new("Building", building.Id, p.Id)].Name.ShouldBe("Building");
         result.Resources[new("Floor", floor.Id, p.Id)].Name.ShouldBe("Floor");
         result.Resources[new("Room", room.Id, p.Id)].ShouldBe(new("R1", null));
-        result.Resources[new("Role", inactiveRole.Id, p.Id)].Name.ShouldBe("Inactive role");
         result.Resources.ContainsKey(new("Room", room.Id, q.Id)).ShouldBeFalse();
         capture.Commands.ShouldAllBe(sql =>
             !sql.Contains("PasswordHash") && !sql.Contains("Email") && !sql.Contains("ChangesJson")
@@ -140,11 +102,6 @@ public partial class DatabaseConnectivityTests
         result.Resources[new("User", user.Id, p.Id)].Name.ShouldBe("Inactive target");
         result.Resources.ContainsKey(new("User", user.Id, q.Id)).ShouldBeFalse();
         result.Resources.ContainsKey(new("User", blank.Id, null)).ShouldBeFalse();
-        result.Resources.ContainsKey(new("Role", role.Id, q.Id)).ShouldBeFalse();
-        result.Resources.ContainsKey(new("Role", role.Id, null)).ShouldBeFalse();
-        result.Resources.ContainsKey(new("Role", protectedRole.Id, p.Id)).ShouldBeFalse();
-        result.Resources[new("Role", protectedRole.Id, null)].Name.ShouldBe("Protected");
-        result.Resources[new("Role", shared.Id, q.Id)].Name.ShouldBe("Shared role");
         result.Resources.ContainsKey(new("Property", p.Id, q.Id)).ShouldBeFalse();
         membership.SetActive(false, user.Id, DateTimeOffset.UtcNow);
         user.DisplayName = "Renamed target";

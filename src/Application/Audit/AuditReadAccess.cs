@@ -58,7 +58,7 @@ public sealed record AuditReaderSession(Guid ReaderId, PropertyScope Scope)
     /// </summary>
     public PropertyScope PropertyNames => Scope;
 
-    /// <summary>User and Role names: account and access administration is the Owner's.</summary>
+    /// <summary>User names: account administration is the Owner's.</summary>
     public PropertyScope AccessNames =>
         Scope.HasGlobalAccess ? Scope : new PropertyScope(false, new HashSet<Guid>());
 }

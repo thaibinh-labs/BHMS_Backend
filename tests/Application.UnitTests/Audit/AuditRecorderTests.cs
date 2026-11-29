@@ -192,14 +192,8 @@ public sealed class AuditRecorderTests
                     reason: AuditReason.Optional(AuditVisibilityRequirement.Denied),
                     variableFields: true
                 ),
-                new(
-                    Create,
-                    AuditResourceType.Room,
-                    [s_name],
-                    AuditOperationScope.Any,
-                    reference: true
-                ),
-                new(PropertyChange, AuditResourceType.Property, [], AuditOperationScope.Any),
+                new(Create, AuditResourceType.Room, [s_name], reference: true),
+                new(PropertyChange, AuditResourceType.Property, []),
                 new(Own, AuditResourceType.User, [], AuditOperationScope.Global),
             ];
     }

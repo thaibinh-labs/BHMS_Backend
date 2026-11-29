@@ -32,8 +32,6 @@ public static class AuditAction
 
     public const string ReplaceUserAccess = "access.user.replace";
 
-    public const string ReplacePropertyAccess = "access.property.replace";
-
     public const string CreateUser = "identity.user.create";
 
     public const string UpdateUserProfile = "identity.user.profile.update";
@@ -45,10 +43,6 @@ public static class AuditAction
     public const string BootstrapOwner = "identity.bootstrap_owner";
 
     public const string SetUserStatus = "identity.user.status.set";
-
-    public const string CreateRole = "access.role.create";
-
-    public const string SetRoleCapabilities = "access.role.capabilities.set";
 
     public const string CreateProperty = "property.create";
 

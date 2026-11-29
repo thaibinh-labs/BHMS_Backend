@@ -78,7 +78,7 @@ public sealed class AccessAuditMappingTests
                 changes
             ),
             AuditOutcome.Succeeded,
-            new AuditCatalog([new AccessAuditDefinitions()], AccessAuditDefinitions.RoleRead)
+            new AuditCatalog([new AccessAuditDefinitions()], AccessAuditDefinitions.ActorRead)
         );
         validated.Draft.Action.ShouldBe(action);
         validated.Draft.Changes.ShouldBe(expected);

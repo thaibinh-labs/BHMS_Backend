@@ -26,7 +26,7 @@ public sealed class AuditWriteTests
                     new UserAuditDefinitions(),
                     new AccessAuditDefinitions(),
                 ],
-                AccessAuditDefinitions.RoleRead
+                AccessAuditDefinitions.ActorRead
             ),
             _writer.Object
         );

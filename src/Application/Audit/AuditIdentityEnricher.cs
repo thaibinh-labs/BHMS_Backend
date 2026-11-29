@@ -19,7 +19,6 @@ public sealed class AuditIdentityEnricher(IAuditReadStore store, AuditCatalog ca
         var candidates = events.Where(IsEligibleTarget).ToArray();
         var propertyScope = reader.PropertyNames;
         var usersScope = reader.AccessNames;
-        var rolesScope = reader.AccessNames;
 
         var properties = events
             .Where(value => value.PropertyId is { } id && Allows(propertyScope, id))
@@ -30,10 +29,6 @@ public sealed class AuditIdentityEnricher(IAuditReadStore store, AuditCatalog ca
                 value.ResourceType switch
                 {
                     AuditResourceType.User => Allows(usersScope, value.PropertyId),
-                    AuditResourceType.Role => value.PropertyId.HasValue
-                        ? Allows(usersScope, value.PropertyId)
-                            || Allows(rolesScope, value.PropertyId)
-                        : rolesScope.HasGlobalAccess,
                     _ => value.PropertyId is { } id
                         && Allows(propertyScope, id)
                         && (
@@ -92,7 +87,6 @@ public sealed class AuditIdentityEnricher(IAuditReadStore store, AuditCatalog ca
                     or AuditResourceType.Floor
                     or AuditResourceType.Room
                     or AuditResourceType.User
-                    or AuditResourceType.Role
                 )
         )
         {

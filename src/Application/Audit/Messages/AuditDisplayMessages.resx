@@ -27,9 +27,6 @@
   <data name="ReplaceUserAccess" xml:space="preserve">
     <value>Replace user access</value>
   </data>
-  <data name="ReplacePropertyAccess" xml:space="preserve">
-    <value>Replace property access</value>
-  </data>
   <data name="CreateUser" xml:space="preserve">
     <value>Create user account</value>
   </data>
@@ -47,12 +44,6 @@
   </data>
   <data name="SetUserStatus" xml:space="preserve">
     <value>Set user status</value>
-  </data>
-  <data name="CreateRole" xml:space="preserve">
-    <value>Create role</value>
-  </data>
-  <data name="SetRoleCapabilities" xml:space="preserve">
-    <value>Set role capabilities</value>
   </data>
   <data name="CreateProperty" xml:space="preserve">
     <value>Create property</value>
@@ -89,9 +80,6 @@
   </data>
   <data name="ReactivateFloor" xml:space="preserve">
     <value>Reactivate floor</value>
-  </data>
-  <data name="ResourceRole" xml:space="preserve">
-    <value>Role</value>
   </data>
   <data name="ResourceUser" xml:space="preserve">
     <value>User account</value>

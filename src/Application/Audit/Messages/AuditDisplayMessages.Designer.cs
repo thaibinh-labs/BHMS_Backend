@@ -106,15 +106,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Create role.
-        /// </summary>
-        internal static string CreateRole {
-            get {
-                return ResourceManager.GetString("CreateRole", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Create tenant.
         /// </summary>
         internal static string CreateTenant {
@@ -223,15 +214,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Replace property access.
-        /// </summary>
-        internal static string ReplacePropertyAccess {
-            get {
-                return ResourceManager.GetString("ReplacePropertyAccess", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Replace user access.
         /// </summary>
         internal static string ReplaceUserAccess {
@@ -277,15 +259,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Role.
-        /// </summary>
-        internal static string ResourceRole {
-            get {
-                return ResourceManager.GetString("ResourceRole", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Room.
         /// </summary>
         internal static string ResourceRoom {
@@ -300,15 +273,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         internal static string ResourceUser {
             get {
                 return ResourceManager.GetString("ResourceUser", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Set role capabilities.
-        /// </summary>
-        internal static string SetRoleCapabilities {
-            get {
-                return ResourceManager.GetString("SetRoleCapabilities", resourceCulture);
             }
         }
         

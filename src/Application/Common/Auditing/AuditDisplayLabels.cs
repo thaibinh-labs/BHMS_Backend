@@ -33,15 +33,12 @@ internal static class AuditDisplayLabels
             AuditAction.AddContractAttachment => AuditDisplayMessages.AddContractAttachment,
             AuditAction.RemoveContractAttachment => AuditDisplayMessages.RemoveContractAttachment,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
-            AuditAction.ReplacePropertyAccess => AuditDisplayMessages.ReplacePropertyAccess,
             AuditAction.CreateUser => AuditDisplayMessages.CreateUser,
             AuditAction.UpdateUserProfile => AuditDisplayMessages.UpdateUserProfile,
             AuditAction.ResetUserPassword => AuditDisplayMessages.ResetUserPassword,
             AuditAction.ChangeUserPassword => AuditDisplayMessages.ChangeUserPassword,
             AuditAction.BootstrapOwner => AuditDisplayMessages.BootstrapOwner,
             AuditAction.SetUserStatus => AuditDisplayMessages.SetUserStatus,
-            AuditAction.CreateRole => AuditDisplayMessages.CreateRole,
-            AuditAction.SetRoleCapabilities => AuditDisplayMessages.SetRoleCapabilities,
             AuditAction.CreateProperty => AuditDisplayMessages.CreateProperty,
             AuditAction.UpdateProperty => AuditDisplayMessages.UpdateProperty,
             AuditAction.DeactivateProperty => AuditDisplayMessages.DeactivateProperty,
@@ -60,7 +57,6 @@ internal static class AuditDisplayLabels
     internal static string ResourceType(string code) =>
         code switch
         {
-            AuditResourceType.Role => AuditDisplayMessages.ResourceRole,
             AuditResourceType.User => AuditDisplayMessages.ResourceUser,
             AuditResourceType.Property => AuditDisplayMessages.ResourceProperty,
             AuditResourceType.Building => AuditDisplayMessages.ResourceBuilding,

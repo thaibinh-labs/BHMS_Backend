@@ -314,7 +314,7 @@ public sealed class AuditReadTests : TestBase
         ).BusinessReason.ShouldBe("Restricted reason");
         (
             (await SendAsync(reader, new GetAuditFilterOptionsQuery())).ShouldSucceed()
-        ).Actions.ShouldContain(x => x.Code == "access.property.replace");
+        ).Actions.ShouldContain(x => x.Code == "access.user.replace");
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             await scope
@@ -332,44 +332,27 @@ public sealed class AuditReadTests : TestBase
     }
 
     [Test]
-    public async Task AccessValuesAndActorSnapshotsShouldBeVisibleOnlyToTheOwner()
+    public async Task ActorSnapshotsShouldBeVisibleOnlyToTheOwner()
     {
         var owner = await UserAsync("visibility-owner", Roles.Owner);
         var auditReader = await UserAsync("visibility-auditor");
         var p = await PropertyAsync("VISIBILITY-P");
         var q = await PropertyAsync("VISIBILITY-Q");
         await AssignManagerAsync(owner, auditReader, p, q);
-        var memberEvent = await AppendAccessAsync(
-            owner,
-            p,
-            AuditAction.ReplacePropertyAccess,
-            "User",
-            "Grants"
-        );
-        var roleEvent = await AppendAccessAsync(
-            owner,
-            p,
-            AuditAction.SetRoleCapabilities,
-            "Role",
-            "Capabilities"
-        );
+        var eventId = await AppendWithActorAsync(owner, p);
 
         foreach (var reader in new[] { auditReader, owner })
         {
-            var member = (
-                await SendAsync(reader, new GetAuditDetailQuery(memberEvent))
+            var detail = (
+                await SendAsync(reader, new GetAuditDetailQuery(eventId))
             ).ShouldSucceed();
-            var role = (
-                await SendAsync(reader, new GetAuditDetailQuery(roleEvent))
-            ).ShouldSucceed();
-            // Access administration is the Owner's, so only the Owner sees access values.
-            member.Changes.Single().IsRedacted.ShouldBe(reader == auditReader);
-            role.Changes.Single().IsRedacted.ShouldBe(reader == auditReader);
-            member.IsActorAccessRedacted.ShouldBe(reader == auditReader);
-            member
+            // The recorded actor's access is account administration, the Owner's alone.
+            detail.Changes.Single().IsRedacted.ShouldBeFalse();
+            detail.IsActorAccessRedacted.ShouldBe(reader == auditReader);
+            detail
                 .Actor.Roles.Single()
-                .Name.ShouldBe(reader == auditReader ? string.Empty : "Historical role");
-            member.Actor.Capabilities.Count.ShouldBe(reader == auditReader ? 0 : 1);
+                .Name.ShouldBe(reader == auditReader ? string.Empty : Roles.Owner);
+            detail.Actor.Capabilities.Count.ShouldBe(reader == auditReader ? 0 : 1);
         }
         // Actor lookup remains usable without administration privileges.
         (
@@ -599,36 +582,29 @@ public sealed class AuditReadTests : TestBase
         ).ShouldSucceed();
     }
 
-    private static async Task<Guid> AppendAccessAsync(
-        Guid owner,
-        Guid property,
-        string action,
-        string resource,
-        string field
-    )
+    private static async Task<Guid> AppendWithActorAsync(Guid owner, Guid property)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var resourceId = Guid.NewGuid();
         await HistoricalAuditFixture.AppendAsync(
             context,
             new(
-                new("User", owner, [new("Historical role")], [Capabilities.PropertyRead]),
-                action,
-                resource == "Role"
-                    ? Capabilities.AccessRolesManage
-                    : Capabilities.AccessUsersManage,
-                resource,
-                resourceId,
+                new("User", owner, [new(Roles.Owner)], [Capabilities.PropertyRead]),
+                AuditAction.UpdateProperty,
+                Capabilities.PropertyManage,
+                AuditResourceType.Property,
+                property,
                 property,
                 null,
-                [new(field, null, Capabilities.PropertyRead)]
+                [new("Name", "Before", "After")]
             )
         );
         await context.SaveChangesAsync();
 
         return await context
-            .AuditEvents.Where(value => value.ResourceId == resourceId)
+            .AuditEvents.Where(value =>
+                value.ResourceId == property && value.Action == AuditAction.UpdateProperty
+            )
             .Select(value => value.Id)
             .SingleAsync();
     }

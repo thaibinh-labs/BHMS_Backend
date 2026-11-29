@@ -36,9 +36,6 @@ public sealed class AuditVisibilityTests
         yield return Case(AuditAction.ResetUserPassword, "User", "");
         yield return Case(AuditAction.ChangeUserPassword, "User", "");
         yield return Case(AuditAction.ReplaceUserAccess, "User", "IsGlobalOwner,Assignments");
-        yield return Case(AuditAction.ReplacePropertyAccess, "User", "RoleId,Grants");
-        yield return Case(AuditAction.CreateRole, "Role", "Capabilities");
-        yield return Case(AuditAction.SetRoleCapabilities, "Role", "Capabilities,IsActive");
         yield return Case(AuditAction.CreateProperty, "Property", "Code,Status");
         yield return Case(AuditAction.UpdateProperty, "Property", "Name,Address,Description");
         yield return Case(AuditAction.DeactivateProperty, "Property", "Status");
@@ -123,17 +120,7 @@ public sealed class AuditVisibilityTests
         catalog
             .Options.ResourceTypes.Select(option => option.Code)
             .ShouldBe(
-                new[]
-                {
-                    "Building",
-                    "Contract",
-                    "Floor",
-                    "Property",
-                    "Role",
-                    "Room",
-                    "Tenant",
-                    "User",
-                }
+                new[] { "Building", "Contract", "Floor", "Property", "Room", "Tenant", "User" }
             );
         catalog
             .Options.Outcomes.Select(option => option.Code)
@@ -183,8 +170,8 @@ public sealed class AuditVisibilityTests
                 .Actions.Single(option => option.Code == "room.update")
                 .Label.ShouldBe("Update room");
             options
-                .Actions.Single(option => option.Code == "access.property.replace")
-                .Label.ShouldBe("Replace property access");
+                .Actions.Single(option => option.Code == "access.user.replace")
+                .Label.ShouldBe("Replace user access");
             options
                 .ResourceTypes.Single(option => option.Code == "User")
                 .Label.ShouldBe("User account");
@@ -221,15 +208,13 @@ public sealed class AuditVisibilityTests
         summary.ResourceReference.ShouldBe(visible ? "P-1" : null);
     }
 
-    [TestCase("audit", false, false, false)]
-    [TestCase("property.read", true, false, false)]
-    [TestCase("property.manage", false, false, true)]
-    [TestCase("access.users.manage", false, true, false)]
-    [TestCase("access.roles.manage", false, false, false)]
+    [TestCase("audit", false, false)]
+    [TestCase("property.read", true, false)]
+    [TestCase("property.manage", false, true)]
+    [TestCase("access.users.manage", false, false)]
     public void FieldAndReasonRequirementsShouldFollowTheCurrentPropertyContext(
         string capability,
         bool propertyValues,
-        bool memberValues,
         bool hierarchyReason
     )
     {
@@ -267,31 +252,6 @@ public sealed class AuditVisibilityTests
         lifecycle.Changes[0].IsRedacted.ShouldBeFalse();
         lifecycle.IsBusinessReasonRedacted.ShouldBe(!hierarchyReason);
         lifecycle.Event.ResourceReference.ShouldBe("P-1");
-        var member = projector
-            .Detail(
-                Stored(
-                    AuditAction.ReplacePropertyAccess,
-                    "User",
-                    [new("Grants", null, Capabilities.AuditRead)]
-                ),
-                reader
-            )
-            .Value;
-        member.Changes[0].IsRedacted.ShouldBe(!memberValues);
-        var role = projector
-            .Detail(
-                Stored(
-                    AuditAction.SetRoleCapabilities,
-                    "Role",
-                    [new("Capabilities", null, Capabilities.PropertyRead)]
-                ),
-                reader
-            )
-            .Value;
-        role.Changes[0]
-            .IsRedacted.ShouldBe(
-                capability is not (Capabilities.AccessRolesManage or Capabilities.AccessUsersManage)
-            );
     }
 
     [TestCase(false)]
@@ -309,7 +269,7 @@ public sealed class AuditVisibilityTests
         {
             var stored = WithActor(Stored(action, resource, [new("Name", "private", "private")]));
             var detail = projector
-                .Detail(stored, Reader(Capabilities.AccessRolesManage, owner))
+                .Detail(stored, Reader(Capabilities.AccessUsersManage, owner))
                 .Value;
             detail.Event.Action.ShouldBe(action);
             detail.Event.ResourceReference.ShouldBeNull();
@@ -357,7 +317,6 @@ public sealed class AuditVisibilityTests
 
     [TestCase("audit", false)]
     [TestCase(Capabilities.AccessUsersManage, true)]
-    [TestCase(Capabilities.AccessRolesManage, true)]
     public void ActorRedactionShouldDistinguishHiddenFilteredAndEmptySnapshots(
         string capability,
         bool canRead
@@ -486,7 +445,7 @@ public sealed class AuditVisibilityTests
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],
-            AccessAuditDefinitions.RoleRead
+            AccessAuditDefinitions.ActorRead
         );
 
     private static AuditReaderContext Reader(string? capability = null, bool owner = false) =>

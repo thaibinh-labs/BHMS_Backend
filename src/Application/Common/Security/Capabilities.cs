@@ -19,7 +19,6 @@ public static class Capabilities
     public const string PaymentRecord = "payment.record";
     public const string PaymentCorrect = "payment.correct";
     public const string AccessUsersManage = "access.users.manage";
-    public const string AccessRolesManage = "access.roles.manage";
     public const string AuditRead = "audit.read";
     public const string ReportOperationalRead = "report.operational.read";
     public const string ReportFinancialRead = "report.financial.read";

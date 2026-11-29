@@ -124,9 +124,6 @@ public enum AuditOperationScope
 {
     Property,
     Global,
-
-    /// <summary>Either form; used only by role-era operations.</summary>
-    Any,
 }
 
 /// <summary>Whether an operation records a business reason, and who may read it.</summary>

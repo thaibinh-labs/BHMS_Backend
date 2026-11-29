@@ -38,7 +38,6 @@ public static class CapabilityCatalog
         new(Capabilities.PaymentRecord, "payment", "record", CapabilityRisk.High),
         new(Capabilities.PaymentCorrect, "payment", "correct", CapabilityRisk.Critical),
         new(Capabilities.AccessUsersManage, "access", "users.manage", CapabilityRisk.Critical),
-        new(Capabilities.AccessRolesManage, "access", "roles.manage", CapabilityRisk.Critical),
         new(Capabilities.AuditRead, "audit", "read", CapabilityRisk.Sensitive),
         new(
             Capabilities.ReportOperationalRead,
@@ -100,7 +99,6 @@ public static class CapabilityCatalog
                 Capabilities.InvoiceCorrect,
                 Capabilities.PaymentCorrect,
                 Capabilities.AccessUsersManage,
-                Capabilities.AccessRolesManage,
             ],
             StringComparer.Ordinal
         );

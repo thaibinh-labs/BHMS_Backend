@@ -14,7 +14,6 @@ public static class AuditActorKind
 
 public static class AuditResourceType
 {
-    public const string Role = "Role";
     public const string User = "User";
     public const string Property = "Property";
     public const string Building = "Building";
