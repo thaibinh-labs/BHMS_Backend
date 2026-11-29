@@ -2,20 +2,19 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 
-namespace BHMS_Backend.Application.Tenants.Commands.DeactivateTenant;
+namespace BHMS_Backend.Application.Tenants.Commands.SetTenantStatus;
 
-public sealed class DeactivateTenantCommandHandler(
+public sealed class SetTenantStatusCommandHandler(
     IApplicationDbContext context,
     IAuditScope audit,
     TimeProvider timeProvider,
     ICurrentAccess access
-) : IRequestHandler<DeactivateTenantCommand, Result<TenantUpdatedDto>>
+) : IRequestHandler<SetTenantStatusCommand, Result<TenantUpdatedDto>>
 {
     public async Task<Result<TenantUpdatedDto>> Handle(
-        DeactivateTenantCommand request,
+        SetTenantStatusCommand request,
         CancellationToken cancellationToken
     )
     {
@@ -47,36 +46,34 @@ public sealed class DeactivateTenantCommandHandler(
                 )
             );
         }
-        if (tenant.Status == TenantStatus.Inactive)
+        if ((tenant.Status == TenantStatus.Active) == request.IsActive)
         {
-            // Already inactive: no second effect and no second audit.
+            // Already in the requested state: no change and no audit.
             audit.Skip();
-            // Saved here so the response carries the new version.
-            await context.SaveChangesAsync(cancellationToken);
-            return Result<TenantUpdatedDto>.Success(
-                new TenantUpdatedDto(tenant.Id, request.PropertyId, tenant.Version)
-            );
+            return Updated(tenant, request);
         }
         // Wherever the Contract is, an active role keeps the Tenant active.
-        if (await TenantContractGuards.HasActiveRoleAsync(context, tenant.Id, cancellationToken))
+        if (
+            !request.IsActive
+            && await TenantContractGuards.HasActiveRoleAsync(context, tenant.Id, cancellationToken)
+        )
         {
             return Result<TenantUpdatedDto>.Failure(TenantErrors.HasActiveRole());
         }
 
-        if (tenant.Deactivate(timeProvider.GetUtcNow()) != LifecycleTransitionOutcome.Succeeded)
-        {
-            audit.Skip();
-            // Saved here so the response carries the new version.
-            await context.SaveChangesAsync(cancellationToken);
-            return Result<TenantUpdatedDto>.Success(
-                new TenantUpdatedDto(tenant.Id, request.PropertyId, tenant.Version)
-            );
-        }
+        var now = timeProvider.GetUtcNow();
+        _ = request.IsActive ? tenant.Reactivate(now) : tenant.Deactivate(now);
         context.SetOriginalVersion(tenant, request.Version);
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
-        return Result<TenantUpdatedDto>.Success(
+        return Updated(tenant, request);
+    }
+
+    private static Result<TenantUpdatedDto> Updated(
+        Tenant tenant,
+        SetTenantStatusCommand request
+    ) =>
+        Result<TenantUpdatedDto>.Success(
             new TenantUpdatedDto(tenant.Id, request.PropertyId, tenant.Version)
         );
-    }
 }

@@ -34,12 +34,11 @@ using BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 using BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
-using BHMS_Backend.Application.Tenants.Commands.DeactivateTenant;
 using BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
 using BHMS_Backend.Application.Tenants.Commands.LinkTenant;
-using BHMS_Backend.Application.Tenants.Commands.ReactivateTenant;
 using BHMS_Backend.Application.Tenants.Commands.RemoveTenantAttachment;
 using BHMS_Backend.Application.Tenants.Commands.SetTenantAttachment;
+using BHMS_Backend.Application.Tenants.Commands.SetTenantStatus;
 using BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Domain.Common;
@@ -442,18 +441,20 @@ public sealed partial class AuditParityTests : TestBase
         );
         await SendAsync(
             owner,
-            new DeactivateTenantCommand(
+            new SetTenantStatusCommand(
                 property,
                 spare,
+                false,
                 "Left",
                 await VersionAsync<Domain.Tenants.Tenant>(spare)
             )
         );
         await SendAsync(
             owner,
-            new ReactivateTenantCommand(
+            new SetTenantStatusCommand(
                 property,
                 spare,
+                true,
                 "Back",
                 await VersionAsync<Domain.Tenants.Tenant>(spare)
             )

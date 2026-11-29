@@ -1,12 +1,11 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
-using BHMS_Backend.Application.Tenants.Commands.DeactivateTenant;
 using BHMS_Backend.Application.Tenants.Commands.EndTenantLink;
 using BHMS_Backend.Application.Tenants.Commands.LinkTenant;
-using BHMS_Backend.Application.Tenants.Commands.ReactivateTenant;
 using BHMS_Backend.Application.Tenants.Commands.RemoveTenantAttachment;
 using BHMS_Backend.Application.Tenants.Commands.SetTenantAttachment;
+using BHMS_Backend.Application.Tenants.Commands.SetTenantStatus;
 using BHMS_Backend.Application.Tenants.Commands.UpdateTenant;
 using BHMS_Backend.Application.Tenants.Queries.GetTenant;
 using BHMS_Backend.Application.Tenants.Queries.GetTenantAttachment;
@@ -51,10 +50,7 @@ public sealed class Tenants : IEndpointGroup
             .MapPost(EndTenantLink, "/{tenantId:guid}/end-link")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
         groupBuilder
-            .MapPost(DeactivateTenant, "/{tenantId:guid}/deactivate")
-            .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
-        groupBuilder
-            .MapPost(ReactivateTenant, "/{tenantId:guid}/reactivate")
+            .MapPut(SetTenantStatus, "/{tenantId:guid}/status")
             .Produces<TenantUpdatedResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapGet(GetTenantContractRoles, "/{tenantId:guid}/contract-roles")
@@ -287,11 +283,11 @@ public sealed class Tenants : IEndpointGroup
             : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
     }
 
-    [EndpointSummary("Deactivate Tenant")]
+    [EndpointSummary("Set Tenant status")]
     [EndpointDescription(
-        "Deactivate a Tenant readable at the selected Property so it can no longer be chosen for new work. Requires contextual tenant.manage, the current version and a reason, and only the Owner on a shared Tenant. A Tenant that is a member of an active Contract, or has a current stay, anywhere returns 409 lifecycle_conflict; a member of a draft or pending Contract is not blocked. The profile, links and history stay. Deactivating an inactive Tenant changes nothing and writes no audit. A stale version returns 409 concurrency_conflict. Returns only id, propertyId and version."
+        "Set a Tenant readable at the selected Property active or inactive. An inactive Tenant can no longer be chosen for new work; its profile, links and history stay. Requires contextual tenant.manage, the current version and a reason, and only the Owner on a shared Tenant. Deactivation is refused with 409 lifecycle_conflict while the Tenant is a member of an active Contract, or has a current stay, anywhere; a member of a draft or pending Contract is not blocked. A Tenant already in the requested state changes nothing and writes no audit. A stale version returns 409 concurrency_conflict. Returns only id, propertyId and version."
     )]
-    public static async Task<IResult> DeactivateTenant(
+    public static async Task<IResult> SetTenantStatus(
         Guid propertyId,
         Guid tenantId,
         [FromBody] TenantStatusRequest request,
@@ -301,29 +297,13 @@ public sealed class Tenants : IEndpointGroup
     )
     {
         var result = await sender.Send(
-            new DeactivateTenantCommand(propertyId, tenantId, request.Reason, request.Version),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<TenantUpdatedResponse>(result.Value));
-    }
-
-    [EndpointSummary("Reactivate Tenant")]
-    [EndpointDescription(
-        "Reactivate an inactive Tenant readable at the selected Property. Requires contextual tenant.manage, the current version and a reason, and only the Owner on a shared Tenant. Reactivating an active Tenant changes nothing and writes no audit. A stale version returns 409 concurrency_conflict. Returns only id, propertyId and version."
-    )]
-    public static async Task<IResult> ReactivateTenant(
-        Guid propertyId,
-        Guid tenantId,
-        [FromBody] TenantStatusRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new ReactivateTenantCommand(propertyId, tenantId, request.Reason, request.Version),
+            new SetTenantStatusCommand(
+                propertyId,
+                tenantId,
+                request.IsActive,
+                request.Reason,
+                request.Version
+            ),
             cancellationToken
         );
         return result.IsFailure

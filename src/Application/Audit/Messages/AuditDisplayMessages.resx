@@ -147,10 +147,7 @@
   <data name="CloseContract" xml:space="preserve">
     <value>Close contract</value>
   </data>
-  <data name="DeactivateTenant" xml:space="preserve">
-    <value>Deactivate tenant</value>
-  </data>
-  <data name="ReactivateTenant" xml:space="preserve">
-    <value>Reactivate tenant</value>
+  <data name="SetTenantStatus" xml:space="preserve">
+    <value>Set tenant status</value>
   </data>
 </root>

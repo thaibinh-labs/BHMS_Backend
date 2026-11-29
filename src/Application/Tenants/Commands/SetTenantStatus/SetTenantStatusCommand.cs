@@ -3,14 +3,17 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
-namespace BHMS_Backend.Application.Tenants.Commands.ReactivateTenant;
+namespace BHMS_Backend.Application.Tenants.Commands.SetTenantStatus;
 
-/// <summary>Reactivates an inactive Tenant with a reason, so it can be chosen for new work again.</summary>
-[Audited(AuditAction.ReactivateTenant)]
+/// <summary>
+/// Sets a Tenant active or inactive with a reason. An inactive Tenant cannot be chosen for new work.
+/// </summary>
+[Audited(AuditAction.SetTenantStatus)]
 [Authorize(Capabilities.TenantManage, AuthorizationScope.Property)]
-public sealed record ReactivateTenantCommand(
+public sealed record SetTenantStatusCommand(
     Guid PropertyId,
     Guid TenantId,
+    bool IsActive,
     string Reason,
     uint Version
 ) : IRequest<Result<TenantUpdatedDto>>, IPropertyRequest, ITransactionalRequest;

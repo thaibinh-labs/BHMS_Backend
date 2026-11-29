@@ -1,11 +1,11 @@
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Validation;
 
-namespace BHMS_Backend.Application.Tenants.Commands.ReactivateTenant;
+namespace BHMS_Backend.Application.Tenants.Commands.SetTenantStatus;
 
-public sealed class ReactivateTenantCommandValidator : AbstractValidator<ReactivateTenantCommand>
+public sealed class SetTenantStatusCommandValidator : AbstractValidator<SetTenantStatusCommand>
 {
-    public ReactivateTenantCommandValidator()
+    public SetTenantStatusCommandValidator()
     {
         RuleFor(command => command.PropertyId)
             .NotEmpty()

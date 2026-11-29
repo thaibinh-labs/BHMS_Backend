@@ -10,8 +10,7 @@ public static class AuditAction
     public const string UpdateTenant = "tenant.update";
     public const string LinkTenant = "tenant.link";
     public const string EndTenantLink = "tenant.end_link";
-    public const string DeactivateTenant = "tenant.deactivate";
-    public const string ReactivateTenant = "tenant.reactivate";
+    public const string SetTenantStatus = "tenant.status.set";
     public const string SetTenantAttachment = "tenant.attachment_set";
     public const string RemoveTenantAttachment = "tenant.attachment_remove";
 

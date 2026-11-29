@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Tenants;
 
 namespace BHMS_Backend.Application.Tenants.Auditing;
@@ -61,6 +62,9 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             allowNullAfter: true
         );
 
+    public static AuditField<string?> Status { get; } =
+        AuditField.Text("Status", s_read, [StatusValues.Active, StatusValues.Inactive]);
+
     /// <summary>Front or back. Never the file content, its name or its type.</summary>
     public static AuditField<string?> Side { get; } =
         AuditField.Text("Side", s_sensitive, AttachmentSide.All);
@@ -68,6 +72,7 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
     private static readonly AuditEntity<Tenant> s_entity = AuditEntity
         .For<Tenant>(AuditResourceType.Tenant, tenant => tenant.Id)
         .Field(HasIdentityDocument, tenant => tenant.IdentityDocument is not null)
+        .Field(Status, tenant => tenant.Status.ToCanonicalValue())
         .Names(
             ChangedFields,
             (nameof(Tenant.FullName), tenant => tenant.FullName),
@@ -115,15 +120,9 @@ public sealed class TenantAuditDefinitions : IAuditDefinitionProvider
             reason: AuditReason.Optional(s_manage)
         ),
         new(
-            AuditAction.DeactivateTenant,
+            AuditAction.SetTenantStatus,
             AuditResourceType.Tenant,
-            [],
-            reason: AuditReason.Required(s_manage)
-        ),
-        new(
-            AuditAction.ReactivateTenant,
-            AuditResourceType.Tenant,
-            [],
+            [Status],
             reason: AuditReason.Required(s_manage)
         ),
         new(AuditAction.SetTenantAttachment, AuditResourceType.Tenant, [Side]),

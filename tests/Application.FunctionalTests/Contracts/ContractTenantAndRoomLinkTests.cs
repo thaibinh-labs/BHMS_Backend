@@ -23,10 +23,11 @@ public sealed class ContractTenantAndRoomLinkTests : TestBase
     ) =>
         await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{TenantTestSupport.Route(setup.Property.Id)}/{tenantId:D}/{action}",
+            HttpMethod.Put,
+            $"{TenantTestSupport.Route(setup.Property.Id)}/{tenantId:D}/status",
             new
             {
+                isActive = action == "reactivate",
                 reason,
                 version = version ?? await TenantVersionAsync(token, setup.Property.Id, tenantId),
             }
@@ -126,17 +127,17 @@ public sealed class ContractTenantAndRoomLinkTests : TestBase
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var audits = await db
             .AuditEvents.Where(item =>
-                item.Outcome == AuditOutcome.Succeeded
-                && (
-                    item.Action == AuditAction.DeactivateTenant
-                    || item.Action == AuditAction.ReactivateTenant
-                )
+                item.Outcome == AuditOutcome.Succeeded && item.Action == AuditAction.SetTenantStatus
             )
             .OrderBy(item => item.OccurredAtUtc)
             .ToListAsync();
+        // Repeated requests add no event; the direction is the recorded Status.
         audits
-            .Select(item => item.Action)
-            .ShouldBe([AuditAction.DeactivateTenant, AuditAction.ReactivateTenant]);
+            .Select(item => item.ChangesJson)
+            .ShouldBe([
+                """[{"name": "Status", "after": "inactive", "before": "active"}]""",
+                """[{"name": "Status", "after": "active", "before": "inactive"}]""",
+            ]);
         audits[0].BusinessReason.ShouldBe("Chuyển đi");
     }
 

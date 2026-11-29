@@ -243,20 +243,20 @@ Succeeded tenant.end_link
   capability: tenant.manage reasonCode=
   reason: Moved out reference= workflow=
   changes: []
-Succeeded tenant.deactivate
+Succeeded tenant.status.set
   actor: User <owner> roles=[{"name": "Owner"}]
   capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
   resource: Tenant <spare> property=<property>
   capability: tenant.manage reasonCode=
   reason: Left reference= workflow=
-  changes: []
-Succeeded tenant.reactivate
+  changes: [{"name": "Status", "after": "inactive", "before": "active"}]
+Succeeded tenant.status.set
   actor: User <owner> roles=[{"name": "Owner"}]
   capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
   resource: Tenant <spare> property=<property>
   capability: tenant.manage reasonCode=
   reason: Back reference= workflow=
-  changes: []
+  changes: [{"name": "Status", "after": "active", "before": "inactive"}]
 Succeeded contract.create
   actor: User <owner> roles=[{"name": "Owner"}]
   capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
@@ -600,14 +600,14 @@ Denied tenant.end_link
   capability: tenant.manage reasonCode=access.target_not_found
   reason:  reference= workflow=
   changes: []
-Denied tenant.deactivate
+Denied tenant.status.set
   actor: User <outsider> roles=[]
   capabilities: []
   resource: Tenant <spare> property=<property>
   capability: tenant.manage reasonCode=access.target_not_found
   reason:  reference= workflow=
   changes: []
-Denied tenant.reactivate
+Denied tenant.status.set
   actor: User <outsider> roles=[]
   capabilities: []
   resource: Tenant <spare> property=<property>

@@ -466,20 +466,11 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate tenant.
+        ///   Looks up a localized string similar to Set tenant status.
         /// </summary>
-        internal static string DeactivateTenant {
+        internal static string SetTenantStatus {
             get {
-                return ResourceManager.GetString("DeactivateTenant", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate tenant.
-        /// </summary>
-        internal static string ReactivateTenant {
-            get {
-                return ResourceManager.GetString("ReactivateTenant", resourceCulture);
+                return ResourceManager.GetString("SetTenantStatus", resourceCulture);
             }
         }
     }

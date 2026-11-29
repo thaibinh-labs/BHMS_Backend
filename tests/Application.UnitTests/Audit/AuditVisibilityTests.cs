@@ -58,6 +58,7 @@ public sealed class AuditVisibilityTests
         );
         yield return Case(AuditAction.LinkTenant, "Tenant", "");
         yield return Case(AuditAction.EndTenantLink, "Tenant", "");
+        yield return Case(AuditAction.SetTenantStatus, "Tenant", "Status");
         yield return Case(AuditAction.SetTenantAttachment, "Tenant", "Side");
         yield return Case(AuditAction.RemoveTenantAttachment, "Tenant", "Side");
         yield return Case(AuditAction.UpdateFloor, "Floor", "Name,DisplayOrder");
@@ -88,6 +89,7 @@ public sealed class AuditVisibilityTests
                     "DisplayName" => "Changed",
                     "Address" or "Description" => "set",
                     "Side" => "front",
+                    "Status" => "inactive",
                     _ => "value",
                 }
             ))
