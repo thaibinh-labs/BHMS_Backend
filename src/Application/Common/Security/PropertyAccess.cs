@@ -23,7 +23,6 @@ public interface IConditionalPropertyCapabilities : IPropertyRequest
 public sealed record PropertyAccess(
     Guid PropertyId,
     string? Role,
-    IReadOnlyCollection<string> RoleCapabilities,
     IReadOnlyCollection<string> EffectiveCapabilities,
     Guid AccessVersion,
     bool HasGlobalAccess

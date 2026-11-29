@@ -27,7 +27,6 @@ public sealed record AccessUserSummaryResponse(
 public sealed record PropertyAccessResponse(
     Guid PropertyId,
     string? Role,
-    IReadOnlyCollection<string> RoleCapabilities,
     IReadOnlyCollection<string> EffectiveCapabilities,
     Guid AccessVersion,
     bool HasGlobalAccess

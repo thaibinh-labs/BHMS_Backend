@@ -151,7 +151,7 @@ public sealed class AccessAdministration : IEndpointGroup
 
     [EndpointSummary("Get current Property access")]
     [EndpointDescription(
-        "Returns the authenticated user's role capabilities, extra capabilities, effective capabilities, and access version in the specified Property."
+        "Returns the authenticated user's role, effective capabilities and access version in the specified Property."
     )]
     public static async Task<IResult> CurrentPropertyAccess(
         Guid propertyId,

@@ -117,7 +117,6 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
                     propertyId,
                     actor.Roles.Single().Name,
                     actor.Capabilities,
-                    actor.Capabilities,
                     user.AccessVersion,
                     true
                 )
@@ -146,14 +145,7 @@ public sealed class AccessReader(ApplicationDbContext context) : IAccessReader
             .ToArray();
 
         return Result<PropertyAccess>.Success(
-            new PropertyAccess(
-                propertyId,
-                assignment.Role,
-                capabilities,
-                capabilities,
-                user.AccessVersion,
-                false
-            )
+            new PropertyAccess(propertyId, assignment.Role, capabilities, user.AccessVersion, false)
         );
     }
 

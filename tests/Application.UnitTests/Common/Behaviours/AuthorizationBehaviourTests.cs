@@ -219,7 +219,6 @@ public class AuthorizationBehaviourTests
                         ResourceId,
                         "Local",
                         [Capabilities.PropertyRead],
-                        [Capabilities.PropertyRead],
                         Guid.NewGuid(),
                         false
                     )
@@ -323,7 +322,6 @@ public class AuthorizationBehaviourTests
                     new PropertyAccess(
                         ResourceId,
                         "Local admin",
-                        [Capabilities.PropertyRead, Capabilities.AccessUsersManage],
                         [Capabilities.PropertyRead, Capabilities.AccessUsersManage],
                         Guid.NewGuid(),
                         false

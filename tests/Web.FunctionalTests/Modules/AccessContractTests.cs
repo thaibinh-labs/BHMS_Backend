@@ -55,14 +55,7 @@ public sealed class AccessContractTests
         role.Name.ShouldBe(roleName);
         role.Capabilities.ShouldBe(["property.read"]);
         var state = mapper.Map<PropertyAccessResponse>(
-            new PropertyAccess(
-                propertyId,
-                roleName,
-                ["property.read"],
-                ["property.read"],
-                version,
-                false
-            )
+            new PropertyAccess(propertyId, roleName, ["property.read"], version, false)
         );
         state.AccessVersion.ShouldBe(version);
         state.EffectiveCapabilities.ShouldBe(["property.read"]);
