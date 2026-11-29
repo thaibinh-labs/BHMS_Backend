@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved by the owner on 2026-11-27; groups 1–4 delivered |
+| Status | Delivered 2026-11-29; approved by the owner on 2026-11-27 |
 | Parent plan | [Access simplification](access-simplification-plan.md), group 9 |
 | Design | Pipeline recording with declarative change capture (option B + C below), chosen by the owner on 2026-11-26 |
 | Scope | Audit writing and reading in Application, Infrastructure and Web; `docs/integration/audit/audit-read-api-contract.md`; `docs/architecture/audit-*.md` |
@@ -75,7 +75,7 @@ D stays possible later: a projector could write through the same recorder.
 | Change capture hook | Infrastructure, `ApplicationDbContext` | On `ChangeTracker.Tracked`, hands each mapped entity to the scope, which snapshots its recorded fields |
 | `AuditRecorder` | Application | Builds every event: `Succeeded(request)`, `Denied(request, reason)`, `System(...)`; validates against the definition; writes through `IAuditEventWriter` |
 | `IAuditEventWriter` | Infrastructure, unchanged | Stages success in the business context; writes denial in its own `AuditDbContext` |
-| `AuditCatalog` | Application | Definitions by action, the command type and `[Authorize]` capability of each action, history definitions; validated at startup |
+| `AuditCatalog` | Application | Definitions by action, the command type and `[Authorize]` capability of each action; validated at startup |
 
 Removed: `IAuditedRequest`, `IAuditService`, `ApplicationAuditService`, `AuditEventFactory`,
 module `*AuditEvents` helpers, the snapshot types, `AuditResourceIsActor`,
@@ -195,14 +195,14 @@ Requirements stay capability-based (`Owner`, `AuditReader`, `OwnerOrAnyCapabilit
 `Denied`). Under the fixed roles their effect equals two levels, Owner and audit reader, but the
 capability form follows the role mapping if a role ever changes.
 
-### 3.7 History
+### 3.7 Role-era operations
 
-Role-era operations (`access.role.create`, `access.role.capabilities.set`,
-`access.property.replace`) and the `Role` resource type move to one read-only
-`HistoricalAuditDefinitions` provider; the recorder rejects them. `access.roles.manage` leaves the
-capability catalogue and the capabilities list; Role events are visible to the Owner only, which
-equals today's effect. Old actor snapshots listing that capability show it as unknown, like any
-retired capability. The role-id branch of the reference enricher stays for old events.
+The system is in development and its database is recreated, not migrated, so no audit event of the
+editable-role model needs to stay readable (H1). The role-era operations
+(`access.role.create`, `access.role.capabilities.set`, `access.property.replace`), the `Role`
+resource type, their display labels, the role-id branch of the reference enricher and the Role
+identity lookup are removed. `access.roles.manage` leaves the capability catalogue and the
+capabilities list.
 
 ## 4. Decisions
 
@@ -214,7 +214,7 @@ retired capability. The role-id branch of the reference enricher stays for old e
 | R1 | Cursor binding | Drop the access version; cursor version 2; version-1 cursors return `validation_failed` on `cursor` | Approved 2026-11-27 |
 | R2 | Masking role source | Role per Property in `PropertyScope` | Approved 2026-11-27 |
 | V1 | Visibility form | Keep capability-based requirements | Approved 2026-11-27 |
-| H1 | Role-era history | Read-only definitions; retire `access.roles.manage` | Approved 2026-11-27 |
+| H1 | Role-era history | Remove the role-era operations, as the development database is recreated; retire `access.roles.manage` | Read-only definitions approved 2026-11-27; replaced by removal on 2026-11-29 |
 | D1 | Definition shape | One `Definitions` list per module, `AuditField` factories, `AuditOperationDefinition` options reduced to `scope`, `reason`, `reference` and `variableFields` | Approved 2026-11-27 |
 | O1 | Outcome wording | Keep `Denied` for every rejected sensitive command and no event for technical failures, as the API contract states; ask the specification owner whether `BR-AUDIT-002` wording needs an amendment | Approved 2026-11-27 |
 
@@ -269,7 +269,7 @@ functional test classes it touched, and, because the pipeline changes, the full 
     `requiresProperty`, `globalOnly`, `requiresReason`, `allowsReason`, `businessReason`,
     `hasSafeResourceReference`, `requiresReference` and `allowsReference`. In the current
     definitions 38 operations are Property-bound and 7 global; the role-era
-    `access.role.capabilities.set` is neither and takes `Any` until group 5 moves it to history.
+    `access.role.capabilities.set` is neither and takes `Any` until group 5 removes it.
     `hasSafeResourceReference` always comes with `requiresReference`, and `allowsReference` is
     never set, so no stored event changes.
   - `AuditField` factories replace the repeated encoders and checks: canonical `Status` in four
@@ -331,21 +331,34 @@ functional test classes it touched, and, because the pipeline changes, the full 
     deleted; `AuditReadTests` now shows a cursor surviving an access version change and a
     Manager removed from a Property losing its events on the next page.
 
-### Group 5 — History and close-out
+### Group 5 — Role-era removal and close-out
 
-- [ ] 5.1 `HistoricalAuditDefinitions`; retire `access.roles.manage` (H1). Test: a role-era event
-  stays readable by the Owner.
-- [ ] 5.2 Docs: `audit-read-api-contract.md` (cursor, access change), `audit-core-implementation.md`,
+- [x] 5.1 Remove the role-era operations and retire `access.roles.manage` (H1).
+- [x] 5.2 Docs: `audit-read-api-contract.md` (cursor, access change), `audit-core-implementation.md`,
   `audit-visibility-policy.md`, the coding standard's write row, `docs/development/new-module.md`
   (how a new command audits).
-- [ ] 5.3 Record the result in the parent plan.
+- [x] 5.3 Record the result in the parent plan.
+- 2026-11-29: group 5 delivered. The owner decided the same day that, while the development
+  database is recreated rather than migrated, audit keeps no support for retired event formats;
+  H1 changed from read-only definitions to removal. Differences from the design above:
+  - Removed with the role-era operations: `AuditOperationScope.Any`, the `Role` resource type and
+    its labels, the role-id branch of the reference enricher (assignment references are now
+    Property-only, since assignments record the role by name) and the Role identity lookup.
+  - Retiring the capability removes it from the Owner's recorded capability snapshot, so the parity
+    approved file changed in exactly that: 53 actor lines lose `access.roles.manage`. Nothing else
+    in the stored events changed.
+  - Tests of role-era events are removed; actor-snapshot visibility is now tested on a Property
+    event.
+  - The capability catalog query, guarded by `access.users.manage` now, stays for the frontend.
+  - The frontend still checks `access.roles.manage`; the parent plan's frontend group removes
+    those checks.
 
 ## 6. Tests
 
 | Kind | Kept | Rewritten | Added |
 | --- | --- | --- | --- |
 | Writing | `ValidatedAuditEvent` rules, append-only storage, denial in its own context, rollback leaves no success event | Handler unit tests that mocked `IAuditService` assert `IAuditScope` calls instead | Parity tests (1.1), recorder and capture unit tests, convention architecture test |
-| Reading | Masking matrix, scope filtering, 404 rules, cursor tamper, purpose and filter mismatch | Tests expecting rejection after an access change | Version-1 cursor rejected; a Manager removed from a Property loses its events on the next page; role-era event readable |
+| Reading | Masking matrix, scope filtering, 404 rules, cursor tamper, purpose and filter mismatch | Tests expecting rejection after an access change | Version-1 cursor rejected; a Manager removed from a Property loses its events on the next page |
 
 ## 7. Effect on the parent plan
 

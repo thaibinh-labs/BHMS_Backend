@@ -162,7 +162,7 @@ Accepted by the owner on 2026-11-26.
 | D5 | Business rejections of audited commands are still audited, centrally in the pipeline | BR-AUDIT-002 holds without per-handler code |
 | D6 | The assignment stores the role name (`Manager` or `CashierAccountant`) in a `Role` column on `UserPropertyScopes`; `RoleId` and its foreign key go (owner choice, 2026-11-26) | A data migration converts existing rows. The API takes and returns `role` instead of `roleId`; property access returns `role` instead of `roleId` and `roleName`. The `Assignments` audit value becomes `propertyId:Role:` and actor roles carry only a name; events written before the change still read, with role identifiers resolved while the role row exists |
 | D7 | Development data for custom roles and grants is removed by a new migration; shared migrations are not edited | Existing development databases lose that data |
-| D8 | The work runs on `refactor/access-simplification`, created after `refactor/backend-cleanup` is opened as a pull request | Each branch gets a reviewable pull request |
+| D8 | The work runs on `refactor/access-simplification`, created after `refactor/backend-cleanup` is opened as a pull request. On 2026-11-29 the backend branch became `refactor/access-audit-simplification`, since it also carries the audit redesign; the frontend branch keeps its name | Each branch gets a reviewable pull request |
 | D9 | Simplifying audit reads is a separate plan, written after work item 5 | Audit read behaviour is unchanged by this plan |
 
 ## Checkpoints
@@ -300,17 +300,26 @@ Notes from the move:
   [audit redesign plan](audit-simplification-plan.md), which covers audit writing as well
   as reading; its decisions were approved on 2026-11-27, and its delivery is tracked there, not
   in this plan. Audit docs and the `access.roles.manage` capability move from group 11 to that plan.
+- [x] 9.2 2026-11-29: the audit redesign is delivered. Audit events are recorded by the pipeline
+  from `[Audited]` commands and entity maps; audit reads use the request's `audit.read` scope with
+  the role at each Property, without an access re-check; cursors are version 2. Role-era audit
+  operations are removed, and `access.roles.manage` is no longer a capability: the
+  capability catalog endpoint requires `access.users.manage`, and the current user's global
+  capabilities no longer list it. The audit docs are updated.
 
 ### 10. Frontend
 
 - [ ] 10.1 `features/access`: remove the role editor, permission matrix and grants; the assignment
-  editor chooses a Property and a role.
+  editor chooses a Property and a role. The backend no longer returns `access.roles.manage`, so
+  every frontend check of it (route catalog, access scope, capabilities and role editor hooks) goes
+  or moves to `access.users.manage`. Audit detail no longer returns `Role` references.
 - [ ] 10.2 Update the adapter and Zod schemas to the new contract.
 - [ ] 10.3 Review capability-based UI visibility; Playwright flows for Manager and Cashier.
 
 ### 11. Close-out
 
 - [ ] 11.1 Update `docs/architecture/application-overview.md`,
+  `docs/architecture/result-handling.md` (it still describes `MutationExecutor`),
   `docs/integration/access/property-authorization.md`,
   `docs/integration/properties/hierarchy-contract.md` and `docs/integration/contracts/contract-contract.md`
   (no in-transaction re-check), and the request flow in the repository `CLAUDE.md`.
