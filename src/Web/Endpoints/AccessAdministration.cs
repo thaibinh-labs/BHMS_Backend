@@ -30,9 +30,7 @@ public sealed class AccessAdministration : IEndpointGroup
                 .MapPut("/users/{userId:guid}/access", SetUserAccess)
                 .Produces<UserAccessResponse>(StatusCodes.Status200OK)
         );
-        Configure(
-            group.MapGet("/roles", Roles).Produces<RoleAccessResponse[]>(StatusCodes.Status200OK)
-        );
+        Configure(group.MapGet("/roles", Roles).Produces<RoleResponse[]>(StatusCodes.Status200OK));
         Configure(
             group
                 .MapGet("/access/capabilities", Capabilities)
@@ -171,8 +169,10 @@ public sealed class AccessAdministration : IEndpointGroup
             : TypedResults.Ok(mapper.Map<PropertyAccessResponse>(result.Value));
     }
 
-    [EndpointSummary("List shared roles")]
-    [EndpointDescription("Returns shared default roles available for global administration.")]
+    [EndpointSummary("List roles")]
+    [EndpointDescription(
+        "Returns the fixed Property roles a member can be given, with their capabilities."
+    )]
     public static async Task<IResult> Roles(
         ISender sender,
         IMapper mapper,
@@ -182,7 +182,7 @@ public sealed class AccessAdministration : IEndpointGroup
         var result = await sender.Send(new GetRolesQuery(), cancellationToken);
         return result.IsFailure
             ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<RoleAccessResponse[]>(result.Value));
+            : TypedResults.Ok(mapper.Map<RoleResponse[]>(result.Value));
     }
 
     [EndpointSummary("List capabilities")]

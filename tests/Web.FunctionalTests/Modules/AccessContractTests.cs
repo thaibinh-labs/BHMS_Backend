@@ -40,7 +40,6 @@ public sealed class AccessContractTests
         var mapper = factory.Services.GetRequiredService<IMapper>();
         var userId = Guid.NewGuid();
         var propertyId = Guid.NewGuid();
-        var roleId = Guid.NewGuid();
         const string roleName = "Manager";
         var version = Guid.NewGuid();
         var document = mapper.Map<UserAccessResponse>(
@@ -52,11 +51,8 @@ public sealed class AccessContractTests
             .Assignments.Single()
             .ShouldBe(new PropertyAccessAssignmentContract(propertyId, roleName));
 
-        var role = mapper.Map<RoleAccessResponse>(
-            new RoleAccessDto(roleId, "Role", propertyId, true, false, version, ["property.read"])
-        );
-        role.Version.ShouldBe(version);
-        role.PropertyId.ShouldBe(propertyId);
+        var role = mapper.Map<RoleResponse>(new RoleDto(roleName, ["property.read"]));
+        role.Name.ShouldBe(roleName);
         role.Capabilities.ShouldBe(["property.read"]);
         var state = mapper.Map<PropertyAccessResponse>(
             new PropertyAccess(

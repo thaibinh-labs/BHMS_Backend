@@ -103,7 +103,34 @@ public sealed class RoleMatrixTests : TestBase
         (Capabilities.AuditRead, HttpMethod.Get, "/api/v1/audit-events", null),
         (Capabilities.AccessUsersManage, HttpMethod.Get, "/api/v1/properties/{p}/users", null),
         (Capabilities.AccessUsersManage, HttpMethod.Get, "/api/v1/users", null),
+        (Capabilities.AccessUsersManage, HttpMethod.Get, "/api/v1/roles", null),
     ];
+
+    [Test]
+    public async Task RolesShouldListThePropertyRolesWithTheirFixedCapabilities()
+    {
+        var (token, _) = await SignInAtPropertyAsync(Roles.Owner);
+
+        using var response = await SendAsync(token, HttpMethod.Get, "/api/v1/roles", null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var roles = document
+            .RootElement.EnumerateArray()
+            .ToDictionary(
+                role => role.GetProperty("name").GetString()!,
+                role =>
+                    role.GetProperty("capabilities")
+                        .EnumerateArray()
+                        .Select(item => item.GetString()!)
+                        .ToArray()
+            );
+        roles.Keys.ShouldBe(Roles.PropertyRoles, ignoreOrder: true);
+        foreach (var (name, capabilities) in roles)
+        {
+            capabilities.ShouldBe(CapabilityCatalog.DefaultRoleMappings[name], ignoreOrder: true);
+        }
+    }
 
     [TestCase(Roles.Owner)]
     [TestCase(Roles.Manager)]

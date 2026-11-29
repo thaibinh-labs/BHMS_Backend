@@ -38,11 +38,6 @@ public interface IAccessStore
         CancellationToken cancellationToken
     );
 
-    Task<IReadOnlyCollection<RoleAccessDto>> ListRolesAsync(
-        Guid? propertyId,
-        CancellationToken cancellationToken
-    );
-
     Task<Result<PagedResult<AccessUserSummaryDto>>> ListUsersAsync(
         Guid? propertyId,
         string? search,

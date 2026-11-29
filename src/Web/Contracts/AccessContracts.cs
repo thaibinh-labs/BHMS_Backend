@@ -15,15 +15,7 @@ public sealed record UserAccessResponse(
     IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
 );
 
-public sealed record RoleAccessResponse(
-    Guid Id,
-    string Name,
-    Guid? PropertyId,
-    bool IsActive,
-    bool IsProtected,
-    Guid Version,
-    IReadOnlyCollection<string> Capabilities
-);
+public sealed record RoleResponse(string Name, IReadOnlyCollection<string> Capabilities);
 
 public sealed record AccessUserSummaryResponse(
     Guid Id,

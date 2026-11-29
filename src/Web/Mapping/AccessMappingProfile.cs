@@ -11,7 +11,7 @@ public sealed class AccessMappingProfile : Profile
     public AccessMappingProfile()
     {
         CreateMap<UserAccessDto, UserAccessResponse>();
-        CreateMap<RoleAccessDto, RoleAccessResponse>();
+        CreateMap<RoleDto, RoleResponse>();
         CreateMap<AccessUserSummaryDto, AccessUserSummaryResponse>();
         CreateMap<PropertyAccess, PropertyAccessResponse>();
         CreateMap<PagedResult<AccessUserSummaryDto>, PageResponse<AccessUserSummaryResponse>>();

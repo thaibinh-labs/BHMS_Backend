@@ -109,38 +109,6 @@ public sealed class AccessStore(
             .Select(property => (PropertyStatus?)property.Status)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyCollection<RoleAccessDto>> ListRolesAsync(
-        Guid? propertyId,
-        CancellationToken cancellationToken
-    )
-    {
-        var query = context
-            .Roles.AsNoTracking()
-            .Where(role =>
-                role.IsDefault && role.PropertyId == null
-                || propertyId != null && role.PropertyId == propertyId
-            );
-        if (propertyId is not null)
-        {
-            query = query.Where(role => !role.IsProtected);
-        }
-
-        var rows = await query.OrderBy(role => role.Name).ToListAsync(cancellationToken);
-
-        return rows.Select(role => new RoleAccessDto(
-                role.Id,
-                role.DisplayName ?? role.Name!,
-                role.PropertyId,
-                role.IsActive,
-                role.IsProtected,
-                role.AccessVersion,
-                AccessReader.FixedCapabilities(
-                    role.IsDefault && role.PropertyId == null ? role.Name : null
-                )
-            ))
-            .ToArray();
-    }
-
     public Task<Result<PagedResult<AccessUserSummaryDto>>> ListUsersAsync(
         Guid? propertyId,
         string? search,
