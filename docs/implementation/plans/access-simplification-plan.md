@@ -316,7 +316,8 @@ Notes from the move:
 - [ ] 10.2 Update the adapter and Zod schemas to the new contract. Status changes of Property,
   Building, Floor, Room, Tenant and user accounts use one `PUT .../status` route with `isActive`,
   and audit records one `<resource>.status.set` action each
-  ([status change plan](status-change-plan.md)).
+  ([status change plan](status-change-plan.md)). The access contract is cleaned up first
+  ([access contract cleanup plan](access-contract-cleanup-plan.md), owner decision 2026-11-29).
 - [ ] 10.3 Review capability-based UI visibility; Playwright flows for Manager and Cashier.
 
 ### 11. Close-out
