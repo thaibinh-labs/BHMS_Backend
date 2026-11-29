@@ -162,7 +162,7 @@ Accepted by the owner on 2026-11-26.
 | D5 | Business rejections of audited commands are still audited, centrally in the pipeline | BR-AUDIT-002 holds without per-handler code |
 | D6 | The assignment stores the role name (`Manager` or `CashierAccountant`) in a `Role` column on `UserPropertyScopes`; `RoleId` and its foreign key go (owner choice, 2026-11-26) | A data migration converts existing rows. The API takes and returns `role` instead of `roleId`; property access returns `role` instead of `roleId` and `roleName`. The `Assignments` audit value becomes `propertyId:Role:` and actor roles carry only a name; events written before the change still read, with role identifiers resolved while the role row exists |
 | D7 | Development data for custom roles and grants is removed by a new migration; shared migrations are not edited | Existing development databases lose that data |
-| D8 | The work runs on `refactor/access-simplification`, created after `refactor/backend-cleanup` is opened as a pull request. On 2026-11-29 the backend branch became `refactor/access-audit-simplification`, since it also carries the audit redesign; the frontend branch keeps its name | Each branch gets a reviewable pull request |
+| D8 | The work runs on `refactor/access-simplification`, created after `refactor/backend-cleanup` is opened as a pull request. On 2026-11-29 the backend branch became `refactor/access-audit-simplification`, since it also carries the audit redesign. The frontend branch was renamed to the same name the same day (owner decision), so the two pull requests pair by name | Each branch gets a reviewable pull request |
 | D9 | Simplifying audit reads is a separate plan, written after work item 5 | Audit read behaviour is unchanged by this plan |
 
 ## Checkpoints
@@ -309,16 +309,21 @@ Notes from the move:
 
 ### 10. Frontend
 
-- [ ] 10.1 `features/access`: remove the role editor, permission matrix and grants; the assignment
+- [x] 10.1 `features/access`: remove the role editor, permission matrix and grants; the assignment
   editor chooses a Property and a role. The backend no longer returns `access.roles.manage`, so
   every frontend check of it (route catalog, access scope, capabilities and role editor hooks) goes
   or moves to `access.users.manage`. Audit detail no longer returns `Role` references.
-- [ ] 10.2 Update the adapter and Zod schemas to the new contract. Status changes of Property,
+- [x] 10.2 Update the adapter and Zod schemas to the new contract. Status changes of Property,
   Building, Floor, Room, Tenant and user accounts use one `PUT .../status` route with `isActive`,
   and audit records one `<resource>.status.set` action each
   ([status change plan](status-change-plan.md)). The access contract is cleaned up first
   ([access contract cleanup plan](access-contract-cleanup-plan.md), owner decision 2026-11-29).
-- [ ] 10.3 Review capability-based UI visibility; Playwright flows for Manager and Cashier.
+- [x] 10.3 Review capability-based UI visibility; Playwright flows for Manager and Cashier.
+
+Delivered 2026-11-29 in the frontend
+[access and audit alignment plan](../../../../BHMS_Frontend/docs/archive/plans/access-audit-alignment-plan.md):
+access administration moved into Users and `/app/access` was removed (owner decision, 2026-11-29).
+The live browser run is still open there.
 
 ### 11. Close-out
 
