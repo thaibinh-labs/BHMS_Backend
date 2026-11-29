@@ -5,8 +5,6 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
-// The Capabilities endpoint method hides the capability constants.
-
 namespace BHMS_Backend.Web.Endpoints;
 
 public sealed class AccessAdministration : IEndpointGroup
@@ -26,11 +24,6 @@ public sealed class AccessAdministration : IEndpointGroup
                 .Produces<UserAccountResponse>(StatusCodes.Status200OK)
         );
         Configure(group.MapGet("/roles", Roles).Produces<RoleResponse[]>(StatusCodes.Status200OK));
-        Configure(
-            group
-                .MapGet("/access/capabilities", Capabilities)
-                .Produces<CapabilityResponse[]>(StatusCodes.Status200OK)
-        );
         Configure(
             group
                 .MapGet("/properties/{propertyId:guid}/access", CurrentPropertyAccess)
@@ -134,21 +127,5 @@ public sealed class AccessAdministration : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<RoleResponse[]>(result.Value));
-    }
-
-    [EndpointSummary("List capabilities")]
-    [EndpointDescription(
-        "Returns the capability catalog, including whether each capability can be assigned to Property roles and grants."
-    )]
-    public static async Task<IResult> Capabilities(
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(new GetCapabilitiesQuery(), cancellationToken);
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<CapabilityResponse[]>(result.Value));
     }
 }

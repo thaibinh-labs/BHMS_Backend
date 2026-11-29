@@ -1,7 +1,6 @@
 using System.Net;
 using AutoMapper;
 using BHMS_Backend.Application.Audit;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors;
@@ -9,14 +8,11 @@ using BHMS_Backend.Application.Users;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Identity;
-using BHMS_Backend.Web.Contracts;
-using BHMS_Backend.Web.Mapping;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace BHMS_Backend.Web.FunctionalTests.Architecture;
@@ -114,57 +110,6 @@ public sealed class MappingConfigurationTests
         mapper.Map<UserAccountSnapshot>(user).LoginIdentifier.ShouldBe("login");
         mapper.Map<AuditActorDto>(user).DisplayName.ShouldBeEmpty();
         mapper.Map<AuditSummaryDto>(stored).PropertyId.ShouldBeNull();
-    }
-
-    [Test]
-    public void CapabilityProfileShouldValidateIndependently()
-    {
-        var configuration = new MapperConfiguration(
-            options =>
-            {
-                options.ShouldUseConstructor = constructor => constructor.IsPublic;
-                options.AddProfile<CapabilityMappingProfile>();
-            },
-            NullLoggerFactory.Instance
-        );
-
-        Should.NotThrow(configuration.AssertConfigurationIsValid);
-    }
-
-    [Test]
-    public void CapabilityMappingShouldPreserveCatalogValuesAndEligibility()
-    {
-        var builder = CreateBuilder();
-        using var host = builder.Build();
-        var mapper = host.Services.GetRequiredService<IMapper>();
-
-        var items = mapper.Map<CapabilityResponse[]>(CapabilityCatalog.All);
-
-        items.ShouldBe(
-            CapabilityCatalog
-                .All.Select(value => new CapabilityResponse(
-                    value.Key,
-                    value.Module,
-                    value.Action,
-                    CapabilityCatalog.IsPropertyEligible(value.Key)
-                ))
-                .ToArray()
-        );
-    }
-
-    [TestCase("unknown.capability")]
-    [TestCase("")]
-    public void UnknownCapabilityMetadataShouldNotBecomePropertyEligible(string key)
-    {
-        var builder = CreateBuilder();
-        using var host = builder.Build();
-        var mapper = host.Services.GetRequiredService<IMapper>();
-
-        mapper
-            .Map<CapabilityResponse>(
-                new CapabilityDefinition(key, "module", "action", CapabilityRisk.Standard)
-            )
-            .ShouldBe(new CapabilityResponse(key, "module", "action", false));
     }
 
     [Test]

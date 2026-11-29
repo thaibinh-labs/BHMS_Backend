@@ -24,10 +24,3 @@ public sealed record PropertyAccessResponse(
     Guid AccessVersion,
     bool HasGlobalAccess
 );
-
-public sealed record CapabilityResponse(
-    string Key,
-    string Module,
-    string Action,
-    bool PropertyEligible
-);
