@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-03 (localized rejection boundary; neutral references and recorded values unchanged) |
+| Last reviewed | 2026-11-29 (cursor version 2; access checked on every page; role operations removed) |
 
 Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
 
@@ -49,7 +49,11 @@ Dates accept ISO-8601 timestamps with offsets and normalize to UTC. Supply both 
 
 There is no count, page number, or random page jump. Event order is time descending, then UUID descending in PostgreSQL. Actor order is current display name then UUID ascending in PostgreSQL. `effectiveFromUtc` is null for full resource/workflow history.
 
-For continuation, send only `cursor`, or repeat matching filters and limit. Effective dates and defaults are carried in the encrypted/authenticated cursor. Changed filters, reader, access revision, token purpose, or invalid protection return `400 validation_failed` with a `cursor` field error. An invalidated bearer can return `401` earlier. Changing a filter starts a new search.
+For continuation, send only `cursor`, or repeat matching filters and limit. Effective dates and defaults are carried in the encrypted/authenticated cursor. Changed filters, reader, token purpose, a cursor version other than 2, or invalid protection return `400 validation_failed` with a `cursor` field error. An invalidated bearer can return `401` earlier. Changing a filter starts a new search.
+
+A cursor is not bound to the reader's access version: each page is read with the reader's access at
+that request. A reader removed from a Property stops seeing its events from the next page, without
+an error.
 
 The time boundary is not a transaction snapshot. Later commits of previously staged events may require refresh. Actor display-name changes can also change directory ordering; names are current values, not historical snapshots.
 
@@ -100,19 +104,15 @@ Resource enrichment additionally requires an exact known action/resource definit
 a supported type and valid ID/context; denied, unknown, mismatched and unsupported targets return
 null without target lookup. Current Property labels can resolve independently on visible events.
 
-Global target User discovery requires protected Owner and `access.users.manage`. Property User
-targets require `access.users.manage` and active target membership at that Property, checked in
-identity SQL; inactive accounts remain eligible. User labels use DisplayName only. Global Role
-targets require protected Owner and `access.roles.manage`, and include only shared defaults.
-Property Role targets require `access.roles.manage` or `access.users.manage`, include shared defaults
-and roles owned by the Property, exclude protected roles even in Owner Property context, and include
-inactive roles. Role labels use DisplayName ?? Name; blank values normalize to null.
+User targets resolve only for the Owner, the one holder of `access.users.manage`; inactive
+accounts remain eligible, and User labels use DisplayName only. Property targets and labels follow
+the reader's `audit.read` scope.
 
 Identity queries are batched by six supported types (at most six additional SQL commands), with
 Property reused for both scope and target. Target map keys include type/ID/event Property; no
-cross-context reuse is allowed. Capability scopes are evaluated once per needed capability,
-independently of repeated rows. Event counts, order, cursors and lookahead remain unchanged.
-The final reader access-version recheck follows enrichment. This is not a transaction snapshot:
+cross-context reuse is allowed. Name scopes come from the request's `audit.read` scope without
+another access read. Event counts, order, cursors and lookahead remain unchanged. This is not a
+transaction snapshot:
 target membership removal committed before identity SQL hides the name; later concurrent changes
 retain ordinary read-time consistency. Infrastructure faults/cancellation retain existing handling.
 
@@ -137,8 +137,7 @@ Current producer policy:
 | Hierarchy lifecycle business reason | Owner or current `property.manage` |
 | Global account/bootstrap/assignment/reset fields | Owner only; null-Property event itself is Owner-only |
 | Property member `RoleId`/`Grants` changes | Owner or current `access.users.manage` at that Property |
-| Local role `Capabilities`/`IsActive` changes | Owner or current `access.roles.manage` or `access.users.manage` at that Property |
-| Actor historical role labels/capability keys | Same role-read requirement above; known keys only; hidden labels remain blank; actor roles carry only a name |
+| Actor historical role labels/capability keys | Owner or current `access.users.manage` at that Property; known keys only; hidden labels remain blank; actor roles carry only a name |
 | Hierarchy resource reference | Deactivate/reactivate producers only; create producers store codes in changes |
 | Unknown action/field/reference | Values/reason/reference redacted, including for Owner |
 
@@ -159,17 +158,16 @@ Each reference has this language-neutral shape:
 
 ```json
 {
-  "type": "Role",
-  "id": "22222222-2222-4222-8222-222222222222",
+  "type": "Property",
+  "id": "11111111-1111-4111-8111-111111111111",
   "propertyId": "11111111-1111-4111-8111-111111111111",
-  "current": { "code": null, "name": "Cashier" }
+  "current": { "code": "P-1", "name": "Main house" }
 }
 ```
 
 References are deduplicated by `(type, id, propertyId)` and sorted by type (ordinal), Property and
-ID. Property references use their own ID as `propertyId`; Role references use the recorded assignment
-or event Property. A Role ID alone is not a safe lookup
-key. `current` contains the existing nullable code/name projection, or null when unavailable or
+ID. Property references use their own ID as `propertyId`. Assignments record the role by name, so
+they yield no Role reference. `current` contains the existing nullable code/name projection, or null when unavailable or
 undisclosed, without explaining which case occurred. IDs are already present in visible evidence.
 Names are current values, not historical snapshots; clients must not translate entity names.
 
@@ -201,17 +199,15 @@ retained in values, while lookup keys are deduplicated. These read rules do not 
 validation, which still requires the existing known capabilities and approved encodings.
 
 Directory authorization remains separate from field visibility: Property names require
-`property.read`; Role names require contextual `access.users.manage` or `access.roles.manage`,
-matching ownership/shared-role eligibility and protected-Role exclusions; global reset User names
+`property.read`, which is held wherever `audit.read` is; global reset User names
 require global Owner administration and use DisplayName only. Inactive eligible entities can
 resolve. Unrequested identities cannot supply labels. References for permitted recorded IDs remain
 present with null `current` if label discovery is denied. Hidden values expose no references.
 
-Extraction/lookup follows masking and precedes the final reader revision check. Queries are batched
+Extraction/lookup follows masking. Queries are batched
 by needed entity type, independently of assignment count, and use the existing sequential adapter.
 These additional reference queries are separate from summary identity enrichment. Faults and
-cancellation propagate normally. Current directory values retain ordinary read-time consistency;
-the revision recheck withholds the full response on reader access change, not on directory rename.
+cancellation propagate normally. Current directory values retain ordinary read-time consistency.
 
 The frontend owns Vietnamese wording, empty states, capability labels, current-name notices and
 plain-text rendering through the common Before/After table. It uses only returned contextual
@@ -242,7 +238,7 @@ URL-encode the returned cursor when sending `?cursor=...`; treat its contents as
 
 - Central Audit: default seven-day range; use explicit ranges for older history.
 - Property history: `propertyId=P` includes events recorded at P, including child hierarchy and local access actions. It does not imply a descendant-resource search by arbitrary parent IDs.
-- Building/Floor/User/Role target history: exact `resourceType` and `resourceId`.
+- Building/Floor/User target history: exact `resourceType` and `resourceId`.
 - User activity: `actorId`; keep it distinct from target User history.
 - Workflow chain: `workflowReference`; display only the returned scoped subset. Empty references do not imply complete workflow coverage.
 - Remember prior page cursors for Previous navigation; reset on filter changes. Cancel superseded calls and load event detail only when opened.

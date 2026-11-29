@@ -29,8 +29,9 @@ concurrency, lifecycle and non-disclosing reads remain enforced.
 ## Administration boundaries
 
 Only an Owner administers access: accounts, Owner status, memberships and their roles.
-`access.users.manage` and `access.roles.manage` are Owner-only capabilities, like Property
-creation/lifecycle, `invoice.correct` and `payment.correct`. Nobody changes their own access. An
+`access.users.manage` is an Owner-only capability, like Property creation/lifecycle,
+`invoice.correct` and `payment.correct`. `access.roles.manage` was retired on 2026-11-29 with the
+fixed roles; the capability catalog endpoint now requires `access.users.manage`. Nobody changes their own access. An
 active staff account keeps at least one membership, and at least one active Owner remains. A
 per-user revision and security stamp invalidate that user's sessions when their access changes.
 

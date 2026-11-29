@@ -36,10 +36,14 @@ docs/integration/<module>/                 the HTTP contract
    `LifecycleTransitionOutcome`. Business records use `uint Version` mapped to `xmin`.
 3. Requests: declare `[Authorize(capability, scope)]` on every request. Apply Property scope in SQL
    before filters, counts and paging.
-4. Writes: go through `MutationExecutor`, so the change and its success audit commit together.
-5. Audit: add the action constants to `AuditAction`, a definitions class, and register it in the
-   `AuditCatalog` list in `Application/DependencyInjection.cs`. The catalog fails at
-   startup when a definition is invalid.
+4. Writes: make the command an `ITransactionalRequest`; `TransactionBehaviour` commits the change
+   and its success audit together.
+5. Audit: add the action constants to `AuditAction`, put `[Audited(action)]` on each command and
+   name its members by the convention (`<ResourceType>Id`, `PropertyId`, `Reason`). Declare fields,
+   the entity map and the operations in a `<Module>AuditDefinitions` class and register it in
+   `CreateAuditCatalog` in `Application/DependencyInjection.cs`. The handler only adds what the
+   pipeline cannot see, through `IAuditScope`. The catalog fails at startup when a definition or
+   command is invalid. See [audit implementation](../architecture/audit-core-implementation.md).
 6. Errors and messages: expected failures return `Result` with codes from the
    [API error contract](../integration/api-error-contract.md). Every message has an English and a
    Vietnamese `.resx` entry.
