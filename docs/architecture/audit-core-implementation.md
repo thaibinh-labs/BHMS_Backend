@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (pipeline recording, entity maps, scoped reads) |
+| Last reviewed | 2026-11-29 (pipeline recording, entity maps, scoped reads; one action per command) |
 
 Business authority remains [MG-06](../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md)
 and DEC-074. Read authorization and masking follow [the visibility policy](audit-visibility-policy.md);
@@ -36,7 +36,7 @@ flowchart TD
 
 | Component | Responsibility |
 | --- | --- |
-| `[Audited(action)]` on the command | Names the operation. `Reactivation` names the reactivate action of a command with a `Reactivate` flag; `ResourceIsActor` marks own-account commands |
+| `[Audited(action)]` on the command | Names the one operation the command records; `ResourceIsActor` marks own-account commands |
 | `AuditedCommand` | Reads the command by convention: `<ResourceType>Id`, `PropertyId`, `Reason` (trimmed, blank is none), the `Reactivate` flag and the one `[Authorize]` capability |
 | `*AuditDefinitions` per resource | Fields with their visibility and encoding, the entity map where one applies, and one `Definitions` list of operations |
 | `AuditOperationDefinition` | Action, resource type, recorded fields, `scope` (`Property` or `Global`), `reason` (`AuditReason.None`, `Optional` or `Required` with its visibility), `reference` and `variableFields` |

@@ -48,7 +48,7 @@ All test names are in `tests/Application.FunctionalTests/Contracts` unless noted
 | REQ-CONTRACT-015 search, scope before count | `SearchContractsQueryHandler` | `ContractDraftTests.SearchShouldFilterScopeFirstAndKeepHolderNamesFromACashier` |
 | DEC-086 files: 5 of 10 MB, private, read-only when finished | `ContractAttachment`, `Add/Remove/GetContractAttachment` | `ContractAttachmentTests` (limits, type, status, Cashier) |
 | DEC-086 Cashier sees terms, deposit and the holder phone only | `contract.manage` gates `members` and `occupants` | `ContractDraftTests.ReadShouldStayInsideTheRoutePropertyAndHideParticipantsFromACashier`, `ContractParticipantTests.ACashierShouldNeitherSaveNorSeeParticipants` |
-| BR-TENANT-009 deactivate guard; DEC-086 contact guard | `TenantContractGuards`, `DeactivateTenantCommandHandler` | `ContractTenantAndRoomLinkTests.AnActiveRoleOrAStayShouldKeepATenantActiveUntilTheContractEnds`, `ThePrimaryHolderOfAnOpenContractShouldKeepAPhoneOrAnEmail` |
+| BR-TENANT-009 deactivate guard; DEC-086 contact guard | `TenantContractGuards`, `SetTenantStatusCommandHandler` | `ContractTenantAndRoomLinkTests.AnActiveRoleOrAStayShouldKeepATenantActiveUntilTheContractEnds`, `ThePrimaryHolderOfAnOpenContractShouldKeepAPhoneOrAnEmail` |
 | BR-OCC-014 Room occupant count | `RoomReadQuery` | `ContractTenantAndRoomLinkTests.TheRoomShouldCountOnlyActiveStaysAndShowItsContractHistory`; `RoomReadTests` |
 
 ## Migrations

@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (masking from the reader's role in the request scope; role operations removed) |
+| Last reviewed | 2026-11-29 (masking from the reader's role in the request scope; role operations removed; one status action per resource) |
 
 Audit visibility uses module-owned definitions, current access-read requirements, and an explicit
 actor-access redaction flag. This supersedes the broad resource-type rules from the initial read slice.
@@ -37,12 +37,12 @@ Every field not listed is redacted, including for Owner. Requirements below appl
 | floor.update | Floor | Name, DisplayOrder | Owner or property.read | Both hidden |
 | room.create | Room | Code, Status | Audit reader | Both hidden |
 | room.update | Room | TypeLabel, Area, Capacity, BuildingId, FloorId; CurrentRentalAmount | Owner or property.read; rent: Owner or property.manage | Both hidden |
-| property/building/floor/room deactivate/reactivate | Respective hierarchy type | Status | Audit reader | Reason: Owner or property.manage; reference: safe code |
+| property/building/floor/room status.set | Respective hierarchy type | Status | Audit reader | Reason: Owner or property.manage; reference: safe code |
 | tenant.create | Tenant | HasIdentityDocument | Owner or tenant.read | Both hidden |
 | tenant.update | Tenant | ChangedFields (names only); PreviousDocumentNumber | Owner or tenant.read; number: Owner or tenant.sensitive.read | Reason: Owner or tenant.manage |
 | tenant.link | Tenant | None | — | Both hidden |
 | tenant.end_link | Tenant | None | — | Optional reason: Owner or tenant.manage |
-| tenant.deactivate / tenant.reactivate | Tenant | None | — | Reason: Owner or tenant.manage |
+| tenant.status.set | Tenant | Status | Owner or tenant.read | Reason: Owner or tenant.manage |
 | tenant.attachment_set / tenant.attachment_remove | Tenant | Side | Owner or tenant.sensitive.read | Both hidden |
 | contract.update | Contract | ChangedFields (names only) | Owner or contract.read | Both hidden |
 | contract.deposit_record | Contract | Method | Owner or contract.read | Both hidden |

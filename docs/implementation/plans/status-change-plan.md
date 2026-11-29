@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved by the owner on 2026-11-29; in progress |
+| Status | Delivered 2026-11-29; approved by the owner on 2026-11-29 |
 | Parent plan | [Access simplification](access-simplification-plan.md); follows the [audit redesign](audit-simplification-plan.md) |
 | Scope | Status commands and routes of Property, Building, Floor, Room, Tenant and User accounts; their audit actions, contracts and tests; `AuditedAttribute`/`AuditedCommand` |
 | Created | 2026-11-29 |
@@ -134,23 +134,23 @@ here.
 
 ### Group 1 — Backend
 
-- [ ] 1.1 Hierarchy and Room status: `IsActive` commands, the already-reached no-op,
+- [x] 1.1 Hierarchy and Room status: `IsActive` commands, the already-reached no-op,
   `<x>.status.set` actions and labels, definitions, the `PUT .../status` routes, the constraint
   migration. Tests: the Properties unit and functional tests, where the tests that expect 409 for
   a state already reached now expect a no-op without an event,
   `HierarchyAuditDefinitionTests`, `PropertyAuditMappingTests`, `FloorPersistenceTests`, the
   parity approved file (action names only).
   Layers: Application, Infrastructure, Web.
-- [ ] 1.2 Tenant status: `SetTenantStatusCommand` with one validator and handler, `Status` in the
+- [x] 1.2 Tenant status: `SetTenantStatusCommand` with one validator and handler, `Status` in the
   Tenant entity map, `tenant.status.set`, the `PUT .../status` route. Tests: `ContractTenantAndRoomLinkTests`,
   the parity approved file (action and `Status` field), and one new functional test for the
   guards no test covers today: a repeated request in either direction succeeds without a second
   event, and a Manager cannot change a shared Tenant. Layers: Application, Web.
-- [ ] 1.3 User account status: the `PUT /users/{userId}/status` route with `isActive`. Tests:
+- [x] 1.3 User account status: the `PUT /users/{userId}/status` route with `isActive`. Tests:
   `Users/UserAccountTests.cs`. Layer: Web.
-- [ ] 1.4 Remove `Reactivation` from `AuditedAttribute` and `AuditedCommand`; `Definition` becomes
+- [x] 1.4 Remove `Reactivation` from `AuditedAttribute` and `AuditedCommand`; `Definition` becomes
   a property used by `AuditRecorder`. Tests: `AuditedCommandTests`, `AuditWriteTests`.
-- [ ] 1.5 Docs: `docs/architecture/audit-core-implementation.md`, `audit-visibility-policy.md`,
+- [x] 1.5 Docs: `docs/architecture/audit-core-implementation.md`, `audit-visibility-policy.md`,
   `docs/integration/audit/audit-read-api-contract.md`, `docs/integration/properties/hierarchy-contract.md`,
   `room-contract.md`, `docs/integration/tenants/tenant-contract.md`,
   `docs/integration/users/user-account-management.md`,
@@ -159,8 +159,21 @@ here.
 
 ### Group 2 — Verification
 
-- [ ] 2.1 Backend unit projects and the affected classes per item; the full backend suite once in
+- [x] 2.1 Backend unit projects and the affected classes per item; the full backend suite once in
   the background at the end, as the group changes a migration, the audit catalogue and routes.
+
+### Delivery
+
+- 2026-11-29: delivered. Differences from the plan:
+  - A repeated Tenant request in either direction was already tested by
+    `ContractTenantAndRoomLinkTests`, which now also checks the recorded `Status`; the new test
+    covers only that a Manager cannot change a shared Tenant's status.
+  - `PropertyResultTransactionTests` relied on reactivating an active resource to get a returned
+    lifecycle rejection; that is now a no-op, so the test deactivates a resource that still has an
+    active descendant.
+  - The constraint change is the migration `MergeStatusAuditActions`. The parity approved file
+    changed only in action names and the new Tenant `Status` change.
+  - `docs/architecture/result-handling.md` names `BuildingStatusRequest` in its example.
 
 ## 6. Tests to change
 

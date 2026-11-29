@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (cursor version 2; access checked on every page; role operations removed) |
+| Last reviewed | 2026-11-29 (cursor version 2; access checked on every page; role operations removed; status actions) |
 
 Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
 
@@ -73,7 +73,7 @@ List `items[]` and detail `event` use the same `AuditSummaryResponse`:
   "id": "11111111-1111-4111-8111-111111111111",
   "occurredAtUtc": "2026-10-25T08:00:00Z",
   "actor": { "kind": "User", "id": "22222222-2222-4222-8222-222222222222", "currentDisplayName": "Synthetic actor" },
-  "action": "room.deactivate",
+  "action": "room.status.set",
   "resource": { "type": "Room", "id": "33333333-3333-4333-8333-333333333333", "reference": "P101", "current": { "code": "P101", "name": null } },
   "property": { "id": "44444444-4444-4444-8444-444444444444", "current": { "code": "AB", "name": "Synthetic property" } },
   "outcome": "Succeeded",
@@ -138,7 +138,7 @@ Current producer policy:
 | Global account/bootstrap/assignment/reset fields | Owner only; null-Property event itself is Owner-only |
 | Property member `RoleId`/`Grants` changes | Owner or current `access.users.manage` at that Property |
 | Actor historical role labels/capability keys | Owner or current `access.users.manage` at that Property; known keys only; hidden labels remain blank; actor roles carry only a name |
-| Hierarchy resource reference | Deactivate/reactivate producers only; create producers store codes in changes |
+| Hierarchy resource reference | Status producers only; create producers store codes in changes |
 | Unknown action/field/reference | Values/reason/reference redacted, including for Owner |
 
 Current account-profile audit stores only a changed marker, not raw profile values. Masking cannot reconstruct data excluded by the write path. Historical actor/resource/workflow IDs remain usable when names/references are absent; no event is rewritten to enrich it. Global cross-Property assignment events remain Owner-only even when a staff Property appears inside their changes.

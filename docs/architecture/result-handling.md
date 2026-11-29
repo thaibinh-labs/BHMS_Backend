@@ -205,7 +205,7 @@ use Lifecycle; malformed input has no denial metadata. Historical records are no
 Follow [SetBuildingStatusCommandHandler](../../src/Application/Properties/Hierarchy/Buildings/Commands/SetBuildingStatus/SetBuildingStatusCommandHandler.cs),
 its request/validator, and [Buildings](../../src/Web/Endpoints/Buildings.cs):
 
-1. Web binds `BuildingLifecycleRequest` and sends the Application command.
+1. Web binds `BuildingStatusRequest` and sends the Application command.
 2. The pipeline authenticates and resolves the required capability/Property context before validation.
    A pre-handler mutation denial is recorded once; malformed authorized input returns field errors.
 3. The shared executor opens a Serializable transaction; the handler resolves authoritative access

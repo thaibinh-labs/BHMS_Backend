@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-20 (C3 shared execution; verification in C3 evidence) |
+| Last reviewed | 2026-11-29 (one status route) |
 
 Handlers return `Result<UserAccountDto>`; self-password changes return `Result`.
 Web owns Request/Response models. The account runner retains locking/authorization and delegates
@@ -55,8 +55,7 @@ Historical operation counts belong to the dated implementation evidence, not the
 | POST /api/v1/users | profile {loginIdentifier, displayName}, credentials {initialPassword}, access {isGlobalOwner, assignments}, reason | 201 account document; Location points to detail |
 | GET /api/v1/users/{userId} | None | 200 account document |
 | PUT /api/v1/users/{userId} | accessVersion, displayName, reason | 200 account document |
-| POST /api/v1/users/{userId}/deactivate | accessVersion, reason | 200 account document |
-| POST /api/v1/users/{userId}/reactivate | accessVersion, reason | 200 account document |
+| PUT /api/v1/users/{userId}/status | isActive, accessVersion, reason | 200 account document; an account already in that state is returned unchanged |
 | POST /api/v1/users/{userId}/reset-password | accessVersion, newPassword, reason | 200 account document |
 | POST /api/v1/users/change-password | accessVersion, currentPassword, newPassword | 204; log in again |
 

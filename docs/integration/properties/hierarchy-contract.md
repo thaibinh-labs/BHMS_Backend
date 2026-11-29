@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+| Last reviewed | 2026-11-29 (one status route per resource) |
 
 Property, Building and Floor support their hierarchy workflows. Room create/update/lifecycle/read APIs and Room-dependent
 parent deactivation guards are implemented; see the [Room contract](room-contract.md).
@@ -23,8 +23,11 @@ authorization follows [DEC-074](../access/property-authorization.md).
 | Floor | /api/v1/properties/{propertyId}/buildings/{buildingId}/floors | [Floors endpoints](../../../src/Web/Endpoints/Floors.cs) |
 
 Each collection supports POST create (201) and GET list (200). Its item route appends the
-resource-specific ID and supports GET detail and PUT update (200). POST item/deactivate and
-item/reactivate return 200. No hierarchy DELETE endpoint is implemented.
+resource-specific ID and supports GET detail and PUT update (200). PUT item/status with
+`isActive`, `reason` and `version` sets the item active or inactive and returns 200; an item
+already in the requested state is returned unchanged and records no audit event. Deactivation needs
+every descendant inactive and activation needs active ancestors, otherwise 409
+`lifecycle_conflict`. No hierarchy DELETE endpoint is implemented.
 Creation returns Location for the detail route. Web-owned Request/Response records define the
 exact payload; consult runtime `/openapi/v1.json` and the endpoint source before building a client.
 

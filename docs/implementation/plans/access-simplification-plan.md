@@ -313,7 +313,10 @@ Notes from the move:
   editor chooses a Property and a role. The backend no longer returns `access.roles.manage`, so
   every frontend check of it (route catalog, access scope, capabilities and role editor hooks) goes
   or moves to `access.users.manage`. Audit detail no longer returns `Role` references.
-- [ ] 10.2 Update the adapter and Zod schemas to the new contract.
+- [ ] 10.2 Update the adapter and Zod schemas to the new contract. Status changes of Property,
+  Building, Floor, Room, Tenant and user accounts use one `PUT .../status` route with `isActive`,
+  and audit records one `<resource>.status.set` action each
+  ([status change plan](status-change-plan.md)).
 - [ ] 10.3 Review capability-based UI visibility; Playwright flows for Manager and Cashier.
 
 ### 11. Close-out
