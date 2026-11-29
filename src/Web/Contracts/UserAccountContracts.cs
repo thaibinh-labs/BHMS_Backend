@@ -53,6 +53,7 @@ public sealed record UpdateUserAccountRequest(
 );
 
 public sealed record SetUserAccountStatusRequest(
+    [property: JsonRequired] bool IsActive,
     [property: JsonRequired] Guid AccessVersion,
     [property: JsonRequired] string Reason
 );

@@ -31,12 +31,7 @@ public sealed class UserAccounts : IEndpointGroup
         );
         Configure(
             group
-                .MapPost("/{userId:guid}/deactivate", Deactivate)
-                .Produces<UserAccountResponse>(StatusCodes.Status200OK)
-        );
-        Configure(
-            group
-                .MapPost("/{userId:guid}/reactivate", Reactivate)
+                .MapPut("/{userId:guid}/status", SetStatus)
                 .Produces<UserAccountResponse>(StatusCodes.Status200OK)
         );
         Configure(
@@ -126,12 +121,14 @@ public sealed class UserAccounts : IEndpointGroup
             : TypedResults.Ok(mapper.Map<UserAccountResponse>(result.Value));
     }
 
-    [EndpointSummary("Deactivate user account")]
+    [EndpointSummary("Set user account status")]
     [EndpointDescription(
-        "Owner deactivates another account using its expected revision and reason. Preserves history and "
-            + "the last active Owner, and invalidates existing tokens."
+        "Owner sets another account active or inactive using its expected revision and a business reason, "
+            + "and invalidates its existing tokens. Deactivation keeps history and the last active Owner; "
+            + "activation needs valid Owner status or a readable staff membership. An account already in the "
+            + "requested state is returned unchanged and records no audit."
     )]
-    public static async Task<IResult> Deactivate(
+    public static async Task<IResult> SetStatus(
         Guid userId,
         [FromBody] SetUserAccountStatusRequest request,
         ISender sender,
@@ -140,29 +137,12 @@ public sealed class UserAccounts : IEndpointGroup
     )
     {
         var result = await sender.Send(
-            new SetUserAccountStatusCommand(userId, request.AccessVersion, false, request.Reason),
-            cancellationToken
-        );
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<UserAccountResponse>(result.Value));
-    }
-
-    [EndpointSummary("Reactivate user account")]
-    [EndpointDescription(
-        "Owner reactivates another account only with valid Owner status or a readable staff membership. "
-            + "Requires the expected revision and business reason."
-    )]
-    public static async Task<IResult> Reactivate(
-        Guid userId,
-        [FromBody] SetUserAccountStatusRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(
-            new SetUserAccountStatusCommand(userId, request.AccessVersion, true, request.Reason),
+            new SetUserAccountStatusCommand(
+                userId,
+                request.AccessVersion,
+                request.IsActive,
+                request.Reason
+            ),
             cancellationToken
         );
         return result.IsFailure

@@ -109,9 +109,14 @@ public sealed class UserAccountTests : TestBase
         (await ReadAsync<PagedResult<AccessUserSummaryDto>>(search)).TotalCount.ShouldBe(1);
         using var disabled = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/deactivate",
-            new { updated.AccessVersion, Reason = "Staff departure" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = false,
+                updated.AccessVersion,
+                Reason = "Staff departure",
+            }
         );
         var inactive = await ReadAsync<UserAccountDto>(disabled);
         inactive.IsActive.ShouldBeFalse();
@@ -119,25 +124,40 @@ public sealed class UserAccountTests : TestBase
         denied.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         using var noop = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/deactivate",
-            new { inactive.AccessVersion, Reason = "Already inactive" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = false,
+                inactive.AccessVersion,
+                Reason = "Already inactive",
+            }
         );
         (await ReadAsync<UserAccountDto>(noop)).AccessVersion.ShouldBe(inactive.AccessVersion);
         using var stale = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/deactivate",
-            new { updated.AccessVersion, Reason = "Stale view" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = false,
+                updated.AccessVersion,
+                Reason = "Stale view",
+            }
         );
         await ProblemAsync(stale, HttpStatusCode.Conflict, "concurrency_conflict");
         using var staleProblem = JsonDocument.Parse(await stale.Content.ReadAsStringAsync());
         staleProblem.RootElement.TryGetProperty("currentVersion", out _).ShouldBeFalse();
         using var enabled = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/reactivate",
-            new { inactive.AccessVersion, Reason = "Return" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = true,
+                inactive.AccessVersion,
+                Reason = "Return",
+            }
         );
         (await ReadAsync<UserAccountDto>(enabled)).IsActive.ShouldBeTrue();
     }
@@ -153,9 +173,14 @@ public sealed class UserAccountTests : TestBase
 
         using var disabled = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{staff}/deactivate",
-            new { before.AccessVersion, Reason = "Staff departure" }
+            HttpMethod.Put,
+            $"/api/v1/users/{staff}/status",
+            new
+            {
+                IsActive = false,
+                before.AccessVersion,
+                Reason = "Staff departure",
+            }
         );
 
         (await ReadAsync<UserAccountDto>(disabled)).IsActive.ShouldBeFalse();
@@ -253,14 +278,24 @@ public sealed class UserAccountTests : TestBase
                 }
             ),
             (
-                HttpMethod.Post,
-                $"/api/v1/users/{owner}/deactivate",
-                new { AccessVersion = Guid.NewGuid(), Reason = "Denied" }
+                HttpMethod.Put,
+                $"/api/v1/users/{owner}/status",
+                new
+                {
+                    IsActive = false,
+                    AccessVersion = Guid.NewGuid(),
+                    Reason = "Denied",
+                }
             ),
             (
-                HttpMethod.Post,
-                $"/api/v1/users/{owner}/reactivate",
-                new { AccessVersion = Guid.NewGuid(), Reason = "Denied" }
+                HttpMethod.Put,
+                $"/api/v1/users/{owner}/status",
+                new
+                {
+                    IsActive = true,
+                    AccessVersion = Guid.NewGuid(),
+                    Reason = "Denied",
+                }
             ),
             (
                 HttpMethod.Post,
@@ -280,9 +315,14 @@ public sealed class UserAccountTests : TestBase
         }
         using var selfDeactivate = await SendAsync(
             await TokenAsync(owner),
-            HttpMethod.Post,
-            $"/api/v1/users/{owner}/deactivate",
-            new { AccessVersion = await access.GetAccessVersionAsync(owner), Reason = "Self" }
+            HttpMethod.Put,
+            $"/api/v1/users/{owner}/status",
+            new
+            {
+                IsActive = false,
+                AccessVersion = await access.GetAccessVersionAsync(owner),
+                Reason = "Self",
+            }
         );
         await ProblemAsync(selfDeactivate, HttpStatusCode.Forbidden, "forbidden");
         using var anonymous = await _client.GetAsync($"/api/v1/users/{owner}");
@@ -689,9 +729,14 @@ public sealed class UserAccountTests : TestBase
                 ["displayName", "reason"]
             ),
             (
-                $"/api/v1/users/{target.Id}/deactivate",
-                HttpMethod.Post,
-                new { target.AccessVersion, Reason = "" },
+                $"/api/v1/users/{target.Id}/status",
+                HttpMethod.Put,
+                new
+                {
+                    IsActive = false,
+                    target.AccessVersion,
+                    Reason = "",
+                },
                 ["reason"]
             ),
             (
@@ -792,8 +837,7 @@ public sealed class UserAccountTests : TestBase
                 ("/api/v1/users", "post"),
                 ("/api/v1/users/{userId}", "get"),
                 ("/api/v1/users/{userId}", "put"),
-                ("/api/v1/users/{userId}/deactivate", "post"),
-                ("/api/v1/users/{userId}/reactivate", "post"),
+                ("/api/v1/users/{userId}/status", "put"),
                 ("/api/v1/users/{userId}/reset-password", "post"),
                 ("/api/v1/users/change-password", "post"),
             }
