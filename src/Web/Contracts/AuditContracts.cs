@@ -32,8 +32,6 @@ public sealed record AuditChangeResponse(
     bool IsRedacted
 );
 
-public sealed record AuditActorRoleResponse(string Name);
-
 public sealed record AuditReferenceResponse(
     string Type,
     Guid Id,
@@ -44,7 +42,7 @@ public sealed record AuditReferenceResponse(
 public sealed record AuditActorAccessSnapshotResponse(
     string Kind,
     Guid? Id,
-    IReadOnlyCollection<AuditActorRoleResponse> Roles,
+    IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<string> Capabilities,
     bool IsRedacted
 );

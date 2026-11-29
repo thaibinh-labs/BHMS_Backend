@@ -1,6 +1,5 @@
 using AutoMapper;
 using BHMS_Backend.Application.Audit;
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Web.Contracts;
 
 namespace BHMS_Backend.Web.Mapping;
@@ -56,7 +55,6 @@ public sealed class AuditMappingProfile : Profile
             );
         CreateMap<AuditChangeDto, AuditChangeResponse>();
         CreateMap<AuditReferenceDto, AuditReferenceResponse>();
-        CreateMap<AuditActorRole, AuditActorRoleResponse>();
 
         // Detail input has already passed reader-specific masking in Application.
         CreateMap<AuditDetailDto, AuditDetailResponse>()
@@ -66,9 +64,7 @@ public sealed class AuditMappingProfile : Profile
                     option.MapFrom(source => new AuditActorAccessSnapshotResponse(
                         source.Actor.Kind,
                         source.Actor.Id,
-                        source
-                            .Actor.Roles.Select(role => new AuditActorRoleResponse(role.Name))
-                            .ToArray(),
+                        source.Actor.Roles.Select(role => role.Name).ToArray(),
                         source.Actor.Capabilities,
                         source.IsActorAccessRedacted
                     ))
