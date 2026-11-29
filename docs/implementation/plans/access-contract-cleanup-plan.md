@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | Approved by the owner on 2026-11-29; in progress |
+| Status | Delivered 2026-11-29; approved by the owner on 2026-11-29 |
 | Owner | Binh Vo |
 | Authority | [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền); [access simplification plan](access-simplification-plan.md); owner decision of 2026-11-29 (this page, "Decisions") |
 | Last reviewed | 2026-11-29 (findings from the comparison with the frontend) |
@@ -37,20 +37,20 @@ Found on 2026-11-29 by comparing the backend branch with the frontend adapters.
 
 Each item is one commit and passes tier 2.
 
-- [ ] 1.1 C1: roles from the catalogue. Replace `RoleAccessDto`/`RoleAccessResponse` with
+- [x] 1.1 C1: roles from the catalogue. Replace `RoleAccessDto`/`RoleAccessResponse` with
   `RoleResponse(string Name, IReadOnlyCollection<string> Capabilities)`. Remove
   `IAccessStore.ListRolesAsync`.
-- [ ] 1.2 C2: one capability list in Property access.
-- [ ] 1.3 C3: remove the user access read; the access write returns the account document.
-- [ ] 1.4 C4: `propertyId` filter on `GET /users`; remove the Property member list. The filter is
+- [x] 1.2 C2: one capability list in Property access.
+- [x] 1.3 C3: remove the user access read; the access write returns the account document.
+- [x] 1.4 C4: `propertyId` filter on `GET /users`; remove the Property member list. The filter is
   applied before search, count and paging.
-- [ ] 1.5 C5: audit actor roles as strings.
-- [ ] 1.6 C6: remove the capability catalog endpoint.
-- [ ] 2.1 Update `docs/integration/access/property-authorization.md`,
+- [x] 1.5 C5: audit actor roles as strings.
+- [x] 1.6 C6: remove the capability catalog endpoint.
+- [x] 2.1 Update `docs/integration/access/property-authorization.md`,
   `docs/integration/users/user-account-management.md` and
   `docs/integration/audit/audit-read-api-contract.md`; link this plan from item 10.2 of the access
   plan.
-- [ ] 2.2 Full backend suite.
+- [x] 2.2 Full backend suite.
 
 ## Tests to change
 
@@ -72,3 +72,13 @@ Each item is one commit and passes tier 2.
 ## Status and evidence
 
 - 2026-11-29: plan written and approved by the owner.
+- 2026-11-29: C1–C6 delivered. Differences from the plan:
+  - The owner asked to build and format each item, commit it, and run the tests once after the
+    last item, instead of the test projects before each commit.
+  - C4 also changed `PaginationContractTests` and `HierarchyOpenApiTests`, which paged the removed
+    member route.
+  - C6 removed `InfrastructureProjectionTests.CapabilityHttpMappingShouldPreserveCatalogAndOwnerAccessBoundary`
+    and the capability mapping tests in `MappingConfigurationTests`.
+- 2026-11-29: full backend suite passed: Domain 208, Application.Unit 401, Infrastructure.Unit 72,
+  Infrastructure.Integration 41, Web 240, Application.Functional 458. Build with 0 warnings and
+  `dotnet csharpier check .` clean.

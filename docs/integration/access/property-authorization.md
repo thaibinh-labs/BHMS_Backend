@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-26 (fixed roles; source review, access and functional tests run) |
+| Last reviewed | 2026-11-29 (access contract cleanup: fixed role list, one user list, no access read or capability catalog) |
 
 Business authority is [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền) and MG-06. Current route declarations are in [AccessAdministration](../../../src/Web/Endpoints/AccessAdministration.cs).
 
@@ -52,12 +52,10 @@ All administration endpoints require authentication. Global account discovery an
 | Method/path | Authority / payload |
 |---|---|
 | GET /api/v1/users/me | Identity, IsActive, HasGlobalPropertyAccess, GlobalCapabilities, AccessVersion; legacy Roles/Capabilities fields removed |
-| GET /api/v1/properties/{propertyId}/access | Current actor: role name (`Owner`, `Manager` or `CashierAccountant`), RoleCapabilities, EffectiveCapabilities, AccessVersion and global-access flag |
-| GET /api/v1/users | Owner global account discovery; search/page/pageSize, max 100 |
-| GET/PUT /api/v1/users/{userId}/access | Owner full target document/write: accessVersion, isGlobalOwner, assignments [{propertyId, role}], where role is `Manager` or `CashierAccountant` |
-| GET /api/v1/properties/{propertyId}/users | Owner: Property member discovery; search/page/pageSize |
-| GET /api/v1/roles | Owner: the fixed roles (Manager, Cashier/Accountant, protected Owner) with their capabilities; roles cannot be created or edited |
-| GET /api/v1/access/capabilities | Owner known capability catalog and property eligibility |
+| GET /api/v1/properties/{propertyId}/access | Current actor: role name (`Owner`, `Manager` or `CashierAccountant`), EffectiveCapabilities, AccessVersion and global-access flag |
+| GET /api/v1/users | Owner account discovery; optional propertyId (active members of that Property, applied before counting and paging), search/page/pageSize, max 100 |
+| PUT /api/v1/users/{userId}/access | Owner full access write: accessVersion, isGlobalOwner, assignments [{propertyId, role}], where role is `Manager` or `CashierAccountant`. Returns the account document of GET /api/v1/users/{userId}, which is also where access is read |
+| GET /api/v1/roles | Owner: `[{ name, capabilities }]` for the assignable roles `Manager` and `CashierAccountant`, from the capability catalogue; Owner is the `isGlobalOwner` flag, not a listed role |
 
 GUID revisions are opaque equality values, not counters. Successful mutations return the current revision; an access write that changes nothing keeps the revision and the user's sessions. Clients reload on conflict.
 

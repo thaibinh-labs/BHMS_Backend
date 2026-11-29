@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (one status route) |
+| Last reviewed | 2026-11-29 (one status route; access write returns the account document) |
 
 Handlers return `Result<UserAccountDto>`; self-password changes return `Result`.
 Web owns Request/Response models. The account runner retains locking/authorization and delegates
@@ -77,9 +77,8 @@ Administrative reasons use the existing nonblank, 500-character/no-control-chara
 Password strength uses the configured Identity validators; password values are never trimmed.
 
 Owner creation has no operational assignments. Staff creation requires at least one valid readable
-assignment; each membership must have an active assignable role with effective `property.read`.
-New assignments require active Properties. Unknown/Owner-only grants, duplicate assignments,
-inactive roles and roles owned by another Property are rejected by the existing access rules.
+assignment; each membership has the role `Manager` or `CashierAccountant`. New assignments require
+active Properties; unknown roles and duplicate assignments are rejected by the access rules.
 The account starts inactive inside the transaction and becomes active only after complete valid
 access is persisted. This intermediate state is never committed or returned to callers.
 

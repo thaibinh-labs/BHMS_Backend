@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (cursor version 2; access checked on every page; role operations removed; status actions) |
+| Last reviewed | 2026-11-29 (cursor version 2; access checked on every page; role operations removed; status actions; actor roles as names) |
 
 Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
 
@@ -118,12 +118,12 @@ retain ordinary read-time consistency. Infrastructure faults/cancellation retain
 
 Detail retains `event`, `requiredCapability`, `changes`, `businessReason`,
 `isBusinessReasonRedacted` and `traceId`. Historical actor access is now `actorAccessSnapshot`
-with `kind`, nullable `id`, `roles`, `capabilities` and `isRedacted`. The old root `actor` and
+with `kind`, nullable `id`, `roles` (an array of role names), `capabilities` and `isRedacted`. The old root `actor` and
 `isActorAccessRedacted` are removed. The snapshot is recorded evidence, distinct from current naming.
 
 `actorAccessSnapshot.isRedacted` is true when stored role labels or capability keys are withheld
-or filtered, including unknown keys. Hidden labels remain empty strings, capability keys are omitted,
-and stored role IDs remain available. An originally empty snapshot alone does not set the flag.
+or filtered, including unknown keys. Hidden role names remain empty strings and capability keys
+are omitted. An originally empty snapshot alone does not set the flag.
 Changes retain `name`, `before`, `after`, `isRedacted`; redacted values are null. Reason/change flags
 remain independent. Raw JSON columns are never exposed. `requiredCapability` remains the stored
 value, never inferred from the action or current catalog.
