@@ -42,14 +42,6 @@ public sealed class AccessContractTests
         var propertyId = Guid.NewGuid();
         const string roleName = "Manager";
         var version = Guid.NewGuid();
-        var document = mapper.Map<UserAccessResponse>(
-            new UserAccessDto(userId, version, false, [new(propertyId, roleName)])
-        );
-        document.UserId.ShouldBe(userId);
-        document.AccessVersion.ShouldBe(version);
-        document
-            .Assignments.Single()
-            .ShouldBe(new PropertyAccessAssignmentContract(propertyId, roleName));
 
         var role = mapper.Map<RoleResponse>(new RoleDto(roleName, ["property.read"]));
         role.Name.ShouldBe(roleName);

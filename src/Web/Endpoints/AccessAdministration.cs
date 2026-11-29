@@ -22,13 +22,8 @@ public sealed class AccessAdministration : IEndpointGroup
         );
         Configure(
             group
-                .MapGet("/users/{userId:guid}/access", UserAccess)
-                .Produces<UserAccessResponse>(StatusCodes.Status200OK)
-        );
-        Configure(
-            group
                 .MapPut("/users/{userId:guid}/access", SetUserAccess)
-                .Produces<UserAccessResponse>(StatusCodes.Status200OK)
+                .Produces<UserAccountResponse>(StatusCodes.Status200OK)
         );
         Configure(group.MapGet("/roles", Roles).Produces<RoleResponse[]>(StatusCodes.Status200OK));
         Configure(
@@ -103,26 +98,9 @@ public sealed class AccessAdministration : IEndpointGroup
             : TypedResults.Ok(mapper.Map<PageResponse<AccessUserSummaryResponse>>(result.Value));
     }
 
-    [EndpointSummary("Get user access")]
-    [EndpointDescription(
-        "Returns the user's global Owner status and complete set of Property role and extra-capability assignments."
-    )]
-    public static async Task<IResult> UserAccess(
-        Guid userId,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await sender.Send(new GetUserAccessQuery(userId), cancellationToken);
-        return result.IsFailure
-            ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<UserAccessResponse>(result.Value));
-    }
-
     [EndpointSummary("Replace user access")]
     [EndpointDescription(
-        "Replaces the user's global Owner status and complete set of Property assignments using the expected access version."
+        "Replaces the user's global Owner status and complete set of Property assignments using the expected access version, and returns the account document."
     )]
     public static async Task<IResult> SetUserAccess(
         Guid userId,
@@ -146,7 +124,7 @@ public sealed class AccessAdministration : IEndpointGroup
         );
         return result.IsFailure
             ? result.Error.ToHttpResult()
-            : TypedResults.Ok(mapper.Map<UserAccessResponse>(result.Value));
+            : TypedResults.Ok(mapper.Map<UserAccountResponse>(result.Value));
     }
 
     [EndpointSummary("Get current Property access")]

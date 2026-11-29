@@ -2,6 +2,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users;
 
 namespace BHMS_Backend.Application.Access;
 
@@ -13,4 +14,4 @@ public sealed record ReplaceUserAccessCommand(
     Guid AccessVersion,
     bool IsGlobalOwner,
     IReadOnlyCollection<PropertyAccessAssignment> Assignments
-) : IRequest<Result<UserAccessDto>>, ITransactionalRequest;
+) : IRequest<Result<UserAccountDto>>, ITransactionalRequest;

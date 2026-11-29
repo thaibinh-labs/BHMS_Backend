@@ -8,13 +8,6 @@ public sealed record ReplaceUserAccessRequest(
     [property: JsonRequired] IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
 );
 
-public sealed record UserAccessResponse(
-    Guid UserId,
-    Guid AccessVersion,
-    bool IsGlobalOwner,
-    IReadOnlyCollection<PropertyAccessAssignmentContract> Assignments
-);
-
 public sealed record RoleResponse(string Name, IReadOnlyCollection<string> Capabilities);
 
 public sealed record AccessUserSummaryResponse(

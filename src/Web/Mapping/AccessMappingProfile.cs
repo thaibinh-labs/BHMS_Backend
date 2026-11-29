@@ -10,7 +10,6 @@ public sealed class AccessMappingProfile : Profile
 {
     public AccessMappingProfile()
     {
-        CreateMap<UserAccessDto, UserAccessResponse>();
         CreateMap<RoleDto, RoleResponse>();
         CreateMap<AccessUserSummaryDto, AccessUserSummaryResponse>();
         CreateMap<PropertyAccess, PropertyAccessResponse>();

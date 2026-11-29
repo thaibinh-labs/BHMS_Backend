@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,7 +16,7 @@ namespace BHMS_Backend.Application.FunctionalTests.Support;
 /// </summary>
 internal static class AccessAdministrationTestClient
 {
-    public static Task<Result<UserAccessDto>> SetUserAccessAsync(
+    public static Task<Result<UserAccountDto>> SetUserAccessAsync(
         this IAccessReader _,
         Guid actorId,
         Guid userId,
@@ -50,13 +51,6 @@ internal static class AccessAdministrationTestClient
                 new GetAccessUsersQuery(search, page, pageSize),
                 cancellationToken
             );
-
-    public static Task<Result<UserAccessDto>> GetUserAccessAsync(
-        this IAccessReader _,
-        Guid actorId,
-        Guid userId,
-        CancellationToken cancellationToken = default
-    ) => SendAsAsync(actorId, new GetUserAccessQuery(userId), cancellationToken);
 
     public static async Task<TResponse> SendAsAsync<TResponse>(
         Guid actorId,

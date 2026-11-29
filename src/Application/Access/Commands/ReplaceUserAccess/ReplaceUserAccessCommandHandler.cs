@@ -4,18 +4,20 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users;
 
 namespace BHMS_Backend.Application.Access;
 
 public sealed class ReplaceUserAccessCommandHandler(
     IAccessStore store,
+    IUserAccountStore accounts,
     IAccessReader reader,
     AccessAssignments assignments,
     IAuditScope audit,
     ICurrentAccess currentAccess
-) : IRequestHandler<ReplaceUserAccessCommand, Result<UserAccessDto>>
+) : IRequestHandler<ReplaceUserAccessCommand, Result<UserAccountDto>>
 {
-    public async Task<Result<UserAccessDto>> Handle(
+    public async Task<Result<UserAccountDto>> Handle(
         ReplaceUserAccessCommand request,
         CancellationToken cancellationToken
     )
@@ -26,31 +28,33 @@ public sealed class ReplaceUserAccessCommandHandler(
 
         if (currentAccess.UserId == userId)
         {
-            return Result<UserAccessDto>.Failure(
+            return Result<UserAccountDto>.Failure(
                 AccessErrors.Forbidden(AuditReasonCode.SelfAssignment)
             );
         }
         var shape = AccessInputRules.Assignments(requested);
         if (shape.IsFailure)
         {
-            return Result<UserAccessDto>.Failure(shape.Error);
+            return Result<UserAccountDto>.Failure(shape.Error);
         }
         await store.LockUsersAsync([userId], cancellationToken);
 
         var target = await store.GetUserAsync(userId, cancellationToken);
         if (target is null)
         {
-            return Result<UserAccessDto>.Failure(AccessErrors.NotFound(ResourceNames.User, userId));
+            return Result<UserAccountDto>.Failure(
+                AccessErrors.NotFound(ResourceNames.User, userId)
+            );
         }
         if (target.AccessVersion != request.AccessVersion)
         {
-            return Result<UserAccessDto>.Failure(
+            return Result<UserAccountDto>.Failure(
                 AccessErrors.Concurrency(AccessMessages.UserAccessChanged)
             );
         }
         if (isOwner && requested.Count != 0)
         {
-            return Result<UserAccessDto>.Failure(
+            return Result<UserAccountDto>.Failure(
                 ApplicationErrors.Validation(
                     AccessFields.Assignments,
                     AccessMessages.OwnerAssignmentsForbidden,
@@ -62,7 +66,9 @@ public sealed class ReplaceUserAccessCommandHandler(
         var current = await store.GetUserAccessAsync(userId, cancellationToken);
         if (current is null)
         {
-            return Result<UserAccessDto>.Failure(AccessErrors.NotFound(ResourceNames.User, userId));
+            return Result<UserAccountDto>.Failure(
+                AccessErrors.NotFound(ResourceNames.User, userId)
+            );
         }
         var previousAssignments = current.Assignments.ToArray();
         if (target.IsActive && current.IsGlobalOwner && !isOwner)
@@ -75,7 +81,7 @@ public sealed class ReplaceUserAccessCommandHandler(
             );
             if (ownerGuard.IsFailure)
             {
-                return Result<UserAccessDto>.Failure(ownerGuard.Error);
+                return Result<UserAccountDto>.Failure(ownerGuard.Error);
             }
         }
 
@@ -101,14 +107,14 @@ public sealed class ReplaceUserAccessCommandHandler(
             );
             if (applied.IsFailure)
             {
-                return Result<UserAccessDto>.Failure(applied.Error);
+                return Result<UserAccountDto>.Failure(applied.Error);
             }
         }
         await store.SetGlobalOwnerAsync(userId, isOwner, cancellationToken);
 
         if (target.IsActive && !isOwner && requested.Count == 0)
         {
-            return Result<UserAccessDto>.Failure(
+            return Result<UserAccountDto>.Failure(
                 ApplicationErrors.Validation(
                     AccessFields.Assignments,
                     AccessMessages.ReadableAssignmentRequired,
@@ -131,8 +137,6 @@ public sealed class ReplaceUserAccessCommandHandler(
         await store.SaveChangesAsync(cancellationToken);
         audit.Change(changes);
 
-        return Result<UserAccessDto>.Success(
-            (await store.GetUserAccessAsync(userId, cancellationToken))!
-        );
+        return await UserAccountDocuments.ReadAsync(accounts, store, userId, cancellationToken);
     }
 }
