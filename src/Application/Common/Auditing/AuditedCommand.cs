@@ -7,17 +7,12 @@ namespace BHMS_Backend.Application.Common.Auditing;
 /// <summary>How the pipeline reads one <see cref="AuditedAttribute"/> command.</summary>
 public sealed class AuditedCommand
 {
-    private readonly AuditOperationDefinition _definition;
-    private readonly AuditOperationDefinition? _reactivation;
-    private readonly PropertyInfo? _reactivate;
     private readonly PropertyInfo? _resourceId;
     private readonly PropertyInfo? _propertyId;
     private readonly PropertyInfo? _reason;
 
     private AuditedCommand(
         AuditOperationDefinition definition,
-        AuditOperationDefinition? reactivation,
-        PropertyInfo? reactivate,
         PropertyInfo? resourceId,
         PropertyInfo? propertyId,
         PropertyInfo? reason,
@@ -25,9 +20,7 @@ public sealed class AuditedCommand
         bool resourceIsActor
     )
     {
-        _definition = definition;
-        _reactivation = reactivation;
-        _reactivate = reactivate;
+        Definition = definition;
         _resourceId = resourceId;
         _propertyId = propertyId;
         _reason = reason;
@@ -40,10 +33,7 @@ public sealed class AuditedCommand
 
     public bool ResourceIsActor { get; }
 
-    public AuditOperationDefinition Definition(object request) =>
-        _reactivation is not null && (bool)_reactivate!.GetValue(request)!
-            ? _reactivation
-            : _definition;
+    public AuditOperationDefinition Definition { get; }
 
     public Guid? ResourceId(object request) => (Guid?)_resourceId?.GetValue(request);
 
@@ -61,22 +51,9 @@ public sealed class AuditedCommand
     )
     {
         var definition = find(audited.Action) ?? throw Invalid(type, "names an unknown action");
-        var reactivation = audited.Reactivation is { } action
-            ? find(action) ?? throw Invalid(type, "names an unknown reactivation action")
-            : null;
         if (!typeof(ITransactionalRequest).IsAssignableFrom(type))
         {
             throw Invalid(type, "is not transactional");
-        }
-        if (reactivation is not null && reactivation.ResourceType != definition.ResourceType)
-        {
-            throw Invalid(type, "audits two resource types");
-        }
-
-        var reactivate = Property(type, "Reactivate", typeof(bool));
-        if ((reactivation is null) != (reactivate is null))
-        {
-            throw Invalid(type, "must pair a reactivation action with a Reactivate flag");
         }
 
         var resourceId = Property(type, $"{definition.ResourceType}Id", typeof(Guid));
@@ -86,18 +63,13 @@ public sealed class AuditedCommand
         }
 
         var reason = Property(type, "Reason", typeof(string));
-        foreach (
-            var operation in new[] { definition, reactivation }.OfType<AuditOperationDefinition>()
-        )
+        if (definition.RequiresReason && reason is null)
         {
-            if (operation.RequiresReason && reason is null)
-            {
-                throw Invalid(type, "has no Reason for an operation that requires one");
-            }
-            if (!operation.AllowsReason && reason is not null)
-            {
-                throw Invalid(type, "has a Reason its operation does not record");
-            }
+            throw Invalid(type, "has no Reason for an operation that requires one");
+        }
+        if (!definition.AllowsReason && reason is not null)
+        {
+            throw Invalid(type, "has a Reason its operation does not record");
         }
 
         var authorize = type.GetCustomAttributes<AuthorizeAttribute>().ToArray();
@@ -108,8 +80,6 @@ public sealed class AuditedCommand
         var capability = authorize.SingleOrDefault()?.Capability;
         return new(
             definition,
-            reactivation,
-            reactivate,
             resourceId,
             Property(type, "PropertyId", typeof(Guid)),
             reason,

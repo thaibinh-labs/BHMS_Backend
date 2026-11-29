@@ -32,7 +32,7 @@ public sealed class AuditRecorder(
             {
                 return;
             }
-            var definition = command.Definition(request);
+            var definition = command.Definition;
             var resourceId = scope.ResourceId ?? ResourceOf(command, request);
             writer.StageSucceeded(
                 Prepare(
@@ -64,7 +64,7 @@ public sealed class AuditRecorder(
     {
         scope.Clear();
         var command = Command(request);
-        var definition = command.Definition(request);
+        var definition = command.Definition;
         var resourceId = ResourceOf(command, request);
         return writer.WriteDeniedAsync(
             Prepare(

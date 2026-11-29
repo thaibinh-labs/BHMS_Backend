@@ -10,9 +10,6 @@ public sealed class AuditedAttribute(string action) : Attribute
 {
     public string Action { get; } = action;
 
-    /// <summary>The action recorded when the command's <c>Reactivate</c> flag is set.</summary>
-    public string? Reactivation { get; set; }
-
     /// <summary>The resource is the signed-in user's own account, named by the actor id.</summary>
     public bool ResourceIsActor { get; set; }
 }
