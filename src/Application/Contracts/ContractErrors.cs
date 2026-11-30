@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Billing.Messages;
+using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Results;
@@ -137,6 +139,13 @@ internal static class ContractErrors
 
     internal static ApplicationError RoomTargetInvalid() =>
         ApplicationErrors.Validation(ContractFields.RoomTarget, ContractMessages.RoomTargetInvalid);
+
+    /// <summary>Readings were sent for a step that records none.</summary>
+    internal static ApplicationError ReadingsNotExpected() =>
+        ApplicationErrors.Validation(
+            HandoverReadings.Field,
+            MessageText.Format(BillingMessages.HandoverReadingsMismatch, "-")
+        );
 
     internal static ApplicationError SubmitIncomplete(IEnumerable<string> missingFields) =>
         ApplicationErrors.Validation(

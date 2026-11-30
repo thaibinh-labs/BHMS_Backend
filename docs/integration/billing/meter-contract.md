@@ -139,6 +139,6 @@ are never recorded.
 
 ## Not in this slice
 
-Handover readings on activation, move-in and closure (slice C). Periods, periodic readings and
+Handover readings are in the [Contract contract](../contracts/contract-contract.md). Periods, periodic readings and
 corrections are in the [billing period contract](billing-period-contract.md), which also covers
 the open-period check on stopping a Meter.

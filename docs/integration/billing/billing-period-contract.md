@@ -123,5 +123,5 @@ Reading values are never recorded.
 
 ## Not in this slice
 
-Handover readings on activation, move-in and closure (slice C). Finalization, and the
+Handover readings are recorded by the Contract routes ([Contract contract](../contracts/contract-contract.md)). Finalization, and the
 finalized-period checks it brings, arrive with charge calculation.

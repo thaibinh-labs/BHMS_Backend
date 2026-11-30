@@ -75,4 +75,16 @@
   <data name="MeterNeededByOpenPeriod" xml:space="preserve">
     <value>The Meter still needs a reading for the open period {0}.</value>
   </data>
+  <data name="HandoverReadingsMismatch" xml:space="preserve">
+    <value>Give exactly one reading for each Meter of the Room: {0}.</value>
+  </data>
+  <data name="HandoverReadingProblem" xml:space="preserve">
+    <value>Meter {0}: {1}</value>
+  </data>
+  <data name="HandoverValueMismatch" xml:space="preserve">
+    <value>Meter {0}: the move-in reading must equal the move-out reading of the same day ({1}).</value>
+  </data>
+  <data name="HandoverInFinalizedPeriod" xml:space="preserve">
+    <value>The handover date falls in finalized period {0}; correct it through an invoice adjustment.</value>
+  </data>
 </root>

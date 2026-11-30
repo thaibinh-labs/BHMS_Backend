@@ -118,4 +118,52 @@ public sealed class BillingPeriodTests
             correction.Correct(new DateOnly(2026, 11, 30), 141, " ", null, null, s_today)
         );
     }
+
+    [Test]
+    public void AHandoverReadingNamesItsContractAndContext()
+    {
+        var contract = Guid.NewGuid();
+        var meter = Guid.NewGuid();
+
+        var moveIn = MeterReading.RecordHandover(
+            meter,
+            contract,
+            moveIn: true,
+            s_today,
+            120,
+            null,
+            null,
+            s_today
+        );
+        var moveOut = MeterReading.RecordHandover(
+            meter,
+            contract,
+            moveIn: false,
+            s_today,
+            120,
+            moveIn,
+            null,
+            s_today
+        );
+
+        moveIn.Context.ShouldBe(ReadingContext.MoveIn);
+        moveIn.ContractId.ShouldBe(contract);
+        moveIn.BillingPeriodId.ShouldBeNull();
+        moveOut.Context.ShouldBe(ReadingContext.MoveOut);
+        Should.Throw<ArgumentException>(() =>
+            MeterReading.RecordHandover(
+                meter,
+                Guid.Empty,
+                moveIn: true,
+                s_today,
+                120,
+                null,
+                null,
+                s_today
+            )
+        );
+        Should.Throw<ArgumentException>(() =>
+            MeterReading.RecordHandover(meter, contract, false, s_today, 119, moveIn, null, s_today)
+        );
+    }
 }

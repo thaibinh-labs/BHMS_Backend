@@ -88,6 +88,42 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The handover date falls in finalized period {0}; correct it through an invoice adjustment..
+        /// </summary>
+        internal static string HandoverInFinalizedPeriod {
+            get {
+                return ResourceManager.GetString("HandoverInFinalizedPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Meter {0}: {1}.
+        /// </summary>
+        internal static string HandoverReadingProblem {
+            get {
+                return ResourceManager.GetString("HandoverReadingProblem", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Give exactly one reading for each Meter of the Room: {0}..
+        /// </summary>
+        internal static string HandoverReadingsMismatch {
+            get {
+                return ResourceManager.GetString("HandoverReadingsMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Meter {0}: the move-in reading must equal the move-out reading of the same day ({1})..
+        /// </summary>
+        internal static string HandoverValueMismatch {
+            get {
+                return ResourceManager.GetString("HandoverValueMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A covered Room already has an active Meter of this kind for this utility..
         /// </summary>
         internal static string MeterCoverageConflict {

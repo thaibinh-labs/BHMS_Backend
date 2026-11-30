@@ -75,4 +75,16 @@
   <data name="MeterNeededByOpenPeriod" xml:space="preserve">
     <value>Đồng hồ vẫn cần chỉ số cho kỳ đang mở {0}.</value>
   </data>
+  <data name="HandoverReadingsMismatch" xml:space="preserve">
+    <value>Hãy nhập đúng một chỉ số cho mỗi đồng hồ của phòng: {0}.</value>
+  </data>
+  <data name="HandoverReadingProblem" xml:space="preserve">
+    <value>Đồng hồ {0}: {1}</value>
+  </data>
+  <data name="HandoverValueMismatch" xml:space="preserve">
+    <value>Đồng hồ {0}: chỉ số nhận phòng phải bằng chỉ số trả phòng cùng ngày ({1}).</value>
+  </data>
+  <data name="HandoverInFinalizedPeriod" xml:space="preserve">
+    <value>Ngày giao phòng thuộc kỳ đã chốt {0}; hãy điều chỉnh qua hóa đơn.</value>
+  </data>
 </root>

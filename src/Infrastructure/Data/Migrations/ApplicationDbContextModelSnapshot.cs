@@ -187,6 +187,9 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<Guid?>("ContractId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -223,6 +226,8 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BillingPeriodId");
+
+                    b.HasIndex("ContractId");
 
                     b.HasIndex("MeterId", "BillingPeriodId")
                         .IsUnique()
@@ -1587,6 +1592,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasForeignKey("BillingPeriodId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_MeterReadings_BillingPeriods_BillingPeriodId");
+
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_MeterReadings_Contracts_ContractId");
 
                     b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
                         .WithMany()

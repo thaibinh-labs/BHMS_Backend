@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Billing.Readings;
+
 namespace BHMS_Backend.Application.Contracts;
 
 /// <summary>Holds no personal data, so the idempotency receipt holds none.</summary>
@@ -136,5 +138,6 @@ public sealed record ContractDto(
     bool CanReadParticipants,
     string? PrimaryHolderPhone,
     IReadOnlyList<ContractMemberDto>? Members,
-    IReadOnlyList<ContractOccupantDto>? Occupants
+    IReadOnlyList<ContractOccupantDto>? Occupants,
+    IReadOnlyList<HandoverMeterDto> HandoverMeters
 );

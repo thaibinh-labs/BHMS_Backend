@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Billing.Periods;
 using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Constants;
+using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Properties;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -201,6 +202,12 @@ internal sealed class MeterReadingConfiguration : IEntityTypeConfiguration<Meter
             .HasForeignKey(reading => reading.BillingPeriodId)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_MeterReadings_BillingPeriods_BillingPeriodId");
+        builder
+            .HasOne<Contract>()
+            .WithMany()
+            .HasForeignKey(reading => reading.ContractId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_MeterReadings_Contracts_ContractId");
         builder.HasIndex(reading => new
         {
             reading.MeterId,

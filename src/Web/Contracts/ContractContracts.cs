@@ -69,12 +69,30 @@ public sealed record SearchDepositsRequest(
 public sealed record ActivateContractRequest(
     [property: JsonRequired] DateOnly SignedOn,
     [property: JsonRequired] uint Version,
-    DateOnly? MoveInDate = null
+    DateOnly? MoveInDate = null,
+    IReadOnlyList<HandoverReadingRequest>? Readings = null
+);
+
+/// <summary>One Meter value at a move-in or move-out.</summary>
+public sealed record HandoverReadingRequest(
+    [property: JsonRequired] Guid MeterId,
+    [property: JsonRequired] long Value
+);
+
+public sealed record HandoverMeterResponse(
+    Guid MeterId,
+    string Code,
+    string Utility,
+    string Unit,
+    string Kind,
+    DateOnly? LatestReadingDate,
+    long? LatestValue
 );
 
 public sealed record ConfirmMoveInRequest(
     [property: JsonRequired] DateOnly MoveInDate,
-    [property: JsonRequired] uint Version
+    [property: JsonRequired] uint Version,
+    IReadOnlyList<HandoverReadingRequest>? Readings = null
 );
 
 /// <summary>Cancel a draft or pending Contract; a deposit that stands must be voided first.</summary>
@@ -88,7 +106,8 @@ public sealed record CloseContractRequest(
     [property: JsonRequired] DateOnly ActualEndDate,
     [property: JsonRequired] string RoomTarget,
     [property: JsonRequired] string Reason,
-    [property: JsonRequired] uint Version
+    [property: JsonRequired] uint Version,
+    IReadOnlyList<HandoverReadingRequest>? Readings = null
 );
 
 public sealed record ContractVersionRequest([property: JsonRequired] uint Version);
@@ -228,7 +247,8 @@ public sealed record ContractResponse(
     [property: JsonIgnore] bool CanReadParticipants,
     string? PrimaryHolderPhone,
     [property: SensitiveField] IReadOnlyList<ContractMemberResponse>? Members,
-    [property: SensitiveField] IReadOnlyList<ContractOccupantResponse>? Occupants
+    [property: SensitiveField] IReadOnlyList<ContractOccupantResponse>? Occupants,
+    IReadOnlyList<HandoverMeterResponse> HandoverMeters
 ) : ISensitiveFieldHolder
 {
     bool ISensitiveFieldHolder.CanReadSensitive => CanReadParticipants;

@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Contracts;
 using BHMS_Backend.Web.Contracts;
@@ -21,6 +22,7 @@ public sealed class ContractResponseMappingProfile : Profile
         CreateMap<DepositSummaryDto, DepositSummaryResponse>();
         CreateMap<PagedResult<DepositSummaryDto>, PageResponse<DepositSummaryResponse>>();
         CreateMap<ContractOccupantDto, ContractOccupantResponse>();
+        CreateMap<HandoverMeterDto, HandoverMeterResponse>();
         CreateMap<ContractDto, ContractResponse>();
     }
 }

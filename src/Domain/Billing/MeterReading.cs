@@ -24,6 +24,46 @@ public sealed class MeterReading : BaseAuditableEntity
 
     public Guid? SupersededById { get; private set; }
 
+    /// <summary>The Contract whose move-in or move-out a handover reading records.</summary>
+    public Guid? ContractId { get; private set; }
+
+    /// <summary>
+    /// A move-in or move-out reading of a Contract. It stands for the start of its day, so a
+    /// move-out and a move-in on the same Meter and day share one value.
+    /// </summary>
+    public static MeterReading RecordHandover(
+        Guid meterId,
+        Guid contractId,
+        bool moveIn,
+        DateOnly date,
+        long value,
+        MeterReading? previous,
+        MeterReading? next,
+        DateOnly today
+    )
+    {
+        if (contractId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "A handover reading needs its Contract.",
+                nameof(contractId)
+            );
+        }
+        var reading = Create(
+            meterId,
+            moveIn ? ReadingContext.MoveIn : ReadingContext.MoveOut,
+            date,
+            value,
+            previous,
+            next,
+            today,
+            null,
+            null
+        );
+        reading.ContractId = contractId;
+        return reading;
+    }
+
     /// <summary>
     /// Checks a value against its official neighbours on the same Meter: not in the future, not
     /// before or below the previous one, not after or above the next one. Equal is allowed.
@@ -113,6 +153,7 @@ public sealed class MeterReading : BaseAuditableEntity
             BillingPeriodId,
             reason.Trim()
         );
+        correction.ContractId = ContractId;
         Status = ReadingStatus.Superseded;
         SupersededById = correction.Id;
         return correction;
