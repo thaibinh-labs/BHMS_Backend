@@ -129,6 +129,13 @@ try {
     Test-Case 'unindexed document fails' $fixture $false 'unindexed document'
 
     $fixture = New-Fixture
+    Write-FixtureFile (Join-Path $fixture '.gitignore') 'docs/local/'
+    Write-FixtureFile (Join-Path $fixture 'docs/local/coverage.xml') '<coverage />'
+    Write-FixtureFile (Join-Path $fixture 'docs/local/notes.md') '[broken](missing.md)'
+    git -C $fixture init --quiet
+    Test-Case 'git-ignored files are not checked' $fixture $true
+
+    $fixture = New-Fixture
     Write-FixtureFile (Join-Path $fixture 'docs/api-error-contract.md') (New-Page 'Moved' '[target](integration/api-error-contract.md)' 'redirect' 'compatibility')
     Add-Content -LiteralPath (Join-Path $fixture 'docs/README.md') -Value '[Legacy](api-error-contract.md)'
     Test-Case 'broken forwarding target fails' $fixture $false 'missing target'
