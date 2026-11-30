@@ -1,0 +1,25 @@
+using AutoMapper;
+using BHMS_Backend.Application.Billing.Periods;
+using BHMS_Backend.Application.Billing.Periods.Queries.GetReadingSheet;
+using BHMS_Backend.Application.Billing.Readings;
+using BHMS_Backend.Application.Billing.Readings.Commands.RecordPeriodicReadings;
+using BHMS_Backend.Application.Common.Pagination;
+using BHMS_Backend.Web.Contracts;
+
+namespace BHMS_Backend.Web.Mapping;
+
+public sealed class BillingPeriodResponseMappingProfile : Profile
+{
+    public BillingPeriodResponseMappingProfile()
+    {
+        CreateMap<BillingPeriodDto, BillingPeriodResponse>();
+        CreateMap<PagedResult<BillingPeriodDto>, PageResponse<BillingPeriodResponse>>();
+        CreateMap<ReadingSheetRowDto, ReadingSheetRowResponse>();
+        CreateMap<ReadingSheetDto, ReadingSheetResponse>();
+        CreateMap<RecordedReadingDto, RecordedReadingResponse>();
+        CreateMap<RejectedReadingDto, RejectedReadingResponse>();
+        CreateMap<PeriodicReadingsResultDto, PeriodicReadingsResultResponse>();
+        CreateMap<MeterReadingRowDto, MeterReadingRowResponse>();
+        CreateMap<PagedResult<MeterReadingRowDto>, PageResponse<MeterReadingRowResponse>>();
+    }
+}

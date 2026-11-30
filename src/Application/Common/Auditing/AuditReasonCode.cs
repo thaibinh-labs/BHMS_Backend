@@ -27,6 +27,9 @@ public static class AuditReasonCode
     public const string MeterCoverageConflict = "meter.coverage_conflict";
     public const string MeterConcurrencyConflict = "meter.concurrency_conflict";
     public const string MeterLifecycleConflict = "meter.lifecycle_conflict";
+    public const string BillingPeriodDuplicate = "billing_period.duplicate";
+    public const string BillingPeriodLifecycleConflict = "billing_period.lifecycle_conflict";
+    public const string MeterReadingLifecycleConflict = "meter_reading.lifecycle_conflict";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantHasActiveRole = "tenant.has_active_role";
     public const string TenantPrimaryContact = "tenant.primary_contact";

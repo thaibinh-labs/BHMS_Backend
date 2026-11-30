@@ -79,6 +79,15 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This period is already open..
+        /// </summary>
+        internal static string DuplicatePeriod {
+            get {
+                return ResourceManager.GetString("DuplicatePeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A covered Room already has an active Meter of this kind for this utility..
         /// </summary>
         internal static string MeterCoverageConflict {
@@ -106,11 +115,128 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The Meter still needs a reading for the open period {0}..
+        /// </summary>
+        internal static string MeterNeededByOpenPeriod {
+            get {
+                return ResourceManager.GetString("MeterNeededByOpenPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Meter is not active..
+        /// </summary>
+        internal static string MeterNotActive {
+            get {
+                return ResourceManager.GetString("MeterNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Meter is not found in this Property..
+        /// </summary>
+        internal static string MeterNotFoundInRequest {
+            get {
+                return ResourceManager.GetString("MeterNotFoundInRequest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This Meter appears more than once in the request..
+        /// </summary>
+        internal static string MeterRepeatedInRequest {
+            get {
+                return ResourceManager.GetString("MeterRepeatedInRequest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The period is finalized; its readings cannot change..
+        /// </summary>
+        internal static string PeriodFinalized {
+            get {
+                return ResourceManager.GetString("PeriodFinalized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A period opens once its first day ({0}) has arrived..
+        /// </summary>
+        internal static string PeriodNotStarted {
+            get {
+                return ResourceManager.GetString("PeriodNotStarted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only the first period takes a start date; the next one follows the previous period..
+        /// </summary>
+        internal static string PeriodStartNotAllowed {
+            get {
+                return ResourceManager.GetString("PeriodStartNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Give the start date of the first period..
+        /// </summary>
+        internal static string PeriodStartRequired {
+            get {
+                return ResourceManager.GetString("PeriodStartRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This Meter already has a reading for this period. Correct it instead..
+        /// </summary>
+        internal static string ReadingAlreadyRecorded {
+            get {
+                return ResourceManager.GetString("ReadingAlreadyRecorded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The reading date cannot be after the next reading ({0})..
+        /// </summary>
+        internal static string ReadingDateAfterNext {
+            get {
+                return ResourceManager.GetString("ReadingDateAfterNext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The reading date cannot be in the future or before the previous reading ({0})..
         /// </summary>
         internal static string ReadingDateInvalid {
             get {
                 return ResourceManager.GetString("ReadingDateInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an official periodic reading of an open period can be corrected..
+        /// </summary>
+        internal static string ReadingNotCorrectable {
+            get {
+                return ResourceManager.GetString("ReadingNotCorrectable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A reading of this period is dated from {0} to {1}, and not in the future..
+        /// </summary>
+        internal static string ReadingOutsideWindow {
+            get {
+                return ResourceManager.GetString("ReadingOutsideWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The reading cannot be higher than the next reading ({0})..
+        /// </summary>
+        internal static string ReadingValueAboveNext {
+            get {
+                return ResourceManager.GetString("ReadingValueAboveNext", resourceCulture);
             }
         }
         

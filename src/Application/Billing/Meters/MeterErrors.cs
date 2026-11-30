@@ -36,6 +36,13 @@ internal static class MeterErrors
             AuditReasonCode.MeterLifecycleConflict
         );
 
+    /// <summary>The Meter covers a rented Room and has no reading yet for an open period.</summary>
+    internal static ApplicationError NeededByOpenPeriod(string periodCode) =>
+        ApplicationErrors.Lifecycle(
+            MessageText.Format(BillingMessages.MeterNeededByOpenPeriod, periodCode),
+            AuditReasonCode.MeterLifecycleConflict
+        );
+
     internal static ApplicationError Concurrency() =>
         ApplicationErrors.Concurrency(denialReason: AuditReasonCode.MeterConcurrencyConflict);
 

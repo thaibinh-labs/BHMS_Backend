@@ -4,6 +4,7 @@ using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Billing.Meters.Auditing;
+using BHMS_Backend.Application.Billing.Periods.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -121,6 +122,7 @@ public sealed class AuditVisibilityTests
             .ShouldBe(
                 new[]
                 {
+                    "BillingPeriod",
                     "Building",
                     "Contract",
                     "Floor",
@@ -449,6 +451,7 @@ public sealed class AuditVisibilityTests
                 new TenantAuditDefinitions(),
                 new ContractAuditDefinitions(),
                 new MeterAuditDefinitions(),
+                new BillingPeriodAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],

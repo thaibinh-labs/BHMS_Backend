@@ -40,4 +40,31 @@ public sealed class MeterContractTests
             .Select(operation => operation.Key)
             .ShouldBe(["post"]);
     }
+
+    [Test]
+    public async Task OpenApiShouldExposeThePeriodAndReadingRoutesUnderTheProperty()
+    {
+        await using var factory = new ProblemDetailsWebApiFactory();
+        using var client = factory.CreateClient();
+        var document = JsonNode.Parse(await client.GetStringAsync("/openapi/v1.json"))!;
+        var paths = document["paths"]!.AsObject().Select(pair => pair.Key).ToArray();
+        const string periods = "/api/v1/properties/{propertyId}/billing-periods";
+        const string readings = "/api/v1/properties/{propertyId}/meter-readings";
+
+        paths
+            .Where(path =>
+                path.StartsWith(periods, StringComparison.Ordinal)
+                || path.StartsWith(readings, StringComparison.Ordinal)
+            )
+            .ShouldBe(
+                [
+                    periods,
+                    $"{periods}/{{billingPeriodId}}/reading-sheet",
+                    $"{periods}/{{billingPeriodId}}/readings",
+                    $"{readings}/search",
+                    $"{readings}/{{meterReadingId}}/correct",
+                ],
+                ignoreOrder: true
+            );
+    }
 }

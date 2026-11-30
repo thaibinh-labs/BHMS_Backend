@@ -33,4 +33,46 @@
   <data name="ReadingValueBelowPrevious" xml:space="preserve">
     <value>Chỉ số không được nhỏ hơn chỉ số lần trước ({0}).</value>
   </data>
+  <data name="PeriodStartRequired" xml:space="preserve">
+    <value>Hãy nhập ngày bắt đầu của kỳ đầu tiên.</value>
+  </data>
+  <data name="PeriodStartNotAllowed" xml:space="preserve">
+    <value>Chỉ kỳ đầu tiên mới nhập ngày bắt đầu; kỳ sau nối tiếp kỳ trước.</value>
+  </data>
+  <data name="PeriodNotStarted" xml:space="preserve">
+    <value>Kỳ chỉ được mở khi đã đến ngày đầu tiên của kỳ ({0}).</value>
+  </data>
+  <data name="DuplicatePeriod" xml:space="preserve">
+    <value>Kỳ này đã được mở.</value>
+  </data>
+  <data name="PeriodFinalized" xml:space="preserve">
+    <value>Kỳ đã chốt; không thể thay đổi chỉ số của kỳ.</value>
+  </data>
+  <data name="ReadingOutsideWindow" xml:space="preserve">
+    <value>Chỉ số của kỳ này phải ghi từ ngày {0} đến ngày {1}, và không ở tương lai.</value>
+  </data>
+  <data name="ReadingAlreadyRecorded" xml:space="preserve">
+    <value>Đồng hồ này đã có chỉ số của kỳ. Hãy sửa chỉ số đó.</value>
+  </data>
+  <data name="ReadingDateAfterNext" xml:space="preserve">
+    <value>Ngày ghi số không được sau lần ghi kế tiếp ({0}).</value>
+  </data>
+  <data name="ReadingValueAboveNext" xml:space="preserve">
+    <value>Chỉ số không được lớn hơn chỉ số lần ghi kế tiếp ({0}).</value>
+  </data>
+  <data name="MeterNotFoundInRequest" xml:space="preserve">
+    <value>Không tìm thấy đồng hồ trong Property này.</value>
+  </data>
+  <data name="MeterNotActive" xml:space="preserve">
+    <value>Đồng hồ không đang hoạt động.</value>
+  </data>
+  <data name="MeterRepeatedInRequest" xml:space="preserve">
+    <value>Đồng hồ này xuất hiện nhiều lần trong yêu cầu.</value>
+  </data>
+  <data name="ReadingNotCorrectable" xml:space="preserve">
+    <value>Chỉ sửa được chỉ số định kỳ còn hiệu lực của kỳ đang mở.</value>
+  </data>
+  <data name="MeterNeededByOpenPeriod" xml:space="preserve">
+    <value>Đồng hồ vẫn cần chỉ số cho kỳ đang mở {0}.</value>
+  </data>
 </root>

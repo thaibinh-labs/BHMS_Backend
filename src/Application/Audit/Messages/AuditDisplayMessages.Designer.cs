@@ -518,5 +518,41 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("ResourceMeter", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Correct meter reading.
+        /// </summary>
+        internal static string CorrectMeterReading {
+            get {
+                return ResourceManager.GetString("CorrectMeterReading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open billing period.
+        /// </summary>
+        internal static string OpenBillingPeriod {
+            get {
+                return ResourceManager.GetString("OpenBillingPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record periodic readings.
+        /// </summary>
+        internal static string RecordPeriodicReadings {
+            get {
+                return ResourceManager.GetString("RecordPeriodicReadings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Billing period.
+        /// </summary>
+        internal static string ResourceBillingPeriod {
+            get {
+                return ResourceManager.GetString("ResourceBillingPeriod", resourceCulture);
+            }
+        }
     }
 }

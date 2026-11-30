@@ -33,4 +33,46 @@
   <data name="ReadingValueBelowPrevious" xml:space="preserve">
     <value>The reading cannot be lower than the previous reading ({0}).</value>
   </data>
+  <data name="PeriodStartRequired" xml:space="preserve">
+    <value>Give the start date of the first period.</value>
+  </data>
+  <data name="PeriodStartNotAllowed" xml:space="preserve">
+    <value>Only the first period takes a start date; the next one follows the previous period.</value>
+  </data>
+  <data name="PeriodNotStarted" xml:space="preserve">
+    <value>A period opens once its first day ({0}) has arrived.</value>
+  </data>
+  <data name="DuplicatePeriod" xml:space="preserve">
+    <value>This period is already open.</value>
+  </data>
+  <data name="PeriodFinalized" xml:space="preserve">
+    <value>The period is finalized; its readings cannot change.</value>
+  </data>
+  <data name="ReadingOutsideWindow" xml:space="preserve">
+    <value>A reading of this period is dated from {0} to {1}, and not in the future.</value>
+  </data>
+  <data name="ReadingAlreadyRecorded" xml:space="preserve">
+    <value>This Meter already has a reading for this period. Correct it instead.</value>
+  </data>
+  <data name="ReadingDateAfterNext" xml:space="preserve">
+    <value>The reading date cannot be after the next reading ({0}).</value>
+  </data>
+  <data name="ReadingValueAboveNext" xml:space="preserve">
+    <value>The reading cannot be higher than the next reading ({0}).</value>
+  </data>
+  <data name="MeterNotFoundInRequest" xml:space="preserve">
+    <value>The Meter is not found in this Property.</value>
+  </data>
+  <data name="MeterNotActive" xml:space="preserve">
+    <value>The Meter is not active.</value>
+  </data>
+  <data name="MeterRepeatedInRequest" xml:space="preserve">
+    <value>This Meter appears more than once in the request.</value>
+  </data>
+  <data name="ReadingNotCorrectable" xml:space="preserve">
+    <value>Only an official periodic reading of an open period can be corrected.</value>
+  </data>
+  <data name="MeterNeededByOpenPeriod" xml:space="preserve">
+    <value>The Meter still needs a reading for the open period {0}.</value>
+  </data>
 </root>

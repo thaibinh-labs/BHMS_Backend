@@ -139,6 +139,6 @@ are never recorded.
 
 ## Not in this slice
 
-Billing periods, periodic readings and corrections (slice B), handover readings on activation,
-move-in and closure (slice C). Stopping a Meter is not yet checked against open periods or
-policies; that guard arrives with those slices.
+Handover readings on activation, move-in and closure (slice C). Periods, periodic readings and
+corrections are in the [billing period contract](billing-period-contract.md), which also covers
+the open-period check on stopping a Meter.

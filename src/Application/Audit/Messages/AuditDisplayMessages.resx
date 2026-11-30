@@ -165,4 +165,16 @@
   <data name="ResourceMeter" xml:space="preserve">
     <value>Meter</value>
   </data>
+  <data name="CorrectMeterReading" xml:space="preserve">
+    <value>Correct meter reading</value>
+  </data>
+  <data name="OpenBillingPeriod" xml:space="preserve">
+    <value>Open billing period</value>
+  </data>
+  <data name="RecordPeriodicReadings" xml:space="preserve">
+    <value>Record periodic readings</value>
+  </data>
+  <data name="ResourceBillingPeriod" xml:space="preserve">
+    <value>Billing period</value>
+  </data>
 </root>

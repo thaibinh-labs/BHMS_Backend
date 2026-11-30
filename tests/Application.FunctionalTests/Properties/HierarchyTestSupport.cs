@@ -188,6 +188,15 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<BillingPeriod> BillingPeriods
+        {
+            get
+            {
+                CheckRead();
+                return inner.BillingPeriods;
+            }
+        }
+
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);

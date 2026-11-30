@@ -34,6 +34,9 @@ internal static class AuditDisplayLabels
             AuditAction.UpdateMeter => AuditDisplayMessages.UpdateMeter,
             AuditAction.SetMeterStatus => AuditDisplayMessages.SetMeterStatus,
             AuditAction.ReplaceMeter => AuditDisplayMessages.ReplaceMeter,
+            AuditAction.CorrectMeterReading => AuditDisplayMessages.CorrectMeterReading,
+            AuditAction.OpenBillingPeriod => AuditDisplayMessages.OpenBillingPeriod,
+            AuditAction.RecordPeriodicReadings => AuditDisplayMessages.RecordPeriodicReadings,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.CreateUser => AuditDisplayMessages.CreateUser,
             AuditAction.UpdateUserProfile => AuditDisplayMessages.UpdateUserProfile,
@@ -64,6 +67,7 @@ internal static class AuditDisplayLabels
             AuditResourceType.Tenant => AuditDisplayMessages.ResourceTenant,
             AuditResourceType.Contract => AuditDisplayMessages.ResourceContract,
             AuditResourceType.Meter => AuditDisplayMessages.ResourceMeter,
+            AuditResourceType.BillingPeriod => AuditDisplayMessages.ResourceBillingPeriod,
             _ => code,
         };
 }

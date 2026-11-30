@@ -1,4 +1,6 @@
 using BHMS_Backend.Application.Billing.Meters;
+using BHMS_Backend.Application.Billing.Periods;
+using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -192,11 +194,70 @@ internal sealed class MeterReadingConfiguration : IEntityTypeConfiguration<Meter
             )
             .HasMaxLength(16)
             .IsRequired();
+        builder.Property(reading => reading.Reason).HasMaxLength(MeterReading.ReasonMaxLength);
+        builder
+            .HasOne<BillingPeriod>()
+            .WithMany()
+            .HasForeignKey(reading => reading.BillingPeriodId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_MeterReadings_BillingPeriods_BillingPeriodId");
         builder.HasIndex(reading => new
         {
             reading.MeterId,
             reading.Status,
             reading.ReadingDate,
         });
+        // One official periodic reading per Meter and period.
+        builder
+            .HasIndex(reading => new { reading.MeterId, reading.BillingPeriodId })
+            .IsUnique()
+            .HasFilter(
+                $"\"Context\" = '{ReadingContextValues.Periodic}' AND \"Status\" = '{ReadingStatusValues.Official}'"
+            )
+            .HasDatabaseName(ReadingConstraintNames.OnePeriodicPerPeriod);
+    }
+}
+
+internal sealed class BillingPeriodConfiguration : IEntityTypeConfiguration<BillingPeriod>
+{
+    public void Configure(EntityTypeBuilder<BillingPeriod> builder)
+    {
+        builder.ToTable(
+            "BillingPeriods",
+            table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_BillingPeriods_Status",
+                    $"\"Status\" IN ({string.Join(", ", BillingPeriodStatusValues.All.Select(value => $"'{value}'"))})"
+                );
+                table.HasCheckConstraint(
+                    "CK_BillingPeriods_Dates",
+                    "\"EndDate\" >= \"StartDate\" AND \"Code\" = to_char(\"StartDate\", 'YYYY-MM')"
+                );
+            }
+        );
+        builder.HasKey(period => period.Id);
+        builder
+            .HasOne<Property>()
+            .WithMany()
+            .HasForeignKey(period => period.PropertyId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_BillingPeriods_Properties_PropertyId");
+        builder.Property(period => period.Code).HasMaxLength(BillingPeriod.CodeLength).IsRequired();
+        builder
+            .Property(period => period.Status)
+            .HasConversion(
+                status => status.ToCanonicalValue(),
+                value => BillingPeriodStatusValues.Parse(value)
+            )
+            .HasMaxLength(16)
+            .IsRequired();
+        builder.Property(period => period.Version).IsRowVersion();
+        builder.Ignore(period => period.ReadingWindowStart);
+        builder.Ignore(period => period.ReadingWindowEnd);
+        builder
+            .HasIndex(period => new { period.PropertyId, period.Code })
+            .IsUnique()
+            .HasDatabaseName(BillingPeriodConstraintNames.CodeUnique);
     }
 }

@@ -84,6 +84,8 @@ public class ApplicationDbContext
 
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
 
+    public DbSet<BillingPeriod> BillingPeriods => Set<BillingPeriod>();
+
     internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
         Set<PropertySequenceCounter>();
 

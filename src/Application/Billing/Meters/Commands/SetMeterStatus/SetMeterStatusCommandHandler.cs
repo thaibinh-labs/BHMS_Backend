@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Billing.Periods;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
@@ -49,6 +50,38 @@ public sealed class SetMeterStatusCommandHandler(IApplicationDbContext context, 
             if (taken)
             {
                 return Result<MeterChangedDto>.Failure(MeterErrors.CoverageConflict());
+            }
+        }
+        else
+        {
+            var openPeriods = await context
+                .BillingPeriods.AsNoTracking()
+                .Where(period =>
+                    period.PropertyId == meter.PropertyId
+                    && period.Status == BillingPeriodStatus.Open
+                )
+                .OrderBy(period => period.StartDate)
+                .ToListAsync(cancellationToken);
+            foreach (var period in openPeriods)
+            {
+                var recorded = await context.MeterReadings.AnyAsync(
+                    reading =>
+                        reading.MeterId == meter.Id
+                        && reading.BillingPeriodId == period.Id
+                        && reading.Status == ReadingStatus.Official,
+                    cancellationToken
+                );
+                if (
+                    !recorded
+                    && (await context.RequiredMeterIdsAsync(period, cancellationToken)).Contains(
+                        meter.Id
+                    )
+                )
+                {
+                    return Result<MeterChangedDto>.Failure(
+                        MeterErrors.NeededByOpenPeriod(period.Code)
+                    );
+                }
             }
         }
 

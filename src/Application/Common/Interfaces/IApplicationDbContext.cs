@@ -39,6 +39,8 @@ public interface IApplicationDbContext
 
     DbSet<MeterReading> MeterReadings { get; }
 
+    DbSet<BillingPeriod> BillingPeriods { get; }
+
     /// <summary>Makes the next save compare against the version the client sent.</summary>
     void SetOriginalVersion<TEntity>(TEntity entity, uint version)
         where TEntity : class, IVersioned;

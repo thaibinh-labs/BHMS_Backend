@@ -22,6 +22,63 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.BillingPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BillingPeriods_PropertyId_Code");
+
+                    b.ToTable("BillingPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BillingPeriods_Dates", "\"EndDate\" >= \"StartDate\" AND \"Code\" = to_char(\"StartDate\", 'YYYY-MM')");
+
+                            t.HasCheckConstraint("CK_BillingPeriods_Status", "\"Status\" IN ('open', 'finalized')");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
                 {
                     b.Property<Guid>("Id")
@@ -122,6 +179,9 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("BillingPeriodId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Context")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -145,15 +205,29 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<DateOnly>("ReadingDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<Guid?>("SupersededById")
+                        .HasColumnType("uuid");
+
                     b.Property<long>("Value")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BillingPeriodId");
+
+                    b.HasIndex("MeterId", "BillingPeriodId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MeterReadings_MeterId_BillingPeriodId_Periodic")
+                        .HasFilter("\"Context\" = 'periodic' AND \"Status\" = 'official'");
 
                     b.HasIndex("MeterId", "Status", "ReadingDate");
 
@@ -1480,6 +1554,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.BillingPeriod", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_BillingPeriods_Properties_PropertyId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
@@ -1498,6 +1582,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterReading", b =>
                 {
+                    b.HasOne("BHMS_Backend.Domain.Billing.BillingPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("BillingPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_MeterReadings_BillingPeriods_BillingPeriodId");
+
                     b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
                         .WithMany()
                         .HasForeignKey("MeterId")
