@@ -177,6 +177,11 @@ public sealed class HierarchyConcurrencyTests : TestBase
 
         public DbSet<ServiceUsage> ServiceUsages => inner.ServiceUsages;
 
+        public DbSet<FinalizedCharge> FinalizedCharges => inner.FinalizedCharges;
+
+        public DbSet<ContractChargeFinalization> ContractChargeFinalizations =>
+            inner.ContractChargeFinalizations;
+
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);

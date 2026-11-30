@@ -39,9 +39,35 @@ public sealed class GetPeriodChargesQueryHandler(IApplicationDbContext context)
             .Where(room => roomIds.Contains(room.Id))
             .ToDictionaryAsync(room => room.Id, room => room.Code.Value, cancellationToken);
 
+        var done = await ChargeFinalizer.FinalizedContractsAsync(
+            context,
+            period.Id,
+            cancellationToken
+        );
+        var stored = await context
+            .FinalizedCharges.AsNoTracking()
+            .Where(charge => charge.BillingPeriodId == period.Id)
+            .ToListAsync(cancellationToken);
         var contracts = inputs
             .Subjects.Select(subject =>
             {
+                if (done.Contains(subject.Contract.ContractId))
+                {
+                    var final = stored
+                        .Where(charge => charge.ContractId == subject.Contract.ContractId)
+                        .Select(charge => charge.ToDto(codes[charge.ServiceId]))
+                        .ToList();
+                    return new ContractChargesDto(
+                        subject.Contract.ContractId,
+                        subject.ContractCode,
+                        subject.Contract.RoomId,
+                        rooms[subject.Contract.RoomId],
+                        true,
+                        final.Sum(charge => charge.Amount),
+                        final,
+                        []
+                    );
+                }
                 var result = inputs.Calculate(subject);
                 var charges = result
                     .Lines.Select(line => line.ToDto(codes[line.ServiceId]))

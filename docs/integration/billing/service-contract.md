@@ -38,8 +38,8 @@ Errors follow the [Problem Details contract](../api-error-contract.md).
   Master Meters, tiered prices and free allowances are outside P1 (DEC-091). Prices are whole VND
   and never negative.
 - **Lock on first use:** a version stays editable until a finalized charge or an issued prepaid
-  line uses it (DEC-088). Nothing is finalized before charge calculation, so every version is
-  editable for now.
+  line uses it (DEC-088); then it is `409 lifecycle_conflict` to change or cancel. A version
+  can only start after the last month with finalized charges of its series.
 
 ## Capabilities
 

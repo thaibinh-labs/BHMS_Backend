@@ -95,6 +95,11 @@ public class ApplicationDbContext
 
     public DbSet<ServiceUsage> ServiceUsages => Set<ServiceUsage>();
 
+    public DbSet<FinalizedCharge> FinalizedCharges => Set<FinalizedCharge>();
+
+    public DbSet<ContractChargeFinalization> ContractChargeFinalizations =>
+        Set<ContractChargeFinalization>();
+
     internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
         Set<PropertySequenceCounter>();
 

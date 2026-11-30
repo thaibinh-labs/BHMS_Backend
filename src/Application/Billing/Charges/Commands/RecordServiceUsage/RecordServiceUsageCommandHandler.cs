@@ -27,6 +27,15 @@ public sealed class RecordServiceUsageCommandHandler(
             return Result<ServiceUsageDto>.Failure(loaded.Error);
         }
         var period = loaded.Value;
+        if (
+            await context.ContractChargeFinalizations.AnyAsync(
+                mark => mark.BillingPeriodId == period.Id && mark.ContractId == request.ContractId,
+                cancellationToken
+            )
+        )
+        {
+            return Result<ServiceUsageDto>.Failure(ChargeErrors.UsageNotCorrectable());
+        }
         if (period.Status != BillingPeriodStatus.Open)
         {
             return Result<ServiceUsageDto>.Failure(BillingPeriodErrors.Finalized());

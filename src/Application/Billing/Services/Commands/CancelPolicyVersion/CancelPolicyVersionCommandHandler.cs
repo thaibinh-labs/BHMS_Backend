@@ -38,6 +38,17 @@ public sealed class CancelPolicyVersionCommandHandler(
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.Concurrency());
         }
+        if (
+            await context.FinalizedCharges.AnyAsync(
+                charge => charge.PolicyVersionId == version.Id,
+                cancellationToken
+            )
+        )
+        {
+            return Result<ServiceChangedDto>.Failure(
+                Charges.ChargeFinalizer.Lifecycle(Messages.BillingMessages.VersionUsed)
+            );
+        }
         if (version.Cancel() != LifecycleTransitionOutcome.Succeeded)
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.Lifecycle());

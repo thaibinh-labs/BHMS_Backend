@@ -64,6 +64,8 @@ public sealed class MeterContractTests
                     $"{periods}/{{billingPeriodId}}/usages",
                     $"{periods}/{{billingPeriodId}}/usages/{{serviceUsageId}}/correct",
                     $"{periods}/{{billingPeriodId}}/charges",
+                    $"{periods}/{{billingPeriodId}}/finalize",
+                    $"{periods}/{{billingPeriodId}}/contracts/{{contractId}}/finalize",
                     $"{readings}/search",
                     $"{readings}/{{meterReadingId}}/correct",
                 ],

@@ -120,4 +120,25 @@
   <data name="UsageNotCorrectable" xml:space="preserve">
     <value>Only an official usage of an open period can be corrected.</value>
   </data>
+  <data name="PeriodNotEnded" xml:space="preserve">
+    <value>A period is finalized after its last day, {0}.</value>
+  </data>
+  <data name="PreviousPeriodOpen" xml:space="preserve">
+    <value>Finalize period {0} first.</value>
+  </data>
+  <data name="PeriodHasBlockers" xml:space="preserve">
+    <value>{0} charge(s) still miss an input; see the period charges.</value>
+  </data>
+  <data name="ContractNotEndedInPeriod" xml:space="preserve">
+    <value>Only a Contract that ended in or before this period is finalized on its own.</value>
+  </data>
+  <data name="ContractChargesFinalized" xml:space="preserve">
+    <value>The charges of this Contract for the period are already finalized.</value>
+  </data>
+  <data name="VersionUsed" xml:space="preserve">
+    <value>A finalized charge uses this version, so it no longer changes.</value>
+  </data>
+  <data name="PriceMonthLocked" xml:space="preserve">
+    <value>Charges are finalized from {0} on; a change starts after that month.</value>
+  </data>
 </root>

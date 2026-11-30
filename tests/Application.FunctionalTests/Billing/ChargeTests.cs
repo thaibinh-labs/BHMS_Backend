@@ -55,10 +55,11 @@ public sealed class ChargeTests : TestBase
             month,
             new { method = "quantity", unitPrice = 20_000 }
         );
+        // The Contract covers the whole of last month whatever today is.
         var active = await ContractFlow.ActiveAsync(
             setup,
-            await ContractFlow.PendingAsync(setup),
-            ContractFlow.Start
+            await ContractFlow.PendingAsync(setup, start: s_lastStart),
+            s_lastStart
         );
         Guid meter;
         using (
@@ -189,9 +190,7 @@ public sealed class ChargeTests : TestBase
         electricity.GetProperty("quantity").GetInt64().ShouldBe(45);
         electricity.GetProperty("amount").GetInt64().ShouldBe(45 * 3500);
         ChargeOf(contract, "GIAT").GetProperty("amount").GetInt64().ShouldBe(2 * 20_000);
-        var days =
-            s_lastEnd.AddDays(1).DayNumber
-            - (ContractFlow.Start > s_lastStart ? ContractFlow.Start : s_lastStart).DayNumber;
+        var days = s_lastEnd.AddDays(1).DayNumber - s_lastStart.DayNumber;
         var internet = ChargeOf(contract, "NET");
         internet.GetProperty("chargeableDays").GetInt32().ShouldBe(days);
         internet
@@ -235,6 +234,212 @@ public sealed class ChargeTests : TestBase
             }
         );
         cashier.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    private static async Task RecordReadingAsync(Arranged arranged, long value)
+    {
+        using var reading = await HierarchyTestSupport.SendAsync(
+            arranged.Setup.Manager,
+            HttpMethod.Post,
+            $"{Period(arranged)}/readings",
+            new
+            {
+                readings = new[]
+                {
+                    new
+                    {
+                        meterId = arranged.Meter,
+                        readingDate = s_lastEnd,
+                        value,
+                    },
+                },
+            }
+        );
+        (await ReadAsync(reading, HttpStatusCode.OK))
+            .GetProperty("rejected")
+            .GetArrayLength()
+            .ShouldBe(0);
+    }
+
+    private static async Task<uint> PeriodVersionAsync(Arranged arranged)
+    {
+        using var list = await HierarchyTestSupport.SendAsync(
+            arranged.Setup.Manager,
+            HttpMethod.Get,
+            $"/api/v1/properties/{arranged.Setup.Property.Id:D}/billing-periods"
+        );
+        return (await ReadAsync(list, HttpStatusCode.OK))
+            .GetProperty("items")
+            .EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == arranged.PeriodId)
+            .GetProperty("version")
+            .GetUInt32();
+    }
+
+    private static async Task<HttpResponseMessage> FinalizeAsync(Arranged arranged) =>
+        await HierarchyTestSupport.SendAsync(
+            arranged.Setup.Manager,
+            HttpMethod.Post,
+            $"{Period(arranged)}/finalize",
+            new { version = await PeriodVersionAsync(arranged) }
+        );
+
+    private static async Task<JsonElement[]> FinalizedAsync(Arranged arranged)
+    {
+        using var response = await HierarchyTestSupport.SendAsync(
+            arranged.Setup.Cashier,
+            HttpMethod.Get,
+            $"/api/v1/properties/{arranged.Setup.Property.Id:D}/finalized-charges?billingPeriodId={arranged.PeriodId:D}"
+        );
+        return [.. (await ReadAsync(response, HttpStatusCode.OK)).EnumerateArray()];
+    }
+
+    [Test]
+    public async Task ABlockedPeriodShouldStayOpen()
+    {
+        var arranged = await ArrangeAsync("CHG-BLK");
+
+        using var blocked = await FinalizeAsync(arranged);
+
+        await ProblemAsync(blocked, HttpStatusCode.Conflict, "lifecycle_conflict");
+        (await FinalizedAsync(arranged)).ShouldBeEmpty();
+        (await ChargesAsync(arranged)).GetProperty("finalized").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task FinalizingThePeriodShouldStoreTheChargesAndLockWhatTheyUsed()
+    {
+        var arranged = await ArrangeAsync("CHG-FIN");
+        await RecordReadingAsync(arranged, 145);
+
+        using (var finalized = await FinalizeAsync(arranged))
+        {
+            var body = await ReadAsync(finalized, HttpStatusCode.OK);
+            body.GetProperty("status").GetString().ShouldBe("finalized");
+            body.GetProperty("contracts")[0].GetProperty("finalized").GetBoolean().ShouldBeTrue();
+        }
+        var stored = await FinalizedAsync(arranged);
+        stored.Length.ShouldBe(3);
+        var electricity = stored.Single(item =>
+            item.GetProperty("charge").GetProperty("serviceCode").GetString() == "DIEN"
+        );
+        electricity.GetProperty("charge").GetProperty("amount").GetInt64().ShouldBe(45 * 3500);
+        electricity.GetProperty("charge").GetProperty("segments").GetArrayLength().ShouldBe(1);
+
+        // Nothing the charges used may change any more.
+        using (
+            var reading = await HierarchyTestSupport.SendAsync(
+                arranged.Setup.Manager,
+                HttpMethod.Post,
+                $"{Period(arranged)}/readings",
+                new
+                {
+                    readings = new[]
+                    {
+                        new
+                        {
+                            meterId = arranged.Meter,
+                            readingDate = s_lastEnd,
+                            value = 150,
+                        },
+                    },
+                }
+            )
+        )
+        {
+            await ProblemAsync(reading, HttpStatusCode.Conflict, "lifecycle_conflict");
+        }
+        using (var usage = await UsageAsync(arranged, 1))
+        {
+            await ProblemAsync(usage, HttpStatusCode.Conflict, "lifecycle_conflict");
+        }
+        var serviceId = await ServiceIdAsync(arranged, "DIEN");
+        var versionId = electricity.GetProperty("charge").GetProperty("versionId").GetGuid();
+        using (
+            var cancel = await HierarchyTestSupport.SendAsync(
+                arranged.Setup.Manager,
+                HttpMethod.Post,
+                $"/api/v1/properties/{arranged.Setup.Property.Id:D}/services/{serviceId:D}/versions/{versionId:D}/cancel",
+                new { reason = "Sai giá", version = 1 }
+            )
+        )
+        {
+            cancel.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        }
+        using (
+            var assign = await HierarchyTestSupport.SendAsync(
+                arranged.Setup.Manager,
+                HttpMethod.Post,
+                $"/api/v1/properties/{arranged.Setup.Property.Id:D}/contracts/{arranged.ContractId:D}/services",
+                new
+                {
+                    serviceId,
+                    startMonth = $"{s_lastStart:yyyy-MM}",
+                    choice = "not_applicable",
+                    reason = "Không dùng điện",
+                }
+            )
+        )
+        {
+            await ProblemAsync(assign, HttpStatusCode.Conflict, "lifecycle_conflict");
+        }
+        using var again = await FinalizeAsync(arranged);
+        await ProblemAsync(again, HttpStatusCode.Conflict, "lifecycle_conflict");
+    }
+
+    [Test]
+    public async Task AnEndedContractShouldBeFinalizedOnItsOwnAndNotChargedTwice()
+    {
+        var arranged = await ArrangeAsync("CHG-END");
+        var setup = arranged.Setup;
+        using (
+            var closed = await ContractFlow.SendAsync(
+                setup.Manager,
+                HttpMethod.Post,
+                setup,
+                $"/{arranged.ContractId:D}/close",
+                new
+                {
+                    actualEndDate = s_lastStart.AddDays(10),
+                    roomTarget = "available",
+                    reason = "Trả phòng sớm",
+                    version = await ContractFlow.CurrentVersionAsync(
+                        setup.Manager,
+                        setup,
+                        arranged.ContractId
+                    ),
+                    readings = new[] { new { meterId = arranged.Meter, value = 120 } },
+                }
+            )
+        )
+        {
+            closed.StatusCode.ShouldBe(HttpStatusCode.OK, await closed.Content.ReadAsStringAsync());
+        }
+
+        using (
+            var contract = await HierarchyTestSupport.SendAsync(
+                setup.Manager,
+                HttpMethod.Post,
+                $"{Period(arranged)}/contracts/{arranged.ContractId:D}/finalize",
+                new { }
+            )
+        )
+        {
+            var body = await ReadAsync(contract, HttpStatusCode.OK);
+            body.GetProperty("status").GetString().ShouldBe("open");
+            var own = body.GetProperty("contracts")[0];
+            own.GetProperty("finalized").GetBoolean().ShouldBeTrue();
+            ChargeOf(own, "DIEN").GetProperty("quantity").GetInt64().ShouldBe(20);
+            ChargeOf(own, "NET").GetProperty("chargeableDays").GetInt32().ShouldBe(10);
+        }
+        var before = (await FinalizedAsync(arranged)).Length;
+
+        // Nobody lives there at the end, so the period needs no periodic reading.
+        using (var period = await FinalizeAsync(arranged))
+        {
+            await ReadAsync(period, HttpStatusCode.OK);
+        }
+        (await FinalizedAsync(arranged)).Length.ShouldBe(before);
     }
 
     private static async Task<Guid> ServiceIdAsync(Arranged arranged, string code)

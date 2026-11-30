@@ -1,3 +1,5 @@
+using BHMS_Backend.Domain.Properties;
+
 namespace BHMS_Backend.Domain.Billing;
 
 public enum BillingPeriodStatus
@@ -79,6 +81,20 @@ public sealed class BillingPeriod : BaseAuditableEntity, IVersioned
             throw new InvalidOperationException("The next period opens on its first day.");
         }
         return New(PropertyId, start);
+    }
+
+    /// <summary>Whether the period is over, so it may be finalized (DEC-092).</summary>
+    public bool HasEnded(DateOnly today) => today > EndDate;
+
+    /// <summary>Locks the period once every charge is final; it never reopens.</summary>
+    public LifecycleTransitionOutcome Finalize(DateOnly today)
+    {
+        if (Status != BillingPeriodStatus.Open || !HasEnded(today))
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        Status = BillingPeriodStatus.Finalized;
+        return LifecycleTransitionOutcome.Succeeded;
     }
 
     public bool AcceptsPeriodicDate(DateOnly date) =>

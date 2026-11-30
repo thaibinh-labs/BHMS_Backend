@@ -671,5 +671,23 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("CorrectServiceUsage", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Finalize billing period.
+        /// </summary>
+        internal static string FinalizeBillingPeriod {
+            get {
+                return ResourceManager.GetString("FinalizeBillingPeriod", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Finalize contract charges.
+        /// </summary>
+        internal static string FinalizeContractCharges {
+            get {
+                return ResourceManager.GetString("FinalizeContractCharges", resourceCulture);
+            }
+        }
     }
 }

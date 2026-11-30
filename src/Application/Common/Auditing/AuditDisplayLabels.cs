@@ -40,6 +40,8 @@ internal static class AuditDisplayLabels
             AuditAction.RecordPeriodicReadings => AuditDisplayMessages.RecordPeriodicReadings,
             AuditAction.RecordServiceUsage => AuditDisplayMessages.RecordServiceUsage,
             AuditAction.CorrectServiceUsage => AuditDisplayMessages.CorrectServiceUsage,
+            AuditAction.FinalizeBillingPeriod => AuditDisplayMessages.FinalizeBillingPeriod,
+            AuditAction.FinalizeContractCharges => AuditDisplayMessages.FinalizeContractCharges,
             AuditAction.CreateService => AuditDisplayMessages.CreateService,
             AuditAction.UpdateService => AuditDisplayMessages.UpdateService,
             AuditAction.CreatePolicySeries => AuditDisplayMessages.CreatePolicySeries,

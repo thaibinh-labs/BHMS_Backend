@@ -17,7 +17,8 @@ Service usage and the charges of a period are in the [charge contract](charge-co
 
 - **Billing period:** one calendar month of a Property, coded `YYYY-MM`, status `open` or
   `finalized`. Only the first period may start mid-month; each next one is the next month, so
-  periods never overlap and never leave a gap. Finalization arrives with charge calculation.
+  periods never overlap and never leave a gap. Finalization is in the
+  [charge contract](charge-contract.md).
 - **Opening:** the first period takes a start date that has arrived. Every later period opens
   once its first day has arrived (owner decision of 2026-11-30). More than one period may be open.
 - **Reading window:** a periodic reading of a period is dated from five days before to five days
@@ -124,5 +125,4 @@ Reading values are never recorded.
 
 ## Not in this slice
 
-Handover readings are recorded by the Contract routes ([Contract contract](../contracts/contract-contract.md)). Finalization, and the
-finalized-period checks it brings, arrive with charge calculation.
+Handover readings are recorded by the Contract routes ([Contract contract](../contracts/contract-contract.md)).

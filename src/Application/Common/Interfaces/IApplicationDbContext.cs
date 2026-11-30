@@ -49,6 +49,10 @@ public interface IApplicationDbContext
 
     DbSet<ServiceUsage> ServiceUsages { get; }
 
+    DbSet<FinalizedCharge> FinalizedCharges { get; }
+
+    DbSet<ContractChargeFinalization> ContractChargeFinalizations { get; }
+
     /// <summary>Makes the next save compare against the version the client sent.</summary>
     void SetOriginalVersion<TEntity>(TEntity entity, uint version)
         where TEntity : class, IVersioned;

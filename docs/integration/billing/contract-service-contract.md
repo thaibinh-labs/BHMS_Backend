@@ -53,6 +53,7 @@ Body: `serviceId`, `startMonth`, `choice` (`series`, `not_applicable` or `defaul
 | `startMonth` not `YYYY-MM`, or `seriesId` given or missing against the choice | `400 validation_failed` |
 | A service or series of another Property, or a series of another service | `404 resource_not_found` |
 | The Contract is `ended` or `cancelled` | `409 lifecycle_conflict` |
+| `startMonth` is not after the last month the Contract's charges are final | `409 lifecycle_conflict` |
 
 Response: `id`, `serviceId`, `startMonth`, `choice`, `seriesId`, `seriesName`, `reason`,
 `createdAt`.

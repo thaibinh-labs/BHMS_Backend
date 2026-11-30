@@ -33,6 +33,15 @@ public sealed class CreatePolicyVersionCommandHandler(
         );
         ServicePolicyVersion.TryParseMonth(request.StartMonth, out var month);
         ServiceValues.TryParseMethod(request.Method, out var method);
+        var lockedFrom = await context
+            .FinalizedCharges.Where(charge =>
+                charge.SeriesId == series.Id && charge.PeriodMonth >= month
+            )
+            .MaxAsync(charge => (DateOnly?)charge.PeriodMonth, cancellationToken);
+        if (lockedFrom is { } locked)
+        {
+            return Result<ServiceChangedDto>.Failure(Charges.ChargeFinalizer.MonthLocked(locked));
+        }
         if (!ServicePolicyVersion.Fits(service.Category, series.Timing, method))
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.MethodNotAllowed());

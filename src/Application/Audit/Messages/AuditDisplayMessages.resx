@@ -216,4 +216,10 @@
   <data name="CorrectServiceUsage" xml:space="preserve">
     <value>Correct service usage</value>
   </data>
+  <data name="FinalizeBillingPeriod" xml:space="preserve">
+    <value>Finalize billing period</value>
+  </data>
+  <data name="FinalizeContractCharges" xml:space="preserve">
+    <value>Finalize contract charges</value>
+  </data>
 </root>

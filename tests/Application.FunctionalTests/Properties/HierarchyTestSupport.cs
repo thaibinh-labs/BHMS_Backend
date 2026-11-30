@@ -224,6 +224,24 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<FinalizedCharge> FinalizedCharges
+        {
+            get
+            {
+                CheckRead();
+                return inner.FinalizedCharges;
+            }
+        }
+
+        public DbSet<ContractChargeFinalization> ContractChargeFinalizations
+        {
+            get
+            {
+                CheckRead();
+                return inner.ContractChargeFinalizations;
+            }
+        }
+
         public DbSet<ContractServiceAssignment> ContractServiceAssignments
         {
             get

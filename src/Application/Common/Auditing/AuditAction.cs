@@ -38,6 +38,8 @@ public static class AuditAction
     public const string RecordPeriodicReadings = "billing_period.readings_record";
     public const string RecordServiceUsage = "billing_period.usage_record";
     public const string CorrectServiceUsage = "billing_period.usage_correct";
+    public const string FinalizeBillingPeriod = "billing_period.finalize";
+    public const string FinalizeContractCharges = "billing_period.contract_finalize";
 
     public const string CreateService = "service.create";
     public const string UpdateService = "service.update";

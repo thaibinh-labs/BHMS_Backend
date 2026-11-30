@@ -1,5 +1,7 @@
 using AutoMapper;
 using BHMS_Backend.Application.Billing.Charges.Commands.CorrectServiceUsage;
+using BHMS_Backend.Application.Billing.Charges.Commands.FinalizeBillingPeriod;
+using BHMS_Backend.Application.Billing.Charges.Commands.FinalizeContractCharges;
 using BHMS_Backend.Application.Billing.Charges.Commands.RecordServiceUsage;
 using BHMS_Backend.Application.Billing.Charges.Queries.GetPeriodCharges;
 using BHMS_Backend.Application.Billing.Periods.Commands.OpenBillingPeriod;
@@ -44,6 +46,59 @@ public sealed class BillingPeriods : IEndpointGroup
         groupBuilder
             .MapGet(GetPeriodCharges, "/{billingPeriodId:guid}/charges")
             .Produces<PeriodChargesResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(FinalizeBillingPeriod, "/{billingPeriodId:guid}/finalize")
+            .Produces<PeriodChargesResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(
+                FinalizeContractCharges,
+                "/{billingPeriodId:guid}/contracts/{contractId:guid}/finalize"
+            )
+            .Produces<PeriodChargesResponse>(StatusCodes.Status200OK);
+    }
+
+    [EndpointSummary("Finalize billing period")]
+    [EndpointDescription(
+        "Finalize an open period: every remaining Contract's arrears charges are stored with their breakdown and the period is locked, in one transaction. Requires contextual billing.manage and the period version. Allowed only after the period's last day, once every earlier period is finalized and no charge is blocked; otherwise 409 lifecycle_conflict and nothing changes. Contracts finalized on their own are not charged again. Returns the period charges."
+    )]
+    public static async Task<IResult> FinalizeBillingPeriod(
+        Guid propertyId,
+        Guid billingPeriodId,
+        [FromBody] ContractVersionRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new FinalizeBillingPeriodCommand(propertyId, billingPeriodId, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PeriodChargesResponse>(result.Value));
+    }
+
+    [EndpointSummary("Finalize Contract charges")]
+    [EndpointDescription(
+        "Finalize the arrears charges of a Contract that ended in or before an open period, before the whole period, so its settlement can be invoiced at once. Requires contextual billing.manage. Every earlier period must be finalized and none of its charges blocked; otherwise 409 lifecycle_conflict. Returns the period charges."
+    )]
+    public static async Task<IResult> FinalizeContractCharges(
+        Guid propertyId,
+        Guid billingPeriodId,
+        Guid contractId,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new FinalizeContractChargesCommand(propertyId, billingPeriodId, contractId),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PeriodChargesResponse>(result.Value));
     }
 
     [EndpointSummary("Record service usage")]

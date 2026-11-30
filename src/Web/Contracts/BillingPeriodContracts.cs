@@ -153,3 +153,12 @@ public sealed record PeriodChargesResponse(
     long Total,
     IReadOnlyList<ContractChargesResponse> Contracts
 );
+
+public sealed record FinalizedChargeResponse(
+    Guid Id,
+    Guid BillingPeriodId,
+    string Month,
+    Guid ContractId,
+    ChargeLineResponse Charge,
+    DateTimeOffset FinalizedAt
+);

@@ -79,6 +79,47 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractChargeFinalization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BillingPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("PeriodMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillingPeriodId", "ContractId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ContractChargeFinalizations_Period_Contract");
+
+                    b.HasIndex("ContractId", "PeriodMonth");
+
+                    b.ToTable("ContractChargeFinalizations", (string)null);
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractServiceAssignment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -137,6 +178,88 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                             t.HasCheckConstraint("CK_ContractServiceAssignments_Series", "(\"Choice\" = 'series') = (\"SeriesId\" IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_ContractServiceAssignments_StartMonth", "EXTRACT(DAY FROM \"StartMonth\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.FinalizedCharge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("BillingPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Breakdown")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("FixedAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateOnly>("PeriodMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PolicyVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("UnitPrice")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PolicyVersionId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("ContractId", "PeriodMonth");
+
+                    b.HasIndex("SeriesId", "PeriodMonth");
+
+                    b.HasIndex("BillingPeriodId", "ContractId", "ServiceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinalizedCharges_Period_Contract_Service");
+
+                    b.ToTable("FinalizedCharges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FinalizedCharges_Amount", "\"Amount\" >= 0");
+
+                            t.HasCheckConstraint("CK_FinalizedCharges_Method", "\"Method\" IN ('metered_room', 'fixed_per_room', 'fixed_per_person', 'quantity', 'included', 'not_applicable')");
                         });
                 });
 
@@ -1860,6 +1983,23 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasConstraintName("FK_BillingPeriods_Properties_PropertyId");
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractChargeFinalization", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.BillingPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("BillingPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractChargeFinalizations_BillingPeriods_BillingPeriodId");
+
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractChargeFinalizations_Contracts_ContractId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractServiceAssignment", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
@@ -1881,6 +2021,37 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_ContractServiceAssignments_Services_ServiceId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.FinalizedCharge", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.BillingPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("BillingPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_BillingPeriods_BillingPeriodId");
+
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServicePolicyVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_PolicyVersions_PolicyVersionId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServiceDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_Services_ServiceId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>

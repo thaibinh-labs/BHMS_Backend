@@ -17,6 +17,9 @@ public sealed class BillingPeriodAuditDefinitions : IAuditDefinitionProvider
     public static AuditField<int?> RecordedCount { get; } =
         AuditField.Integer("RecordedCount", s_read);
 
+    /// <summary>How many charges a finalization stored.</summary>
+    public static AuditField<int?> ChargeCount { get; } = AuditField.Integer("ChargeCount", s_read);
+
     /// <summary>The code of the service a usage belongs to.</summary>
     public static AuditField<string?> Service { get; } = AuditField.Text("Service", s_read);
 
@@ -47,6 +50,18 @@ public sealed class BillingPeriodAuditDefinitions : IAuditDefinitionProvider
             AuditResourceType.BillingPeriod,
             [Service],
             reason: AuditReason.Required(s_read),
+            reference: true
+        ),
+        new(
+            AuditAction.FinalizeBillingPeriod,
+            AuditResourceType.BillingPeriod,
+            [ChargeCount],
+            reference: true
+        ),
+        new(
+            AuditAction.FinalizeContractCharges,
+            AuditResourceType.BillingPeriod,
+            [ChargeCount],
             reference: true
         ),
         new(

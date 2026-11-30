@@ -42,7 +42,14 @@ public sealed class CorrectServiceUsageCommandHandler(
                 )
             );
         }
-        if (period.Status != BillingPeriodStatus.Open || usage.Status != ReadingStatus.Official)
+        if (
+            period.Status != BillingPeriodStatus.Open
+            || usage.Status != ReadingStatus.Official
+            || await context.ContractChargeFinalizations.AnyAsync(
+                mark => mark.BillingPeriodId == period.Id && mark.ContractId == usage.ContractId,
+                cancellationToken
+            )
+        )
         {
             return Result<ServiceUsageDto>.Failure(ChargeErrors.UsageNotCorrectable());
         }

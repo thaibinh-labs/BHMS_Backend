@@ -120,4 +120,25 @@
   <data name="UsageNotCorrectable" xml:space="preserve">
     <value>Chỉ sửa được số lượng còn hiệu lực của kỳ đang mở.</value>
   </data>
+  <data name="PeriodNotEnded" xml:space="preserve">
+    <value>Chỉ chốt kỳ sau ngày cuối kỳ, {0}.</value>
+  </data>
+  <data name="PreviousPeriodOpen" xml:space="preserve">
+    <value>Hãy chốt kỳ {0} trước.</value>
+  </data>
+  <data name="PeriodHasBlockers" xml:space="preserve">
+    <value>Còn {0} khoản thiếu dữ liệu; xem danh sách phí của kỳ.</value>
+  </data>
+  <data name="ContractNotEndedInPeriod" xml:space="preserve">
+    <value>Chỉ chốt riêng Hợp đồng đã kết thúc trong hoặc trước kỳ này.</value>
+  </data>
+  <data name="ContractChargesFinalized" xml:space="preserve">
+    <value>Phí của Hợp đồng trong kỳ này đã được chốt.</value>
+  </data>
+  <data name="VersionUsed" xml:space="preserve">
+    <value>Đã có khoản phí được chốt dùng phiên bản này nên không sửa được nữa.</value>
+  </data>
+  <data name="PriceMonthLocked" xml:space="preserve">
+    <value>Đã có khoản phí được chốt từ {0}; thay đổi chỉ bắt đầu sau tháng đó.</value>
+  </data>
 </root>

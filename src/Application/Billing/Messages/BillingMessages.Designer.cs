@@ -61,6 +61,24 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The charges of this Contract for the period are already finalized..
+        /// </summary>
+        internal static string ContractChargesFinalized {
+            get {
+                return ResourceManager.GetString("ContractChargesFinalized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a Contract that ended in or before this period is finalized on its own..
+        /// </summary>
+        internal static string ContractNotEndedInPeriod {
+            get {
+                return ResourceManager.GetString("ContractNotEndedInPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Another Meter of this Property already uses this code..
         /// </summary>
         internal static string DuplicateMeterCode {
@@ -232,6 +250,24 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} charge(s) still miss an input; see the period charges..
+        /// </summary>
+        internal static string PeriodHasBlockers {
+            get {
+                return ResourceManager.GetString("PeriodHasBlockers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A period is finalized after its last day, {0}..
+        /// </summary>
+        internal static string PeriodNotEnded {
+            get {
+                return ResourceManager.GetString("PeriodNotEnded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A period opens once its first day ({0}) has arrived..
         /// </summary>
         internal static string PeriodNotStarted {
@@ -259,11 +295,29 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Finalize period {0} first..
+        /// </summary>
+        internal static string PreviousPeriodOpen {
+            get {
+                return ResourceManager.GetString("PreviousPeriodOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter a unit price for metered and quantity methods, a fixed amount for fixed methods, and no price otherwise..
         /// </summary>
         internal static string PriceInvalid {
             get {
                 return ResourceManager.GetString("PriceInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Charges are finalized from {0} on; a change starts after that month..
+        /// </summary>
+        internal static string PriceMonthLocked {
+            get {
+                return ResourceManager.GetString("PriceMonthLocked", resourceCulture);
             }
         }
         
@@ -381,6 +435,15 @@ namespace BHMS_Backend.Application.Billing.Messages {
         internal static string VersionStartTaken {
             get {
                 return ResourceManager.GetString("VersionStartTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A finalized charge uses this version, so it no longer changes..
+        /// </summary>
+        internal static string VersionUsed {
+            get {
+                return ResourceManager.GetString("VersionUsed", resourceCulture);
             }
         }
     }

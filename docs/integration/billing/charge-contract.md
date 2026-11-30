@@ -6,9 +6,9 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) sections 13.5, 13.7 and 13.8; [MG-05 specification](../../../../BHMS_Specifications/01-domain/invoice-payment-debt-specification.md) section 13.2; DEC-088, DEC-089, DEC-091 and DEC-092 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-30 (slice F implemented: service usage, the calculator and the charge preview) |
+| Last reviewed | 2026-11-30 (slices F and G implemented: usage, calculation, preview and finalization) |
 
-Covers service usage and the arrears charges of a period. Periods and readings are in the
+Covers service usage, the arrears charges of a period and their finalization. Periods and readings are in the
 [billing period contract](billing-period-contract.md); prices in the
 [service contract](service-contract.md). Errors follow the
 [Problem Details contract](../api-error-contract.md).
@@ -43,8 +43,8 @@ Covers service usage and the arrears charges of a period. Periods and readings a
 
 | Route | Needs |
 | --- | --- |
-| Record or correct usage | `billing.manage` (Owner and Manager) |
-| Charges | `billing.read` (Owner, Manager and Cashier) |
+| Record or correct usage, finalize | `billing.manage` (Owner and Manager) |
+| Charges, finalized charges | `billing.read` (Owner, Manager and Cashier) |
 
 ## Routes
 
@@ -55,6 +55,9 @@ Base: `/api/v1/properties/{propertyId}/billing-periods/{billingPeriodId}`.
 | `POST /usages` | Record a usage | `201` |
 | `POST /usages/{serviceUsageId}/correct` | Correct a usage | `201`, the new usage |
 | `GET /charges` | Charges of every Contract of the period | `200` |
+| `POST /contracts/{contractId}/finalize` | Finalize an ended Contract on its own | `200`, the charges |
+| `POST /finalize` | Finalize the period | `200`, the charges |
+| `GET /api/v1/properties/{propertyId}/finalized-charges?contractId=&billingPeriodId=` | Finalized charges for invoicing | `200` |
 
 ### Usage
 
@@ -81,7 +84,38 @@ occupant days, usage or 1), `unitPrice`, `fixedAmount`, `amount`, `chargeableDay
 | `no_meter` | `metered_room` but the Room has no Meter of that utility |
 | `missing_reading` | The Contract is still there at the end and an active Meter has no periodic reading |
 
+### Finalize
+
+Finalizing stores each remaining Contract's charges with their breakdown, version and source
+readings, never to be edited or deleted, and marks the Contract final for the period.
+
+| Rule | Error |
+| --- | --- |
+| The period is not over (`today <= endDate`, DEC-092) — period only | `409 lifecycle_conflict` |
+| An earlier period is still open | `409 lifecycle_conflict` |
+| Any charge to store is blocked | `409 lifecycle_conflict`; nothing changes |
+| A stale period `version` (body `{ "version" }`) — period only | `409 concurrency_conflict` |
+| The Contract did not end in or before the period, or is already final — Contract only | `409 lifecycle_conflict` |
+
+A Contract finalized on its own is skipped by the period finalization, so it is never charged
+twice. A Room without anyone left at the period end needs no periodic reading.
+
+After finalization:
+
+- the period accepts no reading, correction or usage, and no move-in or closure dated in it;
+- a Contract final for the period accepts no usage for it;
+- a price version a finalized charge uses can no longer be changed or cancelled;
+- a version or an assignment can only start after the last month with finalized charges of its
+  series or Contract (DEC-088).
+
+### Finalized charges
+
+`contractId`, `billingPeriodId` or both. Each row: `id`, `billingPeriodId`, `month`,
+`contractId`, `charge` (as in the charges above, with the stored breakdown) and `finalizedAt`.
+Oldest month first.
+
 ## Audit
 
-`billing_period.usage_record` and `billing_period.usage_correct` (with the reason) record the
+`billing_period.finalize` and `billing_period.contract_finalize` record the number of charges
+stored (`ChargeCount`) on the period. `billing_period.usage_record` and `billing_period.usage_correct` (with the reason) record the
 service code on the period. Quantities are not recorded.

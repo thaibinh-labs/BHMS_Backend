@@ -70,6 +70,17 @@ public sealed class SetContractServiceAssignmentCommandHandler(
             series = found.Value;
         }
         ServicePolicyVersion.TryParseMonth(request.StartMonth, out var month);
+        var lockedFrom = await context
+            .ContractChargeFinalizations.Where(mark =>
+                mark.ContractId == contract.Id && mark.PeriodMonth >= month
+            )
+            .MaxAsync(mark => (DateOnly?)mark.PeriodMonth, cancellationToken);
+        if (lockedFrom is { } locked)
+        {
+            return Result<ServiceAssignmentDto>.Failure(
+                Charges.ChargeFinalizer.MonthLocked(locked)
+            );
+        }
 
         var assignment = ContractServiceAssignment.Create(
             request.PropertyId,

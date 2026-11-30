@@ -38,6 +38,17 @@ public sealed class UpdatePolicyVersionCommandHandler(
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.Concurrency());
         }
+        if (
+            await context.FinalizedCharges.AnyAsync(
+                charge => charge.PolicyVersionId == version.Id,
+                cancellationToken
+            )
+        )
+        {
+            return Result<ServiceChangedDto>.Failure(
+                Charges.ChargeFinalizer.Lifecycle(Messages.BillingMessages.VersionUsed)
+            );
+        }
         if (version.Status == PolicyVersionStatus.Cancelled)
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.Lifecycle());
@@ -55,6 +66,15 @@ public sealed class UpdatePolicyVersionCommandHandler(
         );
         ServicePolicyVersion.TryParseMonth(request.StartMonth, out var month);
         ServiceValues.TryParseMethod(request.Method, out var method);
+        var lockedFrom = await context
+            .FinalizedCharges.Where(charge =>
+                charge.SeriesId == series.Id && charge.PeriodMonth >= month
+            )
+            .MaxAsync(charge => (DateOnly?)charge.PeriodMonth, cancellationToken);
+        if (lockedFrom is { } locked)
+        {
+            return Result<ServiceChangedDto>.Failure(Charges.ChargeFinalizer.MonthLocked(locked));
+        }
         if (!ServicePolicyVersion.Fits(service.Category, series.Timing, method))
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.MethodNotAllowed());
