@@ -30,6 +30,10 @@ internal static class AuditDisplayLabels
             AuditAction.CloseContract => AuditDisplayMessages.CloseContract,
             AuditAction.AddContractAttachment => AuditDisplayMessages.AddContractAttachment,
             AuditAction.RemoveContractAttachment => AuditDisplayMessages.RemoveContractAttachment,
+            AuditAction.CreateMeter => AuditDisplayMessages.CreateMeter,
+            AuditAction.UpdateMeter => AuditDisplayMessages.UpdateMeter,
+            AuditAction.SetMeterStatus => AuditDisplayMessages.SetMeterStatus,
+            AuditAction.ReplaceMeter => AuditDisplayMessages.ReplaceMeter,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.CreateUser => AuditDisplayMessages.CreateUser,
             AuditAction.UpdateUserProfile => AuditDisplayMessages.UpdateUserProfile,
@@ -59,6 +63,7 @@ internal static class AuditDisplayLabels
             AuditResourceType.Room => AuditDisplayMessages.ResourceRoom,
             AuditResourceType.Tenant => AuditDisplayMessages.ResourceTenant,
             AuditResourceType.Contract => AuditDisplayMessages.ResourceContract,
+            AuditResourceType.Meter => AuditDisplayMessages.ResourceMeter,
             _ => code,
         };
 }

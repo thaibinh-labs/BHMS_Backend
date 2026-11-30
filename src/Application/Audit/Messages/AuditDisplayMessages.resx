@@ -150,4 +150,19 @@
   <data name="SetTenantStatus" xml:space="preserve">
     <value>Set tenant status</value>
   </data>
+  <data name="CreateMeter" xml:space="preserve">
+    <value>Create meter</value>
+  </data>
+  <data name="UpdateMeter" xml:space="preserve">
+    <value>Update meter</value>
+  </data>
+  <data name="SetMeterStatus" xml:space="preserve">
+    <value>Change meter status</value>
+  </data>
+  <data name="ReplaceMeter" xml:space="preserve">
+    <value>Replace meter</value>
+  </data>
+  <data name="ResourceMeter" xml:space="preserve">
+    <value>Meter</value>
+  </data>
 </root>

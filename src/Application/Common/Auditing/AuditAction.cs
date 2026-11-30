@@ -28,6 +28,11 @@ public static class AuditAction
     public const string AddContractAttachment = "contract.attachment_add";
     public const string RemoveContractAttachment = "contract.attachment_remove";
 
+    public const string CreateMeter = "meter.create";
+    public const string UpdateMeter = "meter.update";
+    public const string SetMeterStatus = "meter.status.set";
+    public const string ReplaceMeter = "meter.replace";
+
     public const string ReplaceUserAccess = "access.user.replace";
 
     public const string CreateUser = "identity.user.create";

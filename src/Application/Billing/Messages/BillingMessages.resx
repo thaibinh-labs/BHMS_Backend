@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicateMeterCode" xml:space="preserve">
+    <value>Another Meter of this Property already uses this code.</value>
+  </data>
+  <data name="DuplicateMeterSerial" xml:space="preserve">
+    <value>Another active Meter of this Property already uses this serial.</value>
+  </data>
+  <data name="MeterCoverageInvalid" xml:space="preserve">
+    <value>A Room Meter covers exactly one Room and a master Meter at least two different Rooms of this Property.</value>
+  </data>
+  <data name="MeterCoverageConflict" xml:space="preserve">
+    <value>A covered Room already has an active Meter of this kind for this utility.</value>
+  </data>
+  <data name="MeterLifecycleConflict" xml:space="preserve">
+    <value>The Meter is not in a state that allows this change.</value>
+  </data>
+  <data name="ReadingDateInvalid" xml:space="preserve">
+    <value>The reading date cannot be in the future or before the previous reading ({0}).</value>
+  </data>
+  <data name="ReadingValueBelowPrevious" xml:space="preserve">
+    <value>The reading cannot be lower than the previous reading ({0}).</value>
+  </data>
+</root>

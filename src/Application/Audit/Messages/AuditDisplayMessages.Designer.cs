@@ -473,5 +473,50 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("SetTenantStatus", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create meter.
+        /// </summary>
+        internal static string CreateMeter {
+            get {
+                return ResourceManager.GetString("CreateMeter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update meter.
+        /// </summary>
+        internal static string UpdateMeter {
+            get {
+                return ResourceManager.GetString("UpdateMeter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change meter status.
+        /// </summary>
+        internal static string SetMeterStatus {
+            get {
+                return ResourceManager.GetString("SetMeterStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replace meter.
+        /// </summary>
+        internal static string ReplaceMeter {
+            get {
+                return ResourceManager.GetString("ReplaceMeter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Meter.
+        /// </summary>
+        internal static string ResourceMeter {
+            get {
+                return ResourceManager.GetString("ResourceMeter", resourceCulture);
+            }
+        }
     }
 }

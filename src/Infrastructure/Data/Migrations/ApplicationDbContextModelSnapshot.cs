@@ -22,6 +22,182 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("NormalizedSerial")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReplacesMeterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Serial")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Utility")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplacesMeterId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_ReplacesMeterId");
+
+                    b.HasIndex("PropertyId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_PropertyId_NormalizedCode");
+
+                    b.HasIndex("PropertyId", "NormalizedSerial")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_PropertyId_NormalizedSerial_Active")
+                        .HasFilter("\"Status\" = 'active' AND \"NormalizedSerial\" IS NOT NULL");
+
+                    b.ToTable("Meters", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Meters_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0");
+
+                            t.HasCheckConstraint("CK_Meters_Kind", "\"Kind\" IN ('room', 'master')");
+
+                            t.HasCheckConstraint("CK_Meters_Status", "\"Status\" IN ('active', 'inactive', 'replaced')");
+
+                            t.HasCheckConstraint("CK_Meters_Utility", "\"Utility\" IN ('electricity', 'water')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterReading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MeterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ReadingDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("Value")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MeterId", "Status", "ReadingDate");
+
+                    b.ToTable("MeterReadings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MeterReadings_Context", "\"Context\" IN ('initial', 'periodic', 'move_in', 'move_out', 'replacement_out', 'replacement_in')");
+
+                            t.HasCheckConstraint("CK_MeterReadings_Status", "\"Status\" IN ('official', 'superseded')");
+
+                            t.HasCheckConstraint("CK_MeterReadings_Value", "\"Value\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterRoom", b =>
+                {
+                    b.Property<Guid>("MeterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Utility")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("MeterId", "RoomId");
+
+                    b.HasIndex("RoomId", "Utility", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MeterRooms_RoomId_Utility_Kind_Active")
+                        .HasFilter("\"IsActive\"");
+
+                    b.ToTable("MeterRooms", (string)null);
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1304,6 +1480,49 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Meters_Properties_PropertyId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesMeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Meters_Meters_ReplacesMeterId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterReading", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_MeterReadings_Meters_MeterId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterRoom", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
+                        .WithMany("Rooms")
+                        .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_MeterRooms_Meters_MeterId");
+
+                    b.HasOne("BHMS_Backend.Domain.Properties.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_MeterRooms_Rooms_RoomId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
@@ -1700,6 +1919,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
+                {
+                    b.Navigation("Rooms");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>

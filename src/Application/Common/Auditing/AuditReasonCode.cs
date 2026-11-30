@@ -22,6 +22,11 @@ public static class AuditReasonCode
     public const string ContractDepositRequired = "contract.deposit_required";
     public const string ContractNoOccupants = "contract.no_occupants";
     public const string ContractCancelBlockedByDeposit = "contract.cancel_blocked_by_deposit";
+    public const string MeterDuplicateCode = "meter.duplicate_code";
+    public const string MeterDuplicateSerial = "meter.duplicate_serial";
+    public const string MeterCoverageConflict = "meter.coverage_conflict";
+    public const string MeterConcurrencyConflict = "meter.concurrency_conflict";
+    public const string MeterLifecycleConflict = "meter.lifecycle_conflict";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantHasActiveRole = "tenant.has_active_role";
     public const string TenantPrimaryContact = "tenant.primary_contact";

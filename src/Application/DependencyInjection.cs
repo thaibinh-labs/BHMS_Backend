@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
+using BHMS_Backend.Application.Billing.Meters.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Observability;
@@ -73,6 +74,7 @@ public static class DependencyInjection
                 new RoomAuditDefinitions(),
                 new TenantAuditDefinitions(),
                 new ContractAuditDefinitions(),
+                new MeterAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],

@@ -59,6 +59,7 @@ Shared and module-specific consumer contracts.
 - [Room API contract](integration/properties/room-contract.md) — scoped CRUD/lifecycle, availability and parent protection.
 - [Tenant API contract](integration/tenants/tenant-contract.md) — checkpoint 3.1 create, search and detail in Property context.
 - [Contract API contract](integration/contracts/contract-contract.md) — Stage 4 slice A: Contract draft create, update, submit, revise, search and detail.
+- [Meter API contract](integration/billing/meter-contract.md) — Meters with initial and replacement readings, coverage and status.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
@@ -157,6 +158,33 @@ internal static class HierarchyTestSupport
             {
                 CheckRead();
                 return inner.Occupancies;
+            }
+        }
+
+        public DbSet<Meter> Meters
+        {
+            get
+            {
+                CheckRead();
+                return inner.Meters;
+            }
+        }
+
+        public DbSet<MeterRoom> MeterRooms
+        {
+            get
+            {
+                CheckRead();
+                return inner.MeterRooms;
+            }
+        }
+
+        public DbSet<MeterReading> MeterReadings
+        {
+            get
+            {
+                CheckRead();
+                return inner.MeterReadings;
             }
         }
 
