@@ -79,6 +79,67 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractServiceAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Choice")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeriesId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("ContractId", "ServiceId", "StartMonth");
+
+                    b.ToTable("ContractServiceAssignments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractServiceAssignments_Choice", "\"Choice\" IN ('series', 'not_applicable', 'default')");
+
+                            t.HasCheckConstraint("CK_ContractServiceAssignments_Series", "(\"Choice\" = 'series') = (\"SeriesId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ContractServiceAssignments_StartMonth", "EXTRACT(DAY FROM \"StartMonth\") = 1");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1733,6 +1794,29 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_BillingPeriods_Properties_PropertyId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractServiceAssignment", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractServiceAssignments_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServicePolicySeries", null)
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ContractServiceAssignments_PolicySeries_SeriesId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServiceDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractServiceAssignments_Services_ServiceId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>

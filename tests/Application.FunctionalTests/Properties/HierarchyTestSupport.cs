@@ -215,6 +215,15 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<ContractServiceAssignment> ContractServiceAssignments
+        {
+            get
+            {
+                CheckRead();
+                return inner.ContractServiceAssignments;
+            }
+        }
+
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);

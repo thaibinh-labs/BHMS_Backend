@@ -644,5 +644,14 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("ResourceService", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Assign contract service.
+        /// </summary>
+        internal static string AssignContractService {
+            get {
+                return ResourceManager.GetString("AssignContractService", resourceCulture);
+            }
+        }
     }
 }

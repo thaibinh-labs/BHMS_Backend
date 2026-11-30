@@ -9,7 +9,8 @@
 | Last reviewed | 2026-11-30 (slice D implemented: services, price series and versions) |
 
 Covers the services a Property charges for, their price series and the versions of each series.
-Contracts use the default series until a Contract assignment picks another one.
+Contracts use the default series until an assignment in the
+[Contract service contract](contract-service-contract.md) picks another one.
 Errors follow the [Problem Details contract](../api-error-contract.md).
 
 ## Concepts

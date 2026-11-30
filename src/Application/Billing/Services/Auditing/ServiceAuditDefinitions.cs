@@ -30,6 +30,9 @@ public sealed class ServiceAuditDefinitions : IAuditDefinitionProvider
 
     public static AuditField<string?> Price { get; } = AuditField.Text("Price", s_read);
 
+    public static AuditField<string?> Choice { get; } =
+        AuditField.Text("Choice", s_read, ContractServiceAssignment.Choices);
+
     private static readonly AuditEntity<ServiceDefinition> s_entity = AuditEntity
         .For<ServiceDefinition>(AuditResourceType.Service, service => service.Id)
         .Reference(service => service.Code?.Value)
@@ -64,6 +67,12 @@ public sealed class ServiceAuditDefinitions : IAuditDefinitionProvider
             AuditAction.CancelPolicyVersion,
             AuditResourceType.Service,
             [Series, StartMonth],
+            reason: AuditReason.Required(s_read)
+        ),
+        new(
+            AuditAction.AssignContractService,
+            AuditResourceType.Contract,
+            [Code, StartMonth, Choice],
             reason: AuditReason.Required(s_read)
         ),
     ];

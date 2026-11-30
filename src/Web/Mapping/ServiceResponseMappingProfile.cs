@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Assignments;
 using BHMS_Backend.Application.Billing.Services;
 using BHMS_Backend.Web.Contracts;
 
@@ -12,5 +13,8 @@ public sealed class ServiceResponseMappingProfile : Profile
         CreateMap<PolicyVersionDto, PolicyVersionResponse>();
         CreateMap<PolicySeriesDto, PolicySeriesResponse>();
         CreateMap<ServiceDto, ServiceResponse>();
+        CreateMap<ResolvedServiceDto, ResolvedServiceResponse>();
+        CreateMap<ServiceAssignmentDto, ServiceAssignmentResponse>();
+        CreateMap<ContractServicesDto, ContractServicesResponse>();
     }
 }

@@ -27,6 +27,7 @@ public static class AuditAction
     public const string CloseContract = "contract.close";
     public const string AddContractAttachment = "contract.attachment_add";
     public const string RemoveContractAttachment = "contract.attachment_remove";
+    public const string AssignContractService = "contract.service_assign";
 
     public const string CreateMeter = "meter.create";
     public const string UpdateMeter = "meter.update";

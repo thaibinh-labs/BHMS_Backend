@@ -30,6 +30,7 @@ internal static class AuditDisplayLabels
             AuditAction.CloseContract => AuditDisplayMessages.CloseContract,
             AuditAction.AddContractAttachment => AuditDisplayMessages.AddContractAttachment,
             AuditAction.RemoveContractAttachment => AuditDisplayMessages.RemoveContractAttachment,
+            AuditAction.AssignContractService => AuditDisplayMessages.AssignContractService,
             AuditAction.CreateMeter => AuditDisplayMessages.CreateMeter,
             AuditAction.UpdateMeter => AuditDisplayMessages.UpdateMeter,
             AuditAction.SetMeterStatus => AuditDisplayMessages.SetMeterStatus,

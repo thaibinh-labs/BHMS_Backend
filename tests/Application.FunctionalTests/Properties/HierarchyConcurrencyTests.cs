@@ -172,6 +172,9 @@ public sealed class HierarchyConcurrencyTests : TestBase
 
         public DbSet<ServicePolicyVersion> PolicyVersions => inner.PolicyVersions;
 
+        public DbSet<ContractServiceAssignment> ContractServiceAssignments =>
+            inner.ContractServiceAssignments;
+
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);

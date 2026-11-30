@@ -207,4 +207,7 @@
   <data name="ResourceService" xml:space="preserve">
     <value>Service</value>
   </data>
+  <data name="AssignContractService" xml:space="preserve">
+    <value>Assign contract service</value>
+  </data>
 </root>

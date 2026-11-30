@@ -90,6 +90,9 @@ public class ApplicationDbContext
 
     public DbSet<ServicePolicyVersion> PolicyVersions => Set<ServicePolicyVersion>();
 
+    public DbSet<ContractServiceAssignment> ContractServiceAssignments =>
+        Set<ContractServiceAssignment>();
+
     internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
         Set<PropertySequenceCounter>();
 
