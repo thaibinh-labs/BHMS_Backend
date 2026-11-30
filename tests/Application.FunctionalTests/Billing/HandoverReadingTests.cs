@@ -13,8 +13,8 @@ public sealed class HandoverReadingTests : TestBase
     private static async Task<Guid> MeterAsync(
         ContractFlow.Setup setup,
         string code,
-        string kind,
-        params Guid[] rooms
+        Guid room,
+        string utility = "electricity"
     )
     {
         using var response = await CreateAsync(
@@ -22,10 +22,9 @@ public sealed class HandoverReadingTests : TestBase
             setup.Property.Id,
             new
             {
+                roomId = room,
                 code,
-                utility = "electricity",
-                kind,
-                roomIds = rooms,
+                utility,
                 initialReadingDate = ContractFlow.Start,
                 initialReadingValue = 100,
             },
@@ -96,8 +95,8 @@ public sealed class HandoverReadingTests : TestBase
     {
         var setup = await ContractFlow.ArrangeAsync("HO-IN");
         var other = await ContractFlow.AddRoomAsync(setup.Property.Id, "R102");
-        var roomMeter = await MeterAsync(setup, "E-1", "room", setup.RoomId);
-        await MeterAsync(setup, "M-1", "master", setup.RoomId, other);
+        var roomMeter = await MeterAsync(setup, "E-1", setup.RoomId);
+        await MeterAsync(setup, "E-2", other);
         var pending = await ContractFlow.PendingAsync(setup);
 
         using (
@@ -105,7 +104,7 @@ public sealed class HandoverReadingTests : TestBase
         )
         {
             var meters = detail.RootElement.GetProperty("handoverMeters");
-            // A move-in reads Room Meters only.
+            // Only the Meters of this Contract's Room.
             meters.GetArrayLength().ShouldBe(1);
             meters[0].GetProperty("meterId").GetGuid().ShouldBe(roomMeter);
             meters[0].GetProperty("latestValue").GetInt64().ShouldBe(100);
@@ -142,15 +141,19 @@ public sealed class HandoverReadingTests : TestBase
     }
 
     [Test]
-    public async Task ClosureShouldNeedAMoveOutReadingForEveryCoveringMeterIncludingMasters()
+    public async Task ClosureShouldNeedAMoveOutReadingForEveryMeterOfTheRoom()
     {
         var setup = await ContractFlow.ArrangeAsync("HO-OUT");
-        var other = await ContractFlow.AddRoomAsync(setup.Property.Id, "R102");
-        var roomMeter = await MeterAsync(setup, "E-1", "room", setup.RoomId);
-        var master = await MeterAsync(setup, "M-1", "master", setup.RoomId, other);
+        var roomMeter = await MeterAsync(setup, "E-1", setup.RoomId);
+        var water = await MeterAsync(setup, "W-1", setup.RoomId, "water");
         var pending = await ContractFlow.PendingAsync(setup);
         using (
-            var activated = await ActivateAsync(setup, pending, s_moveIn, Values((roomMeter, 120)))
+            var activated = await ActivateAsync(
+                setup,
+                pending,
+                s_moveIn,
+                Values((roomMeter, 120), (water, 100))
+            )
         )
         {
             activated.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -164,9 +167,9 @@ public sealed class HandoverReadingTests : TestBase
                 .RootElement.GetProperty("handoverMeters")
                 .EnumerateArray()
                 .Select(meter => meter.GetProperty("meterId").GetGuid())
-                .ShouldBe([roomMeter, master], ignoreOrder: true);
+                .ShouldBe([roomMeter, water], ignoreOrder: true);
         }
-        // AC-MG04-009: a missing master reading refuses the closure and changes nothing.
+        // AC-MG04-009: a missing reading refuses the closure and changes nothing.
         using (var missing = await CloseAsync(setup, pending.ContractId, Values((roomMeter, 150))))
         {
             await ProblemAsync(missing, HttpStatusCode.BadRequest, "validation_failed");
@@ -176,7 +179,7 @@ public sealed class HandoverReadingTests : TestBase
             var below = await CloseAsync(
                 setup,
                 pending.ContractId,
-                Values((roomMeter, 110), (master, 300))
+                Values((roomMeter, 110), (water, 300))
             )
         )
         {
@@ -186,21 +189,21 @@ public sealed class HandoverReadingTests : TestBase
         using var ok = await CloseAsync(
             setup,
             pending.ContractId,
-            Values((roomMeter, 150), (master, 300))
+            Values((roomMeter, 150), (water, 300))
         );
         ok.StatusCode.ShouldBe(HttpStatusCode.OK, await ok.Content.ReadAsStringAsync());
         (await ContractFlow.RoomStatusAsync(setup.RoomId)).ShouldBe("available");
         var roomLast = (await ReadingsOfAsync(setup, roomMeter)).Last();
         roomLast.GetProperty("context").GetString().ShouldBe("move_out");
         roomLast.GetProperty("value").GetInt64().ShouldBe(150);
-        (await ReadingsOfAsync(setup, master)).Last().GetProperty("value").GetInt64().ShouldBe(300);
+        (await ReadingsOfAsync(setup, water)).Last().GetProperty("value").GetInt64().ShouldBe(300);
     }
 
     [Test]
     public async Task AContractNobodyMovedIntoShouldCloseWithoutReadings()
     {
         var setup = await ContractFlow.ArrangeAsync("HO-NONE");
-        var roomMeter = await MeterAsync(setup, "E-1", "room", setup.RoomId);
+        var roomMeter = await MeterAsync(setup, "E-1", setup.RoomId);
         var active = await ContractFlow.ActiveAsync(setup, await ContractFlow.PendingAsync(setup));
 
         using (var detail = await ContractFlow.DetailAsync(setup.Manager, setup, active.ContractId))

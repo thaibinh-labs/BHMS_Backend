@@ -9,17 +9,15 @@ public sealed record MeterChangedDto(
     uint Version
 );
 
-public sealed record MeterRoomDto(Guid RoomId, string RoomCode);
-
 public sealed record MeterSummaryDto(
     Guid Id,
     string Code,
     string? Serial,
     string Utility,
     string Unit,
-    string Kind,
     string Status,
-    IReadOnlyList<MeterRoomDto> Rooms,
+    Guid RoomId,
+    string RoomCode,
     DateOnly? LatestReadingDate,
     long? LatestReadingValue,
     uint Version
@@ -42,9 +40,9 @@ public sealed record MeterDto(
     string? Note,
     string Utility,
     string Unit,
-    string Kind,
     string Status,
-    IReadOnlyList<MeterRoomDto> Rooms,
+    Guid RoomId,
+    string RoomCode,
     Guid? ReplacesMeterId,
     Guid? ReplacedByMeterId,
     IReadOnlyList<MeterReadingDto> Readings,

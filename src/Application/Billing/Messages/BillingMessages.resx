@@ -19,10 +19,10 @@
     <value>Another active Meter of this Property already uses this serial.</value>
   </data>
   <data name="MeterCoverageInvalid" xml:space="preserve">
-    <value>A Room Meter covers exactly one Room and a master Meter at least two different Rooms of this Property.</value>
+    <value>Choose a Room of this Property.</value>
   </data>
   <data name="MeterCoverageConflict" xml:space="preserve">
-    <value>A covered Room already has an active Meter of this kind for this utility.</value>
+    <value>The Room already has an active Meter for this utility.</value>
   </data>
   <data name="MeterLifecycleConflict" xml:space="preserve">
     <value>The Meter is not in a state that allows this change.</value>

@@ -19,10 +19,10 @@
     <value>Số serial này đã được dùng cho một đồng hồ đang hoạt động khác của Property.</value>
   </data>
   <data name="MeterCoverageInvalid" xml:space="preserve">
-    <value>Đồng hồ riêng phủ đúng một phòng; đồng hồ tổng phủ ít nhất hai phòng khác nhau của Property.</value>
+    <value>Hãy chọn một phòng của Property này.</value>
   </data>
   <data name="MeterCoverageConflict" xml:space="preserve">
-    <value>Một phòng trong phạm vi đã có đồng hồ cùng loại đang hoạt động cho tiện ích này.</value>
+    <value>Phòng đã có đồng hồ đang hoạt động cho tiện ích này.</value>
   </data>
   <data name="MeterLifecycleConflict" xml:space="preserve">
     <value>Trạng thái hiện tại của đồng hồ không cho phép thay đổi này.</value>

@@ -124,10 +124,9 @@ internal static class BillingPeriodQueries
             )
             .Select(contract => contract.RoomId);
         var meters = await context
-            .MeterRooms.AsNoTracking()
-            .Where(room => room.IsActive && rooms.Contains(room.RoomId))
-            .Select(room => room.MeterId)
-            .Distinct()
+            .Meters.AsNoTracking()
+            .Where(meter => meter.Status == MeterStatus.Active && rooms.Contains(meter.RoomId))
+            .Select(meter => meter.Id)
             .ToListAsync(cancellationToken);
         return [.. meters];
     }

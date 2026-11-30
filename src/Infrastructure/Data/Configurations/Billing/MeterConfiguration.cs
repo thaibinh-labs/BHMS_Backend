@@ -27,10 +27,6 @@ internal sealed class MeterConfiguration : IEntityTypeConfiguration<Meter>
                     $"\"Utility\" IN ({Values(UtilityTypeValues.All)})"
                 );
                 table.HasCheckConstraint(
-                    "CK_Meters_Kind",
-                    $"\"Kind\" IN ({Values(MeterKindValues.All)})"
-                );
-                table.HasCheckConstraint(
                     "CK_Meters_Code_NotBlank",
                     "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0"
                 );
@@ -70,14 +66,6 @@ internal sealed class MeterConfiguration : IEntityTypeConfiguration<Meter>
             .HasMaxLength(16)
             .IsRequired();
         builder
-            .Property(meter => meter.Kind)
-            .HasConversion(
-                kind => kind.ToCanonicalValue(),
-                value => MeterValueExtensions.ParseKind(value)
-            )
-            .HasMaxLength(16)
-            .IsRequired();
-        builder
             .Property(meter => meter.Status)
             .HasConversion(
                 status => status.ToCanonicalValue(),
@@ -87,11 +75,17 @@ internal sealed class MeterConfiguration : IEntityTypeConfiguration<Meter>
             .IsRequired();
         builder.Property(meter => meter.Version).IsRowVersion();
         builder
-            .HasMany(meter => meter.Rooms)
-            .WithOne()
-            .HasForeignKey(room => room.MeterId)
+            .HasOne<Room>()
+            .WithMany()
+            .HasForeignKey(meter => meter.RoomId)
             .OnDelete(DeleteBehavior.Restrict)
-            .HasConstraintName("FK_MeterRooms_Meters_MeterId");
+            .HasConstraintName("FK_Meters_Rooms_RoomId");
+        // One active Meter per Room and utility.
+        builder
+            .HasIndex(meter => new { meter.RoomId, meter.Utility })
+            .IsUnique()
+            .HasFilter($"\"Status\" = '{StatusValues.Active}'")
+            .HasDatabaseName(MeterConstraintNames.ActiveRoomMeterUnique);
         builder
             .HasIndex(meter => new { meter.PropertyId, meter.NormalizedCode })
             .IsUnique()
@@ -109,48 +103,6 @@ internal sealed class MeterConfiguration : IEntityTypeConfiguration<Meter>
 
     private static string Values(IEnumerable<string> values) =>
         string.Join(", ", values.Select(value => $"'{value}'"));
-}
-
-internal sealed class MeterRoomConfiguration : IEntityTypeConfiguration<MeterRoom>
-{
-    public void Configure(EntityTypeBuilder<MeterRoom> builder)
-    {
-        builder.ToTable("MeterRooms");
-        builder.HasKey(room => new { room.MeterId, room.RoomId });
-        builder
-            .HasOne<Room>()
-            .WithMany()
-            .HasForeignKey(room => room.RoomId)
-            .OnDelete(DeleteBehavior.Restrict)
-            .HasConstraintName("FK_MeterRooms_Rooms_RoomId");
-        builder
-            .Property(room => room.Utility)
-            .HasConversion(
-                utility => utility.ToCanonicalValue(),
-                value => MeterValueExtensions.ParseUtility(value)
-            )
-            .HasMaxLength(16)
-            .IsRequired();
-        builder
-            .Property(room => room.Kind)
-            .HasConversion(
-                kind => kind.ToCanonicalValue(),
-                value => MeterValueExtensions.ParseKind(value)
-            )
-            .HasMaxLength(16)
-            .IsRequired();
-        // One active Room Meter and one active master Meter per utility for each Room.
-        builder
-            .HasIndex(room => new
-            {
-                room.RoomId,
-                room.Utility,
-                room.Kind,
-            })
-            .IsUnique()
-            .HasFilter("\"IsActive\"")
-            .HasDatabaseName(MeterConstraintNames.ActiveRoomMeterUnique);
-    }
 }
 
 internal sealed class MeterReadingConfiguration : IEntityTypeConfiguration<MeterReading>

@@ -24,18 +24,8 @@ public sealed class CreateMeterCommandValidator : AbstractValidator<CreateMeterC
         RuleFor(command => command.Utility)
             .Must(value => MeterValueExtensions.TryParseUtility(value, out _))
             .WithMessage(_ => CommonMessages.ValueInvalid);
-        RuleFor(command => command.Kind)
-            .Must(value => MeterValueExtensions.TryParseKind(value, out _))
-            .WithMessage(_ => CommonMessages.ValueInvalid);
-        RuleFor(command => command.RoomIds)
-            .Must(
-                (command, roomIds) =>
-                    roomIds is not null
-                    && (
-                        !MeterValueExtensions.TryParseKind(command.Kind, out var kind)
-                        || Meter.IsValidCoverage(kind, roomIds)
-                    )
-            )
+        RuleFor(command => command.RoomId)
+            .NotEmpty()
             .WithMessage(_ => BillingMessages.MeterCoverageInvalid);
         RuleFor(command => command.InitialReadingValue)
             .GreaterThanOrEqualTo(0)

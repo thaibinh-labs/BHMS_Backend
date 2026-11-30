@@ -162,8 +162,6 @@ public sealed class HierarchyConcurrencyTests : TestBase
 
         public DbSet<Meter> Meters => inner.Meters;
 
-        public DbSet<MeterRoom> MeterRooms => inner.MeterRooms;
-
         public DbSet<MeterReading> MeterReadings => inner.MeterReadings;
 
         public DbSet<BillingPeriod> BillingPeriods => inner.BillingPeriods;

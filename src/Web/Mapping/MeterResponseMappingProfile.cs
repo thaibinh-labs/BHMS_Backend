@@ -10,7 +10,6 @@ public sealed class MeterResponseMappingProfile : Profile
     public MeterResponseMappingProfile()
     {
         CreateMap<MeterChangedDto, MeterChangedResponse>();
-        CreateMap<MeterRoomDto, MeterRoomResponse>();
         CreateMap<MeterSummaryDto, MeterSummaryResponse>();
         CreateMap<PagedResult<MeterSummaryDto>, PageResponse<MeterSummaryResponse>>();
         CreateMap<MeterReadingDto, MeterReadingResponse>();

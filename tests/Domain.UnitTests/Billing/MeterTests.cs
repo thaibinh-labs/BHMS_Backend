@@ -10,61 +10,53 @@ public sealed class MeterTests
     private static readonly DateOnly s_today = new(2026, 11, 30);
     private static readonly Guid s_property = Guid.NewGuid();
 
+    private static readonly Guid s_room = Guid.NewGuid();
+
     private static (Meter Meter, MeterReading Initial) Create(
-        MeterKind kind = MeterKind.Room,
-        Guid[]? rooms = null,
         long value = 100,
         DateOnly? on = null
     ) =>
         Meter.Create(
             s_property,
+            s_room,
             "  E-101 ",
             " sn-01 ",
             null,
             UtilityType.Electricity,
-            kind,
-            rooms ?? [Guid.NewGuid()],
             on ?? s_today.AddDays(-10),
             value,
             s_today
         );
 
     [Test]
-    public void CreateShouldStartActiveWithAnOfficialInitialReadingAndActiveCoverage()
+    public void CreateShouldStartActiveWithAnOfficialInitialReading()
     {
-        var room = Guid.NewGuid();
-
-        var (meter, initial) = Create(rooms: [room]);
+        var (meter, initial) = Create();
 
         meter.Status.ShouldBe(MeterStatus.Active);
+        meter.RoomId.ShouldBe(s_room);
         meter.Code.Value.ShouldBe("E-101");
         meter.NormalizedCode.ShouldBe("E-101");
         meter.Serial.ShouldBe("sn-01");
         meter.NormalizedSerial.ShouldBe("SN-01");
         meter.Utility.Unit().ShouldBe(MeterUnitValues.KilowattHour);
-        meter.Rooms.ShouldHaveSingleItem().RoomId.ShouldBe(room);
-        meter.Rooms.Single().IsActive.ShouldBeTrue();
-        meter.Rooms.Single().Kind.ShouldBe(MeterKind.Room);
         initial.MeterId.ShouldBe(meter.Id);
         initial.Context.ShouldBe(ReadingContext.Initial);
         initial.Status.ShouldBe(ReadingStatus.Official);
         initial.Value.ShouldBe(100);
-    }
-
-    [Test]
-    public void CoverageShouldMatchTheKind()
-    {
-        var a = Guid.NewGuid();
-        var b = Guid.NewGuid();
-
-        Meter.IsValidCoverage(MeterKind.Room, [a]).ShouldBeTrue();
-        Meter.IsValidCoverage(MeterKind.Room, [a, b]).ShouldBeFalse();
-        Meter.IsValidCoverage(MeterKind.Room, []).ShouldBeFalse();
-        Meter.IsValidCoverage(MeterKind.Master, [a, b]).ShouldBeTrue();
-        Meter.IsValidCoverage(MeterKind.Master, [a]).ShouldBeFalse();
-        Meter.IsValidCoverage(MeterKind.Master, [a, a]).ShouldBeFalse();
-        Meter.IsValidCoverage(MeterKind.Master, [a, Guid.Empty]).ShouldBeFalse();
-        Should.Throw<ArgumentException>(() => Create(MeterKind.Master, [a]));
+        Should.Throw<ArgumentException>(() =>
+            Meter.Create(
+                s_property,
+                Guid.Empty,
+                "E-1",
+                null,
+                null,
+                UtilityType.Water,
+                s_today,
+                0,
+                s_today
+            )
+        );
     }
 
     [Test]
@@ -76,26 +68,23 @@ public sealed class MeterTests
     }
 
     [Test]
-    public void DeactivateAndReactivateShouldMoveTheCoverageFlag()
+    public void DeactivateAndReactivateShouldMoveBetweenActiveAndInactive()
     {
         var (meter, _) = Create();
 
         meter.Deactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         meter.Status.ShouldBe(MeterStatus.Inactive);
-        meter.Rooms.Single().IsActive.ShouldBeFalse();
         meter.Deactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
 
         meter.Reactivate().ShouldBe(LifecycleTransitionOutcome.Succeeded);
         meter.Status.ShouldBe(MeterStatus.Active);
-        meter.Rooms.Single().IsActive.ShouldBeTrue();
         meter.Reactivate().ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
     }
 
     [Test]
-    public void ReplaceShouldCloseTheOldMeterAndStartANewOneOnTheSameRooms()
+    public void ReplaceShouldCloseTheOldMeterAndStartANewOneOnTheSameRoom()
     {
-        var rooms = new[] { Guid.NewGuid(), Guid.NewGuid() };
-        var (meter, initial) = Create(MeterKind.Master, rooms);
+        var (meter, initial) = Create();
         var on = s_today.AddDays(-1);
 
         var (replacement, final, first) = meter.Replace(
@@ -110,16 +99,13 @@ public sealed class MeterTests
         );
 
         meter.Status.ShouldBe(MeterStatus.Replaced);
-        meter.Rooms.ShouldAllBe(room => !room.IsActive);
         final.MeterId.ShouldBe(meter.Id);
         final.Context.ShouldBe(ReadingContext.ReplacementOut);
         final.Value.ShouldBe(180);
         replacement.ReplacesMeterId.ShouldBe(meter.Id);
-        replacement.Kind.ShouldBe(MeterKind.Master);
         replacement.Utility.ShouldBe(UtilityType.Electricity);
         replacement.Status.ShouldBe(MeterStatus.Active);
-        replacement.Rooms.Select(room => room.RoomId).ShouldBe(rooms, ignoreOrder: true);
-        replacement.Rooms.ShouldAllBe(room => room.IsActive);
+        replacement.RoomId.ShouldBe(s_room);
         first.MeterId.ShouldBe(replacement.Id);
         first.Context.ShouldBe(ReadingContext.ReplacementIn);
         first.ReadingDate.ShouldBe(on);
@@ -187,10 +173,6 @@ public sealed class MeterTests
         foreach (var value in UtilityTypeValues.All)
         {
             MeterValueExtensions.ParseUtility(value).ToCanonicalValue().ShouldBe(value);
-        }
-        foreach (var value in MeterKindValues.All)
-        {
-            MeterValueExtensions.ParseKind(value).ToCanonicalValue().ShouldBe(value);
         }
         foreach (var value in ReadingContextValues.All)
         {

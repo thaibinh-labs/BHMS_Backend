@@ -4,7 +4,7 @@ using BHMS_Backend.Domain.Billing;
 
 namespace BHMS_Backend.Application.Billing.Meters.Auditing;
 
-/// <summary>Meter audit holds the code, kind, utility and status; never reading values.</summary>
+/// <summary>Meter audit holds the code, utility and status; never reading values.</summary>
 public sealed class MeterAuditDefinitions : IAuditDefinitionProvider
 {
     private static readonly AuditVisibilityRequirement s_read =
@@ -25,9 +25,6 @@ public sealed class MeterAuditDefinitions : IAuditDefinitionProvider
     public static AuditField<string?> Utility { get; } =
         AuditField.Text("Utility", s_read, UtilityTypeValues.All);
 
-    public static AuditField<string?> Kind { get; } =
-        AuditField.Text("Kind", s_read, MeterKindValues.All);
-
     public static AuditField<string?> Status { get; } =
         AuditField.Canonical<MeterStatus>(
             "Status",
@@ -44,7 +41,6 @@ public sealed class MeterAuditDefinitions : IAuditDefinitionProvider
         .Reference(meter => meter.Code?.Value)
         .Field(Code, meter => meter.Code?.Value)
         .Field(Utility, meter => meter.Utility.ToCanonicalValue())
-        .Field(Kind, meter => meter.Kind.ToCanonicalValue())
         .Field(Status, meter => meter.Status.ToCanonicalValue())
         .Names(
             ChangedFields,
@@ -57,7 +53,7 @@ public sealed class MeterAuditDefinitions : IAuditDefinitionProvider
 
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [
-        new(AuditAction.CreateMeter, AuditResourceType.Meter, [Code, Utility, Kind]),
+        new(AuditAction.CreateMeter, AuditResourceType.Meter, [Code, Utility]),
         new(
             AuditAction.UpdateMeter,
             AuditResourceType.Meter,

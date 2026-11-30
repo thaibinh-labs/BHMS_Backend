@@ -19,16 +19,16 @@ internal static class MeterErrors
             AuditReasonCode.MeterDuplicateSerial
         );
 
-    /// <summary>A covered Room already has an active Meter of the same kind and utility.</summary>
+    /// <summary>The Room already has an active Meter of the same utility.</summary>
     internal static ApplicationError CoverageConflict() =>
         ApplicationErrors.Lifecycle(
             BillingMessages.MeterCoverageConflict,
             AuditReasonCode.MeterCoverageConflict
         );
 
-    /// <summary>The same answer for a wrong count, a repeated Room and a Room of another Property.</summary>
-    internal static ApplicationError CoverageInvalid() =>
-        ApplicationErrors.Validation(MeterFields.RoomIds, BillingMessages.MeterCoverageInvalid);
+    /// <summary>The same answer for a missing Room and a Room of another Property.</summary>
+    internal static ApplicationError RoomInvalid() =>
+        ApplicationErrors.Validation(MeterFields.RoomId, BillingMessages.MeterCoverageInvalid);
 
     internal static ApplicationError Lifecycle() =>
         ApplicationErrors.Lifecycle(

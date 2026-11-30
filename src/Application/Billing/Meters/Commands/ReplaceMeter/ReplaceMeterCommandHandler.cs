@@ -63,7 +63,7 @@ public sealed class ReplaceMeterCommandHandler(
         );
         context.MeterReadings.Add(finalReading);
         context.SetOriginalVersion(meter, request.Version);
-        // The old coverage must be inactive before the new Meter takes the same Rooms.
+        // The old Meter must stop being active before the new one takes its Room.
         await context.SaveChangesAsync(cancellationToken);
         context.Meters.Add(replacement);
         context.MeterReadings.Add(initialReading);

@@ -6,7 +6,7 @@ namespace BHMS_Backend.Application.Billing.Meters;
 
 internal static class MeterQueries
 {
-    /// <summary>Loads a Meter tracked with its coverage, found only under the route Property.</summary>
+    /// <summary>Loads a Meter tracked, found only under the route Property.</summary>
     internal static async Task<Result<Meter>> FindInPropertyAsync(
         this IQueryable<Meter> meters,
         Guid propertyId,
@@ -14,12 +14,10 @@ internal static class MeterQueries
         CancellationToken cancellationToken
     )
     {
-        var meter = await meters
-            .Include(candidate => candidate.Rooms)
-            .SingleOrDefaultAsync(
-                candidate => candidate.Id == meterId && candidate.PropertyId == propertyId,
-                cancellationToken
-            );
+        var meter = await meters.SingleOrDefaultAsync(
+            candidate => candidate.Id == meterId && candidate.PropertyId == propertyId,
+            cancellationToken
+        );
         return meter is null
             ? Result<Meter>.Failure(
                 ApplicationErrors.NotFound(

@@ -78,24 +78,10 @@ public sealed class GetContractQueryHandler(
         var canReadParticipants = access.Property.EffectiveCapabilities.Contains(
             Capabilities.ContractManage
         );
-        // The Meters the next handover asks for: move-in until the Occupants arrive, then move-out.
-        var handoverMeters = contract.Status switch
-        {
-            ContractStatus.Draft or ContractStatus.PendingSignature =>
-                await HandoverReadings.RequiredAsync(
-                    context,
-                    room.Id,
-                    moveIn: true,
-                    cancellationToken
-                ),
-            ContractStatus.Active => await HandoverReadings.RequiredAsync(
-                context,
-                room.Id,
-                moveIn: room.Status != RoomStatus.Occupied,
-                cancellationToken
-            ),
-            _ => [],
-        };
+        // The Meters the next handover asks for, until the Contract ends.
+        var handoverMeters = contract.Status is ContractStatus.Ended or ContractStatus.Cancelled
+            ? []
+            : await HandoverReadings.RequiredAsync(context, room.Id, cancellationToken);
         var holder = contract.PrimaryHolder is { } primary ? tenants[primary.TenantId] : null;
         var terms = contract.Terms;
         return Result<ContractDto>.Success(

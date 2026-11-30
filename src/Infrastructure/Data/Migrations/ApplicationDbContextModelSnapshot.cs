@@ -96,11 +96,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -124,6 +119,9 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("ReplacesMeterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Serial")
@@ -161,11 +159,14 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasDatabaseName("UX_Meters_PropertyId_NormalizedSerial_Active")
                         .HasFilter("\"Status\" = 'active' AND \"NormalizedSerial\" IS NOT NULL");
 
+                    b.HasIndex("RoomId", "Utility")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_RoomId_Utility_Active")
+                        .HasFilter("\"Status\" = 'active'");
+
                     b.ToTable("Meters", null, t =>
                         {
                             t.HasCheckConstraint("CK_Meters_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0");
-
-                            t.HasCheckConstraint("CK_Meters_Kind", "\"Kind\" IN ('room', 'master')");
 
                             t.HasCheckConstraint("CK_Meters_Status", "\"Status\" IN ('active', 'inactive', 'replaced')");
 
@@ -244,37 +245,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                             t.HasCheckConstraint("CK_MeterReadings_Value", "\"Value\" >= 0");
                         });
-                });
-
-            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterRoom", b =>
-                {
-                    b.Property<Guid>("MeterId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("RoomId")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
-                    b.Property<string>("Utility")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
-                    b.HasKey("MeterId", "RoomId");
-
-                    b.HasIndex("RoomId", "Utility", "Kind")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MeterRooms_RoomId_Utility_Kind_Active")
-                        .HasFilter("\"IsActive\"");
-
-                    b.ToTable("MeterRooms", (string)null);
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
@@ -1583,6 +1553,13 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasForeignKey("ReplacesMeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_Meters_Meters_ReplacesMeterId");
+
+                    b.HasOne("BHMS_Backend.Domain.Properties.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Meters_Rooms_RoomId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterReading", b =>
@@ -1605,23 +1582,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_MeterReadings_Meters_MeterId");
-                });
-
-            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterRoom", b =>
-                {
-                    b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
-                        .WithMany("Rooms")
-                        .HasForeignKey("MeterId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("FK_MeterRooms_Meters_MeterId");
-
-                    b.HasOne("BHMS_Backend.Domain.Properties.Room", null)
-                        .WithMany()
-                        .HasForeignKey("RoomId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("FK_MeterRooms_Rooms_RoomId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
@@ -2020,11 +1980,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
-                {
-                    b.Navigation("Rooms");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>

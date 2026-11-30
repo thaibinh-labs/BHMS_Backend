@@ -1,4 +1,3 @@
-using BHMS_Backend.Application.Billing.Meters;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Domain.Billing;
@@ -24,23 +23,17 @@ public sealed class GetReadingSheetQueryHandler(IApplicationDbContext context)
         var required = await context.RequiredMeterIdsAsync(period, cancellationToken);
         var meters = await context
             .Meters.AsNoTracking()
-            .Include(meter => meter.Rooms)
             .Where(meter =>
                 meter.PropertyId == request.PropertyId && meter.Status == MeterStatus.Active
             )
             .OrderBy(meter => meter.NormalizedCode)
             .ToListAsync(cancellationToken);
         var meterIds = meters.Select(meter => meter.Id).ToArray();
-        var roomIds = meters.SelectMany(meter => meter.Rooms).Select(room => room.RoomId).ToArray();
+        var roomIds = meters.Select(meter => meter.RoomId).ToArray();
         var roomCodes = await context
             .Rooms.AsNoTracking()
             .Where(room => roomIds.Contains(room.Id))
-            .Select(room => new
-            {
-                room.Id,
-                room.NormalizedCode,
-                room.Code,
-            })
+            .Select(room => new { room.Id, room.Code })
             .ToDictionaryAsync(room => room.Id, cancellationToken);
         var readings = await context
             .MeterReadings.AsNoTracking()
@@ -69,12 +62,8 @@ public sealed class GetReadingSheetQueryHandler(IApplicationDbContext context)
                     meter.Code.Value,
                     meter.Utility.ToCanonicalValue(),
                     meter.Utility.Unit(),
-                    meter.Kind.ToCanonicalValue(),
-                    meter
-                        .Rooms.Select(room => roomCodes[room.RoomId])
-                        .OrderBy(room => room.NormalizedCode)
-                        .Select(room => new MeterRoomDto(room.Id, room.Code.Value))
-                        .ToList(),
+                    meter.RoomId,
+                    roomCodes[meter.RoomId].Code.Value,
                     required.Contains(meter.Id),
                     previous?.ReadingDate,
                     previous?.Value,

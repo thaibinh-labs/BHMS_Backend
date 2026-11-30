@@ -29,7 +29,7 @@ public sealed class SearchMetersQueryHandler(IApplicationDbContext context)
         }
         if (request.RoomId is { } roomId)
         {
-            meters = meters.Where(meter => meter.Rooms.Any(room => room.RoomId == roomId));
+            meters = meters.Where(meter => meter.RoomId == roomId);
         }
         if (request.Utility is { } utilityValue)
         {
@@ -41,34 +41,28 @@ public sealed class SearchMetersQueryHandler(IApplicationDbContext context)
             var status = MeterValueExtensions.ParseStatus(statusValue);
             meters = meters.Where(meter => meter.Status == status);
         }
-        var rooms = context.Rooms.AsNoTracking();
         var readings = context.MeterReadings.AsNoTracking();
-        return await meters
-            .OrderBy(meter => meter.NormalizedCode)
-            .ThenBy(meter => meter.Id)
+        var rows =
+            from meter in meters
+            join room in context.Rooms.AsNoTracking() on meter.RoomId equals room.Id
+            select new { Meter = meter, RoomCode = room.Code };
+        return await rows.OrderBy(row => row.Meter.NormalizedCode)
+            .ThenBy(row => row.Meter.Id)
             .ToPagedResultAsync(
                 request,
-                meter => new MeterSummaryDto(
-                    meter.Id,
-                    meter.Code.Value,
-                    meter.Serial,
-                    meter.Utility.ToCanonicalValue(),
-                    meter.Utility.Unit(),
-                    meter.Kind.ToCanonicalValue(),
-                    meter.Status.ToCanonicalValue(),
-                    meter
-                        .Rooms.Join(
-                            rooms,
-                            covered => covered.RoomId,
-                            room => room.Id,
-                            (covered, room) => room
-                        )
-                        .OrderBy(room => room.NormalizedCode)
-                        .Select(room => new MeterRoomDto(room.Id, room.Code.Value))
-                        .ToList(),
+                row => new MeterSummaryDto(
+                    row.Meter.Id,
+                    row.Meter.Code.Value,
+                    row.Meter.Serial,
+                    row.Meter.Utility.ToCanonicalValue(),
+                    row.Meter.Utility.Unit(),
+                    row.Meter.Status.ToCanonicalValue(),
+                    row.Meter.RoomId,
+                    row.RoomCode.Value,
                     readings
                         .Where(reading =>
-                            reading.MeterId == meter.Id && reading.Status == ReadingStatus.Official
+                            reading.MeterId == row.Meter.Id
+                            && reading.Status == ReadingStatus.Official
                         )
                         .OrderByDescending(reading => reading.ReadingDate)
                         .ThenByDescending(reading => reading.Value)
@@ -76,13 +70,14 @@ public sealed class SearchMetersQueryHandler(IApplicationDbContext context)
                         .FirstOrDefault(),
                     readings
                         .Where(reading =>
-                            reading.MeterId == meter.Id && reading.Status == ReadingStatus.Official
+                            reading.MeterId == row.Meter.Id
+                            && reading.Status == ReadingStatus.Official
                         )
                         .OrderByDescending(reading => reading.ReadingDate)
                         .ThenByDescending(reading => reading.Value)
                         .Select(reading => (long?)reading.Value)
                         .FirstOrDefault(),
-                    meter.Version
+                    row.Meter.Version
                 ),
                 cancellationToken
             );

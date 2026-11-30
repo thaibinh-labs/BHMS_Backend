@@ -13,10 +13,9 @@ namespace BHMS_Backend.Application.Billing.Meters.Commands.CreateMeter;
 [Authorize(Capabilities.BillingManage, AuthorizationScope.Property)]
 public sealed record CreateMeterCommand(
     Guid PropertyId,
+    Guid RoomId,
     string Code,
     string Utility,
-    string Kind,
-    IReadOnlyList<Guid> RoomIds,
     DateOnly InitialReadingDate,
     long InitialReadingValue,
     string? Serial = null,

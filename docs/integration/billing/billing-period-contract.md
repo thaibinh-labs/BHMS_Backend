@@ -25,7 +25,7 @@ list. Meters themselves are in the [Meter contract](meter-contract.md). Errors f
 - **Neighbours:** a reading is not before or below the official reading just before it on the
   same Meter, and not after or above the one just after it.
 - **Required Meters:** until charges are finalized, a periodic reading is required for every
-  active Meter covering a Room with an `active` or `ended` Contract whose dates touch the period
+  active Meter of a Room with an `active` or `ended` Contract whose dates touch the period
   (DEC-090). The rule based on service policies replaces this with finalization.
 
 ## Capabilities
@@ -68,7 +68,7 @@ A period or reading of another Property returns the same `404 resource_not_found
 ### Reading sheet
 
 `period`, `missingCount` (required rows without a reading) and `rows`, one per active Meter,
-ordered by Meter code: `meterId`, `meterCode`, `utility`, `unit`, `kind`, `rooms`, `required`,
+ordered by Meter code: `meterId`, `meterCode`, `utility`, `unit`, `roomId`, `roomCode`, `required`,
 `previousReadingDate`, `previousValue` (the latest other official reading up to this period's
 reading, or up to the window end), `readingId`, `readingDate`, `value` (this period's reading) and
 `consumption` (`value - previousValue` when both exist; replacements inside the period are

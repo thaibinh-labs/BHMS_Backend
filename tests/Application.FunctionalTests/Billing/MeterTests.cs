@@ -66,8 +66,7 @@ public sealed class MeterTests : TestBase
 
     private static object NewMeter(
         string code,
-        Guid[] rooms,
-        string kind = "room",
+        Guid room,
         string utility = "electricity",
         long value = 100,
         DateOnly? on = null,
@@ -75,10 +74,9 @@ public sealed class MeterTests : TestBase
     ) =>
         new
         {
+            roomId = room,
             code,
             utility,
-            kind,
-            roomIds = rooms,
             initialReadingDate = on ?? s_today.AddDays(-10),
             initialReadingValue = value,
             serial,
@@ -179,16 +177,15 @@ public sealed class MeterTests : TestBase
         var (id, _) = await CreatedAsync(
             setup.Manager,
             setup.Property.Id,
-            NewMeter(" e-101 ", [setup.Room1], serial: "SN-1")
+            NewMeter(" e-101 ", setup.Room1, serial: "SN-1")
         );
 
         var detail = await DetailAsync(setup.Cashier, setup.Property.Id, id);
         detail.GetProperty("code").GetString().ShouldBe("e-101");
         detail.GetProperty("utility").GetString().ShouldBe("electricity");
         detail.GetProperty("unit").GetString().ShouldBe("kwh");
-        detail.GetProperty("kind").GetString().ShouldBe("room");
         detail.GetProperty("status").GetString().ShouldBe("active");
-        detail.GetProperty("rooms")[0].GetProperty("roomCode").GetString().ShouldBe("R101");
+        detail.GetProperty("roomCode").GetString().ShouldBe("R101");
         var reading = detail.GetProperty("readings").EnumerateArray().ShouldHaveSingleItem();
         reading.GetProperty("context").GetString().ShouldBe("initial");
         reading.GetProperty("value").GetInt64().ShouldBe(100);
@@ -197,7 +194,7 @@ public sealed class MeterTests : TestBase
             var denied = await PostAsync(
                 setup.Cashier,
                 setup.Property.Id,
-                NewMeter("W-1", [setup.Room1], utility: "water")
+                NewMeter("W-1", setup.Room1, utility: "water")
             )
         )
         {
@@ -213,7 +210,7 @@ public sealed class MeterTests : TestBase
     }
 
     [Test]
-    public async Task CoverageShouldFitTheKindStayInThePropertyAndAllowOneActiveMeterPerKind()
+    public async Task AMeterShouldBelongToARoomOfThePropertyWithOneActiveMeterPerUtility()
     {
         var setup = await ArrangeAsync("MTR-COV");
         var other = await HierarchyTestSupport.AddPropertyAsync("MTR-COV-X");
@@ -222,10 +219,8 @@ public sealed class MeterTests : TestBase
         foreach (
             var body in new[]
             {
-                NewMeter("M-1", [setup.Room1], kind: "master"),
-                NewMeter("R-1", [setup.Room1, setup.Room2]),
-                NewMeter("R-2", [foreignRoom]),
-                NewMeter("R-3", [setup.Room1], on: s_today.AddDays(1)),
+                NewMeter("R-2", foreignRoom),
+                NewMeter("R-3", setup.Room1, on: s_today.AddDays(1)),
             }
         )
         {
@@ -233,12 +228,12 @@ public sealed class MeterTests : TestBase
             await ProblemAsync(response, HttpStatusCode.BadRequest, "validation_failed");
         }
 
-        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-1", [setup.Room1]));
+        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-1", setup.Room1));
         using (
             var second = await PostAsync(
                 setup.Manager,
                 setup.Property.Id,
-                NewMeter("E-2", [setup.Room1])
+                NewMeter("E-2", setup.Room1)
             )
         )
         {
@@ -247,27 +242,12 @@ public sealed class MeterTests : TestBase
         await CreatedAsync(
             setup.Manager,
             setup.Property.Id,
-            NewMeter("W-1", [setup.Room1], utility: "water")
+            NewMeter("W-1", setup.Room1, utility: "water")
         );
-        await CreatedAsync(
-            setup.Manager,
-            setup.Property.Id,
-            NewMeter("M-1", [setup.Room1, setup.Room2], kind: "master")
-        );
-        using (
-            var master = await PostAsync(
-                setup.Manager,
-                setup.Property.Id,
-                NewMeter("M-2", [setup.Room2, setup.Room1], kind: "master")
-            )
-        )
-        {
-            await ProblemAsync(master, HttpStatusCode.Conflict, "lifecycle_conflict");
-        }
         using var duplicate = await PostAsync(
             setup.Manager,
             setup.Property.Id,
-            NewMeter("e-1", [setup.Room2])
+            NewMeter("e-1", setup.Room2)
         );
         await ProblemAsync(duplicate, HttpStatusCode.Conflict, "duplicate_resource");
     }
@@ -279,7 +259,7 @@ public sealed class MeterTests : TestBase
         var (old, version) = await CreatedAsync(
             setup.Manager,
             setup.Property.Id,
-            NewMeter("E-1", [setup.Room1])
+            NewMeter("E-1", setup.Room1)
         );
 
         using (var stop = await StatusAsync(setup.Manager, setup.Property.Id, old, false, version))
@@ -290,7 +270,7 @@ public sealed class MeterTests : TestBase
             json.GetProperty("status").GetString().ShouldBe("inactive");
             version = json.GetProperty("version").GetUInt32();
         }
-        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-2", [setup.Room1]));
+        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-2", setup.Room1));
 
         using var resume = await StatusAsync(setup.Manager, setup.Property.Id, old, true, version);
         await ProblemAsync(resume, HttpStatusCode.Conflict, "lifecycle_conflict");
@@ -311,7 +291,7 @@ public sealed class MeterTests : TestBase
         var (old, version) = await CreatedAsync(
             setup.Manager,
             setup.Property.Id,
-            NewMeter("M-1", [setup.Room1, setup.Room2], kind: "master", value: 500)
+            NewMeter("E-1", setup.Room1, value: 500)
         );
 
         using (var below = await ReplaceAsync(setup.Manager, setup.Property.Id, old, version, 499))
@@ -349,9 +329,8 @@ public sealed class MeterTests : TestBase
         last.GetProperty("value").GetInt64().ShouldBe(620);
         var newDetail = await DetailAsync(setup.Cashier, setup.Property.Id, replacement);
         newDetail.GetProperty("status").GetString().ShouldBe("active");
-        newDetail.GetProperty("kind").GetString().ShouldBe("master");
         newDetail.GetProperty("replacesMeterId").GetGuid().ShouldBe(old);
-        newDetail.GetProperty("rooms").GetArrayLength().ShouldBe(2);
+        newDetail.GetProperty("roomId").GetGuid().ShouldBe(setup.Room1);
         newDetail
             .GetProperty("readings")
             .EnumerateArray()
@@ -385,7 +364,7 @@ public sealed class MeterTests : TestBase
         var (id, version) = await CreatedAsync(
             setup.Manager,
             setup.Property.Id,
-            NewMeter("E-1", [setup.Room1])
+            NewMeter("E-1", setup.Room1)
         );
 
         uint updated;
@@ -443,14 +422,14 @@ public sealed class MeterTests : TestBase
     {
         var setup = await ArrangeAsync("MTR-SRC");
         var other = await ArrangeAsync("MTR-SRC-X", setup.Owner);
-        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-1", [setup.Room1]));
+        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-1", setup.Room1));
         await CreatedAsync(
             setup.Manager,
             setup.Property.Id,
-            NewMeter("W-1", [setup.Room1], utility: "water", value: 7)
+            NewMeter("W-1", setup.Room1, utility: "water", value: 7)
         );
-        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-2", [setup.Room2]));
-        await CreatedAsync(other.Manager, other.Property.Id, NewMeter("E-1", [other.Room1]));
+        await CreatedAsync(setup.Manager, setup.Property.Id, NewMeter("E-2", setup.Room2));
+        await CreatedAsync(other.Manager, other.Property.Id, NewMeter("E-1", other.Room1));
 
         var all = await SearchAsync(setup.Cashier, setup.Property.Id, new { });
         all.GetProperty("totalCount").GetInt32().ShouldBe(3);
@@ -469,7 +448,7 @@ public sealed class MeterTests : TestBase
         row.GetProperty("code").GetString().ShouldBe("W-1");
         row.GetProperty("unit").GetString().ShouldBe("m3");
         row.GetProperty("latestReadingValue").GetInt64().ShouldBe(7);
-        row.GetProperty("rooms")[0].GetProperty("roomCode").GetString().ShouldBe("R101");
+        row.GetProperty("roomCode").GetString().ShouldBe("R101");
         var code = await SearchAsync(setup.Cashier, setup.Property.Id, new { code = "e-" });
         code.GetProperty("totalCount").GetInt32().ShouldBe(2);
         using var foreign = await HierarchyTestSupport.SendAsync(

@@ -3,10 +3,9 @@ using System.Text.Json.Serialization;
 namespace BHMS_Backend.Web.Contracts;
 
 public sealed record CreateMeterRequest(
+    [property: JsonRequired] Guid RoomId,
     [property: JsonRequired] string Code,
     [property: JsonRequired] string Utility,
-    [property: JsonRequired] string Kind,
-    [property: JsonRequired] IReadOnlyList<Guid> RoomIds,
     [property: JsonRequired] DateOnly InitialReadingDate,
     [property: JsonRequired] long InitialReadingValue,
     string? Serial = null,
@@ -55,17 +54,15 @@ public sealed record MeterChangedResponse(
     uint Version
 );
 
-public sealed record MeterRoomResponse(Guid RoomId, string RoomCode);
-
 public sealed record MeterSummaryResponse(
     Guid Id,
     string Code,
     string? Serial,
     string Utility,
     string Unit,
-    string Kind,
     string Status,
-    IReadOnlyList<MeterRoomResponse> Rooms,
+    Guid RoomId,
+    string RoomCode,
     DateOnly? LatestReadingDate,
     long? LatestReadingValue,
     uint Version
@@ -88,9 +85,9 @@ public sealed record MeterResponse(
     string? Note,
     string Utility,
     string Unit,
-    string Kind,
     string Status,
-    IReadOnlyList<MeterRoomResponse> Rooms,
+    Guid RoomId,
+    string RoomCode,
     Guid? ReplacesMeterId,
     Guid? ReplacedByMeterId,
     IReadOnlyList<MeterReadingResponse> Readings,

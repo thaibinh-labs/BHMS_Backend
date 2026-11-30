@@ -84,7 +84,6 @@ public sealed record HandoverMeterResponse(
     string Code,
     string Utility,
     string Unit,
-    string Kind,
     DateOnly? LatestReadingDate,
     long? LatestValue
 );

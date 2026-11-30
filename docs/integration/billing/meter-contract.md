@@ -5,7 +5,7 @@
 | Type | contract |
 | Status | current |
 | Owner | Binh Vo |
-| Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) section 13; DEC-088 and DEC-090 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 5 plan](../../implementation/plans/stage-5-implementation-plan.md) |
+| Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) section 13; DEC-088, DEC-090 and DEC-091 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 5 plan](../../implementation/plans/stage-5-implementation-plan.md) |
 | Last reviewed | 2026-11-30 (slice A implemented: Meters with initial and replacement readings) |
 
 Covers Meters: create with the initial reading, update, stop and resume, replace, search and
@@ -15,14 +15,13 @@ Errors follow the [Problem Details contract](../api-error-contract.md); paging f
 
 ## Concepts
 
-- **Meter:** an `electricity` or `water` Meter of one Property. `kind` is `room` (a Room Meter,
-  exactly one Room) or `master` (a master Meter, at least two different Rooms of the Property).
+- **Meter:** an `electricity` or `water` Meter of one Room of the Property. Master Meters
+  covering several Rooms are outside P1 (DEC-091).
 - **Unit:** fixed by the utility, `kwh` for electricity and `m3` for water. It is never an input.
-- **Coverage is fixed:** the Rooms of a Meter never change after creation, because its initial
-  reading belongs to that coverage. Another coverage needs another Meter (MG-04 section 13.4).
-- **One active Meter per Room, kind and utility:** a Room has at most one active Room Meter and at
-  most one active master Meter for each utility (owner decision of 2026-11-30, MG-04 section 13.4).
-  The database enforces it.
+- **The Room is fixed:** a Meter's Room never changes after creation, because its initial reading
+  belongs to that Room. Another Room needs another Meter (MG-04 section 13.4).
+- **One active Meter per Room and utility** (DEC-091, MG-04 section 13.7). The database enforces
+  it.
 - **Status:** `active`, `inactive` or `replaced`. `replaced` is final.
 - **Reading:** a whole number, never negative, on a date. A valid reading is `official` at once.
   This slice writes the contexts `initial`, `replacement_out` and `replacement_in`; the response
@@ -62,20 +61,19 @@ version only.
 | --- | --- |
 | code | Required, up to 32 characters, unique in the Property whatever the status, case-insensitive. Duplicate is `409 duplicate_resource` |
 | utility | Required, `electricity` or `water` |
-| kind | Required, `room` or `master` |
-| roomIds | Required. One Room for `room`, two or more different Rooms for `master`, all of this Property. Otherwise `400 validation_failed` on `RoomIds` |
+| roomId | Required. A Room of this Property; otherwise `400 validation_failed` on `RoomId` |
 | initialReadingDate | Required `YYYY-MM-DD`, not in the future (`400` on `InitialReadingDate`) |
 | initialReadingValue | Required, `>= 0` |
 | serial | Optional, up to 64 characters, unique among active Meters of the Property, case-insensitive. Duplicate is `409 duplicate_resource` |
 | note | Optional, up to 500 characters |
 
-A covered Room that already has an active Meter of the same kind and utility returns
+A Room that already has an active Meter of the same utility returns
 `409 lifecycle_conflict`. The initial reading is the baseline for every later consumption,
 including Contracts that started before the Meter existed.
 
 ### Update
 
-Body: `code`, `serial`, `note` and `version`. Utility, kind and coverage never change. The same
+Body: `code`, `serial`, `note` and `version`. Room and utility never change. The same
 uniqueness rules as create apply. A request that changes nothing returns the same version and
 records no audit. A stale `version` returns `409 concurrency_conflict`.
 
@@ -83,9 +81,9 @@ records no audit. A stale `version` returns `409 concurrency_conflict`.
 
 Body: `isActive`, `reason` (required, as for other status changes) and `version`.
 
-- `isActive=false` stops an active Meter; its coverage no longer counts as active.
+- `isActive=false` stops an active Meter.
 - `isActive=true` resumes an inactive Meter. It is refused with `409 lifecycle_conflict` when a
-  covered Room has meanwhile got another active Meter of the same kind and utility, and with
+  Room has meanwhile got another active Meter of the same utility, and with
   `409 duplicate_resource` when its serial is now used by another active Meter.
 - A `replaced` Meter returns `409 lifecycle_conflict`.
 - Asking for the current state returns it unchanged, with no audit.
@@ -96,7 +94,7 @@ Body: `code` (of the new Meter), `replacementDate`, `finalReadingValue`, `initia
 `reason`, `version` (of the old Meter), optional `serial` and `note` of the new Meter.
 
 In one transaction the old Meter gets a `replacement_out` reading and becomes `replaced`, and a
-new active Meter with the same utility, kind and Rooms starts with a `replacement_in` reading on
+new active Meter on the same Room and utility starts with a `replacement_in` reading on
 the same date. The old index is never continued.
 
 | Check | Error |
@@ -111,17 +109,17 @@ one names the old in `replacesMeterId`.
 
 ### Search
 
-Body: `code` and `serial` (case-insensitive contains), `roomId` (Meters covering that Room),
+Body: `code` and `serial` (case-insensitive contains), `roomId` (the Meters of that Room),
 `utility`, `status`, `page`, `pageSize`. Criteria combine with AND. Scope applies before filters,
 `totalCount` and paging. Ordered by code.
 
-Each row: `id`, `code`, `serial`, `utility`, `unit`, `kind`, `status`, `rooms` (`roomId`,
-`roomCode`, by Room code), `latestReadingDate`, `latestReadingValue` (latest official reading) and
+Each row: `id`, `code`, `serial`, `utility`, `unit`, `status`, `roomId`, `roomCode`,
+`latestReadingDate`, `latestReadingValue` (latest official reading) and
 `version`.
 
 ### Detail
 
-`id`, `propertyId`, `code`, `serial`, `note`, `utility`, `unit`, `kind`, `status`, `rooms`,
+`id`, `propertyId`, `code`, `serial`, `note`, `utility`, `unit`, `status`, `roomId`, `roomCode`,
 `replacesMeterId`, `replacedByMeterId`, `readings` and `version`. Each reading has `id`,
 `context`, `readingDate`, `value`, `status` and `recordedAt`, oldest first.
 

@@ -18,22 +18,19 @@ public sealed class CreateMeterCommandHandler(
     )
     {
         var utility = MeterValueExtensions.ParseUtility(request.Utility);
-        var kind = MeterValueExtensions.ParseKind(request.Kind);
-        var roomIds = request.RoomIds.ToArray();
-        var found = await context.Rooms.CountAsync(
-            room => room.PropertyId == request.PropertyId && roomIds.Contains(room.Id),
+        var roomFound = await context.Rooms.AnyAsync(
+            room => room.Id == request.RoomId && room.PropertyId == request.PropertyId,
             cancellationToken
         );
-        if (found != roomIds.Length)
+        if (!roomFound)
         {
-            return Result<MeterChangedDto>.Failure(MeterErrors.CoverageInvalid());
+            return Result<MeterChangedDto>.Failure(MeterErrors.RoomInvalid());
         }
-        var taken = await context.MeterRooms.AnyAsync(
-            room =>
-                room.IsActive
-                && room.Utility == utility
-                && room.Kind == kind
-                && roomIds.Contains(room.RoomId),
+        var taken = await context.Meters.AnyAsync(
+            meter =>
+                meter.RoomId == request.RoomId
+                && meter.Utility == utility
+                && meter.Status == MeterStatus.Active,
             cancellationToken
         );
         if (taken)
@@ -50,12 +47,11 @@ public sealed class CreateMeterCommandHandler(
 
         var (meter, initial) = Meter.Create(
             request.PropertyId,
+            request.RoomId,
             request.Code,
             request.Serial,
             request.Note,
             utility,
-            kind,
-            roomIds,
             request.InitialReadingDate,
             request.InitialReadingValue,
             today

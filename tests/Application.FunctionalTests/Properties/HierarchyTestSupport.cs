@@ -170,15 +170,6 @@ internal static class HierarchyTestSupport
             }
         }
 
-        public DbSet<MeterRoom> MeterRooms
-        {
-            get
-            {
-                CheckRead();
-                return inner.MeterRooms;
-            }
-        }
-
         public DbSet<MeterReading> MeterReadings
         {
             get

@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Billing.Meters.Commands.SetMeterStatus;
 
 /// <summary>
 /// Stops or resumes using a Meter. A replaced Meter never changes again. Resuming is refused when
-/// a covered Room has meanwhile got another active Meter of the same kind and utility.
+/// the Room has meanwhile got another active Meter of the same utility.
 /// </summary>
 [Audited(AuditAction.SetMeterStatus)]
 [Authorize(Capabilities.BillingManage, AuthorizationScope.Property)]

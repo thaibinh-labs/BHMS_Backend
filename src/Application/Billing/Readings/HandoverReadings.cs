@@ -16,15 +16,14 @@ public sealed record HandoverMeterDto(
     string Code,
     string Utility,
     string Unit,
-    string Kind,
     DateOnly? LatestReadingDate,
     long? LatestValue
 );
 
 /// <summary>
 /// The Meter readings a Contract records when its Occupants move in or out (MG-03 section 15.1).
-/// A move-in needs every active Room Meter of the Room; a move-out every active Meter covering
-/// it, master Meters included. A Room without Meters needs none.
+/// A move-in and a move-out both need every active Meter of the Room. A Room without Meters
+/// needs none.
 /// </summary>
 internal static class HandoverReadings
 {
@@ -33,16 +32,12 @@ internal static class HandoverReadings
     internal static async Task<List<HandoverMeterDto>> RequiredAsync(
         IApplicationDbContext context,
         Guid roomId,
-        bool moveIn,
         CancellationToken cancellationToken
     )
     {
-        var covered = context.MeterRooms.Where(room =>
-            room.IsActive && room.RoomId == roomId && (!moveIn || room.Kind == MeterKind.Room)
-        );
         var meters = await context
             .Meters.AsNoTracking()
-            .Where(meter => covered.Any(room => room.MeterId == meter.Id))
+            .Where(meter => meter.RoomId == roomId && meter.Status == MeterStatus.Active)
             .OrderBy(meter => meter.NormalizedCode)
             .ToListAsync(cancellationToken);
         var ids = meters.Select(meter => meter.Id).ToArray();
@@ -68,7 +63,6 @@ internal static class HandoverReadings
                     meter.Code.Value,
                     meter.Utility.ToCanonicalValue(),
                     meter.Utility.Unit(),
-                    meter.Kind.ToCanonicalValue(),
                     last?.ReadingDate,
                     last?.Value
                 );
@@ -92,7 +86,7 @@ internal static class HandoverReadings
         CancellationToken cancellationToken
     )
     {
-        var required = await RequiredAsync(context, roomId, moveIn, cancellationToken);
+        var required = await RequiredAsync(context, roomId, cancellationToken);
         var values = given ?? [];
         var requiredIds = required.Select(meter => meter.MeterId).ToHashSet();
         if (

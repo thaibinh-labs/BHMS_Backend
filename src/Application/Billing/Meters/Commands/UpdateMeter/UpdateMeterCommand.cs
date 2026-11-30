@@ -5,7 +5,7 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Billing.Meters.Commands.UpdateMeter;
 
-/// <summary>Changes the code, serial and note. Utility, kind and coverage never change.</summary>
+/// <summary>Changes the code, serial and note. Room and utility never change.</summary>
 [Audited(AuditAction.UpdateMeter)]
 [Authorize(Capabilities.BillingManage, AuthorizationScope.Property)]
 public sealed record UpdateMeterCommand(

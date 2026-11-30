@@ -8,7 +8,7 @@ public static class MeterConstraintNames
 {
     public const string CodeUnique = "UX_Meters_PropertyId_NormalizedCode";
     public const string ActiveSerialUnique = "UX_Meters_PropertyId_NormalizedSerial_Active";
-    public const string ActiveRoomMeterUnique = "UX_MeterRooms_RoomId_Utility_Kind_Active";
+    public const string ActiveRoomMeterUnique = "UX_Meters_RoomId_Utility_Active";
 
     /// <summary>The duplicate error each Meter index means, for every command that writes Meters.</summary>
     internal static IReadOnlyDictionary<string, Func<ApplicationError>> Errors { get; } =

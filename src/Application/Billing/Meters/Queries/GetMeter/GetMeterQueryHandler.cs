@@ -20,13 +20,11 @@ public sealed class GetMeterQueryHandler(IApplicationDbContext context)
             return Result<MeterDto>.Failure(loaded.Error);
         }
         var meter = loaded.Value;
-        var roomIds = meter.Rooms.Select(room => room.RoomId).ToArray();
-        var rooms = await context
+        var roomCode = await context
             .Rooms.AsNoTracking()
-            .Where(room => roomIds.Contains(room.Id))
-            .OrderBy(room => room.NormalizedCode)
-            .Select(room => new MeterRoomDto(room.Id, room.Code.Value))
-            .ToListAsync(cancellationToken);
+            .Where(room => room.Id == meter.RoomId)
+            .Select(room => room.Code)
+            .SingleAsync(cancellationToken);
         var readings = await context
             .MeterReadings.AsNoTracking()
             .Where(reading => reading.MeterId == meter.Id)
@@ -49,9 +47,9 @@ public sealed class GetMeterQueryHandler(IApplicationDbContext context)
                 meter.Note,
                 meter.Utility.ToCanonicalValue(),
                 meter.Utility.Unit(),
-                meter.Kind.ToCanonicalValue(),
                 meter.Status.ToCanonicalValue(),
-                rooms,
+                meter.RoomId,
+                roomCode.Value,
                 meter.ReplacesMeterId,
                 replacedBy,
                 readings

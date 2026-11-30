@@ -124,7 +124,7 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to A covered Room already has an active Meter of this kind for this utility..
+        ///   Looks up a localized string similar to The Room already has an active Meter for this utility..
         /// </summary>
         internal static string MeterCoverageConflict {
             get {
@@ -133,7 +133,7 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to A Room Meter covers exactly one Room and a master Meter at least two different Rooms of this Property..
+        ///   Looks up a localized string similar to Choose a Room of this Property..
         /// </summary>
         internal static string MeterCoverageInvalid {
             get {

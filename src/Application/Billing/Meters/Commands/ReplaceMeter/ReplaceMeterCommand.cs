@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Billing.Meters.Commands.ReplaceMeter;
 
 /// <summary>
 /// Replaces an active Meter on one day: the old Meter gets its final reading and becomes
-/// replaced, and a new Meter with the same utility, kind and coverage starts with its own first
+/// replaced, and a new Meter on the same Room and utility starts with its own first
 /// reading. Returns the new Meter.
 /// </summary>
 [Audited(AuditAction.ReplaceMeter)]

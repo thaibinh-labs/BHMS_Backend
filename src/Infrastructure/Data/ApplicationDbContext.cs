@@ -80,8 +80,6 @@ public class ApplicationDbContext
 
     public DbSet<Meter> Meters => Set<Meter>();
 
-    public DbSet<MeterRoom> MeterRooms => Set<MeterRoom>();
-
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
 
     public DbSet<BillingPeriod> BillingPeriods => Set<BillingPeriod>();

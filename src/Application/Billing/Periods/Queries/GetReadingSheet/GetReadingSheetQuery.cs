@@ -1,11 +1,10 @@
-using BHMS_Backend.Application.Billing.Meters;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Billing.Periods.Queries.GetReadingSheet;
 
 /// <summary>
-/// One row per active Meter of the Property. <c>Required</c> marks the Meters covering a Room with
+/// One row per active Meter of the Property. <c>Required</c> marks the Meters of a Room with
 /// a Contract during the period; a required row without a reading is missing.
 /// </summary>
 [Authorize(Capabilities.BillingRead, AuthorizationScope.Property)]
@@ -18,8 +17,8 @@ public sealed record ReadingSheetRowDto(
     string MeterCode,
     string Utility,
     string Unit,
-    string Kind,
-    IReadOnlyList<MeterRoomDto> Rooms,
+    Guid RoomId,
+    string RoomCode,
     bool Required,
     DateOnly? PreviousReadingDate,
     long? PreviousValue,

@@ -297,8 +297,8 @@ as the Contract (MG-03 section 15.1, DEC-090). The body carries `readings`, one
 
 | Step | Meters |
 | --- | --- |
-| Activation with `moveInDate`, or `move-in` | Every active Room Meter of the Room (`move_in`) |
-| Closure of a Contract whose Occupants moved in | Every active Meter covering the Room, master Meters included (`move_out`) |
+| Activation with `moveInDate`, or `move-in` | Every active Meter of the Room (`move_in`) |
+| Closure of a Contract whose Occupants moved in | Every active Meter of the Room (`move_out`) |
 | Activation without `moveInDate`, closure of a Contract nobody moved into | None; `readings` must be empty |
 
 The reading is dated on the move-in day or `actualEndDate` and stands for the start of that day.
@@ -402,8 +402,8 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
   Cashier included.
 - `roomStatus`: the Room's current status, so a screen can show "waiting for move-in".
 - `handoverMeters`: the Meters the next handover asks a reading for, each with `meterId`, `code`,
-  `utility`, `unit`, `kind`, `latestReadingDate` and `latestValue`. Before the move-in these are
-  the Room Meters; after it, every Meter covering the Room. Empty for an `ended` or `cancelled`
+  `utility`, `unit`, `latestReadingDate` and `latestValue`: every active Meter of the Room. Empty
+  for an `ended` or `cancelled`
   Contract and for a Room without Meters.
 - `terms`: `rentAmount`, `currency` (`VND`), `billingCycle` (`monthly`), `billingDay`,
   `chargeStartBasis`, `agreedDepositAmount`, `textTerms`, `note`.

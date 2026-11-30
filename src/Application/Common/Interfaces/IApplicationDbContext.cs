@@ -35,8 +35,6 @@ public interface IApplicationDbContext
 
     DbSet<Meter> Meters { get; }
 
-    DbSet<MeterRoom> MeterRooms { get; }
-
     DbSet<MeterReading> MeterReadings { get; }
 
     DbSet<BillingPeriod> BillingPeriods { get; }

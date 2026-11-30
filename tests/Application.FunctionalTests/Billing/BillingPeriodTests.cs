@@ -55,8 +55,7 @@ public sealed class BillingPeriodTests : TestBase
             {
                 code,
                 utility = "electricity",
-                kind = "room",
-                roomIds = new[] { room },
+                roomId = room,
                 initialReadingDate = s_lastStart.AddDays(-1),
                 initialReadingValue = 100,
             },

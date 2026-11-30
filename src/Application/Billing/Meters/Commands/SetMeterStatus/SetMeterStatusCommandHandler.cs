@@ -37,14 +37,12 @@ public sealed class SetMeterStatusCommandHandler(IApplicationDbContext context, 
         }
         if (request.IsActive)
         {
-            var roomIds = meter.Rooms.Select(room => room.RoomId).ToArray();
-            var taken = await context.MeterRooms.AnyAsync(
-                room =>
-                    room.IsActive
-                    && room.MeterId != meter.Id
-                    && room.Utility == meter.Utility
-                    && room.Kind == meter.Kind
-                    && roomIds.Contains(room.RoomId),
+            var taken = await context.Meters.AnyAsync(
+                other =>
+                    other.Id != meter.Id
+                    && other.RoomId == meter.RoomId
+                    && other.Utility == meter.Utility
+                    && other.Status == MeterStatus.Active,
                 cancellationToken
             );
             if (taken)

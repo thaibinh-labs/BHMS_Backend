@@ -79,7 +79,7 @@ public sealed class BillingPeriods : IEndpointGroup
 
     [EndpointSummary("Get reading sheet")]
     [EndpointDescription(
-        "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters covering a Room with a Contract during the period; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them."
+        "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters of a Room with a Contract during the period; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them."
     )]
     public static async Task<IResult> GetReadingSheet(
         Guid propertyId,

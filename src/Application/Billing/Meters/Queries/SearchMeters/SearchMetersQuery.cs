@@ -3,7 +3,7 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Billing.Meters.Queries.SearchMeters;
 
-/// <summary>Meters of the route Property with their coverage and latest official reading.</summary>
+/// <summary>Meters of the route Property with their Room and latest official reading.</summary>
 [Authorize(Capabilities.BillingRead, AuthorizationScope.Property)]
 public sealed record SearchMetersQuery(
     Guid PropertyId,

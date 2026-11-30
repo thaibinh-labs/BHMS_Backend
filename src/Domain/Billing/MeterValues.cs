@@ -8,13 +8,6 @@ public enum UtilityType
     Water,
 }
 
-/// <summary>A Room Meter covers one Room; a master Meter covers several Rooms of the Property.</summary>
-public enum MeterKind
-{
-    Room,
-    Master,
-}
-
 public enum MeterStatus
 {
     Active,
@@ -51,14 +44,6 @@ public static class MeterUnitValues
 {
     public const string KilowattHour = "kwh";
     public const string CubicMetre = "m3";
-}
-
-public static class MeterKindValues
-{
-    public const string Room = "room";
-    public const string Master = "master";
-
-    public static IReadOnlyList<string> All { get; } = [Room, Master];
 }
 
 public static class MeterStatusValues
@@ -123,30 +108,6 @@ public static class MeterValueExtensions
         TryParseUtility(value, out var utility)
             ? utility
             : throw new ArgumentException("Unknown utility.", nameof(value));
-
-    public static string ToCanonicalValue(this MeterKind kind) =>
-        kind switch
-        {
-            MeterKind.Room => MeterKindValues.Room,
-            MeterKind.Master => MeterKindValues.Master,
-            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
-        };
-
-    public static bool TryParseKind(string? value, out MeterKind kind)
-    {
-        (var known, kind) = value switch
-        {
-            MeterKindValues.Room => (true, MeterKind.Room),
-            MeterKindValues.Master => (true, MeterKind.Master),
-            _ => (false, default),
-        };
-        return known;
-    }
-
-    public static MeterKind ParseKind(string value) =>
-        TryParseKind(value, out var kind)
-            ? kind
-            : throw new ArgumentException("Unknown Meter kind.", nameof(value));
 
     public static string ToCanonicalValue(this MeterStatus status) =>
         status switch
