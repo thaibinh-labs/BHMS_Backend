@@ -17,6 +17,9 @@ public sealed class BillingPeriodAuditDefinitions : IAuditDefinitionProvider
     public static AuditField<int?> RecordedCount { get; } =
         AuditField.Integer("RecordedCount", s_read);
 
+    /// <summary>The code of the service a usage belongs to.</summary>
+    public static AuditField<string?> Service { get; } = AuditField.Text("Service", s_read);
+
     private static readonly AuditEntity<BillingPeriod> s_entity = AuditEntity
         .For<BillingPeriod>(AuditResourceType.BillingPeriod, period => period.Id)
         .Reference(period => period.Code)
@@ -31,6 +34,19 @@ public sealed class BillingPeriodAuditDefinitions : IAuditDefinitionProvider
             AuditAction.RecordPeriodicReadings,
             AuditResourceType.BillingPeriod,
             [RecordedCount],
+            reference: true
+        ),
+        new(
+            AuditAction.RecordServiceUsage,
+            AuditResourceType.BillingPeriod,
+            [Service],
+            reference: true
+        ),
+        new(
+            AuditAction.CorrectServiceUsage,
+            AuditResourceType.BillingPeriod,
+            [Service],
+            reason: AuditReason.Required(s_read),
             reference: true
         ),
         new(

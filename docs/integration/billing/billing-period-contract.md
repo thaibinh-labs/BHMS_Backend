@@ -11,6 +11,7 @@
 Covers billing periods, the reading sheet, bulk periodic readings, corrections and the reading
 list. Meters themselves are in the [Meter contract](meter-contract.md). Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).
+Service usage and the charges of a period are in the [charge contract](charge-contract.md).
 
 ## Concepts
 
@@ -24,9 +25,9 @@ list. Meters themselves are in the [Meter contract](meter-contract.md). Errors f
 - **One periodic reading per Meter and period.** A wrong one is corrected, never edited.
 - **Neighbours:** a reading is not before or below the official reading just before it on the
   same Meter, and not after or above the one just after it.
-- **Required Meters:** until charges are finalized, a periodic reading is required for every
-  active Meter of a Room with an `active` or `ended` Contract whose dates touch the period
-  (DEC-090). The rule based on service policies replaces this with finalization.
+- **Required Meters:** a periodic reading is required for every active Meter of a Room where a
+  Contract still there at the period end uses `metered_room` for that utility (DEC-092). The
+  sheet marks them `required`.
 
 ## Capabilities
 

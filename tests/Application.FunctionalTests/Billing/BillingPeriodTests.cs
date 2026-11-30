@@ -34,12 +34,26 @@ public sealed class BillingPeriodTests : TestBase
     private static string Readings(Guid propertyId) =>
         $"/api/v1/properties/{propertyId:D}/meter-readings";
 
-    /// <summary>R101 has an active Contract, R102 is vacant; each has an electricity Meter at 100.</summary>
+    /// <summary>
+    /// R101 has a moved-in Contract charged by its electricity Meter, R102 is vacant; each Room
+    /// has an electricity Meter at 100.
+    /// </summary>
     private static async Task<Arranged> ArrangeAsync(string code)
     {
         var setup = await ContractFlow.ArrangeAsync(code);
         var vacant = await ContractFlow.AddRoomAsync(setup.Property.Id, "R102");
-        await ContractFlow.ActiveAsync(setup, await ContractFlow.PendingAsync(setup));
+        await ContractFlow.ActiveAsync(
+            setup,
+            await ContractFlow.PendingAsync(setup),
+            ContractFlow.Start
+        );
+        await BillingTestSupport.PricedServiceAsync(
+            setup,
+            "DIEN",
+            "electricity",
+            $"{s_lastStart:yyyy-MM}",
+            new { method = "metered_room", unitPrice = 3500 }
+        );
         var rented = await MeterAsync(setup, "E-1", setup.RoomId);
         var empty = await MeterAsync(setup, "E-2", vacant);
         var period = await OpenAsync(setup, new { startDate = s_lastStart });

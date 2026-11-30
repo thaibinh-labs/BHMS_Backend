@@ -13,6 +13,7 @@ public static class ResourceNames
     public const string MeterReading = "MeterReading";
     public const string BillingPeriod = "BillingPeriod";
     public const string Service = "Service";
+    public const string ServiceUsage = "ServiceUsage";
     public const string ServicePolicySeries = "ServicePolicySeries";
     public const string ServicePolicyVersion = "ServicePolicyVersion";
     public const string ContractAttachment = "ContractAttachment";

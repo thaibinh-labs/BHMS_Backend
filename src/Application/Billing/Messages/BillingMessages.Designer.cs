@@ -340,6 +340,33 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This Contract already has a usage of this service for the period. Correct it instead..
+        /// </summary>
+        internal static string UsageAlreadyRecorded {
+            get {
+                return ResourceManager.GetString("UsageAlreadyRecorded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an official usage of an open period can be corrected..
+        /// </summary>
+        internal static string UsageNotCorrectable {
+            get {
+                return ResourceManager.GetString("UsageNotCorrectable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Usage is recorded only for services charged by quantity..
+        /// </summary>
+        internal static string UsageServiceInvalid {
+            get {
+                return ResourceManager.GetString("UsageServiceInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Give a reason to change an active version..
         /// </summary>
         internal static string VersionReasonRequired {

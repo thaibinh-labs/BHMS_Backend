@@ -215,6 +215,15 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<ServiceUsage> ServiceUsages
+        {
+            get
+            {
+                CheckRead();
+                return inner.ServiceUsages;
+            }
+        }
+
         public DbSet<ContractServiceAssignment> ContractServiceAssignments
         {
             get

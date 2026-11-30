@@ -93,6 +93,8 @@ public class ApplicationDbContext
     public DbSet<ContractServiceAssignment> ContractServiceAssignments =>
         Set<ContractServiceAssignment>();
 
+    public DbSet<ServiceUsage> ServiceUsages => Set<ServiceUsage>();
+
     internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
         Set<PropertySequenceCounter>();
 

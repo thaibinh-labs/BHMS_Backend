@@ -1,4 +1,7 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Charges.Commands.CorrectServiceUsage;
+using BHMS_Backend.Application.Billing.Charges.Commands.RecordServiceUsage;
+using BHMS_Backend.Application.Billing.Charges.Queries.GetPeriodCharges;
 using BHMS_Backend.Application.Billing.Periods.Commands.OpenBillingPeriod;
 using BHMS_Backend.Application.Billing.Periods.Queries.GetReadingSheet;
 using BHMS_Backend.Application.Billing.Periods.Queries.ListBillingPeriods;
@@ -29,6 +32,102 @@ public sealed class BillingPeriods : IEndpointGroup
         groupBuilder
             .MapPost(RecordPeriodicReadings, "/{billingPeriodId:guid}/readings")
             .Produces<PeriodicReadingsResultResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(RecordServiceUsage, "/{billingPeriodId:guid}/usages")
+            .Produces<ServiceUsageResponse>(StatusCodes.Status201Created);
+        groupBuilder
+            .MapPost(
+                CorrectServiceUsage,
+                "/{billingPeriodId:guid}/usages/{serviceUsageId:guid}/correct"
+            )
+            .Produces<ServiceUsageResponse>(StatusCodes.Status201Created);
+        groupBuilder
+            .MapGet(GetPeriodCharges, "/{billingPeriodId:guid}/charges")
+            .Produces<PeriodChargesResponse>(StatusCodes.Status200OK);
+    }
+
+    [EndpointSummary("Record service usage")]
+    [EndpointDescription(
+        "Record the quantity a Contract used of a quantity service (category other) in an open period. Requires contextual billing.manage. One official record per Contract, service and period; a second one returns 409 duplicate_resource, so correct it instead. A missing usage counts as zero."
+    )]
+    public static async Task<IResult> RecordServiceUsage(
+        Guid propertyId,
+        Guid billingPeriodId,
+        [FromBody] RecordServiceUsageRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new RecordServiceUsageCommand(
+                propertyId,
+                billingPeriodId,
+                request.ContractId,
+                request.ServiceId,
+                request.Quantity
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Created(
+                $"/api/v1/properties/{propertyId:D}/billing-periods/{billingPeriodId:D}/charges",
+                mapper.Map<ServiceUsageResponse>(result.Value)
+            );
+    }
+
+    [EndpointSummary("Correct service usage")]
+    [EndpointDescription(
+        "Replace an official usage of an open period with a new quantity and a reason. Requires contextual billing.manage. The old record stays, superseded. Any other usage, or a finalized period, returns 409 lifecycle_conflict."
+    )]
+    public static async Task<IResult> CorrectServiceUsage(
+        Guid propertyId,
+        Guid billingPeriodId,
+        Guid serviceUsageId,
+        [FromBody] CorrectServiceUsageRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new CorrectServiceUsageCommand(
+                propertyId,
+                billingPeriodId,
+                serviceUsageId,
+                request.Quantity,
+                request.Reason
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Created(
+                $"/api/v1/properties/{propertyId:D}/billing-periods/{billingPeriodId:D}/charges",
+                mapper.Map<ServiceUsageResponse>(result.Value)
+            );
+    }
+
+    [EndpointSummary("Get period charges")]
+    [EndpointDescription(
+        "Return the arrears charges of every active or ended Contract of a period, each with its breakdown and what still blocks it (no_version, no_meter, missing_reading). Requires contextual billing.read. Open Contracts are computed now with the calculator finalization uses; finalized ones show their stored charges. Prepaid series are billed with the rent and are not listed. blockerCount and total sum the Contracts."
+    )]
+    public static async Task<IResult> GetPeriodCharges(
+        Guid propertyId,
+        Guid billingPeriodId,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetPeriodChargesQuery(propertyId, billingPeriodId),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PeriodChargesResponse>(result.Value));
     }
 
     [EndpointSummary("Open billing period")]
@@ -79,7 +178,7 @@ public sealed class BillingPeriods : IEndpointGroup
 
     [EndpointSummary("Get reading sheet")]
     [EndpointDescription(
-        "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters of a Room with a Contract during the period; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them."
+        "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters of a Room where a Contract still there at the period end uses metered_room for that utility; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them."
     )]
     public static async Task<IResult> GetReadingSheet(
         Guid propertyId,

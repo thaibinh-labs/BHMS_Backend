@@ -44,7 +44,12 @@ public static class PolicyResolver
     public const string SourceDefault = "default";
     public const string SourceAssignment = "assignment";
 
-    public static ResolvedServiceDto Resolve(
+    /// <summary>The assignment, series and version a Contract uses for a service in a month.</summary>
+    public static (
+        ContractServiceAssignment? Assignment,
+        ServicePolicySeries? Series,
+        ServicePolicyVersion? Version
+    ) Pick(
         ServiceDefinition service,
         IReadOnlyCollection<ServicePolicySeries> series,
         IReadOnlyCollection<ServicePolicyVersion> versions,
@@ -57,23 +62,10 @@ public static class PolicyResolver
             .OrderByDescending(candidate => candidate.StartMonth)
             .ThenByDescending(candidate => candidate.Created)
             .FirstOrDefault();
-        var source = assignment is null ? SourceDefault : SourceAssignment;
         if (assignment?.Choice == AssignmentChoice.NotApplicable)
         {
-            return new(
-                service.Id,
-                service.Code.Value,
-                service.Name,
-                service.Category.ToCanonicalValue(),
-                source,
-                false,
-                null,
-                null,
-                null,
-                null
-            );
+            return (assignment, null, null);
         }
-
         var chosen =
             assignment?.Choice == AssignmentChoice.Series
                 ? series.SingleOrDefault(candidate => candidate.Id == assignment.SeriesId)
@@ -89,13 +81,26 @@ public static class PolicyResolver
                     && candidate.StartMonth <= month
                 )
                 .MaxBy(candidate => candidate.StartMonth);
+        return (assignment, chosen, version);
+    }
+
+    public static ResolvedServiceDto Resolve(
+        ServiceDefinition service,
+        IReadOnlyCollection<ServicePolicySeries> series,
+        IReadOnlyCollection<ServicePolicyVersion> versions,
+        IReadOnlyCollection<ContractServiceAssignment> assignments,
+        DateOnly month
+    )
+    {
+        var (assignment, chosen, version) = Pick(service, series, versions, assignments, month);
+        var notApplicable = assignment?.Choice == AssignmentChoice.NotApplicable;
         return new(
             service.Id,
             service.Code.Value,
             service.Name,
             service.Category.ToCanonicalValue(),
-            source,
-            version?.Method != CalculationMethod.NotApplicable,
+            assignment is null ? SourceDefault : SourceAssignment,
+            !notApplicable && version?.Method != CalculationMethod.NotApplicable,
             chosen?.Id,
             chosen?.Name,
             chosen?.Timing.ToCanonicalValue(),

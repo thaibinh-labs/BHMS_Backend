@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Charges;
 using BHMS_Backend.Application.Billing.Periods;
 using BHMS_Backend.Application.Billing.Periods.Queries.GetReadingSheet;
 using BHMS_Backend.Application.Billing.Readings;
@@ -20,6 +21,12 @@ public sealed class BillingPeriodResponseMappingProfile : Profile
         CreateMap<RejectedReadingDto, RejectedReadingResponse>();
         CreateMap<PeriodicReadingsResultDto, PeriodicReadingsResultResponse>();
         CreateMap<MeterReadingRowDto, MeterReadingRowResponse>();
+        CreateMap<ServiceUsageDto, ServiceUsageResponse>();
+        CreateMap<ChargeSegmentDto, ChargeSegmentResponse>();
+        CreateMap<ChargeLineDto, ChargeLineResponse>();
+        CreateMap<ChargeBlockerDto, ChargeBlockerResponse>();
+        CreateMap<ContractChargesDto, ContractChargesResponse>();
+        CreateMap<PeriodChargesDto, PeriodChargesResponse>();
         CreateMap<PagedResult<MeterReadingRowDto>, PageResponse<MeterReadingRowResponse>>();
     }
 }

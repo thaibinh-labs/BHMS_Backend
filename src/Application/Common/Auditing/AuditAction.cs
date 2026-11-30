@@ -36,6 +36,8 @@ public static class AuditAction
     public const string CorrectMeterReading = "meter.reading_correct";
     public const string OpenBillingPeriod = "billing_period.open";
     public const string RecordPeriodicReadings = "billing_period.readings_record";
+    public const string RecordServiceUsage = "billing_period.usage_record";
+    public const string CorrectServiceUsage = "billing_period.usage_correct";
 
     public const string CreateService = "service.create";
     public const string UpdateService = "service.update";

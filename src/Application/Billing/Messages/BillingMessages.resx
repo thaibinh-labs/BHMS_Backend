@@ -111,4 +111,13 @@
   <data name="MonthInvalid" xml:space="preserve">
     <value>Enter a month as YYYY-MM.</value>
   </data>
+  <data name="UsageAlreadyRecorded" xml:space="preserve">
+    <value>This Contract already has a usage of this service for the period. Correct it instead.</value>
+  </data>
+  <data name="UsageServiceInvalid" xml:space="preserve">
+    <value>Usage is recorded only for services charged by quantity.</value>
+  </data>
+  <data name="UsageNotCorrectable" xml:space="preserve">
+    <value>Only an official usage of an open period can be corrected.</value>
+  </data>
 </root>

@@ -1,10 +1,10 @@
+using BHMS_Backend.Application.Billing.Charges;
 using BHMS_Backend.Application.Billing.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Domain.Billing;
-using BHMS_Backend.Domain.Contracts;
 
 namespace BHMS_Backend.Application.Billing.Periods;
 
@@ -101,33 +101,12 @@ internal static class BillingPeriodQueries
     }
 
     /// <summary>
-    /// Active Meters that need a periodic reading in the period: every active Meter covering a
-    /// Room with a Contract during it. The policy-based set replaces this once charges are
-    /// finalized (DEC-090).
+    /// Active Meters that need a periodic reading in the period: those of a Room where a
+    /// Contract still there at the end uses <c>metered_room</c> for that utility (DEC-092).
     /// </summary>
     internal static async Task<HashSet<Guid>> RequiredMeterIdsAsync(
         this IApplicationDbContext context,
         BillingPeriod period,
         CancellationToken cancellationToken
-    )
-    {
-        var rooms = context
-            .Contracts.AsNoTracking()
-            .Where(contract =>
-                contract.PropertyId == period.PropertyId
-                && (
-                    contract.Status == ContractStatus.Active
-                    || contract.Status == ContractStatus.Ended
-                )
-                && contract.StartDate <= period.EndDate
-                && (contract.ActualEndDate == null || contract.ActualEndDate > period.StartDate)
-            )
-            .Select(contract => contract.RoomId);
-        var meters = await context
-            .Meters.AsNoTracking()
-            .Where(meter => meter.Status == MeterStatus.Active && rooms.Contains(meter.RoomId))
-            .Select(meter => meter.Id)
-            .ToListAsync(cancellationToken);
-        return [.. meters];
-    }
+    ) => (await ChargeInputs.LoadAsync(context, period, cancellationToken)).RequiredMeterIds();
 }

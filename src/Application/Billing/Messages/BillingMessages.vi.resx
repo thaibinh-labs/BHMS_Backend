@@ -111,4 +111,13 @@
   <data name="MonthInvalid" xml:space="preserve">
     <value>Nhập tháng theo dạng YYYY-MM.</value>
   </data>
+  <data name="UsageAlreadyRecorded" xml:space="preserve">
+    <value>Hợp đồng đã có số lượng của dịch vụ này trong kỳ. Hãy sửa bản ghi đó.</value>
+  </data>
+  <data name="UsageServiceInvalid" xml:space="preserve">
+    <value>Chỉ ghi số lượng cho dịch vụ tính theo số lượng.</value>
+  </data>
+  <data name="UsageNotCorrectable" xml:space="preserve">
+    <value>Chỉ sửa được số lượng còn hiệu lực của kỳ đang mở.</value>
+  </data>
 </root>

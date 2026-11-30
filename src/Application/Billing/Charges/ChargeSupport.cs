@@ -1,0 +1,120 @@
+using BHMS_Backend.Application.Billing.Messages;
+using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Domain.Billing;
+
+namespace BHMS_Backend.Application.Billing.Charges;
+
+public sealed record ServiceUsageDto(
+    Guid Id,
+    Guid ContractId,
+    Guid ServiceId,
+    long Quantity,
+    string Status,
+    string? Reason
+);
+
+public sealed record ChargeSegmentDto(
+    Guid MeterId,
+    Guid FromReadingId,
+    Guid ToReadingId,
+    long FromValue,
+    long ToValue,
+    long Units
+);
+
+public sealed record ChargeLineDto(
+    Guid ServiceId,
+    string ServiceCode,
+    Guid SeriesId,
+    Guid VersionId,
+    string Method,
+    long Quantity,
+    long? UnitPrice,
+    long? FixedAmount,
+    long Amount,
+    int ChargeableDays,
+    int DaysInMonth,
+    int OccupantDays,
+    string Explanation,
+    IReadOnlyList<ChargeSegmentDto> Segments
+);
+
+public sealed record ChargeBlockerDto(Guid ServiceId, string ServiceCode, string Code);
+
+public sealed record ContractChargesDto(
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    bool Finalized,
+    long Total,
+    IReadOnlyList<ChargeLineDto> Charges,
+    IReadOnlyList<ChargeBlockerDto> Blockers
+);
+
+public sealed record PeriodChargesDto(
+    Guid BillingPeriodId,
+    string Code,
+    string Status,
+    int BlockerCount,
+    long Total,
+    IReadOnlyList<ContractChargesDto> Contracts
+);
+
+public static class ChargeConstraintNames
+{
+    public const string OneUsagePerService = "UX_ServiceUsages_Period_Contract_Service_Official";
+}
+
+public static class ChargeFields
+{
+    public const string ServiceId = "ServiceId";
+}
+
+internal static class ChargeErrors
+{
+    internal static ApplicationError UsageExists() =>
+        ApplicationErrors.Duplicate(
+            BillingMessages.UsageAlreadyRecorded,
+            AuditReasonCode.BillingPeriodLifecycleConflict
+        );
+
+    internal static ApplicationError UsageServiceInvalid() =>
+        ApplicationErrors.Validation(ChargeFields.ServiceId, BillingMessages.UsageServiceInvalid);
+
+    internal static ApplicationError UsageNotCorrectable() =>
+        ApplicationErrors.Lifecycle(
+            BillingMessages.UsageNotCorrectable,
+            AuditReasonCode.BillingPeriodLifecycleConflict
+        );
+}
+
+internal static class ChargeMapping
+{
+    internal static ChargeLineDto ToDto(this ChargeLine line, string serviceCode) =>
+        new(
+            line.ServiceId,
+            serviceCode,
+            line.SeriesId,
+            line.VersionId,
+            line.Method.ToCanonicalValue(),
+            line.Quantity,
+            line.UnitPrice,
+            line.FixedAmount,
+            line.Amount,
+            line.Breakdown.ChargeableDays,
+            line.Breakdown.DaysInMonth,
+            line.Breakdown.OccupantDays,
+            line.Breakdown.Explanation,
+            line.Breakdown.Segments.Select(segment => new ChargeSegmentDto(
+                    segment.MeterId,
+                    segment.FromReadingId,
+                    segment.ToReadingId,
+                    segment.FromValue,
+                    segment.ToValue,
+                    segment.Units
+                ))
+                .ToList()
+        );
+}

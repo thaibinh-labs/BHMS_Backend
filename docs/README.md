@@ -63,6 +63,7 @@ Shared and module-specific consumer contracts.
 - [Billing period and reading API contract](integration/billing/billing-period-contract.md) — periods, reading sheet, periodic readings and corrections.
 - [Service and price API contract](integration/billing/service-contract.md) — services, price series and versions.
 - [Contract service API contract](integration/billing/contract-service-contract.md) — the series a Contract uses per service and month.
+- [Charge API contract](integration/billing/charge-contract.md) — service usage, the calculator and the arrears charges of a period.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 

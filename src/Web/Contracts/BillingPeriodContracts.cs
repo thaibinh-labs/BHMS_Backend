@@ -85,3 +85,71 @@ public sealed record MeterReadingRowResponse(
     Guid? SupersededById,
     DateTimeOffset RecordedAt
 );
+
+public sealed record RecordServiceUsageRequest(
+    [property: JsonRequired] Guid ContractId,
+    [property: JsonRequired] Guid ServiceId,
+    [property: JsonRequired] long Quantity
+);
+
+public sealed record CorrectServiceUsageRequest(
+    [property: JsonRequired] long Quantity,
+    [property: JsonRequired] string Reason
+);
+
+public sealed record ServiceUsageResponse(
+    Guid Id,
+    Guid ContractId,
+    Guid ServiceId,
+    long Quantity,
+    string Status,
+    string? Reason
+);
+
+public sealed record ChargeSegmentResponse(
+    Guid MeterId,
+    Guid FromReadingId,
+    Guid ToReadingId,
+    long FromValue,
+    long ToValue,
+    long Units
+);
+
+public sealed record ChargeLineResponse(
+    Guid ServiceId,
+    string ServiceCode,
+    Guid SeriesId,
+    Guid VersionId,
+    string Method,
+    long Quantity,
+    long? UnitPrice,
+    long? FixedAmount,
+    long Amount,
+    int ChargeableDays,
+    int DaysInMonth,
+    int OccupantDays,
+    string Explanation,
+    IReadOnlyList<ChargeSegmentResponse> Segments
+);
+
+public sealed record ChargeBlockerResponse(Guid ServiceId, string ServiceCode, string Code);
+
+public sealed record ContractChargesResponse(
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    bool Finalized,
+    long Total,
+    IReadOnlyList<ChargeLineResponse> Charges,
+    IReadOnlyList<ChargeBlockerResponse> Blockers
+);
+
+public sealed record PeriodChargesResponse(
+    Guid BillingPeriodId,
+    string Code,
+    string Status,
+    int BlockerCount,
+    long Total,
+    IReadOnlyList<ContractChargesResponse> Contracts
+);
