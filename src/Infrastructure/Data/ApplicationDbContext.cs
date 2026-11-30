@@ -84,6 +84,12 @@ public class ApplicationDbContext
 
     public DbSet<BillingPeriod> BillingPeriods => Set<BillingPeriod>();
 
+    public DbSet<ServiceDefinition> Services => Set<ServiceDefinition>();
+
+    public DbSet<ServicePolicySeries> PolicySeries => Set<ServicePolicySeries>();
+
+    public DbSet<ServicePolicyVersion> PolicyVersions => Set<ServicePolicyVersion>();
+
     internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
         Set<PropertySequenceCounter>();
 

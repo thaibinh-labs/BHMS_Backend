@@ -188,6 +188,33 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<ServiceDefinition> Services
+        {
+            get
+            {
+                CheckRead();
+                return inner.Services;
+            }
+        }
+
+        public DbSet<ServicePolicySeries> PolicySeries
+        {
+            get
+            {
+                CheckRead();
+                return inner.PolicySeries;
+            }
+        }
+
+        public DbSet<ServicePolicyVersion> PolicyVersions
+        {
+            get
+            {
+                CheckRead();
+                return inner.PolicyVersions;
+            }
+        }
+
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);

@@ -61,6 +61,7 @@ Shared and module-specific consumer contracts.
 - [Contract API contract](integration/contracts/contract-contract.md) — Stage 4 slice A: Contract draft create, update, submit, revise, search and detail.
 - [Meter API contract](integration/billing/meter-contract.md) — Meters with initial and replacement readings, coverage and status.
 - [Billing period and reading API contract](integration/billing/billing-period-contract.md) — periods, reading sheet, periodic readings and corrections.
+- [Service and price API contract](integration/billing/service-contract.md) — services, price series and versions.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 

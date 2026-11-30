@@ -37,6 +37,15 @@ internal static class AuditDisplayLabels
             AuditAction.CorrectMeterReading => AuditDisplayMessages.CorrectMeterReading,
             AuditAction.OpenBillingPeriod => AuditDisplayMessages.OpenBillingPeriod,
             AuditAction.RecordPeriodicReadings => AuditDisplayMessages.RecordPeriodicReadings,
+            AuditAction.CreateService => AuditDisplayMessages.CreateService,
+            AuditAction.UpdateService => AuditDisplayMessages.UpdateService,
+            AuditAction.CreatePolicySeries => AuditDisplayMessages.CreatePolicySeries,
+            AuditAction.UpdatePolicySeries => AuditDisplayMessages.UpdatePolicySeries,
+            AuditAction.SetDefaultPolicySeries => AuditDisplayMessages.SetDefaultPolicySeries,
+            AuditAction.CreatePolicyVersion => AuditDisplayMessages.CreatePolicyVersion,
+            AuditAction.UpdatePolicyVersion => AuditDisplayMessages.UpdatePolicyVersion,
+            AuditAction.PublishPolicyVersion => AuditDisplayMessages.PublishPolicyVersion,
+            AuditAction.CancelPolicyVersion => AuditDisplayMessages.CancelPolicyVersion,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.CreateUser => AuditDisplayMessages.CreateUser,
             AuditAction.UpdateUserProfile => AuditDisplayMessages.UpdateUserProfile,
@@ -68,6 +77,7 @@ internal static class AuditDisplayLabels
             AuditResourceType.Contract => AuditDisplayMessages.ResourceContract,
             AuditResourceType.Meter => AuditDisplayMessages.ResourceMeter,
             AuditResourceType.BillingPeriod => AuditDisplayMessages.ResourceBillingPeriod,
+            AuditResourceType.Service => AuditDisplayMessages.ResourceService,
             _ => code,
         };
 }

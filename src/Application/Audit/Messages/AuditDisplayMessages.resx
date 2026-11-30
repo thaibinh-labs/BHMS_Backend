@@ -177,4 +177,34 @@
   <data name="ResourceBillingPeriod" xml:space="preserve">
     <value>Billing period</value>
   </data>
+  <data name="CreateService" xml:space="preserve">
+    <value>Create service</value>
+  </data>
+  <data name="UpdateService" xml:space="preserve">
+    <value>Update service</value>
+  </data>
+  <data name="CreatePolicySeries" xml:space="preserve">
+    <value>Create price series</value>
+  </data>
+  <data name="UpdatePolicySeries" xml:space="preserve">
+    <value>Update price series</value>
+  </data>
+  <data name="SetDefaultPolicySeries" xml:space="preserve">
+    <value>Set default price series</value>
+  </data>
+  <data name="CreatePolicyVersion" xml:space="preserve">
+    <value>Create price version</value>
+  </data>
+  <data name="UpdatePolicyVersion" xml:space="preserve">
+    <value>Update price version</value>
+  </data>
+  <data name="PublishPolicyVersion" xml:space="preserve">
+    <value>Publish price version</value>
+  </data>
+  <data name="CancelPolicyVersion" xml:space="preserve">
+    <value>Cancel price version</value>
+  </data>
+  <data name="ResourceService" xml:space="preserve">
+    <value>Service</value>
+  </data>
 </root>

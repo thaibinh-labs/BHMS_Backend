@@ -247,6 +247,202 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServiceDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId", "Category")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Services_PropertyId_Category_Utility")
+                        .HasFilter("\"Category\" <> 'other'");
+
+                    b.HasIndex("PropertyId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Services_PropertyId_NormalizedCode");
+
+                    b.ToTable("Services", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Services_Category", "\"Category\" IN ('electricity', 'water', 'other')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicySeries", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Timing")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("ServiceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PolicySeries_ServiceId_Default")
+                        .HasFilter("\"IsDefault\"");
+
+                    b.ToTable("PolicySeries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PolicySeries_Timing", "\"Timing\" IN ('prepaid', 'arrears')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicyVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("FixedAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long?>("UnitPrice")
+                        .HasColumnType("bigint");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("SeriesId", "StartMonth")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PolicyVersions_SeriesId_StartMonth_Active")
+                        .HasFilter("\"Status\" = 'active'");
+
+                    b.ToTable("PolicyVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PolicyVersions_Method", "\"Method\" IN ('metered_room', 'fixed_per_room', 'fixed_per_person', 'quantity', 'included', 'not_applicable')");
+
+                            t.HasCheckConstraint("CK_PolicyVersions_Price", "(\"Method\" IN ('metered_room', 'quantity')) = (\"UnitPrice\" IS NOT NULL) AND (\"Method\" IN ('fixed_per_room', 'fixed_per_person')) = (\"FixedAmount\" IS NOT NULL) AND coalesce(\"UnitPrice\", 0) >= 0 AND coalesce(\"FixedAmount\", 0) >= 0");
+
+                            t.HasCheckConstraint("CK_PolicyVersions_StartMonth", "EXTRACT(DAY FROM \"StartMonth\") = 1");
+
+                            t.HasCheckConstraint("CK_PolicyVersions_Status", "\"Status\" IN ('draft', 'active', 'cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1582,6 +1778,36 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_MeterReadings_Meters_MeterId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServiceDefinition", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Services_Properties_PropertyId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicySeries", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServiceDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PolicySeries_Services_ServiceId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicyVersion", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServicePolicySeries", null)
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PolicyVersions_PolicySeries_SeriesId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>

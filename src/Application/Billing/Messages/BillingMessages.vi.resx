@@ -87,4 +87,28 @@
   <data name="HandoverInFinalizedPeriod" xml:space="preserve">
     <value>Ngày giao phòng thuộc kỳ đã chốt {0}; hãy điều chỉnh qua hóa đơn.</value>
   </data>
+  <data name="DuplicateServiceCode" xml:space="preserve">
+    <value>Mã này đã được dùng cho một dịch vụ khác của Property.</value>
+  </data>
+  <data name="DuplicateUtilityService" xml:space="preserve">
+    <value>Property này đã có dịch vụ cho tiện ích này.</value>
+  </data>
+  <data name="ServiceLifecycleConflict" xml:space="preserve">
+    <value>Trạng thái hiện tại của dịch vụ, bảng giá hoặc phiên bản không cho phép thay đổi này.</value>
+  </data>
+  <data name="MethodNotAllowed" xml:space="preserve">
+    <value>Cách tính này không phù hợp với dịch vụ hoặc thời điểm thu của bảng giá.</value>
+  </data>
+  <data name="PriceInvalid" xml:space="preserve">
+    <value>Nhập đơn giá cho cách tính theo chỉ số hoặc số lượng, số tiền cố định cho cách tính cố định, và để trống với các cách tính khác.</value>
+  </data>
+  <data name="VersionStartTaken" xml:space="preserve">
+    <value>Bảng giá này đã có một phiên bản đang hiệu lực bắt đầu cùng tháng.</value>
+  </data>
+  <data name="VersionReasonRequired" xml:space="preserve">
+    <value>Hãy nhập lý do khi sửa phiên bản đang hiệu lực.</value>
+  </data>
+  <data name="MonthInvalid" xml:space="preserve">
+    <value>Nhập tháng theo dạng YYYY-MM.</value>
+  </data>
 </root>

@@ -554,5 +554,95 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("ResourceBillingPeriod", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create service.
+        /// </summary>
+        internal static string CreateService {
+            get {
+                return ResourceManager.GetString("CreateService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update service.
+        /// </summary>
+        internal static string UpdateService {
+            get {
+                return ResourceManager.GetString("UpdateService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create price series.
+        /// </summary>
+        internal static string CreatePolicySeries {
+            get {
+                return ResourceManager.GetString("CreatePolicySeries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update price series.
+        /// </summary>
+        internal static string UpdatePolicySeries {
+            get {
+                return ResourceManager.GetString("UpdatePolicySeries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set default price series.
+        /// </summary>
+        internal static string SetDefaultPolicySeries {
+            get {
+                return ResourceManager.GetString("SetDefaultPolicySeries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create price version.
+        /// </summary>
+        internal static string CreatePolicyVersion {
+            get {
+                return ResourceManager.GetString("CreatePolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update price version.
+        /// </summary>
+        internal static string UpdatePolicyVersion {
+            get {
+                return ResourceManager.GetString("UpdatePolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Publish price version.
+        /// </summary>
+        internal static string PublishPolicyVersion {
+            get {
+                return ResourceManager.GetString("PublishPolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel price version.
+        /// </summary>
+        internal static string CancelPolicyVersion {
+            get {
+                return ResourceManager.GetString("CancelPolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Service.
+        /// </summary>
+        internal static string ResourceService {
+            get {
+                return ResourceManager.GetString("ResourceService", resourceCulture);
+            }
+        }
     }
 }

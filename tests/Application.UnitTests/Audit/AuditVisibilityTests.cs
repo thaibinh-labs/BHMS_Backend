@@ -5,6 +5,7 @@ using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Billing.Meters.Auditing;
 using BHMS_Backend.Application.Billing.Periods.Auditing;
+using BHMS_Backend.Application.Billing.Services.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -129,6 +130,7 @@ public sealed class AuditVisibilityTests
                     "Meter",
                     "Property",
                     "Room",
+                    "Service",
                     "Tenant",
                     "User",
                 }
@@ -452,6 +454,7 @@ public sealed class AuditVisibilityTests
                 new ContractAuditDefinitions(),
                 new MeterAuditDefinitions(),
                 new BillingPeriodAuditDefinitions(),
+                new ServiceAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],

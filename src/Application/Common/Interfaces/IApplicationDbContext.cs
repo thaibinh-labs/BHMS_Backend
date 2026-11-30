@@ -39,6 +39,12 @@ public interface IApplicationDbContext
 
     DbSet<BillingPeriod> BillingPeriods { get; }
 
+    DbSet<ServiceDefinition> Services { get; }
+
+    DbSet<ServicePolicySeries> PolicySeries { get; }
+
+    DbSet<ServicePolicyVersion> PolicyVersions { get; }
+
     /// <summary>Makes the next save compare against the version the client sent.</summary>
     void SetOriginalVersion<TEntity>(TEntity entity, uint version)
         where TEntity : class, IVersioned;

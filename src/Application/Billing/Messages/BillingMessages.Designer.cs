@@ -88,6 +88,24 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Another service of this Property already uses this code..
+        /// </summary>
+        internal static string DuplicateServiceCode {
+            get {
+                return ResourceManager.GetString("DuplicateServiceCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This Property already has a service for this utility..
+        /// </summary>
+        internal static string DuplicateUtilityService {
+            get {
+                return ResourceManager.GetString("DuplicateUtilityService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The handover date falls in finalized period {0}; correct it through an invoice adjustment..
         /// </summary>
         internal static string HandoverInFinalizedPeriod {
@@ -187,6 +205,24 @@ namespace BHMS_Backend.Application.Billing.Messages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This method does not fit the service or the series timing..
+        /// </summary>
+        internal static string MethodNotAllowed {
+            get {
+                return ResourceManager.GetString("MethodNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a month as YYYY-MM..
+        /// </summary>
+        internal static string MonthInvalid {
+            get {
+                return ResourceManager.GetString("MonthInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The period is finalized; its readings cannot change..
         /// </summary>
         internal static string PeriodFinalized {
@@ -219,6 +255,15 @@ namespace BHMS_Backend.Application.Billing.Messages {
         internal static string PeriodStartRequired {
             get {
                 return ResourceManager.GetString("PeriodStartRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a unit price for metered and quantity methods, a fixed amount for fixed methods, and no price otherwise..
+        /// </summary>
+        internal static string PriceInvalid {
+            get {
+                return ResourceManager.GetString("PriceInvalid", resourceCulture);
             }
         }
         
@@ -282,6 +327,33 @@ namespace BHMS_Backend.Application.Billing.Messages {
         internal static string ReadingValueBelowPrevious {
             get {
                 return ResourceManager.GetString("ReadingValueBelowPrevious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The service, series or version is not in a state that allows this change..
+        /// </summary>
+        internal static string ServiceLifecycleConflict {
+            get {
+                return ResourceManager.GetString("ServiceLifecycleConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Give a reason to change an active version..
+        /// </summary>
+        internal static string VersionReasonRequired {
+            get {
+                return ResourceManager.GetString("VersionReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another active version of this series already starts in the same month..
+        /// </summary>
+        internal static string VersionStartTaken {
+            get {
+                return ResourceManager.GetString("VersionStartTaken", resourceCulture);
             }
         }
     }

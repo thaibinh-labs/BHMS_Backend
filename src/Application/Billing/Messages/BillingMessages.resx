@@ -87,4 +87,28 @@
   <data name="HandoverInFinalizedPeriod" xml:space="preserve">
     <value>The handover date falls in finalized period {0}; correct it through an invoice adjustment.</value>
   </data>
+  <data name="DuplicateServiceCode" xml:space="preserve">
+    <value>Another service of this Property already uses this code.</value>
+  </data>
+  <data name="DuplicateUtilityService" xml:space="preserve">
+    <value>This Property already has a service for this utility.</value>
+  </data>
+  <data name="ServiceLifecycleConflict" xml:space="preserve">
+    <value>The service, series or version is not in a state that allows this change.</value>
+  </data>
+  <data name="MethodNotAllowed" xml:space="preserve">
+    <value>This method does not fit the service or the series timing.</value>
+  </data>
+  <data name="PriceInvalid" xml:space="preserve">
+    <value>Enter a unit price for metered and quantity methods, a fixed amount for fixed methods, and no price otherwise.</value>
+  </data>
+  <data name="VersionStartTaken" xml:space="preserve">
+    <value>Another active version of this series already starts in the same month.</value>
+  </data>
+  <data name="VersionReasonRequired" xml:space="preserve">
+    <value>Give a reason to change an active version.</value>
+  </data>
+  <data name="MonthInvalid" xml:space="preserve">
+    <value>Enter a month as YYYY-MM.</value>
+  </data>
 </root>

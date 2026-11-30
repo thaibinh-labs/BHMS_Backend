@@ -30,6 +30,10 @@ public static class AuditReasonCode
     public const string BillingPeriodDuplicate = "billing_period.duplicate";
     public const string BillingPeriodLifecycleConflict = "billing_period.lifecycle_conflict";
     public const string MeterReadingLifecycleConflict = "meter_reading.lifecycle_conflict";
+    public const string ServiceDuplicateCode = "service.duplicate_code";
+    public const string ServiceDuplicateUtility = "service.duplicate_utility";
+    public const string ServiceConcurrencyConflict = "service.concurrency_conflict";
+    public const string ServiceLifecycleConflict = "service.lifecycle_conflict";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantHasActiveRole = "tenant.has_active_role";
     public const string TenantPrimaryContact = "tenant.primary_contact";
