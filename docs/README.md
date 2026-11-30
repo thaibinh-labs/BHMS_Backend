@@ -83,7 +83,9 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Tenant update, linking and attachments plan](implementation/plans/tenant-update-linking-attachments-plan.md) — three PRs authorized by DEC-083 and DEC-084
 - [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
 - [Access simplification plan](implementation/plans/access-simplification-plan.md) — fixed roles and pipeline-owned authorization, transaction and audit; draft
-- [Audit redesign plan](implementation/plans/audit-simplification-plan.md) — one recorder in the pipeline, declarative change capture, reads on the request access; approved, not started
+- [Audit redesign plan](implementation/plans/audit-simplification-plan.md) — one recorder in the pipeline, declarative change capture, reads on the request access; complete
+- [Status change plan](implementation/plans/status-change-plan.md) — one shape for the activate and deactivate commands, routes and audit of six resources; complete
+- [Access contract cleanup plan](implementation/plans/access-contract-cleanup-plan.md) — access API reshaped for three fixed roles; complete
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
 - [Stage 4 traceability](implementation/traceability/stage-4-traceability.md) — Contract and Deposit slices A to G mapped to acceptance criteria and tests.

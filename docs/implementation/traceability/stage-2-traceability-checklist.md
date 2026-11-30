@@ -178,7 +178,7 @@ Hierarchy creation/deactivation races use coordinated real PostgreSQL transactio
 
 ## 8. Checkpoint 2.6 — CreateRoom vertical slice
 
-The 2026-10-30 [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location)
+The 2026-10-30 [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#amendment-được-duyệt--2026-10-30-vị-trí-room-theo-cặp)
 supersedes building-only locations. The executable descriptions below reflect the current rule;
 the original checkpoint evidence remains historical. Current verification and the migration/filter
 test mappings are recorded in [paired-location evidence](../../evidence/stage-2/paired-room-location-evidence.md).

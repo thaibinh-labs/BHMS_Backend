@@ -92,7 +92,7 @@ Added three test files without editing staged C0 test content:
   and repeated current-UI-culture lookup.
 - [Infrastructure consuming-assembly tests](../../../tests/Infrastructure.UnitTests/Identity/ApplicationMessageResourceTests.cs):
   two cases resolving public Users/Access resources under en and vi-VN through the Application assembly.
-- [Web resource tests](../../../tests/Web.FunctionalTests/HttpErrorMessageResourcesTests.cs):
+- [Web resource tests](../../../tests/Web.FunctionalTests/Errors/HttpErrorMessageResourcesTests.cs):
   nine cases covering eight fixed HTTP/login messages and exact typed-key/manifest correspondence.
 
 Fixed baselines use independent expected English text from C0. Integrity tests verify every neutral

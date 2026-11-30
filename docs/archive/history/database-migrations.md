@@ -154,7 +154,7 @@ CI phải inject `ConnectionStrings__BHMS-BackendDb` từ secret store cho desig
 
 ## DEC-074 authorization transition
 
-The forward PropertyRolesAndDelegatedAccess migration preserves records/history and adds required membership RoleId, role ownership, grants and opaque revisions. Normal migrations/startup do not reset accounts or infer roles. See the [explicit Development reset/rebuild runbook](../../operations/property-authorization-maintenance.md#development-reset-and-rebuild); it is not a production data conversion policy.
+The forward PropertyRolesAndDelegatedAccess migration preserves records/history and adds required membership RoleId, role ownership, grants and opaque revisions. Normal migrations/startup do not reset accounts or infer roles. See the [explicit Development reset/rebuild runbook](../../operations/property-authorization-maintenance.md); it is not a production data conversion policy.
 
 ## Audit read indexes (2026-10-12)
 

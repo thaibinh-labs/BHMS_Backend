@@ -247,7 +247,7 @@ current query directory or access component, while the labels and inventory reta
 | F06 | [src/Application/Audit/AuditQueryValidation.cs](../../../src/Application/Audit/Queries) |
 | F07 | [src/Application/Audit/AuditReadSession.cs](../../../src/Application/Audit/AuditReadAccess.cs) |
 | F08 | [src/Application/Common/Pagination/PageRequestValidator.cs](../../../src/Application/Common/Pagination/PageRequestValidator.cs) |
-| F09 | [src/Application/Common/Persistence/MutationAttempt.cs](../../../src/Application/Common/Persistence/MutationAttempt.cs) |
+| F09 | `src/Application/Common/Persistence/MutationAttempt.cs` (since removed) |
 | F10 | [src/Application/Common/Results/ApplicationErrors.cs](../../../src/Application/Common/Results/ApplicationErrors.cs) |
 | F11 | [src/Application/Properties/Commands/CreateProperty/CreatePropertyCommandHandler.cs](../../../src/Application/Properties/Commands/CreateProperty/CreatePropertyCommandHandler.cs) |
 | F12 | [src/Application/Properties/Commands/CreateProperty/CreatePropertyCommandValidator.cs](../../../src/Application/Properties/Commands/CreateProperty/CreatePropertyCommandValidator.cs) |
@@ -264,7 +264,7 @@ current query directory or access component, while the labels and inventory reta
 | F23 | [src/Application/Properties/Hierarchy/Floors/Commands/UpdateFloor/UpdateFloorCommandHandler.cs](../../../src/Application/Properties/Hierarchy/Floors/Commands/UpdateFloor/UpdateFloorCommandHandler.cs) |
 | F24 | [src/Application/Properties/Hierarchy/Floors/Queries/GetFloor/GetFloorQueryHandler.cs](../../../src/Application/Properties/Hierarchy/Floors/Queries/GetFloor/GetFloorQueryHandler.cs) |
 | F25 | [src/Application/Properties/Hierarchy/Floors/Queries/GetFloors/GetFloorsQueryHandler.cs](../../../src/Application/Properties/Hierarchy/Floors/Queries/GetFloors/GetFloorsQueryHandler.cs) |
-| F26 | [src/Application/Properties/Hierarchy/HierarchyMutationAccess.cs](../../../src/Application/Properties/Hierarchy/HierarchyMutationAccess.cs) |
+| F26 | `src/Application/Properties/Hierarchy/HierarchyMutationAccess.cs` (since removed) |
 | F27 | [src/Application/Properties/Queries/GetProperty/GetPropertyQueryHandler.cs](../../../src/Application/Properties/Queries/GetProperty/GetPropertyQueryHandler.cs) |
 | F28 | [src/Application/Properties/Rooms/Commands/CreateRoom/CreateRoomCommandHandler.cs](../../../src/Application/Properties/Rooms/Commands/CreateRoom/CreateRoomCommandHandler.cs) |
 | F29 | [src/Application/Properties/Rooms/Commands/CreateRoom/CreateRoomCommandValidator.cs](../../../src/Application/Properties/Rooms/Commands/CreateRoom/CreateRoomCommandValidator.cs) |
@@ -272,27 +272,27 @@ current query directory or access component, while the labels and inventory reta
 | F31 | [src/Application/Properties/Rooms/Commands/UpdateRoom/UpdateRoomCommandHandler.cs](../../../src/Application/Properties/Rooms/Commands/UpdateRoom/UpdateRoomCommandHandler.cs) |
 | F32 | [src/Application/Properties/Rooms/Commands/UpdateRoom/UpdateRoomCommandValidator.cs](../../../src/Application/Properties/Rooms/Commands/UpdateRoom/UpdateRoomCommandValidator.cs) |
 | F33 | [src/Application/Properties/Rooms/Queries/GetRoom/GetRoomQueryHandler.cs](../../../src/Application/Properties/Rooms/Queries/GetRoom/GetRoomQueryHandler.cs) |
-| F34 | [src/Application/Properties/Rooms/RoomMutationAccess.cs](../../../src/Application/Properties/Rooms/RoomMutationAccess.cs) |
+| F34 | `src/Application/Properties/Rooms/RoomMutationAccess.cs` (since removed) |
 | F35 | [src/Application/Users/Commands/CreateUserAccount/CreateUserAccountCommandHandler.cs](../../../src/Application/Users/Commands/CreateUserAccount/CreateUserAccountCommandHandler.cs) |
 | F36 | [src/Application/Users/Commands/CreateUserAccount/CreateUserAccountCommandValidator.cs](../../../src/Application/Users/Commands/CreateUserAccount/CreateUserAccountCommandValidator.cs) |
 | F37 | [src/Application/Users/Commands/SetUserAccountStatus/SetUserAccountStatusCommandHandler.cs](../../../src/Application/Users/Commands/SetUserAccountStatus/SetUserAccountStatusCommandHandler.cs) |
 | F38 | [src/Application/Users/Support/UserAccountDocuments.cs](../../../src/Application/Users/Support/UserAccountDocuments.cs) |
 | F39 | [src/Application/Users/Support/UserAccountErrors.cs](../../../src/Application/Users/Support/UserAccountErrors.cs) |
-| F40 | [src/Application/Users/Support/UserAccountMutationRunner.cs](../../../src/Application/Users/Support/UserAccountMutationRunner.cs) |
+| F40 | `src/Application/Users/Support/UserAccountMutationRunner.cs` (since removed) |
 | F41 | [src/Application/Users/Support/UserAccountPolicy.cs](../../../src/Application/Users/Support/UserAccountPolicy.cs) |
 | F42 | [src/Application/Users/Support/UserAccountValidationRules.cs](../../../src/Application/Users/Support/UserAccountValidationRules.cs) |
-| F43 | [src/Infrastructure/Identity/Access/AccessService.AccountCreation.cs](../../../src/Infrastructure/Identity/Access/AccessService.AccountCreation.cs) |
-| F44 | [src/Infrastructure/Identity/Access/AccessService.Assignments.cs](../../../src/Infrastructure/Identity/Access/AccessService.Assignments.cs) |
-| F45 | [src/Infrastructure/Identity/Access/AccessService.Reset.cs](../../../src/Infrastructure/Identity/Access/AccessService.Reset.cs) |
-| F46 | [src/Infrastructure/Identity/Access/AccessService.Roles.cs](../../../src/Infrastructure/Identity/Access/AccessService.Roles.cs) |
-| F47 | [src/Infrastructure/Identity/Access/AccessService.cs](../../../src/Infrastructure/Identity/Access/AccessService.cs) |
-| F48 | [src/Infrastructure/Identity/Access/RoleOutcomeTranslator.cs](../../../src/Infrastructure/Identity/Access/RoleOutcomeTranslator.cs) |
+| F43 | `src/Infrastructure/Identity/Access/AccessService.AccountCreation.cs` (since removed) |
+| F44 | `src/Infrastructure/Identity/Access/AccessService.Assignments.cs` (since removed) |
+| F45 | `src/Infrastructure/Identity/Access/AccessService.Reset.cs` (since removed) |
+| F46 | `src/Infrastructure/Identity/Access/AccessService.Roles.cs` (since removed) |
+| F47 | `src/Infrastructure/Identity/Access/AccessService.cs` (since removed) |
+| F48 | `src/Infrastructure/Identity/Access/RoleOutcomeTranslator.cs` (since removed) |
 | F49 | [src/Infrastructure/Identity/Roles/ProtectedRoleValidator.cs](../../../src/Infrastructure/Identity/Roles/ProtectedRoleValidator.cs) |
 | F50 | [src/Infrastructure/Identity/Users/IdentityOutcomeTranslator.cs](../../../src/Infrastructure/Identity/Users/IdentityOutcomeTranslator.cs) |
 | F51 | [src/Infrastructure/Identity/Users/IdentityService.cs](../../../src/Infrastructure/Identity/Users/IdentityService.cs) |
 | F52 | [src/Infrastructure/Identity/Users/UserAccountStore.cs](../../../src/Infrastructure/Identity/Users/UserAccountStore.cs) |
 | F53 | [src/Web/Endpoints/Users.cs](../../../src/Web/Endpoints/Users.cs) |
-| F54 | [src/Web/Infrastructure/ApiProblemDetailsDefaults.cs](../../../src/Web/Infrastructure/ApiProblemDetailsDefaults.cs) |
+| F54 | [src/Web/Infrastructure/Errors/ApiProblemDetailsDefaults.cs](../../../src/Web/Infrastructure/Errors/ApiProblemDetailsDefaults.cs) |
 
 ## Shared factory and stale-guard consumer trace
 

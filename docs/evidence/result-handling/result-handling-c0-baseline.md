@@ -16,7 +16,7 @@
 - **Checkpoint:** C0 baseline collection complete; PostgreSQL execution is environment-blocked.
 - **Runtime status:** Existing exception-driven behavior remains implemented. C1–C5 outcomes and the corrections below are not implemented by C0.
 - **Starting working tree:** Modified `README.md` and untracked `docs/archive/plans/result-handling-refactor-plan.md`, both from the agreed planning work; preserved.
-- **Authority:** [Implementation checklist](../../archive/plans/result-handling-refactor-plan.md), [coding standard](../../development/coding-standard.md), and [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration).
+- **Authority:** [Implementation checklist](../../archive/plans/result-handling-refactor-plan.md), [coding standard](../../development/coding-standard.md), and [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--property-role-chỉnh-sửa-được-và-ủy-quyền-quản-trị).
 
 ## 1. Captured artifacts and evidence limits
 

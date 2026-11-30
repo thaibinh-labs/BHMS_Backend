@@ -10,7 +10,7 @@
 
 > Completed for the recorded scope. Use current guidance from the [documentation index](../../README.md); deferred checks remain deferred. Historical execution records below were not rerun.
 
-This document is the current backend authorization plan. [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration) and [MG-06](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md) define the business target. DEC-073 remains historical. Earlier global staff multi-role unions, fixed StaffRole proposals, locked mappings, and Owner-only property administration are superseded.
+This document is the current backend authorization plan. [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--property-role-chỉnh-sửa-được-và-ủy-quyền-quản-trị) and [MG-06](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md) define the business target. DEC-073 remains historical. Earlier global staff multi-role unions, fixed StaffRole proposals, locked mappings, and Owner-only property administration are superseded.
 
 Reporting, frontend/navigation, hierarchy descendants, Tenant/Contract/financial business features and production data conversion are outside this change. Existing deferred Stage 2 hierarchy checks remain open. Permission resolution for audit/sensitive-read keys is implemented here; that does not establish future audit/Tenant HTTP workflows.
 

@@ -5,7 +5,7 @@
 | Type | plan |
 | Status | complete |
 | Owner | Backend engineering / Application mutation execution |
-| Authority | [Repository instructions](../../../AGENTS.md); agreed handler consolidation and no-currentVersion scope; [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration); [User, permission and audit specification](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md) |
+| Authority | [Repository instructions](../../../AGENTS.md); agreed handler consolidation and no-currentVersion scope; [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--property-role-chỉnh-sửa-được-và-ủy-quyền-quản-trị); [User, permission and audit specification](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md) |
 | Last reviewed | 2026-10-20 (C1–C5 completed; acceptance in C5 evidence) |
 
 ## 1. Outcome and boundaries
