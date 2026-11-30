@@ -186,6 +186,11 @@ public sealed class ChargeTests : TestBase
 
         var contract = await ChargesAsync(arranged);
         contract.GetProperty("blockers").GetArrayLength().ShouldBe(0);
+        contract.GetProperty("actualEndDate").ValueKind.ShouldBe(JsonValueKind.Null);
+        // Only the correction is official, and its id is what a next correction needs.
+        var official = contract.GetProperty("usages").EnumerateArray().ShouldHaveSingleItem();
+        official.GetProperty("id").GetGuid().ShouldNotBe(usageId);
+        official.GetProperty("quantity").GetInt64().ShouldBe(2);
         var electricity = ChargeOf(contract, "DIEN");
         electricity.GetProperty("quantity").GetInt64().ShouldBe(45);
         electricity.GetProperty("amount").GetInt64().ShouldBe(45 * 3500);
@@ -429,6 +434,9 @@ public sealed class ChargeTests : TestBase
             body.GetProperty("status").GetString().ShouldBe("open");
             var own = body.GetProperty("contracts")[0];
             own.GetProperty("finalized").GetBoolean().ShouldBeTrue();
+            own.GetProperty("actualEndDate")
+                .GetString()
+                .ShouldBe($"{s_lastStart.AddDays(10):yyyy-MM-dd}");
             ChargeOf(own, "DIEN").GetProperty("quantity").GetInt64().ShouldBe(20);
             ChargeOf(own, "NET").GetProperty("chargeableDays").GetInt32().ShouldBe(10);
         }

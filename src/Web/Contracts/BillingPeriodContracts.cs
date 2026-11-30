@@ -139,11 +139,15 @@ public sealed record ContractChargesResponse(
     string ContractCode,
     Guid RoomId,
     string RoomCode,
+    DateOnly? ActualEndDate,
     bool Finalized,
     long Total,
     IReadOnlyList<ChargeLineResponse> Charges,
-    IReadOnlyList<ChargeBlockerResponse> Blockers
+    IReadOnlyList<ChargeBlockerResponse> Blockers,
+    IReadOnlyList<ContractUsageResponse> Usages
 );
+
+public sealed record ContractUsageResponse(Guid Id, Guid ServiceId, long Quantity);
 
 public sealed record PeriodChargesResponse(
     Guid BillingPeriodId,

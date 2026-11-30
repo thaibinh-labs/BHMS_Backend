@@ -42,15 +42,20 @@ public sealed record ChargeLineDto(
 
 public sealed record ChargeBlockerDto(Guid ServiceId, string ServiceCode, string Code);
 
+/// <summary>The official usage of a service, so a quantity can be corrected.</summary>
+public sealed record ContractUsageDto(Guid Id, Guid ServiceId, long Quantity);
+
 public sealed record ContractChargesDto(
     Guid ContractId,
     string ContractCode,
     Guid RoomId,
     string RoomCode,
+    DateOnly? ActualEndDate,
     bool Finalized,
     long Total,
     IReadOnlyList<ChargeLineDto> Charges,
-    IReadOnlyList<ChargeBlockerDto> Blockers
+    IReadOnlyList<ChargeBlockerDto> Blockers,
+    IReadOnlyList<ContractUsageDto> Usages
 );
 
 public sealed record PeriodChargesDto(

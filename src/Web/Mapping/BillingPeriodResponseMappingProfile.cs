@@ -26,6 +26,7 @@ public sealed class BillingPeriodResponseMappingProfile : Profile
         CreateMap<ChargeSegmentDto, ChargeSegmentResponse>();
         CreateMap<ChargeLineDto, ChargeLineResponse>();
         CreateMap<ChargeBlockerDto, ChargeBlockerResponse>();
+        CreateMap<ContractUsageDto, ContractUsageResponse>();
         CreateMap<ContractChargesDto, ContractChargesResponse>();
         CreateMap<PeriodChargesDto, PeriodChargesResponse>();
         CreateMap<FinalizedChargeDto, FinalizedChargeResponse>();

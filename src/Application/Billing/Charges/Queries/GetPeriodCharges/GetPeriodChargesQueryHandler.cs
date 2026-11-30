@@ -62,10 +62,12 @@ public sealed class GetPeriodChargesQueryHandler(IApplicationDbContext context)
                         subject.ContractCode,
                         subject.Contract.RoomId,
                         rooms[subject.Contract.RoomId],
+                        subject.Contract.ActualEndDate,
                         true,
                         final.Sum(charge => charge.Amount),
                         final,
-                        []
+                        [],
+                        subject.UsageRecords
                     );
                 }
                 var result = inputs.Calculate(subject);
@@ -77,6 +79,7 @@ public sealed class GetPeriodChargesQueryHandler(IApplicationDbContext context)
                     subject.ContractCode,
                     subject.Contract.RoomId,
                     rooms[subject.Contract.RoomId],
+                    subject.Contract.ActualEndDate,
                     false,
                     charges.Sum(charge => charge.Amount),
                     charges,
@@ -86,7 +89,8 @@ public sealed class GetPeriodChargesQueryHandler(IApplicationDbContext context)
                             codes[blocker.ServiceId],
                             blocker.Code
                         ))
-                        .ToList()
+                        .ToList(),
+                    subject.UsageRecords
                 );
             })
             .ToList();

@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) sections 13.5, 13.7 and 13.8; [MG-05 specification](../../../../BHMS_Specifications/01-domain/invoice-payment-debt-specification.md) section 13.2; DEC-088, DEC-089, DEC-091 and DEC-092 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-30 (slices F and G implemented: usage, calculation, preview and finalization) |
+| Last reviewed | 2026-11-30 (slices F and G implemented; the charges list each Contract's end date and usages for the billing screens) |
 
 Covers service usage, the arrears charges of a period and their finalization. Periods and readings are in the
 [billing period contract](billing-period-contract.md); prices in the
@@ -70,8 +70,10 @@ one is `409 duplicate_resource`. Correct: `quantity` and `reason`; the old usage
 ### Charges
 
 `billingPeriodId`, `code`, `status`, `blockerCount`, `total` and `contracts`, each with
-`contractId`, `contractCode`, `roomId`, `roomCode`, `finalized`, `total`, `charges` and
-`blockers`.
+`contractId`, `contractCode`, `roomId`, `roomCode`, `actualEndDate` (null while the Contract runs;
+an ended Contract not yet `finalized` can be finalized on its own), `finalized`, `total`, `charges`,
+`blockers` and `usages` (the official usage of each service: `id`, the one to correct,
+`serviceId` and `quantity`).
 
 Each charge: `serviceId`, `serviceCode`, `seriesId`, `versionId`, `method`, `quantity` (units,
 occupant days, usage or 1), `unitPrice`, `fixedAmount`, `amount`, `chargeableDays`, `daysInMonth`,

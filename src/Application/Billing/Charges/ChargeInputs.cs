@@ -11,7 +11,8 @@ public sealed record ChargeSubject(
     ChargeContract Contract,
     string ContractCode,
     IReadOnlyList<ChargePolicy> Policies,
-    IReadOnlyDictionary<Guid, long> Usages
+    IReadOnlyDictionary<Guid, long> Usages,
+    IReadOnlyList<ContractUsageDto> UsageRecords
 );
 
 /// <summary>
@@ -149,6 +150,7 @@ public sealed class ChargeInputs
                 var own = assignments
                     .Where(assignment => assignment.ContractId == contract.Id)
                     .ToList();
+                var ownUsages = usages.Where(usage => usage.ContractId == contract.Id).ToList();
                 var policies = services
                     .Select(service =>
                     {
@@ -175,9 +177,14 @@ public sealed class ChargeInputs
                     ToChargeContract(contract),
                     contract.Code,
                     policies,
-                    usages
-                        .Where(usage => usage.ContractId == contract.Id)
-                        .ToDictionary(usage => usage.ServiceId, usage => usage.Quantity)
+                    ownUsages.ToDictionary(usage => usage.ServiceId, usage => usage.Quantity),
+                    ownUsages
+                        .Select(usage => new ContractUsageDto(
+                            usage.Id,
+                            usage.ServiceId,
+                            usage.Quantity
+                        ))
+                        .ToList()
                 );
             })
             .ToList();
