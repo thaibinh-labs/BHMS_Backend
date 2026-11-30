@@ -5,7 +5,7 @@
 | Type | plan |
 | Status | draft |
 | Owner | Binh Vo |
-| Authority | MG-04 (`01-domain/meter-service-specification.md`, section 13), MG-03 (`01-domain/contract-deposit-specification.md`, section 15), MG-05 (`01-domain/invoice-payment-debt-specification.md`, section 13), DEC-088 and DEC-089 (Accepted 2026-11-30), DEC-090 (checkpoint 5.1 authorized 2026-11-30); [backend strategy](backend-implementation-strategy.md); [Stage 4 plan](stage-4-implementation-plan.md) |
+| Authority | MG-04 (`01-domain/meter-service-specification.md`, section 13), MG-03 (`01-domain/contract-deposit-specification.md`, section 15), MG-05 (`01-domain/invoice-payment-debt-specification.md`, section 13), DEC-088 and DEC-089 (Accepted 2026-11-30), DEC-090 (checkpoint 5.1 authorized 2026-11-30), DEC-091 (Room Meters and fixed prices only in P1, checkpoint 5.2 authorized 2026-11-30); [backend strategy](backend-implementation-strategy.md); [Stage 4 plan](stage-4-implementation-plan.md) |
 | Last reviewed | 2026-11-30 (documentation review only; no code or tests run) |
 
 Covers the backend, with the frontend changes each slice forces. Stage 5 produces finalized
@@ -17,7 +17,7 @@ belong to Stage 6 (MG-05).
 | # | Item | Why |
 | --- | --- | --- |
 | 0.1 | Merge the DEC-088 and DEC-089 spec changes into `main` of `BHMS_Specifications` | The rules this plan follows exist only as local edits |
-| 0.2 | An authorization decision for each checkpoint. Checkpoint 5.1 authorized by DEC-090 on 2026-11-30; 5.2 and 5.3 still need one | DEC-088 and DEC-089 record rules only |
+| 0.2 | An authorization decision for each checkpoint. Checkpoint 5.1 authorized by DEC-090 and 5.2 by DEC-091, both on 2026-11-30; 5.3 still needs one | DEC-088 and DEC-089 record rules only |
 | 0.3 | ~~Answer the business questions in section 5~~ Done 2026-11-30 | Q1 and Q2 shape slices B and C |
 | 0.4 | Refresh the stale status in the [backend strategy](backend-implementation-strategy.md) and the [Stage 4 traceability](../traceability/stage-4-traceability.md) | Both still describe Stage 3.1 and Stage 4 as unfinished |
 
@@ -43,7 +43,7 @@ The [Stage 4 rules](stage-4-implementation-plan.md#1-working-rules) apply. In ad
 | 5.1 | C. Handover readings | `move_in` on activation and move-in, `move_out` on closure, inside the Contract transaction | B | AC-MG04-009 |
 | 5.2 | D. Services and policy versions | ServiceDefinition, policy series, versions, default series | Stage 4 | AC-MG04-003 |
 | 5.2 | E. Contract assignments | Per-Contract series or `not_applicable` from a period; resolver | D | REQ-CONTRACT-006 |
-| 5.3 | F. Calculator and preview | ServiceUsage, the calculator, period preview with blockers | B, C, E | AC-MG04-004/005/007/008 |
+| 5.3 | F. Calculator and preview | ServiceUsage, the calculator, period preview with blockers | B, C, E | AC-MG04-005/007 |
 | 5.3 | G. Finalization | Contract-level finalization, period finalization, locks, finalized-charge reads for Stage 6 | F | AC-MG04-006, AC-E2E-003 (charge part) |
 
 Each repository (backend, frontend, specifications) works on one branch, `feat/meter-service`, cut from `main` on 2026-11-30, with one commit per slice. Order: A, B, C, then D and E (D may start in parallel with A), then F, G. Slice C changes Stage 4
@@ -59,7 +59,7 @@ The capabilities `billing.read` and `billing.manage` already exist and are grant
 
 ### A. Meters
 
-- **Domain:** `Meter` (code unique in the Property, optional serial unique among active Meters, utility `electricity` or `water`, unit derived from the utility, status `active`, `inactive`, `replaced`, `ReplacedByMeterId`), `MeterCoverage` (Room ids, same Property). A Room has at most one active Room Meter and at most one active master Meter per utility (Q1). Coverage is fixed at creation, because creation records the `initial` reading.
+- **Domain:** `Meter` (one Room, code unique in the Property, optional serial unique among active Meters, utility `electricity` or `water`, unit derived from the utility, status `active`, `inactive`, `replaced`, `ReplacesMeterId`). A Room has at most one active Meter per utility. The Room is fixed at creation, because creation records the `initial` reading. Master Meters are outside P1 (DEC-091).
 - **Domain:** `MeterReading` (Meter, context, reading date, value as non-negative integer, status `official` or `superseded`, `SupersededById`, reason, optional `BillingPeriodId` for `periodic`, optional `ContractId` for `move_in` and `move_out`, optional replacement link).
 - **Application:** `CreateMeter` (with the `initial` reading, `Idempotency-Key` required as in DEC-080), `UpdateMeter` (code, serial, note), `DeactivateMeter` (refused while an open period or a policy needs it), `ReactivateMeter` (no active-Meter conflict), `ReplaceMeter` (old `replacement_out` and new `replacement_in` on the same date, same utility, unit and coverage, old Meter `replaced`, one transaction), `SearchMeters` (code, serial, Room, utility, status), `GetMeter` (coverage, readings, replacement chain).
 - **Audit:** create, deactivate, reactivate and replace are sensitive actions.
@@ -69,13 +69,13 @@ The capabilities `billing.read` and `billing.manage` already exist and are grant
 
 - **Domain:** `BillingPeriod` (Property, code `YYYY-MM`, start, end, status `open` or `finalized`, `Version`). The first period may start mid-month; each next period starts the day after the previous end.
 - **Application:** `OpenBillingPeriod` (first one takes a start date; later ones are the next month only, once its start date has arrived), `GetReadingSheet` (every Meter whose periodic reading is required, its previous official value and a consumption preview), `RecordPeriodicReadings` (bulk: valid rows saved in one transaction, each invalid row returned with its Meter and reason), `CorrectReading` (new reading with reason; the old one `superseded`; refused when the period is finalized or a finalized charge uses it), `SearchReadings`.
-- **Rules:** reading date within 5 days of the period end; the value is not below the previous official value of the same Meter; one official periodic reading per Meter and period; a periodic reading of period N may not be dated after a handover reading of period N+1 on the same Meter; until checkpoint 5.3, the sheet lists every active Meter covering a Room with a Contract in the period and flags the missing ones (DEC-090); the policy-based required set of DEC-088 (Room Meter when a Contract in the period needs it, master Meter when a Contract uses a master policy) takes effect with finalization in slice G.
+- **Rules:** reading date within 5 days of the period end; the value is not below the previous official value of the same Meter; one official periodic reading per Meter and period; a periodic reading of period N may not be dated after a handover reading of period N+1 on the same Meter; until checkpoint 5.3, the sheet lists every active Meter covering a Room with a Contract in the period and flags the missing ones (DEC-090); the policy-based required set of DEC-088 (a Room Meter when a Contract in the period uses `metered_room`) takes effect with finalization in slice G.
 - **Concurrency:** the period row is the lock point. Reading writes and finalization both check the period `Version` in their transaction.
 - **Tests:** AC-MG04-001 (100 then 145 gives 45; 99 refused), bulk partial save, supersede chain, finalized-period refusal.
 
 ### C. Handover readings
 
-- **Contract change:** `ActivateContractCommand` (when it has a move-in date), `ConfirmMoveInCommand` and `CloseContractCommand` get `Readings: [{ MeterId, Value }]`. The handler works out the required set (move-in: active Room Meters of the Room; closure of a Contract that moved in: every active Meter covering the Room, master included) and refuses a missing, extra or lower reading with a validation error naming the Meter. Readings are written in the same `MutationExecutor` transaction as the Contract, Occupancy and Room change.
+- **Contract change:** `ActivateContractCommand` (when it has a move-in date), `ConfirmMoveInCommand` and `CloseContractCommand` get `Readings: [{ MeterId, Value }]`. The handler works out the required set (move-in: active Room Meters of the Room; closure of a Contract that moved in: the same Meters) and refuses a missing, extra or lower reading with a validation error naming the Meter. Readings are written in the same `MutationExecutor` transaction as the Contract, Occupancy and Room change.
 - **Rules:** a handover reading dated in a finalized period is refused, so a back-dated move-in or closure into a finalized period fails; a `move_out` and a `move_in` on the same Meter and day must be equal; a Room with no Meter needs no readings, so existing behavior holds.
 - **Docs:** update `docs/integration/contracts/contract-contract.md` and the Contract detail response (the Meters that will be required, so the screen can ask for them).
 - **Frontend:** activation, move-in and closure dialogs ask for one value per required Meter, showing the previous value. Same PR timing as the backend.
@@ -83,8 +83,8 @@ The capabilities `billing.read` and `billing.manage` already exist and are grant
 
 ### D. Services and policy versions
 
-- **Domain:** `ServiceDefinition` (Property, code unique in the Property, name, category `electricity`, `water` or `other`, active flag). `ServicePolicySeries` (service, name, timing `prepaid` or `arrears`, `IsDefault`; exactly one default per service). `ServicePolicyVersion` (series, start period `YYYY-MM`, method, unit price, fixed amount, tiers, free allowance, status `draft`, `active`, `cancelled`, `FirstUsedAt`).
-- **Rules:** a prepaid series only takes `fixed_per_room`, `fixed_per_person`, `included` or `not_applicable` versions; metered methods need an `electricity` or `water` service; tiers are contiguous and ascending, the last may be open-ended; `tiered_metered` is for Room Meters only; amounts are non-negative.
+- **Domain:** `ServiceDefinition` (Property, code unique in the Property, name, category `electricity`, `water` or `other`; at most one electricity and one water service per Property). `ServicePolicySeries` (service, name, timing `prepaid` or `arrears` fixed at creation, `IsDefault`; exactly one default per service, created with the service). `ServicePolicyVersion` (series, start month `YYYY-MM`, method, unit price or fixed amount, status `draft`, `active`, `cancelled`).
+- **Rules (DEC-091):** P1 methods are `metered_room`, `fixed_per_room`, `fixed_per_person`, `quantity`, `included` and `not_applicable`; `metered_room` is for electricity and water, `quantity` for other services; a prepaid series only takes fixed, `included` or `not_applicable` versions; amounts are non-negative. Tiered prices and free allowances are outside P1.
 - **Version rule (DEC-088):** a version has a start period and no end. A period uses the active version with the latest start not after it. Draft and active versions are editable, with reason and audit, until first use; then immutable. An unused active version can be cancelled. A new version may start at any period in which the series has no finalized (or, from Stage 6, issued) amount.
 - **Application:** service create and update, series create and update, `SetDefaultSeries`, version create, update, publish and cancel, `ResolvePolicy` (series and version for a Contract, service and period).
 - **Audit:** publish, cancel, edit of an active version, default change.
@@ -101,13 +101,11 @@ The capabilities `billing.read` and `billing.manage` already exist and are grant
 - **ServiceUsage:** `RecordServiceUsage` per Contract, service and period (non-negative integer), corrected by a new record with reason while the period is open. Missing usage counts as 0.
 - **Calculator (pure domain service):** input is the period, the Contract's stays and chargeable days, resolved policies, official readings and usages; output is one charge per Contract and arrears service with a breakdown. It covers:
   - Room Meter segments between consecutive official readings inside the stay; vacant consumption left unallocated.
-  - Replacement inside the period: segment sum per Meter, tiers on the sum.
-  - Master Meter: one segment per pair of consecutive official readings; segment amount split by occupant-days or room-days; `planned` stays excluded; a segment with no eligible days stays unallocated and is reported; residual by Room code ascending.
+  - Replacement inside the period: segment sum per Meter, times the unit price.
   - Fixed arrears charges prorated by chargeable days or occupant-days over the days of the month.
-  - Free allowance prorated by stay days, rounded down.
   - `included` as a zero charge with an explanation; `not_applicable` produces nothing.
-- **Preview:** `GetPeriodCharges` computes on read and returns each charge with its breakdown, plus blockers grouped by Room and service (missing reading, no version, Room Meter missing for `metered_room`, master Meter missing for a master method).
-- **Tests:** golden unit tests for every method and for AC-MG04-004, 005, 007 and 008, including the December example in MG-05 section 13.6 inputs; rounding conservation (allocated total equals segment amount) over generated cases.
+- **Preview:** `GetPeriodCharges` computes on read and returns each charge with its breakdown, plus blockers grouped by Room and service (missing reading, no version, Room Meter missing for `metered_room`).
+- **Tests:** golden unit tests for every method and for AC-MG04-005 and 007, including the December example in MG-05 section 13.6 inputs. AC-MG04-004 and 008 are `[Future P2]` (DEC-091).
 
 ### G. Finalization
 
@@ -128,7 +126,7 @@ Answered by the owner on 2026-11-30 and recorded in MG-04 sections 13.2 and 13.4
 
 | # | Question | Answer |
 | --- | --- | --- |
-| Q1 | May a Room be covered by more than one active master Meter of the same utility? | No. One master Meter per utility per Room, otherwise the charge source is ambiguous. Enforced in slice A |
+| Q1 | May a Room be covered by more than one active master Meter of the same utility? | No. Superseded by DEC-091: master Meters are outside P1 and a Room has one active Meter per utility |
 | Q2 | May a move-in or closure be back-dated into a finalized period? | No. It would add a reading to a finalized period; the correction goes through Stage 6 adjustment. Enforced in slice C |
 | Q3 | When may the next period be opened? | Once its start date has arrived. Enforced in slice B |
 
@@ -136,9 +134,9 @@ Answered by the owner on 2026-11-30 and recorded in MG-04 sections 13.2 and 13.4
 
 | # | Item | Needed before |
 | --- | --- | --- |
-| 1 | Error codes for the new conflicts (finalized period, used version, missing handover reading) | Each slice contract doc |
+| 1 | ~~Error codes for the new conflicts~~ Settled: the shared codes of the API error contract cover them | Each slice contract doc |
 | 2 | Breakdown shape stored with a finalized charge (JSON column or child rows) | Slice G |
-| 3 | Whether `FirstUsedAt` lives on versions and assignments or is derived from finalized charges | Slice D |
+| 3 | Whether "used" lives on versions and assignments or is derived from finalized charges. Nothing is finalized before slice G, so slices D and E keep every version editable | Slice G |
 
 ## 7. Verification
 
