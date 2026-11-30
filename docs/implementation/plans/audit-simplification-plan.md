@@ -1,8 +1,12 @@
 # Audit Redesign Plan
 
-| Field | Value |
+| Metadata | Value |
 | --- | --- |
-| Status | Delivered 2026-11-29; approved by the owner on 2026-11-27 |
+| Type | plan |
+| Status | complete |
+| Owner | Binh Vo |
+| Authority | [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền); [access simplification plan](access-simplification-plan.md) |
+| Last reviewed | 2026-11-29 (delivered; approved by the owner on 2026-11-27) |
 | Parent plan | [Access simplification](access-simplification-plan.md), group 9 |
 | Design | Pipeline recording with declarative change capture (option B + C below), chosen by the owner on 2026-11-26 |
 | Scope | Audit writing and reading in Application, Infrastructure and Web; `docs/integration/audit/audit-read-api-contract.md`; `docs/architecture/audit-*.md` |

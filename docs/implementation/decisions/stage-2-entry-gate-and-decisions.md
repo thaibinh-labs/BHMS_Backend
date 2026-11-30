@@ -127,7 +127,7 @@ locations. Global Owner, delegated access and Audit boundaries are unchanged. Se
 
 ## Paired Room location amendment (2026-10-30)
 
-The user-approved [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location)
+The user-approved [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#amendment-được-duyệt--2026-10-30-vị-trí-room-theo-cặp)
 supersedes building-only Room locations. Create/update accepts either neither location ID or both
 non-empty IDs. Domain and request validation enforce the pair; PostgreSQL enforces matching
 nullability through a forward migration. Existing scoped foreign keys and mutation/lifecycle

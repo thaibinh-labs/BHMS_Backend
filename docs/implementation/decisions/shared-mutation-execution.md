@@ -5,7 +5,7 @@
 | Type | decision |
 | Status | accepted |
 | Owner | Binh Vo |
-| Authority | [Repository instructions](../../../AGENTS.md); user-approved [implementation plan](../../archive/plans/shared-mutation-execution-plan.md); [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration); [User, permission and audit specification](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md) |
+| Authority | [Repository instructions](../../../AGENTS.md); user-approved [implementation plan](../../archive/plans/shared-mutation-execution-plan.md); [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--property-role-chỉnh-sửa-được-và-ủy-quyền-quản-trị); [User, permission and audit specification](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md) |
 | Last reviewed | 2026-10-20 (C5 backend acceptance complete; limits recorded in evidence) |
 
 ## Context and authority

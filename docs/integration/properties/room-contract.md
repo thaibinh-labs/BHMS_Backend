@@ -28,7 +28,7 @@
 All selected ancestors must be active for either initial status, following `WF-ROOM-001`.
 Rooms are independent under a Property (both location IDs null), or select both Building and Floor.
 Building-only and Floor-only values are rejected on create and update under the approved
-[DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location).
+[DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#amendment-được-duyệt--2026-10-30-vị-trí-room-theo-cặp).
 The pair rule reports `FloorId`; empty UUID errors retain their corresponding ID field.
 Request IDs select resources; they never prove authorization or branch ownership.
 

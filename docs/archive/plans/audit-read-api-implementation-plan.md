@@ -25,7 +25,7 @@ Deliver secure audit-history reads for a central viewer and contextual resource/
 Business authority:
 
 - [MG-06: User, Permission and Audit](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md): `REQ-AUDIT-001`–`009`, `REQ-PERM-005/012`, `BR-PERM-003/007/010`, and `WF-AUDIT-002`.
-- [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration): current contextual role/grant authority.
+- [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--property-role-chỉnh-sửa-được-và-ủy-quyền-quản-trị): current contextual role/grant authority.
 - [MG-07 NFR](../../../../BHMS_Specifications/02-reports/dashboard-reports-nfr-specification.md): bounded pagination, scoped reads, and no invented numeric latency SLA.
 - Repository contracts: [audit foundation](../../architecture/audit-core-implementation.md), [authorization](../../integration/access/property-authorization.md), [API errors](../../integration/api-error-contract.md), [coding standard](../../development/coding-standard.md), [testing](../../development/testing-strategy.md), and [migrations](../../operations/database-migrations.md).
 

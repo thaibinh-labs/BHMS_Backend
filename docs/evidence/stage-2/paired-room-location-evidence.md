@@ -5,7 +5,7 @@
 | Type | evidence |
 | Status | historical |
 | Owner | Binh Vo |
-| Authority | [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#approved-amendment--2026-10-30-paired-room-location); [Room contract](../../integration/properties/room-contract.md) |
+| Authority | [DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#amendment-được-duyệt--2026-10-30-vị-trí-room-theo-cặp); [Room contract](../../integration/properties/room-contract.md) |
 | Last reviewed | 2026-10-30 (implementation and verification in this development checkout) |
 
 ## Change and baseline

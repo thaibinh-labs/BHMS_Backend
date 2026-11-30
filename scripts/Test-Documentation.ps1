@@ -145,11 +145,19 @@ function Resolve-LocalLink([string] $Source, [string] $Url) {
     return $target
 }
 
+# Files git ignores (local review output, coverage) are never published, so they are not checked.
+$ignored = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+try {
+    $gitIgnored = @(git -C $root ls-files --others --ignored --exclude-standard -- docs 2>$null)
+    if ($LASTEXITCODE -eq 0) { foreach ($path in $gitIgnored) { [void] $ignored.Add([IO.Path]::GetFullPath((Join-Path $root $path))) } }
+}
+catch { }
+
 if (-not (Test-Path -LiteralPath $docs -PathType Container)) {
     $problems.Add('Required docs directory is missing')
     $pages = @()
 }
-else { $pages = @(Get-ChildItem -LiteralPath $docs -Recurse -File -Filter '*.md') }
+else { $pages = @(Get-ChildItem -LiteralPath $docs -Recurse -File -Filter '*.md' | Where-Object { -not $ignored.Contains($_.FullName) }) }
 
 $indexTargets = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $indexPath = Join-Path $docs 'README.md'
@@ -223,7 +231,7 @@ foreach ($file in $files) {
     }
 }
 foreach ($artifact in @(Get-ChildItem -LiteralPath $docs -Recurse -File -ErrorAction SilentlyContinue)) {
-    if ($artifact.FullName -ne $indexPath -and -not $indexTargets.Contains($artifact.FullName)) {
+    if ($artifact.FullName -ne $indexPath -and -not $ignored.Contains($artifact.FullName) -and -not $indexTargets.Contains($artifact.FullName)) {
         $problems.Add("docs/README.md: unindexed document/artifact: $([IO.Path]::GetRelativePath($docs, $artifact.FullName))")
     }
 }

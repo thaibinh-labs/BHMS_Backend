@@ -5,7 +5,7 @@
 | Type | plan |
 | Status | complete |
 | Owner | Audit / Application metadata, Infrastructure reads, and Web contracts |
-| Authority | [Repository instructions](../../../AGENTS.md); [MG-06](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md); [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration); current source; user-directed scope reduction |
+| Authority | [Repository instructions](../../../AGENTS.md); [MG-06](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md); [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--property-role-chỉnh-sửa-được-và-ủy-quyền-quản-trị); current source; user-directed scope reduction |
 | Last reviewed | 2026-10-24 (C0-C4 completed; 973 affected-suite tests passed, including PostgreSQL acceptance) |
 
 ## 1. Outcome and scope decision

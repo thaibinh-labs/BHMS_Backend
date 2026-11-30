@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | Delivered 2026-11-29; approved by the owner on 2026-11-29 |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền); [access simplification plan](access-simplification-plan.md); owner decision of 2026-11-29 (this page, "Decisions") |
-| Last reviewed | 2026-11-29 (findings from the comparison with the frontend) |
+| Last reviewed | 2026-11-29 (approved by the owner and delivered the same day; findings from the comparison with the frontend) |
 
 With three fixed roles (DEC-087), the access API still returns data shaped for the configurable
 model: role rows with identifiers and versions, two capability lists that are always equal, and

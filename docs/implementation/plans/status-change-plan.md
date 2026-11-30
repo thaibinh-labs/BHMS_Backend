@@ -1,8 +1,12 @@
 # Status Change Plan
 
-| Field | Value |
+| Metadata | Value |
 | --- | --- |
-| Status | Delivered 2026-11-29; approved by the owner on 2026-11-29 |
+| Type | plan |
+| Status | complete |
+| Owner | Binh Vo |
+| Authority | [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền); [access simplification plan](access-simplification-plan.md) |
+| Last reviewed | 2026-11-29 (approved by the owner and delivered the same day) |
 | Parent plan | [Access simplification](access-simplification-plan.md); follows the [audit redesign](audit-simplification-plan.md) |
 | Scope | Status commands and routes of Property, Building, Floor, Room, Tenant and User accounts; their audit actions, contracts and tests; `AuditedAttribute`/`AuditedCommand` |
 | Created | 2026-11-29 |

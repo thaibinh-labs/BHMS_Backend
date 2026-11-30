@@ -124,7 +124,7 @@ Added **14 cases**:
 - [IdentityMessagePresentationTests](../../../tests/Infrastructure.UnitTests/Identity/IdentityMessagePresentationTests.cs): four cases covering en/vi-VN fallback, mixed PasswordMismatch
   and unknown errors, forwarding versus sanitization, exact keys, duplicate field messages, and
   existing credential/null audit metadata.
-- [ErrorMessagePresentationTests](../../../tests/Web.FunctionalTests/ErrorMessagePresentationTests.cs): seven status/title/code/type fallback cases, one existing-field
+- [ErrorMessagePresentationTests](../../../tests/Web.FunctionalTests/Errors/ErrorMessagePresentationTests.cs): seven status/title/code/type fallback cases, one existing-field
   precedence case, and two failed-login endpoint cases.
 - The login tests exercise the actual /api/v1/users/login route through the in-process production
   HTTP pipeline with a rejecting SignInManager test double. No actual credentials, account lookup,
