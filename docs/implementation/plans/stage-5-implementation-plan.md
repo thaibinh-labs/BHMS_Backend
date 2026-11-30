@@ -3,12 +3,14 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | draft |
+| Status | complete |
 | Owner | Binh Vo |
-| Authority | MG-04 (`01-domain/meter-service-specification.md`, section 13), MG-03 (`01-domain/contract-deposit-specification.md`, section 15), MG-05 (`01-domain/invoice-payment-debt-specification.md`, section 13), DEC-088 and DEC-089 (Accepted 2026-11-30), DEC-090 (checkpoint 5.1 authorized 2026-11-30), DEC-091 (Room Meters and fixed prices only in P1, checkpoint 5.2 authorized 2026-11-30); [backend strategy](backend-implementation-strategy.md); [Stage 4 plan](stage-4-implementation-plan.md) |
+| Authority | MG-04 (`01-domain/meter-service-specification.md`, section 13), MG-03 (`01-domain/contract-deposit-specification.md`, section 15), MG-05 (`01-domain/invoice-payment-debt-specification.md`, section 13), DEC-088 and DEC-089 (Accepted 2026-11-30), DEC-090 (checkpoint 5.1 authorized 2026-11-30), DEC-091 (Room Meters and fixed prices only in P1, checkpoint 5.2 authorized 2026-11-30), DEC-092 (checkpoint 5.3 authorized 2026-11-30); [backend strategy](backend-implementation-strategy.md); [Stage 4 plan](stage-4-implementation-plan.md) |
 | Last reviewed | 2026-11-30 (documentation review only; no code or tests run) |
 
-Covers the backend, with the frontend changes each slice forces. Stage 5 produces finalized
+Every slice below is implemented on `feat/meter-service`; the screens for Meters, periods,
+services and charges need their own frontend checkpoint. Covers the backend, with the frontend
+changes each slice forces. Stage 5 produces finalized
 charges for the services billed in arrears. It creates no Invoice, rent line or prepaid line; those
 belong to Stage 6 (MG-05).
 
@@ -17,7 +19,7 @@ belong to Stage 6 (MG-05).
 | # | Item | Why |
 | --- | --- | --- |
 | 0.1 | Merge the DEC-088 and DEC-089 spec changes into `main` of `BHMS_Specifications` | The rules this plan follows exist only as local edits |
-| 0.2 | An authorization decision for each checkpoint. Checkpoint 5.1 authorized by DEC-090 and 5.2 by DEC-091, both on 2026-11-30; 5.3 still needs one | DEC-088 and DEC-089 record rules only |
+| 0.2 | An authorization decision for each checkpoint. Checkpoints 5.1, 5.2 and 5.3 authorized by DEC-090, DEC-091 and DEC-092 on 2026-11-30 | DEC-088 and DEC-089 record rules only |
 | 0.3 | ~~Answer the business questions in section 5~~ Done 2026-11-30 | Q1 and Q2 shape slices B and C |
 | 0.4 | Refresh the stale status in the [backend strategy](backend-implementation-strategy.md) and the [Stage 4 traceability](../traceability/stage-4-traceability.md) | Both still describe Stage 3.1 and Stage 4 as unfinished |
 
@@ -135,8 +137,8 @@ Answered by the owner on 2026-11-30 and recorded in MG-04 sections 13.2 and 13.4
 | # | Item | Needed before |
 | --- | --- | --- |
 | 1 | ~~Error codes for the new conflicts~~ Settled: the shared codes of the API error contract cover them | Each slice contract doc |
-| 2 | Breakdown shape stored with a finalized charge (JSON column or child rows) | Slice G |
-| 3 | Whether "used" lives on versions and assignments or is derived from finalized charges. Nothing is finalized before slice G, so slices D and E keep every version editable | Slice G |
+| 2 | ~~Breakdown shape stored with a finalized charge~~ Settled: a `jsonb` column with days, segments and explanation | Slice G |
+| 3 | ~~Whether "used" lives on versions and assignments~~ Settled: derived from finalized charges and Contract finalization marks | Slice G |
 
 ## 7. Verification
 
