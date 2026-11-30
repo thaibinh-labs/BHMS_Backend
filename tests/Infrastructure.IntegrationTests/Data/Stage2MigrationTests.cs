@@ -63,7 +63,6 @@ public partial class DatabaseConnectivityTests
                     "Floors",
                     "Rooms",
                     "UserPropertyScopes",
-                    "UserPropertyGrants",
                 }
             )
             {

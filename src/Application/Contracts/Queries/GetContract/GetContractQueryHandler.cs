@@ -10,8 +10,7 @@ namespace BHMS_Backend.Application.Contracts.Queries.GetContract;
 
 public sealed class GetContractQueryHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IAccessReader accessService,
+    ICurrentAccess access,
     IMapper mapper
 ) : IRequestHandler<GetContractQuery, Result<ContractDto>>
 {
@@ -20,19 +19,6 @@ public sealed class GetContractQueryHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return Result<ContractDto>.Failure(ApplicationErrors.Unauthenticated());
-        }
-        var access = await accessService.GetPropertyAccessAsync(
-            userId,
-            request.PropertyId,
-            cancellationToken
-        );
-        if (access.IsFailure)
-        {
-            return Result<ContractDto>.Failure(access.Error);
-        }
         // The Property comes from the stored Contract, never from the client alone.
         var contract = await context
             .Contracts.AsNoTracking()
@@ -88,7 +74,7 @@ public sealed class GetContractQueryHandler(
                 .Select(blocker => blocker.Code)
                 .ToList()
             : [];
-        var canReadParticipants = access.Value.EffectiveCapabilities.Contains(
+        var canReadParticipants = access.Property.EffectiveCapabilities.Contains(
             Capabilities.ContractManage
         );
         var holder = contract.PrimaryHolder is { } primary ? tenants[primary.TenantId] : null;

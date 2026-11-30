@@ -13,7 +13,7 @@ namespace BHMS_Backend.Application.UnitTests.Audit;
 public sealed class AuditOutcomeTests
 {
     private readonly Guid _reader = Guid.NewGuid();
-    private readonly Guid _version = Guid.NewGuid();
+    private CurrentAccess _current = null!;
     private Mock<IAccessReader> _access = null!;
     private Mock<IAuditReadStore> _store = null!;
     private Mock<IAuditCursorCodec> _codec = null!;
@@ -26,21 +26,10 @@ public sealed class AuditOutcomeTests
         _access = new();
         _store = new(MockBehavior.Strict);
         _codec = new(MockBehavior.Strict);
-        _access
-            .Setup(value => value.GetAccessVersionAsync(_reader, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_version);
-        _access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    Capabilities.AuditRead,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new PropertyScope(true, new HashSet<Guid>()));
-        var user = new Mock<IUser>();
-        user.SetupGet(value => value.Id).Returns(_reader);
-        _readAccess = new(_access.Object, user.Object);
+        _current = new();
+        _current.SetUser(_reader);
+        _current.SetScope(new(true, new HashSet<Guid>()));
+        _readAccess = new(_current, _access.Object);
         _search = new(TimeProvider.System, _codec.Object);
     }
 
@@ -60,45 +49,12 @@ public sealed class AuditOutcomeTests
     [Test]
     public async Task NoAuditScopeShouldRejectWithoutReadingOrDecoding()
     {
-        _access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    Capabilities.AuditRead,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new PropertyScope(false, new HashSet<Guid>()));
+        _current.SetScope(new(false, new HashSet<Guid>()));
         var result = await Handler().Handle(new(Cursor: "invalid"), CancellationToken.None);
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
         result.Error.DenialReasonCode.ShouldBeNull();
         _codec.VerifyNoOtherCalls();
         _store.VerifyNoOtherCalls();
-    }
-
-    [Test]
-    public async Task RevisionChangeDuringReadShouldWithholdTheMaterializedPage()
-    {
-        _access
-            .SetupSequence(value =>
-                value.GetAccessVersionAsync(_reader, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(_version)
-            .ReturnsAsync(Guid.NewGuid());
-        _store
-            .Setup(value =>
-                value.ReadEventsAsync(
-                    It.IsAny<PropertyScope>(),
-                    It.IsAny<AuditFilters>(),
-                    null,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(Array.Empty<AuditSummaryDto>());
-        var result = await Handler().Handle(new(), CancellationToken.None);
-        result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
-        result.Error.DenialReasonCode.ShouldBeNull();
-        _codec.VerifyNoOtherCalls();
     }
 
     [TestCase(false)]
@@ -118,10 +74,9 @@ public sealed class AuditOutcomeTests
             .Returns(
                 Result<AuditCursor>.Success(
                     new(
-                        1,
+                        2,
                         actors ? "actors" : "events",
                         _reader,
-                        _version,
                         new(PropertyId: property, ToUtc: DateTimeOffset.UtcNow, Limit: 50),
                         Guid.NewGuid(),
                         DateTimeOffset.UtcNow,
@@ -167,11 +122,10 @@ public sealed class AuditOutcomeTests
             _store.Object,
             _readAccess,
             _search,
-            new AuditReadProjector(new AuditContractCatalog([], AuditVisibilityRequirement.Denied)),
+            new AuditReadProjector(new AuditCatalog([], AuditVisibilityRequirement.Denied)),
             new AuditIdentityEnricher(
                 _store.Object,
-                _access.Object,
-                new AuditContractCatalog([], AuditVisibilityRequirement.Denied)
+                new AuditCatalog([], AuditVisibilityRequirement.Denied)
             )
         );
 }

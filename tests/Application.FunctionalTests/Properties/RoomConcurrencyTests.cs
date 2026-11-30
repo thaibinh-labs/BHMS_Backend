@@ -1,10 +1,6 @@
 using System.Net;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.SetFloorStatus;
@@ -13,6 +9,7 @@ using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -102,31 +99,23 @@ public sealed class RoomConcurrencyTests : TestBase
         {
             using var current = FunctionalTestSetup.ScopeFactory.CreateScope();
             var s = current.ServiceProvider;
-            var context = new HierarchyConcurrencyTests.PausingContext(
-                s.GetRequiredService<IApplicationDbContext>(),
-                gate
+            using var context = TestDbContext.Use(
+                inner => new HierarchyConcurrencyTests.PausingContext(inner, gate)
             );
-            var result = await new UpdateRoomCommandHandler(
-                context,
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<IMapper>(),
-                Executor(s, context)
-            ).Handle(
-                new UpdateRoomCommand(
-                    room.PropertyId,
-                    room.Id,
-                    label,
-                    null,
-                    200,
-                    3,
-                    null,
-                    null,
-                    room.Version
-                ),
-                CancellationToken.None
-            );
+            var result = await s.GetRequiredService<ISender>()
+                .Send(
+                    new UpdateRoomCommand(
+                        room.PropertyId,
+                        room.Id,
+                        label,
+                        null,
+                        200,
+                        3,
+                        null,
+                        null,
+                        room.Version
+                    )
+                );
             return result.IsFailure ? result.Error.Kind : null;
         }
     }
@@ -193,116 +182,71 @@ public sealed class RoomConcurrencyTests : TestBase
         {
             using var current = FunctionalTestSetup.ScopeFactory.CreateScope();
             var s = current.ServiceProvider;
-            var context = new HierarchyConcurrencyTests.PausingContext(
-                s.GetRequiredService<IApplicationDbContext>(),
-                gate
+            using var context = TestDbContext.Use(
+                inner => new HierarchyConcurrencyTests.PausingContext(inner, gate)
             );
             if (relocate)
             {
-                var result = await new UpdateRoomCommandHandler(
-                    context,
-                    s.GetRequiredService<IUser>(),
-                    s.GetRequiredService<IAccessReader>(),
-                    s.GetRequiredService<IAuditService>(),
-                    s.GetRequiredService<IMapper>(),
-                    Executor(s, context)
-                ).Handle(
-                    new UpdateRoomCommand(
-                        room.PropertyId,
-                        room.Id,
-                        "Studio",
-                        null,
-                        100,
-                        2,
-                        target!.Id,
-                        floor?.Id,
-                        room.Version
-                    ),
-                    CancellationToken.None
-                );
+                var result = await s.GetRequiredService<ISender>()
+                    .Send(
+                        new UpdateRoomCommand(
+                            room.PropertyId,
+                            room.Id,
+                            "Studio",
+                            null,
+                            100,
+                            2,
+                            target!.Id,
+                            floor?.Id,
+                            room.Version
+                        )
+                    );
                 return result.IsFailure ? result.Error.Kind : null;
             }
-            var status = await new SetRoomStatusCommandHandler(
-                context,
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<IMapper>(),
-                Executor(s, context)
-            ).Handle(
-                new SetRoomStatusCommand(room.PropertyId, room.Id, true, "Resume", room.Version),
-                CancellationToken.None
-            );
+            var status = await s.GetRequiredService<ISender>()
+                .Send(
+                    new SetRoomStatusCommand(room.PropertyId, room.Id, true, "Resume", room.Version)
+                );
             return status.IsFailure ? status.Error.Kind : null;
         }
         async Task<ApplicationErrorKind?> CloseParentAsync()
         {
             using var current = FunctionalTestSetup.ScopeFactory.CreateScope();
             var s = current.ServiceProvider;
-            var context = new HierarchyConcurrencyTests.PausingContext(
-                s.GetRequiredService<IApplicationDbContext>(),
-                gate
+            using var context = TestDbContext.Use(
+                inner => new HierarchyConcurrencyTests.PausingContext(inner, gate)
             );
-            var user = s.GetRequiredService<IUser>();
-            var access = s.GetRequiredService<IAccessReader>();
-            var audit = s.GetRequiredService<IAuditService>();
-            var mapper = s.GetRequiredService<IMapper>();
-            var executor = Executor(s, context);
             if (depth == 2)
             {
-                var result = await new SetFloorStatusCommandHandler(
-                    context,
-                    user,
-                    access,
-                    audit,
-                    mapper,
-                    executor
-                ).Handle(
-                    new SetFloorStatusCommand(
-                        property.Id,
-                        target!.Id,
-                        floor!.Id,
-                        false,
-                        "Close",
-                        floor.Version
-                    ),
-                    CancellationToken.None
-                );
+                var result = await s.GetRequiredService<ISender>()
+                    .Send(
+                        new SetFloorStatusCommand(
+                            property.Id,
+                            target!.Id,
+                            floor!.Id,
+                            false,
+                            "Close",
+                            floor.Version
+                        )
+                    );
                 return result.IsFailure ? result.Error.Kind : null;
             }
             if (depth == 1)
             {
-                var result = await new SetBuildingStatusCommandHandler(
-                    context,
-                    user,
-                    access,
-                    audit,
-                    mapper,
-                    executor
-                ).Handle(
-                    new SetBuildingStatusCommand(
-                        property.Id,
-                        target!.Id,
-                        false,
-                        "Close",
-                        target.Version
-                    ),
-                    CancellationToken.None
-                );
+                var result = await s.GetRequiredService<ISender>()
+                    .Send(
+                        new SetBuildingStatusCommand(
+                            property.Id,
+                            target!.Id,
+                            false,
+                            "Close",
+                            target.Version
+                        )
+                    );
                 return result.IsFailure ? result.Error.Kind : null;
             }
-            var outcome = await new SetPropertyStatusCommandHandler(
-                context,
-                user,
-                access,
-                s.GetRequiredService<IPropertyScopeResolver>(),
-                audit,
-                mapper,
-                executor
-            ).Handle(
-                new SetPropertyStatusCommand(property.Id, false, "Close", property.Version),
-                CancellationToken.None
-            );
+            var outcome = await s.GetRequiredService<ISender>()
+                .Send(new SetPropertyStatusCommand(property.Id, false, "Close", property.Version));
             return outcome.IsFailure ? outcome.Error.Kind : null;
         }
     }
@@ -327,9 +271,14 @@ public sealed class RoomConcurrencyTests : TestBase
         var token = await HierarchyTestSupport.TokenAsync(owner);
         using var closure = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{property.Id}/buildings/{building.Id}/deactivate",
-            new { Reason = "Close", building.Version }
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/buildings/{building.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Close",
+                building.Version,
+            }
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             closure,
@@ -345,9 +294,9 @@ public sealed class RoomConcurrencyTests : TestBase
             )
             : await HierarchyTestSupport.SendAsync(
                 token,
-                HttpMethod.Post,
-                $"/api/v1/properties/{property.Id}/rooms/{room.Id}/reactivate",
-                new RoomLifecycleRequest("Resume", room.Version)
+                HttpMethod.Put,
+                $"/api/v1/properties/{property.Id}/rooms/{room.Id}/status",
+                new RoomStatusRequest(true, "Resume", room.Version)
             );
         var result = await HierarchyTestSupport.ReadAsync<RoomResponse>(changed);
         result.BuildingId.ShouldBe(building.Id);
@@ -358,14 +307,4 @@ public sealed class RoomConcurrencyTests : TestBase
         (await db.Buildings.SingleAsync()).Status.ShouldBe(PropertyStatus.Active);
         (await db.Floors.SingleAsync()).Status.ShouldBe(PropertyStatus.Active);
     }
-
-    private static MutationExecutor Executor(
-        IServiceProvider services,
-        IApplicationDbContext context
-    ) =>
-        new(
-            context,
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            services.GetRequiredService<IAuditService>()
-        );
 }

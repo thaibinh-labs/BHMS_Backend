@@ -5,16 +5,15 @@ using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Observability;
 using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Auditing;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Application.Tenants.Auditing;
-using BHMS_Backend.Application.Users;
 using BHMS_Backend.Application.Users.Auditing;
 using Microsoft.Extensions.Configuration;
 
@@ -27,36 +26,23 @@ public static class DependencyInjection
         IConfiguration configuration
     )
     {
-        services.AddScoped<MutationExecutor>();
-        services.AddScoped<UserAccountMutationRunner>();
-        services.AddScoped<AccessMutationRunner>();
+        services.AddScoped<CurrentAccess>();
+        services.AddScoped<PendingFileDeletes>();
+        services.AddScoped<ICurrentAccess>(services =>
+            services.GetRequiredService<CurrentAccess>()
+        );
         services.AddScoped<AccessAssignments>();
         services.AddScoped<AccessOnboarding>();
         services.AddScoped<AuditReadAccess>();
         services.AddScoped<AuditSearchNormalizer>();
         services.AddScoped<AuditIdentityEnricher>();
         services.AddScoped<AccessAuditReferenceEnricher>();
-        // Construct now so invalid or duplicate definitions fail before serving requests.
-        services.AddSingleton(
-            new AuditContractCatalog(
-                [
-                    new PropertyAuditDefinitions(),
-                    new BuildingAuditDefinitions(),
-                    new FloorAuditDefinitions(),
-                    new RoomAuditDefinitions(),
-                    new TenantAuditDefinitions(),
-                    new ContractAuditDefinitions(),
-                    new UserAuditDefinitions(),
-                    new AccessAuditDefinitions(),
-                ],
-                AccessAuditDefinitions.RoleRead
-            )
-        );
+        // Construct now so invalid definitions or audited commands fail before serving requests.
+        services.AddSingleton(CreateAuditCatalog());
         services.AddSingleton<AuditReadProjector>();
-        services.AddScoped<ApplicationAuditService>();
-        services.AddScoped<IAuditService>(services =>
-            services.GetRequiredService<ApplicationAuditService>()
-        );
+        services.AddScoped<AuditScope>();
+        services.AddScoped<IAuditScope>(services => services.GetRequiredService<AuditScope>());
+        services.AddScoped<AuditRecorder>();
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
         services
             .AddOptions<UseCaseObservabilityOptions>()
@@ -73,7 +59,24 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(LoggingBehaviour<,>));
             cfg.AddOpenBehavior(typeof(AuthorizationBehaviour<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehaviour<,>));
+            cfg.AddOpenBehavior(typeof(TransactionBehaviour<,>));
         });
         return services;
     }
+
+    internal static AuditCatalog CreateAuditCatalog() =>
+        new AuditCatalog(
+            [
+                new PropertyAuditDefinitions(),
+                new BuildingAuditDefinitions(),
+                new FloorAuditDefinitions(),
+                new RoomAuditDefinitions(),
+                new TenantAuditDefinitions(),
+                new ContractAuditDefinitions(),
+                new UserAuditDefinitions(),
+                new AccessAuditDefinitions(),
+            ],
+            AccessAuditDefinitions.ActorRead,
+            Assembly.GetExecutingAssembly().GetTypes()
+        );
 }

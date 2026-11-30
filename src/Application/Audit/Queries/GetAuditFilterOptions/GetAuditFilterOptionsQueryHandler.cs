@@ -6,7 +6,7 @@ namespace BHMS_Backend.Application.Audit;
 
 public sealed class GetAuditFilterOptionsQueryHandler(
     AuditReadAccess readAccess,
-    AuditContractCatalog catalog,
+    AuditCatalog catalog,
     IMapper mapper
 ) : IRequestHandler<GetAuditFilterOptionsQuery, Result<AuditFilterOptionsDto>>
 {
@@ -19,18 +19,6 @@ public sealed class GetAuditFilterOptionsQueryHandler(
         if (authorization.IsFailure)
         {
             return Result<AuditFilterOptionsDto>.Failure(authorization.Error);
-        }
-
-        var reader = authorization.Value;
-
-        var unchanged = await readAccess.EnsureUnchangedAsync(
-            reader.ReaderId,
-            reader.Version,
-            cancellationToken
-        );
-        if (unchanged.IsFailure)
-        {
-            return Result<AuditFilterOptionsDto>.Failure(unchanged.Error);
         }
 
         return Result<AuditFilterOptionsDto>.Success(

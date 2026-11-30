@@ -154,7 +154,7 @@ public sealed class AuditContractTests : TestBase
 
     [TestCase("Property")]
     [TestCase("Account")]
-    [TestCase("Role")]
+    [TestCase("Access")]
     public async Task InvalidRequiredAuditShouldRollbackBusinessChangesWithoutDenial(string module)
     {
         var owner = await UserAsync("guard-owner", Roles.Owner);
@@ -164,10 +164,8 @@ public sealed class AuditContractTests : TestBase
         {
             var services = scope.ServiceProvider;
             ((TestCurrentUser)services.GetRequiredService<IUser>()).OverrideId = owner;
-            var rejecting = new CorruptingAuditService(
-                services.GetRequiredService<ApplicationAuditService>()
-            );
-            ((TestAuditService)services.GetRequiredService<IAuditService>()).Override = rejecting;
+            var rejecting = new ViolatingAuditEventWriter();
+            TestAuditEventWriter.Of(services).Override = rejecting;
             var sender = services.GetRequiredService<ISender>();
             var access = services.GetRequiredService<IAccessReader>();
             Func<Task> change = module switch
@@ -191,15 +189,17 @@ public sealed class AuditContractTests : TestBase
                 },
                 _ => async () =>
                 {
-                    (
-                        await sender.Send(
-                            new CreatePropertyRoleCommand(
-                                property,
-                                "Must rollback role",
-                                [Capabilities.PropertyRead]
-                            )
+                    var cashier = await services
+                        .GetRequiredService<ApplicationDbContext>()
+                        .Roles.SingleAsync(value => value.Name == Roles.CashierAccountant);
+                    await sender.Send(
+                        new ReplaceUserAccessCommand(
+                            staff,
+                            await access.GetAccessVersionAsync(staff),
+                            false,
+                            [new(property, cashier.Name!)]
                         )
-                    ).ShouldSucceed();
+                    );
                 },
             };
             await Should.ThrowAsync<AuditContractViolationException>(change);
@@ -210,33 +210,26 @@ public sealed class AuditContractTests : TestBase
         (await db.Properties.AsNoTracking().ToListAsync()).ShouldNotContain(value =>
             value.Code.Value == "MUST-ROLLBACK"
         );
-        (
-            await db.Roles.AnyAsync(value => value.DisplayName == "Must rollback role")
-        ).ShouldBeFalse();
+        (await db.UserPropertyScopes.AnyAsync(value => value.UserId == staff)).ShouldBeFalse();
         (await db.Users.SingleAsync(value => value.Id == staff)).IsActive.ShouldBeTrue();
         (await db.AuditEvents.CountAsync()).ShouldBe(0);
     }
 
-    private sealed class CorruptingAuditService(IAuditService inner) : IAuditService
+    // The recorder's validation is unit tested; here a violation must roll the command back.
+    private sealed class ViolatingAuditEventWriter : IAuditEventWriter
     {
         public int Denials { get; private set; }
 
-        public void StageSucceeded(AuditEventDraft auditEvent) =>
-            inner.StageSucceeded(
-                auditEvent with
-                {
-                    Changes = [new("Unclassified", null, "must never be stored")],
-                }
-            );
+        public void StageSucceeded(ValidatedAuditEvent auditEvent) =>
+            throw new AuditContractViolationException(AuditContractViolationKind.Fields);
 
         public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
+            ValidatedAuditEvent auditEvent,
             CancellationToken cancellationToken = default
         )
         {
             Denials++;
-
-            return inner.WriteDeniedAsync(auditEvent, cancellationToken);
+            return Task.CompletedTask;
         }
     }
 }

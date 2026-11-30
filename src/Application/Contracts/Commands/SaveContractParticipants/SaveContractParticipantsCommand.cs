@@ -1,7 +1,7 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Contracts.Auditing;
 
 namespace BHMS_Backend.Application.Contracts.Commands.SaveContractParticipants;
 
@@ -12,6 +12,7 @@ public sealed record OccupantInput(Guid TenantId, DateOnly? PlannedStartDate);
 /// A full replace of the members and the plan of initial Occupants of a draft. The primary holder
 /// is one Tenant; <see cref="CoTenantIds"/> are the other members. Occupants may be other people.
 /// </summary>
+[Audited(AuditAction.SaveContractParticipants)]
 [Authorize(Capabilities.ContractManage, AuthorizationScope.Property)]
 public sealed record SaveContractParticipantsCommand(
     Guid PropertyId,
@@ -20,10 +21,4 @@ public sealed record SaveContractParticipantsCommand(
     IReadOnlyList<Guid> CoTenantIds,
     IReadOnlyList<OccupantInput> Occupants,
     uint Version
-) : IRequest<Result<ContractUpdatedDto>>, IPropertyRequest, IAuditedRequest
-{
-    public AuditOperationDefinition AuditOperation => ContractAuditDefinitions.SaveParticipants;
-    public Guid? AuditResourceId => ContractId;
-    public Guid? AuditPropertyId => PropertyId;
-    public string? AuditWorkflowReference => null;
-}
+) : IRequest<Result<ContractUpdatedDto>>, IPropertyRequest, ITransactionalRequest;

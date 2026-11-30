@@ -156,59 +156,6 @@ public sealed partial class AuditReadStore
             );
         }
 
-        var roleKeys = batch
-            .Targets.Where(key => key.ResourceType == AuditResourceType.Role)
-            .ToArray();
-        if (roleKeys.Length > 0)
-        {
-            var globalIds = roleKeys
-                .Where(key => key.PropertyId is null)
-                .Select(key => key.ResourceId)
-                .ToArray();
-            var localIds = roleKeys
-                .Where(key => key.PropertyId.HasValue)
-                .Select(key => key.ResourceId)
-                .Distinct()
-                .ToArray();
-            var scopeIds = roleKeys
-                .Where(key => key.PropertyId.HasValue)
-                .Select(key => key.PropertyId!.Value)
-                .Distinct()
-                .ToArray();
-            var global = context
-                .Roles.AsNoTracking()
-                .Where(role =>
-                    globalIds.Contains(role.Id) && role.IsDefault && role.PropertyId == null
-                )
-                .Select(role => new
-                {
-                    role.Id,
-                    PropertyId = (Guid?)null,
-                    Name = role.DisplayName ?? role.Name,
-                });
-            var local =
-                from property in context.Properties.AsNoTracking()
-                from role in context.Roles.AsNoTracking()
-                where
-                    scopeIds.Contains(property.Id)
-                    && localIds.Contains(role.Id)
-                    && !role.IsProtected
-                    && (role.IsDefault && role.PropertyId == null || role.PropertyId == property.Id)
-                select new
-                {
-                    role.Id,
-                    PropertyId = (Guid?)property.Id,
-                    Name = role.DisplayName ?? role.Name,
-                };
-            Add(
-                AuditResourceType.Role,
-                await global
-                    .Concat(local)
-                    .Select(row => new IdentityRow(row.Id, row.PropertyId, null, row.Name))
-                    .ToArrayAsync(cancellationToken)
-            );
-        }
-
         return new(properties, resources);
 
         void Add(string type, IEnumerable<IdentityRow> rows)

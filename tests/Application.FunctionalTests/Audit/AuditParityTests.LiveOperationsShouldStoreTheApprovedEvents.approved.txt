@@ -1,0 +1,735 @@
+Succeeded property.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Property <property> property=<property>
+  capability: property.create reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Code", "after": "PAR-P", "before": null}, {"name": "Status", "after": "active", "before": null}]
+Succeeded property.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Property <property> property=<property>
+  capability: property.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Address", "after": "set", "before": "unset"}, {"name": "Name", "after": "Parity renamed", "before": "Parity"}]
+Succeeded building.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Building <building> property=<property>
+  capability: property.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Code", "after": "PAR-B", "before": null}, {"name": "Status", "after": "active", "before": null}]
+Succeeded building.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Building <building> property=<property>
+  capability: property.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Name", "after": "Block renamed", "before": "Block"}]
+Succeeded floor.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Code", "after": "PAR-F", "before": null}, {"name": "Status", "after": "active", "before": null}]
+Succeeded floor.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "DisplayOrder", "after": "2", "before": "1"}, {"name": "Name", "after": "Ground renamed", "before": "Ground"}]
+Succeeded room.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Room <room> property=<property>
+  capability: property.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Code", "after": "PAR-R1", "before": null}, {"name": "Status", "after": "available", "before": null}]
+Succeeded room.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Room <room> property=<property>
+  capability: property.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Area", "after": "25", "before": "20.50"}, {"name": "CurrentRentalAmount", "after": "3500000", "before": "3000000"}, {"name": "TypeLabel", "after": "Suite", "before": "Studio"}]
+Denied floor.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=hierarchy.active_descendants
+  reason:  reference= workflow=
+  changes: []
+Succeeded room.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Room <room> property=<property>
+  capability: property.manage reasonCode=
+  reason: Close reference=PAR-R1 workflow=
+  changes: [{"name": "Status", "after": "inactive", "before": "available"}]
+Succeeded floor.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=
+  reason: Close reference=PAR-F workflow=
+  changes: [{"name": "Status", "after": "inactive", "before": "active"}]
+Succeeded building.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Building <building> property=<property>
+  capability: property.manage reasonCode=
+  reason: Close reference=PAR-B workflow=
+  changes: [{"name": "Status", "after": "inactive", "before": "active"}]
+Succeeded property.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Property <property> property=<property>
+  capability: property.create reasonCode=
+  reason: Close reference=PAR-P workflow=
+  changes: [{"name": "Status", "after": "inactive", "before": "active"}]
+Succeeded property.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Property <property> property=<property>
+  capability: property.create reasonCode=
+  reason: Reopen reference=PAR-P workflow=
+  changes: [{"name": "Status", "after": "active", "before": "inactive"}]
+Succeeded building.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Building <building> property=<property>
+  capability: property.manage reasonCode=
+  reason: Reopen reference=PAR-B workflow=
+  changes: [{"name": "Status", "after": "active", "before": "inactive"}]
+Succeeded floor.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=
+  reason: Reopen reference=PAR-F workflow=
+  changes: [{"name": "Status", "after": "active", "before": "inactive"}]
+Succeeded room.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Room <room> property=<property>
+  capability: property.manage reasonCode=
+  reason: Reopen reference=PAR-R1 workflow=
+  changes: [{"name": "Status", "after": "available", "before": "inactive"}]
+Succeeded property.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Property <other-property> property=<other-property>
+  capability: property.create reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Code", "after": "PAR-P2", "before": null}, {"name": "Status", "after": "active", "before": null}]
+Succeeded identity.user.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=
+  reason: Hire reference= workflow=user-onboarding:<staff>
+  changes: [{"name": "Assignments", "after": "<property>:Manager:", "before": null}, {"name": "IsActive", "after": "True", "before": null}, {"name": "IsGlobalOwner", "after": "False", "before": null}, {"name": "Profile", "after": "Created", "before": null}]
+Succeeded identity.user.profile.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=
+  reason: Rename reference= workflow=
+  changes: [{"name": "DisplayName", "after": "Changed", "before": null}]
+Succeeded identity.user.password.reset
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=
+  reason: Forgot reference= workflow=
+  changes: []
+Succeeded identity.user.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=
+  reason: Leave reference= workflow=
+  changes: [{"name": "IsActive", "after": "False", "before": "True"}]
+Succeeded identity.user.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=
+  reason: Return reference= workflow=
+  changes: [{"name": "IsActive", "after": "True", "before": "False"}]
+Succeeded access.user.replace
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Assignments", "after": "<property>:CashierAccountant:", "before": "<property>:Manager:"}, {"name": "IsGlobalOwner", "after": "False", "before": "False"}]
+Denied access.user.replace
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: User <owner> property=
+  capability: access.users.manage reasonCode=access.self_assignment
+  reason:  reference= workflow=
+  changes: []
+Denied identity.user.password.change
+  actor: User <staff> roles=[]
+  capabilities: []
+  resource: User <staff> property=
+  capability:  reasonCode=identity.credential_rejected
+  reason:  reference= workflow=
+  changes: []
+Succeeded identity.user.password.change
+  actor: User <staff> roles=[]
+  capabilities: []
+  resource: User <staff> property=
+  capability:  reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded tenant.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <holder> property=<property>
+  capability: tenant.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "HasIdentityDocument", "after": "true", "before": null}]
+Succeeded tenant.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <roommate> property=<property>
+  capability: tenant.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "HasIdentityDocument", "after": "false", "before": null}]
+Succeeded tenant.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <spare> property=<property>
+  capability: tenant.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "HasIdentityDocument", "after": "false", "before": null}]
+Succeeded tenant.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <holder> property=<property>
+  capability: tenant.manage reasonCode=
+  reason: Corrected document reference= workflow=
+  changes: [{"name": "ChangedFields", "after": "Phone,Email,IdentityDocument", "before": null}, {"name": "PreviousDocumentNumber", "after": null, "before": "079099000123"}]
+Succeeded tenant.attachment_set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <holder> property=<property>
+  capability: tenant.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Side", "after": "front", "before": null}]
+Succeeded tenant.attachment_remove
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <holder> property=<property>
+  capability: tenant.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Side", "after": "front", "before": null}]
+Succeeded tenant.link
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <holder> property=<other-property>
+  capability: tenant.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded tenant.end_link
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <holder> property=<other-property>
+  capability: tenant.manage reasonCode=
+  reason: Moved out reference= workflow=
+  changes: []
+Succeeded tenant.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <spare> property=<property>
+  capability: tenant.manage reasonCode=
+  reason: Left reference= workflow=
+  changes: [{"name": "Status", "after": "inactive", "before": "active"}]
+Succeeded tenant.status.set
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Tenant <spare> property=<property>
+  capability: tenant.manage reasonCode=
+  reason: Back reference= workflow=
+  changes: [{"name": "Status", "after": "active", "before": "inactive"}]
+Succeeded contract.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "ChangedFields", "after": "TextTerms,Note", "before": null}]
+Denied contract.update
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=contract.concurrency_conflict
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.participants_save
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.deposit_record
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: deposit.record reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Method", "after": "cash", "before": null}]
+Succeeded contract.attachment_add
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.attachment_remove
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.submit
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.revise
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.submit
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.activate
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.move_in_confirm
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.close
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason: Lease ended reference= workflow=
+  changes: [{"name": "RoomTarget", "after": "available", "before": null}]
+Succeeded contract.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <cancelled-contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason:  reference= workflow=
+  changes: []
+Succeeded contract.deposit_record
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <cancelled-contract> property=<property>
+  capability: deposit.record reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "Method", "after": "bank_transfer", "before": null}]
+Succeeded contract.deposit_void
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <cancelled-contract> property=<property>
+  capability: deposit.record reasonCode=
+  reason: Duplicate reference= workflow=
+  changes: []
+Succeeded contract.cancel
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract <cancelled-contract> property=<property>
+  capability: contract.manage reasonCode=
+  reason: Withdrawn reference= workflow=
+  changes: []
+Denied contract.create
+  actor: User <owner> roles=[{"name": "Owner"}]
+  capabilities: ["access.users.manage", "audit.read", "billing.manage", "billing.read", "contract.manage", "contract.read", "deposit.record", "invoice.correct", "invoice.manage", "invoice.read", "payment.correct", "payment.record", "property.create", "property.manage", "property.read", "report.financial.read", "report.operational.read", "tenant.manage", "tenant.read", "tenant.sensitive.read"]
+  resource: Contract  property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied property.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Property  property=
+  capability: property.create reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied property.update
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Property <property> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied building.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Building  property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied building.update
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Building <building> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied floor.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Floor  property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied floor.update
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied room.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Room  property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied room.update
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Room <room> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied room.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Room <room> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied floor.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied building.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Building <building> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied property.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Property <property> property=<property>
+  capability: property.create reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied property.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Property <property> property=<property>
+  capability: property.create reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied building.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Building <building> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied floor.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Floor <floor> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied room.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Room <room> property=<property>
+  capability: property.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied property.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Property  property=
+  capability: property.create reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied identity.user.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: User  property=
+  capability: access.users.manage reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied identity.user.profile.update
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied identity.user.password.reset
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied identity.user.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied identity.user.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied access.user.replace
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: User <staff> property=
+  capability: access.users.manage reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant  property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant  property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant  property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.update
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant <holder> property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.attachment_set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant <holder> property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.attachment_remove
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant <holder> property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.link
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant <holder> property=<other-property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.end_link
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant <holder> property=<other-property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant <spare> property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied tenant.status.set
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Tenant <spare> property=<property>
+  capability: tenant.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract  property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.update
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.participants_save
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.deposit_record
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: deposit.record reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.attachment_add
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.attachment_remove
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.submit
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.revise
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.submit
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.activate
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.move_in_confirm
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.close
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.create
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract  property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.deposit_record
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <cancelled-contract> property=<property>
+  capability: deposit.record reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.deposit_void
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <cancelled-contract> property=<property>
+  capability: deposit.record reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied contract.cancel
+  actor: User <outsider> roles=[]
+  capabilities: []
+  resource: Contract <cancelled-contract> property=<property>
+  capability: contract.manage reasonCode=access.target_not_found
+  reason:  reference= workflow=
+  changes: []
+Denied property.update
+  actor: User <staff> roles=[{"name": "CashierAccountant"}]
+  capabilities: ["billing.read", "contract.read", "deposit.record", "invoice.read", "payment.record", "property.read", "report.financial.read", "tenant.read"]
+  resource: Property <property> property=<property>
+  capability: property.manage reasonCode=access.missing_capability
+  reason:  reference= workflow=
+  changes: []

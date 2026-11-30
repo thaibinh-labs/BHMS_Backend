@@ -1,7 +1,7 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Contracts.Auditing;
 
 namespace BHMS_Backend.Application.Contracts.Commands.CloseContract;
 
@@ -9,6 +9,7 @@ namespace BHMS_Backend.Application.Contracts.Commands.CloseContract;
 /// Administrative closure of an active Contract: it ends, its stays end or are cancelled, and the
 /// Room goes to <see cref="RoomTarget"/>. The held deposit and any Debt stay untouched.
 /// </summary>
+[Audited(AuditAction.CloseContract)]
 [Authorize(Capabilities.ContractManage, AuthorizationScope.Property)]
 public sealed record CloseContractCommand(
     Guid PropertyId,
@@ -17,10 +18,4 @@ public sealed record CloseContractCommand(
     string RoomTarget,
     string Reason,
     uint Version
-) : IRequest<Result<ContractUpdatedDto>>, IPropertyRequest, IAuditedRequest
-{
-    public AuditOperationDefinition AuditOperation => ContractAuditDefinitions.Close;
-    public Guid? AuditResourceId => ContractId;
-    public Guid? AuditPropertyId => PropertyId;
-    public string? AuditWorkflowReference => null;
-}
+) : IRequest<Result<ContractUpdatedDto>>, IPropertyRequest, ITransactionalRequest;

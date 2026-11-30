@@ -1,10 +1,11 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Properties.Rooms.Auditing;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 
+[Audited(AuditAction.CreateRoom)]
 [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
 public sealed record CreateRoomCommand(
     Guid PropertyId,
@@ -16,10 +17,11 @@ public sealed record CreateRoomCommand(
     long CurrentRentalAmount,
     int Capacity,
     string Status
-) : IRequest<Result<RoomDto>>, IPropertyRequest, IAuditedRequest
+) : IRequest<Result<RoomDto>>, IPropertyRequest, ITransactionalRequest
 {
-    public AuditOperationDefinition AuditOperation => RoomAuditDefinitions.Create;
-    public Guid? AuditResourceId => null;
-    public Guid? AuditPropertyId => PropertyId;
-    public string? AuditWorkflowReference => null;
+    public IReadOnlyDictionary<string, Func<ApplicationError>> UniqueConstraints =>
+        new Dictionary<string, Func<ApplicationError>>
+        {
+            [PropertyConstraintNames.RoomNormalizedCodeUnique] = RoomErrors.DuplicateCode,
+        };
 }

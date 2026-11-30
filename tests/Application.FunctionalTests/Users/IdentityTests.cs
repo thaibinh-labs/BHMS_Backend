@@ -2,9 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
@@ -46,7 +44,7 @@ public class IdentityTests : TestBase
                     Password = ValidPassword,
                 }
             ),
-            scope.ServiceProvider.GetRequiredService<IAuditService>()
+            scope.ServiceProvider.GetRequiredService<AuditRecorder>()
         );
 
         await initialiser.TrySeedAsync();
@@ -74,43 +72,6 @@ public class IdentityTests : TestBase
         auditEvent.ResourceId.ShouldBe(owners[0].Id);
         auditEvent.ChangesJson.ShouldNotContain(email);
         auditEvent.ChangesJson.ShouldNotContain(ValidPassword);
-    }
-
-    [Test]
-    public async Task SeedingShouldAddNewBaselineCapabilitiesButNeverRegrantRemovedOnes()
-    {
-        await SeedDefaultProfilesAsync();
-        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var manager = await context.Roles.SingleAsync(role => role.Name == Roles.Manager);
-            // A capability added to the catalog after the role was seeded has no row at all.
-            await context
-                .RolePermissions.Where(mapping =>
-                    mapping.RoleId == manager.Id
-                    && mapping.PermissionKey == Capabilities.PropertyRead
-                )
-                .ExecuteDeleteAsync();
-            // An administrator's removal keeps the row and deactivates it.
-            await context
-                .RolePermissions.Where(mapping =>
-                    mapping.RoleId == manager.Id
-                    && mapping.PermissionKey == Capabilities.PropertyManage
-                )
-                .ExecuteUpdateAsync(setters =>
-                    setters.SetProperty(mapping => mapping.IsActive, false)
-                );
-        }
-
-        await SeedDefaultProfilesAsync();
-
-        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var mappings = await verify
-            .ServiceProvider.GetRequiredService<ApplicationDbContext>()
-            .RolePermissions.Where(mapping => mapping.Role.Name == Roles.Manager)
-            .ToDictionaryAsync(mapping => mapping.PermissionKey, mapping => mapping.IsActive);
-        mappings[Capabilities.PropertyRead].ShouldBeTrue();
-        mappings[Capabilities.PropertyManage].ShouldBeFalse();
     }
 
     [Test]
@@ -430,9 +391,11 @@ public class IdentityTests : TestBase
         var result = await accounts.SetStatusAsync(actorId, targetId, false);
         if (result.IsFailure)
         {
+            // The loser sees the last-Owner rule, or a 409 when both transactions overlap.
             result.Error.Kind.ShouldBeOneOf(
                 ApplicationErrorKind.Forbidden,
-                ApplicationErrorKind.Lifecycle
+                ApplicationErrorKind.Lifecycle,
+                ApplicationErrorKind.Concurrency
             );
         }
 

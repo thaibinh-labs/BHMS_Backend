@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Tenants;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Tenants;
 
@@ -30,15 +31,8 @@ internal static class ContractParticipantRules
         var ids = coTenantIds.Concat(occupantIds).Append(primaryHolderId).Distinct().ToList();
         var eligible = await context
             .Tenants.AsNoTracking()
-            .Where(tenant =>
-                ids.Contains(tenant.Id)
-                && tenant.Status == TenantStatus.Active
-                && context.TenantPropertyLinks.Any(link =>
-                    link.TenantId == tenant.Id
-                    && link.PropertyId == propertyId
-                    && link.EndedAt == null
-                )
-            )
+            .Where(TenantQueries.ActiveAt(propertyId))
+            .Where(tenant => ids.Contains(tenant.Id) && tenant.Status == TenantStatus.Active)
             .Select(tenant => new
             {
                 tenant.Id,

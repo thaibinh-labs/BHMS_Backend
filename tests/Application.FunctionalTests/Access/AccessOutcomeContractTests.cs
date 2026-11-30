@@ -30,40 +30,17 @@ public sealed class AccessOutcomeContractTests : TestBase
                 AuditReasonCode.MissingCapability
             ),
             ("self", ApplicationErrorKind.Forbidden, AuditReasonCode.SelfAssignment),
-            ("role-self", ApplicationErrorKind.Forbidden, AuditReasonCode.SelfAssignment),
-            ("protected-target", ApplicationErrorKind.Forbidden, AuditReasonCode.ProtectedOwner),
-            (
-                "grant-beyond-actor",
-                ApplicationErrorKind.Forbidden,
-                AuditReasonCode.GrantBeyondActor
-            ),
-            ("unknown-role", ApplicationErrorKind.Validation, AuditReasonCode.UnknownCapability),
-            ("owner-role", ApplicationErrorKind.Validation, AuditReasonCode.ProtectedOwner),
-            ("unknown-grant", ApplicationErrorKind.Validation, AuditReasonCode.UnknownCapability),
-            ("owner-grant", ApplicationErrorKind.Validation, AuditReasonCode.ProtectedOwner),
             (
                 "invalid-assignment",
                 ApplicationErrorKind.Validation,
                 AuditReasonCode.InvalidAssignment
             ),
             ("readability", ApplicationErrorKind.Validation, AuditReasonCode.InvalidAssignment),
-            ("protected-state", ApplicationErrorKind.Lifecycle, AuditReasonCode.ProtectedOwner),
-            ("duplicate-role", ApplicationErrorKind.Duplicate, AuditReasonCode.DuplicateRole),
             (
                 "stale-user",
                 ApplicationErrorKind.Concurrency,
                 AuditReasonCode.AccessConcurrencyConflict
             ),
-            (
-                "stale-role",
-                ApplicationErrorKind.Concurrency,
-                AuditReasonCode.AccessConcurrencyConflict
-            ),
-            ("role-relationship", ApplicationErrorKind.NotFound, AuditReasonCode.TargetNotFound),
-            ("outside-property", ApplicationErrorKind.NotFound, AuditReasonCode.TargetNotFound),
-            ("shape-name", ApplicationErrorKind.Validation, null),
-            ("shape-capabilities", ApplicationErrorKind.Validation, null),
-            ("shape-grants", ApplicationErrorKind.Validation, null),
             ("shape-assignments", ApplicationErrorKind.Validation, null),
         ];
         foreach (var scenario in cases)
@@ -89,50 +66,22 @@ public sealed class AccessOutcomeContractTests : TestBase
     )
     {
         var owner = await UserAsync("outcome-owner", Roles.Owner);
-        var protectedTarget = await UserAsync("outcome-protected", Roles.Owner);
         var staff = await UserAsync("outcome-staff");
         var actor = await UserAsync("outcome-delegate");
         var property = await PropertyAsync("OUTCOME-P");
-        var outside = await PropertyAsync("OUTCOME-Q");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var access = services.GetRequiredService<IAccessReader>();
         var db = services.GetRequiredService<ApplicationDbContext>();
-        var local = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                property,
-                "Target",
-                [Capabilities.PropertyRead]
-            )
-        ).ShouldSucceed();
-        var other = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                outside,
-                "Other",
-                [Capabilities.PropertyRead]
-            )
-        ).ShouldSucceed();
-        var delegation = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                property,
-                "Delegate",
-                [
-                    Capabilities.PropertyRead,
-                    Capabilities.AccessUsersManage,
-                    Capabilities.AccessRolesManage,
-                ]
-            )
-        ).ShouldSucceed();
+        var cashier = await RoleAsync(scope, Roles.CashierAccountant);
+        var manager = await RoleAsync(scope, Roles.Manager);
         (
             await access.SetUserAccessAsync(
                 owner,
                 staff,
                 await access.GetAccessVersionAsync(staff),
                 false,
-                [new(property, local.Id, [])]
+                [new(property, cashier.Name!)]
             )
         ).ShouldSucceed();
         (
@@ -141,12 +90,11 @@ public sealed class AccessOutcomeContractTests : TestBase
                 actor,
                 await access.GetAccessVersionAsync(actor),
                 false,
-                [new(property, delegation.Id, [])]
+                [new(property, manager.Name!)]
             )
         ).ShouldSucceed();
         var protectedRole = await RoleAsync(scope, Roles.Owner);
         var staffVersion = await access.GetAccessVersionAsync(staff);
-        var actorVersion = await access.GetAccessVersionAsync(actor);
         var userVersions = await db
             .Users.AsNoTracking()
             .ToDictionaryAsync(user => user.Id, user => user.AccessVersion);
@@ -155,8 +103,8 @@ public sealed class AccessOutcomeContractTests : TestBase
         var actingUser = owner;
         var target = staff;
         var version = staffVersion;
-        var path = $"/api/v1/properties/{property:D}/users/{target:D}/access";
         var method = HttpMethod.Put;
+        string path;
         object body;
         Func<Task<IApplicationResult>> invoke;
 
@@ -168,146 +116,45 @@ public sealed class AccessOutcomeContractTests : TestBase
             invoke = async () =>
                 await access.SetUserAccessAsync(actingUser, staff, staffVersion, false, null!);
         }
-        else if (
-            scenario
-            is "protected-state"
-                or "stale-role"
-                or "role-self"
-                or "role-relationship"
-                or "outside-property"
-        )
-        {
-            Guid? requestedProperty = property;
-            var role = local;
-            string[] capabilities = [Capabilities.PropertyRead];
-            var active = true;
-            if (scenario == "role-self")
-            {
-                actingUser = actor;
-                role = delegation;
-                capabilities = [Capabilities.PropertyRead, Capabilities.AccessUsersManage];
-            }
-            if (scenario == "role-relationship")
-            {
-                role = other;
-            }
-
-            if (scenario == "outside-property")
-            {
-                actingUser = actor;
-                requestedProperty = outside;
-                role = other;
-            }
-            var roleId = role.Id;
-            var revision = scenario == "stale-role" ? Guid.NewGuid() : role.Version;
-            if (scenario == "protected-state")
-            {
-                requestedProperty = null;
-                roleId = protectedRole.Id;
-                revision = protectedRole.AccessVersion;
-                capabilities = CapabilityCatalog.KnownKeys.ToArray();
-                active = false;
-            }
-            path = requestedProperty is { } id
-                ? $"/api/v1/properties/{id:D}/roles/{roleId:D}"
-                : $"/api/v1/roles/{roleId:D}";
-            body = new UpdateRoleRequest(revision, active, capabilities);
-            invoke = async () =>
-                await access.UpdateScopedRoleAsync(
-                    actingUser,
-                    requestedProperty,
-                    roleId,
-                    revision,
-                    capabilities,
-                    active
-                );
-        }
-        else if (
-            scenario
-            is "unknown-role"
-                or "owner-role"
-                or "duplicate-role"
-                or "shape-name"
-                or "shape-capabilities"
-                or "missing-capability"
-        )
-        {
-            var name =
-                scenario == "duplicate-role" ? " target "
-                : scenario == "shape-name" ? " "
-                : "Rejected";
-            string[] capabilities = scenario switch
-            {
-                "unknown-role" => ["unknown.capability"],
-                "owner-role" => [Capabilities.PropertyCreate],
-                "shape-capabilities" => null!,
-                _ => [Capabilities.PropertyRead],
-            };
-            if (scenario == "missing-capability")
-            {
-                actingUser = staff;
-                name = " ";
-            }
-            path = $"/api/v1/properties/{property:D}/roles";
-            method = HttpMethod.Post;
-            body = new CreatePropertyRoleRequest(name, capabilities);
-            invoke = async () =>
-                await access.CreatePropertyRoleAsync(actingUser, property, name, capabilities);
-        }
         else
         {
-            Guid? roleId = local.Id;
-            string[] grants = scenario switch
+            string? roleName = cashier.Name;
+            switch (scenario)
             {
-                "unknown-grant" => ["unknown.capability"],
-                "owner-grant" => [Capabilities.PropertyCreate],
-                "grant-beyond-actor" => [Capabilities.TenantManage],
-                "shape-grants" => null!,
-                _ => [],
-            };
-            if (scenario == "self")
-            {
-                actingUser = actor;
-                target = actor;
-                version = actorVersion;
-                roleId = delegation.Id;
-            }
-            if (scenario == "protected-target")
-            {
-                target = protectedTarget;
-                version = await access.GetAccessVersionAsync(target);
-            }
-            if (scenario == "grant-beyond-actor")
-            {
-                actingUser = actor;
+                case "missing-capability":
+                    actingUser = staff;
+                    break;
+                case "self":
+                    target = owner;
+                    version = await access.GetAccessVersionAsync(owner);
+                    break;
+                case "invalid-assignment":
+                    roleName = protectedRole.Name;
+                    break;
+                case "readability":
+                    roleName = null;
+                    break;
+                case "stale-user":
+                    version = Guid.NewGuid();
+                    break;
             }
 
-            if (scenario == "invalid-assignment")
-            {
-                roleId = other.Id;
-            }
-
-            if (scenario == "readability")
-            {
-                roleId = null;
-            }
-
-            if (scenario == "stale-user")
-            {
-                version = Guid.NewGuid();
-            }
-
-            path = $"/api/v1/properties/{property:D}/users/{target:D}/access";
-            body = new ReplaceMemberAccessRequest(version, roleId, grants);
+            PropertyAccessAssignment[] assignments = roleName is { } name
+                ? [new(property, name)]
+                : [];
+            path = $"/api/v1/users/{target:D}/access";
+            body = new ReplaceUserAccessRequest(
+                version,
+                false,
+                [
+                    .. assignments.Select(item => new PropertyAccessAssignmentContract(
+                        item.PropertyId,
+                        item.Role
+                    )),
+                ]
+            );
             invoke = async () =>
-                await access.SetMemberAccessAsync(
-                    actingUser,
-                    property,
-                    target,
-                    version,
-                    roleId,
-                    grants
-                );
+                await access.SetUserAccessAsync(actingUser, target, version, false, assignments);
         }
 
         if (http)
@@ -365,12 +212,7 @@ public sealed class AccessOutcomeContractTests : TestBase
             denial[0].ReasonCode.ShouldBe(expectedReason);
             denial[0].ChangesJson.ShouldBe("[]");
         }
-        if (
-            http
-            && expectedReason
-                is AuditReasonCode.DuplicateRole
-                    or AuditReasonCode.AccessConcurrencyConflict
-        )
+        if (http && expectedReason is AuditReasonCode.AccessConcurrencyConflict)
         {
             using var search = await SendAsync(
                 owner,

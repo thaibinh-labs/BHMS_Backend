@@ -49,8 +49,8 @@ public sealed class RoomPropertyContextTests : TestBase
                     await access.GetAccessVersionAsync(user),
                     false,
                     [
-                        new PropertyAccessAssignment(a.Id, role.Id, []),
-                        new PropertyAccessAssignment(b.Id, role.Id, []),
+                        new PropertyAccessAssignment(a.Id, role.Name!),
+                        new PropertyAccessAssignment(b.Id, role.Name!),
                     ]
                 )
             ).ShouldSucceed();
@@ -58,16 +58,16 @@ public sealed class RoomPropertyContextTests : TestBase
         var path = $"/api/v1/properties/{a.Id}/rooms/{room.Id}";
         var method =
             operation is "list" or "detail" ? HttpMethod.Get
-            : operation == "update" ? HttpMethod.Put
+            : operation is "update" or "deactivate" or "reactivate" ? HttpMethod.Put
             : HttpMethod.Post;
         object? body =
             operation == "detail" ? null
             : operation == "update"
                 ? new UpdateRoomRequest("Do not retain", 987654, 3, room.Version)
-            : new RoomLifecycleRequest("Do not retain", room.Version);
+            : new RoomStatusRequest(operation == "reactivate", "Do not retain", room.Version);
         if (operation is "deactivate" or "reactivate")
         {
-            path += "/" + operation;
+            path += "/status";
         }
         using var response = await HierarchyTestSupport.SendAsync(
             await HierarchyTestSupport.TokenAsync(user),

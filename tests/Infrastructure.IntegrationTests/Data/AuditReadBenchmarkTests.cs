@@ -148,15 +148,7 @@ public partial class DatabaseConnectivityTests
             .Select(x => new { x.Id, x.OccurredAtUtc })
             .FirstAsync();
         var deepFilters = recent with { FromUtc = now.AddYears(-2) };
-        var cursor = new AuditCursor(
-            1,
-            "events",
-            actor,
-            Guid.NewGuid(),
-            deepFilters,
-            deep.Id,
-            deep.OccurredAtUtc
-        );
+        var cursor = new AuditCursor(2, "events", actor, deepFilters, deep.Id, deep.OccurredAtUtc);
         var patterns = new BenchmarkPattern[]
         {
             new("global-recent", global, recent),

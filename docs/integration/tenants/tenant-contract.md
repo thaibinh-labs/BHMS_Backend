@@ -6,10 +6,10 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082–084, DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-22 (deactivate, reactivate, the contact guard and the Contract views added for Stage 4) |
+| Last reviewed | 2026-11-29 (one status route) |
 
 Covers create, search, detail, update, Owner-mediated linking and identity-document attachments of
-a Tenant, plus deactivate, reactivate and the Contract roles and stays of a Tenant. Errors follow the
+a Tenant, plus its status and the Contract roles and stays of a Tenant. Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).
 
 ## Concepts
@@ -245,24 +245,24 @@ The ended link grants no read access (see Readable Tenant) and does not clear th
 caller has `tenant.manage` and `tenant.sensitive.read` at every Property involved. The Owner is not
 exempt from any other rule.
 
-## Deactivate and reactivate
+## Status
 
-`POST /api/v1/properties/{propertyId}/tenants/{tenantId}/deactivate` and `.../reactivate`, body
-`{ "reason": "...", "version": 12 }`. They need `tenant.manage` at the route Property, the current
+`PUT /api/v1/properties/{propertyId}/tenants/{tenantId}/status`, body
+`{ "isActive": false, "reason": "...", "version": 12 }`. They need `tenant.manage` at the route Property, the current
 `version` and a reason (required, one line, at most 500 characters), and only the Owner on a shared
 Tenant. Success is `200` with `{ "id", "propertyId", "version" }`. A stale `version` is `409
 concurrency_conflict`. The caller reaches only a Tenant with an active link at the route Property,
 otherwise `404 resource_not_found`.
 
-- **Deactivate** is refused with `409 lifecycle_conflict` while the Tenant is a member of an `active`
+- **Deactivation** (`isActive: false`) is refused with `409 lifecycle_conflict` while the Tenant is a member of an `active`
   Contract or has a current (`active`) stay, in any Property (BR-TENANT-009). A member of a `draft`
   or `pending_signature` Contract is **not** blocked, but that Contract can no longer be
   activated: its activation reports `participant_not_eligible` (DEC-086). The profile, the links and
   the history stay.
-- **Reactivate** lets the Tenant be chosen for new work again.
-- A repeat (deactivating an inactive Tenant, reactivating an active one) returns `200`, keeps the
-  `version` and writes no audit event.
-- Each change writes one `tenant.deactivate` or `tenant.reactivate` audit event with the reason.
+- **Activation** (`isActive: true`) lets the Tenant be chosen for new work again.
+- A Tenant already in the requested state returns `200`, keeps the `version` and writes no audit
+  event.
+- Each change writes one `tenant.status.set` audit event with the reason and the `Status` change.
   `status` on the detail is `active` or `inactive`.
 
 ## Primary contact guard

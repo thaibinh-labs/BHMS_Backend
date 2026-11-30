@@ -22,10 +22,7 @@ public interface IConditionalPropertyCapabilities : IPropertyRequest
 
 public sealed record PropertyAccess(
     Guid PropertyId,
-    Guid? RoleId,
-    string? RoleName,
-    IReadOnlyCollection<string> RoleCapabilities,
-    IReadOnlyCollection<string> ExtraCapabilities,
+    string? Role,
     IReadOnlyCollection<string> EffectiveCapabilities,
     Guid AccessVersion,
     bool HasGlobalAccess
@@ -35,13 +32,9 @@ public sealed record PropertyAccess(
         new(
             AuditActorKind.User,
             userId,
-            RoleId is { } roleId ? [new AuditActorRole(roleId, RoleName ?? string.Empty)] : [],
+            Role is { } role ? [new AuditActorRole(role)] : [],
             EffectiveCapabilities
         );
 }
 
-public sealed record PropertyAccessAssignment(
-    Guid PropertyId,
-    Guid RoleId,
-    IReadOnlyCollection<string> ExtraCapabilities
-);
+public sealed record PropertyAccessAssignment(Guid PropertyId, string Role);

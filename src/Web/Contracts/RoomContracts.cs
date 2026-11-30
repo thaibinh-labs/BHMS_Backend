@@ -37,7 +37,8 @@ public sealed record UpdateRoomRequest(
     Guid? FloorId = null
 );
 
-public sealed record RoomLifecycleRequest(
+public sealed record RoomStatusRequest(
+    [property: JsonRequired] bool IsActive,
     [property: JsonRequired] string Reason,
     [property: JsonRequired] uint Version
 );

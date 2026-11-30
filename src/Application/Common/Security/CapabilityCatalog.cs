@@ -38,7 +38,6 @@ public static class CapabilityCatalog
         new(Capabilities.PaymentRecord, "payment", "record", CapabilityRisk.High),
         new(Capabilities.PaymentCorrect, "payment", "correct", CapabilityRisk.Critical),
         new(Capabilities.AccessUsersManage, "access", "users.manage", CapabilityRisk.Critical),
-        new(Capabilities.AccessRolesManage, "access", "roles.manage", CapabilityRisk.Critical),
         new(Capabilities.AuditRead, "audit", "read", CapabilityRisk.Sensitive),
         new(
             Capabilities.ReportOperationalRead,
@@ -51,12 +50,6 @@ public static class CapabilityCatalog
 
     public static IReadOnlySet<string> KnownKeys { get; } =
         All.Select(definition => definition.Key).ToHashSet(StringComparer.Ordinal);
-
-    public static IReadOnlySet<string> CriticalOwnerKeys { get; } =
-        new HashSet<string>(
-            [Capabilities.AccessUsersManage, Capabilities.AccessRolesManage],
-            StringComparer.Ordinal
-        );
 
     public static IReadOnlyDictionary<string, IReadOnlySet<string>> DefaultRoleMappings { get; } =
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
@@ -98,9 +91,15 @@ public static class CapabilityCatalog
             ),
         };
 
+    /// <summary>Capabilities no staff role can hold, including access administration.</summary>
     public static IReadOnlySet<string> OwnerOnlyKeys { get; } =
         new HashSet<string>(
-            [Capabilities.PropertyCreate, Capabilities.InvoiceCorrect, Capabilities.PaymentCorrect],
+            [
+                Capabilities.PropertyCreate,
+                Capabilities.InvoiceCorrect,
+                Capabilities.PaymentCorrect,
+                Capabilities.AccessUsersManage,
+            ],
             StringComparer.Ordinal
         );
 

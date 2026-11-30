@@ -1,17 +1,13 @@
 using System.Data.Common;
-using System.Net;
-using System.Net.Http.Json;
 using AutoMapper;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Audit;
-using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Auditing;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
-using BHMS_Backend.Web.Contracts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -22,42 +18,6 @@ namespace BHMS_Backend.Application.FunctionalTests.Persistence;
 public sealed class InfrastructureProjectionTests : TestBase
 {
     private const string UserId = "00000000-0000-0000-0000-000000000123";
-
-    [Test]
-    public async Task CapabilityHttpMappingShouldPreserveCatalogAndOwnerAccessBoundary()
-    {
-        var ownerId = await TestApp.RunAsOwnerAsync();
-        var staffId = await TestApp.RunAsUserAsync(
-            "capability-metadata-staff@local",
-            "SyntheticCredential1234!",
-            []
-        );
-        using var allowed = await HierarchyTestSupport.SendAsync(
-            await HierarchyTestSupport.TokenAsync(ownerId),
-            HttpMethod.Get,
-            "/api/v1/access/capabilities"
-        );
-
-        allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var items = await allowed.Content.ReadFromJsonAsync<CapabilityResponse[]>();
-        items.ShouldBe(
-            CapabilityCatalog
-                .All.Select(value => new CapabilityResponse(
-                    value.Key,
-                    value.Module,
-                    value.Action,
-                    CapabilityCatalog.IsPropertyEligible(value.Key)
-                ))
-                .ToArray()
-        );
-
-        using var denied = await HierarchyTestSupport.SendAsync(
-            await HierarchyTestSupport.TokenAsync(staffId),
-            HttpMethod.Get,
-            "/api/v1/access/capabilities"
-        );
-        denied.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
 
     [TestCase("login", "email", "display", "login", "display")]
     [TestCase("login", "email", null, "login", "login")]
@@ -244,9 +204,8 @@ public sealed class InfrastructureProjectionTests : TestBase
         actorSql.ShouldNotContain("COUNT(");
         actorSql.ShouldNotContain("OFFSET");
         var cursor = new AuditCursor(
-            1,
+            2,
             "actors",
-            Guid.NewGuid(),
             Guid.NewGuid(),
             filters,
             actors[0].Id,

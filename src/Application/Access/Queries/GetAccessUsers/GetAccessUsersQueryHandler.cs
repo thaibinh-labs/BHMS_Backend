@@ -6,16 +6,10 @@ using BHMS_Backend.Application.Common.Results;
 namespace BHMS_Backend.Application.Access;
 
 public sealed class GetAccessUsersQueryHandler(IAccessStore store)
-    : IRequestHandler<GetAccessUsersQuery, Result<PagedResult<AccessUserSummaryDto>>>,
-        IRequestHandler<GetPropertyMembersQuery, Result<PagedResult<AccessUserSummaryDto>>>
+    : IRequestHandler<GetAccessUsersQuery, Result<PagedResult<AccessUserSummaryDto>>>
 {
     public Task<Result<PagedResult<AccessUserSummaryDto>>> Handle(
         GetAccessUsersQuery request,
-        CancellationToken cancellationToken
-    ) => ListAsync(null, request.Search, request.Page, request.PageSize, cancellationToken);
-
-    public Task<Result<PagedResult<AccessUserSummaryDto>>> Handle(
-        GetPropertyMembersQuery request,
         CancellationToken cancellationToken
     ) =>
         ListAsync(

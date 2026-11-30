@@ -1,14 +1,9 @@
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Audit;
 
-public sealed class AuditIdentityEnricher(
-    IAuditReadStore store,
-    IAccessReader access,
-    AuditContractCatalog catalog
-)
+public sealed class AuditIdentityEnricher(IAuditReadStore store, AuditCatalog catalog)
 {
     public async Task<AuditSummaryDto[]> EnrichAsync(
         IReadOnlyList<AuditSummaryDto> events,
@@ -22,30 +17,8 @@ public sealed class AuditIdentityEnricher(
         }
 
         var candidates = events.Where(IsEligibleTarget).ToArray();
-        var empty = new PropertyScope(false, new HashSet<Guid>());
-        var propertyScope = events.Any(value => value.PropertyId.HasValue)
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.PropertyRead,
-                cancellationToken
-            )
-            : empty;
-        var usersScope = candidates.Any(value =>
-            value.ResourceType is AuditResourceType.User or AuditResourceType.Role
-        )
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.AccessUsersManage,
-                cancellationToken
-            )
-            : empty;
-        var rolesScope = candidates.Any(value => value.ResourceType == AuditResourceType.Role)
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.AccessRolesManage,
-                cancellationToken
-            )
-            : empty;
+        var propertyScope = reader.PropertyNames;
+        var usersScope = reader.AccessNames;
 
         var properties = events
             .Where(value => value.PropertyId is { } id && Allows(propertyScope, id))
@@ -56,10 +29,6 @@ public sealed class AuditIdentityEnricher(
                 value.ResourceType switch
                 {
                     AuditResourceType.User => Allows(usersScope, value.PropertyId),
-                    AuditResourceType.Role => value.PropertyId.HasValue
-                        ? Allows(usersScope, value.PropertyId)
-                            || Allows(rolesScope, value.PropertyId)
-                        : rolesScope.HasGlobalAccess,
                     _ => value.PropertyId is { } id
                         && Allows(propertyScope, id)
                         && (
@@ -118,7 +87,6 @@ public sealed class AuditIdentityEnricher(
                     or AuditResourceType.Floor
                     or AuditResourceType.Room
                     or AuditResourceType.User
-                    or AuditResourceType.Role
                 )
         )
         {

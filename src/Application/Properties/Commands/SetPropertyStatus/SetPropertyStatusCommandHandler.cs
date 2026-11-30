@@ -1,10 +1,7 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy;
 using BHMS_Backend.Domain.Properties;
 
@@ -12,105 +9,62 @@ namespace BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 
 public sealed class SetPropertyStatusCommandHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IAccessReader accessService,
-    IPropertyScopeResolver scopeResolver,
-    IAuditService auditService,
-    IMapper mapper,
-    MutationExecutor mutations
+    IAuditScope audit,
+    IMapper mapper
 ) : IRequestHandler<SetPropertyStatusCommand, Result<PropertyStatusDto>>
 {
-    public Task<Result<PropertyStatusDto>> Handle(
+    public async Task<Result<PropertyStatusDto>> Handle(
         SetPropertyStatusCommand request,
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } actorId)
+        var property = await context.Properties.SingleOrDefaultAsync(
+            candidate => candidate.Id == request.PropertyId,
+            cancellationToken
+        );
+        if (property is null)
         {
-            return Task.FromResult(
-                Result<PropertyStatusDto>.Failure(ApplicationErrors.Unauthenticated())
-            );
-        }
-        var execution = new MutationExecution<Property, Result<PropertyStatusDto>>(
-            MutationProfile.Properties,
-            MutateAsync,
-            property => Result<PropertyStatusDto>.Success(mapper.Map<PropertyStatusDto>(property))
-        )
-        {
-            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
-        };
-        return mutations.ExecuteAsync(execution, cancellationToken);
-
-        async Task<Result<Property>> MutateAsync(MutationAttempt attempt, CancellationToken token)
-        {
-            var actor = await accessService.GetAccessSnapshotAsync(actorId, token);
-            MutationAudit.Capture(attempt, request, actor, request.PropertyId, null);
-            if (
-                !actor.Capabilities.Contains(Capabilities.PropertyCreate)
-                || !await accessService.HasGlobalPropertyAccessAsync(actorId, token)
-            )
-            {
-                var reason = actor.Capabilities.Contains(Capabilities.PropertyCreate)
-                    ? AuditReasonCode.GlobalPropertyScopeRequired
-                    : AuditReasonCode.MissingCapability;
-                return Result<Property>.Failure(ApplicationErrors.Forbidden(reason));
-            }
-
-            var scope = await scopeResolver.ResolveAsync(actorId, token);
-            var propertyIds = scope.PropertyIds.ToArray();
-            var property = await context.Properties.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.Id == request.PropertyId
-                    && (scope.HasGlobalAccess || propertyIds.Contains(candidate.Id)),
-                token
-            );
-            if (property is null)
-            {
-                return Result<Property>.Failure(
-                    ApplicationErrors.NotFound(
-                        ResourceNames.Property,
-                        request.PropertyId,
-                        AuditReasonCode.TargetNotFound
-                    )
-                );
-            }
-
-            attempt.AuditContext = attempt.AuditContext! with { PropertyId = property.Id };
-            if (property.Version != request.Version)
-            {
-                return attempt.RejectStaleRevision<Property>(
-                    AuditReasonCode.PropertyConcurrencyConflict
-                );
-            }
-
-            var beforeStatus = property.Status.ToCanonicalValue();
-            if (!request.Reactivate && await context.AnyActiveAsync(property.Id, null, null, token))
-            {
-                return Result<Property>.Failure(PropertyErrors.ActiveDescendants());
-            }
-
-            var transition = request.Reactivate ? property.Reactivate() : property.Deactivate();
-            if (transition != LifecycleTransitionOutcome.Succeeded)
-            {
-                return Result<Property>.Failure(PropertyErrors.InvalidTransition());
-            }
-
-            context.SetOriginalVersion(property, request.Version);
-            auditService.StageSucceeded(
-                AuditEventFactory.Succeeded(
-                    request.AuditOperation,
-                    actor,
-                    property.Id,
-                    property.Id,
-                    PropertyAuditEvents.StatusChanged(
-                        beforeStatus,
-                        property.Status.ToCanonicalValue()
-                    ),
-                    businessReason: request.Reason.Trim(),
-                    resourceReference: property.Code.Value
+            return Result<PropertyStatusDto>.Failure(
+                ApplicationErrors.NotFound(
+                    ResourceNames.Property,
+                    request.PropertyId,
+                    AuditReasonCode.TargetNotFound
                 )
             );
-            return Result<Property>.Success(property);
         }
+        if (property.Version != request.Version)
+        {
+            return Result<PropertyStatusDto>.Failure(
+                ApplicationErrors.Concurrency(
+                    denialReason: AuditReasonCode.PropertyConcurrencyConflict
+                )
+            );
+        }
+
+        if ((property.Status == PropertyStatus.Active) == request.IsActive)
+        {
+            // Already in the requested state: no change and no audit.
+            audit.Skip();
+            return Result<PropertyStatusDto>.Success(mapper.Map<PropertyStatusDto>(property));
+        }
+
+        if (
+            !request.IsActive
+            && await context.AnyActiveAsync(property.Id, null, null, cancellationToken)
+        )
+        {
+            return Result<PropertyStatusDto>.Failure(PropertyErrors.ActiveDescendants());
+        }
+
+        var transition = request.IsActive ? property.Reactivate() : property.Deactivate();
+        if (transition != LifecycleTransitionOutcome.Succeeded)
+        {
+            return Result<PropertyStatusDto>.Failure(PropertyErrors.InvalidTransition());
+        }
+
+        context.SetOriginalVersion(property, request.Version);
+        // Saved here so the response carries the new version.
+        await context.SaveChangesAsync(cancellationToken);
+        return Result<PropertyStatusDto>.Success(mapper.Map<PropertyStatusDto>(property));
     }
 }

@@ -9,15 +9,7 @@ public sealed record UserAccessDto(
     IReadOnlyCollection<PropertyAccessAssignment> Assignments
 );
 
-public sealed record RoleAccessDto(
-    Guid Id,
-    string Name,
-    Guid? PropertyId,
-    bool IsActive,
-    bool IsProtected,
-    Guid Version,
-    IReadOnlyCollection<string> Capabilities
-);
+public sealed record RoleDto(string Name, IReadOnlyCollection<string> Capabilities);
 
 public sealed record AccessUserSummaryDto(
     Guid Id,
@@ -25,5 +17,3 @@ public sealed record AccessUserSummaryDto(
     bool IsActive,
     bool IsGlobalOwner
 );
-
-public sealed record MemberAccessDto(PropertyAccess Access, string DisplayName);

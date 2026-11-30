@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Identity;
@@ -131,7 +130,7 @@ public sealed class PaginationContractTests : TestBase
             using var invalid = await HierarchyTestSupport.SendAsync(
                 scenario.Token,
                 HttpMethod.Get,
-                $"{scenario.Path}?search={scenario.Search}{parameters}"
+                Url(scenario, $"search={scenario.Search}{parameters}")
             );
             invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
             using var problem = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync());
@@ -149,7 +148,8 @@ public sealed class PaginationContractTests : TestBase
     [Test]
     public async Task AccessListsShouldAuthorizeBeforeValidatingPaging()
     {
-        var scenario = await SeedAsync("members");
+        // The properties scenario signs in a Cashier, who has no access administration.
+        var scenario = await SeedAsync("properties");
         using var denied = await HierarchyTestSupport.SendAsync(
             scenario.Token,
             HttpMethod.Get,
@@ -161,6 +161,9 @@ public sealed class PaginationContractTests : TestBase
         problem.RootElement.GetProperty("code").GetString().ShouldBe("forbidden");
     }
 
+    private static string Url(Scenario scenario, string query) =>
+        $"{scenario.Path}{(scenario.Path.Contains('?', StringComparison.Ordinal) ? '&' : '?')}{query}";
+
     private static async Task<JsonDocument> ReadPageAsync(Scenario scenario, string parameters)
     {
         var status = scenario.Path.Contains("/users", StringComparison.Ordinal)
@@ -169,7 +172,7 @@ public sealed class PaginationContractTests : TestBase
         using var response = await HierarchyTestSupport.SendAsync(
             scenario.Token,
             HttpMethod.Get,
-            $"{scenario.Path}?search={scenario.Search}{status}{parameters}"
+            Url(scenario, $"search={scenario.Search}{status}{parameters}")
         );
         var json = await response.Content.ReadAsStringAsync();
         response.StatusCode.ShouldBe(HttpStatusCode.OK, json);
@@ -222,10 +225,7 @@ public sealed class PaginationContractTests : TestBase
                 reader,
                 await access.GetAccessVersionAsync(reader),
                 false,
-                [
-                    new(first.Id, role.Id, [Capabilities.AccessUsersManage]),
-                    new(second.Id, role.Id, []),
-                ]
+                [new(first.Id, role.Name!), new(second.Id, role.Name!)]
             )
         ).ShouldSucceed();
 
@@ -254,7 +254,7 @@ public sealed class PaginationContractTests : TestBase
                         id,
                         await access.GetAccessVersionAsync(id),
                         false,
-                        [new(first.Id, role.Id, [])]
+                        [new(first.Id, role.Name!)]
                     )
                 ).ShouldSucceed();
             }
@@ -264,12 +264,13 @@ public sealed class PaginationContractTests : TestBase
                     zero,
                     await access.GetAccessVersionAsync(zero),
                     false,
-                    [new(second.Id, role.Id, [])]
+                    [new(second.Id, role.Name!)]
                 )
             ).ShouldSucceed();
             return new Scenario(
-                kind == "users" ? "/api/v1/users" : $"/api/v1/properties/{first.Id}/users",
-                await HierarchyTestSupport.TokenAsync(kind == "users" ? owner : reader),
+                kind == "users" ? "/api/v1/users" : $"/api/v1/users?propertyId={first.Id:D}",
+                // Only the Owner administers access, globally or at a Property.
+                await HierarchyTestSupport.TokenAsync(owner),
                 "pagination-account-",
                 kind == "users" ? [zero, one, two] : [one, two],
                 first.Id

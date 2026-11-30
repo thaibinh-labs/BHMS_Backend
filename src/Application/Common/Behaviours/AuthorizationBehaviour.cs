@@ -9,7 +9,8 @@ namespace BHMS_Backend.Application.Common.Behaviours;
 public sealed class AuthorizationBehaviour<TRequest, TResponse>(
     IUser user,
     IAccessReader accessService,
-    IAuditService auditService
+    AuditRecorder recorder,
+    CurrentAccess currentAccess
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
     where TResponse : IApplicationResult<TResponse>
@@ -25,14 +26,11 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
         {
             return TResponse.Failure(ApplicationErrors.Unauthenticated());
         }
+        currentAccess.SetUser(userId);
+        var audited = recorder.IsAudited(request);
 
         var attributes = request.GetType().GetCustomAttributes<AuthorizeAttribute>().ToArray();
-        if (attributes.Length == 0)
-        {
-            return await next(cancellationToken);
-        }
 
-        AuditActorSnapshot? actor = null;
         foreach (var attribute in attributes)
         {
             if (!CapabilityCatalog.IsKnown(attribute.Capability))
@@ -57,26 +55,20 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                 );
                 if (access.IsFailure)
                 {
-                    if (
-                        access.Error.Kind == ApplicationErrorKind.NotFound
-                        && request is IAuditedRequest hidden
-                    )
+                    if (access.Error.Kind == ApplicationErrorKind.NotFound && audited)
                     {
-                        var deniedActor = await accessService.GetAccessSnapshotAsync(
-                            userId,
-                            cancellationToken
+                        currentAccess.SetAuditActor(
+                            await accessService.GetAccessSnapshotAsync(userId, cancellationToken)
                         );
-                        await WriteDeniedAsync(
-                            hidden,
-                            deniedActor,
-                            propertyId,
+                        await recorder.Denied(
+                            request,
                             AuditReasonCode.TargetNotFound,
                             cancellationToken
                         );
                     }
                     return TResponse.Failure(access.Error);
                 }
-                actor = access.Value.ToAuditActor(userId);
+                currentAccess.SetProperty(access.Value);
                 hasCapability =
                     access.Value.EffectiveCapabilities.Contains(attribute.Capability)
                     && (
@@ -88,13 +80,21 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
             }
             else if (attribute.Scope == AuthorizationScope.PropertyCollection)
             {
-                // The handler applies capability-aware scope before filtering and paging.
+                // The handler applies this scope before filtering and paging.
+                currentAccess.SetScope(
+                    await accessService.GetPropertyScopeAsync(
+                        userId,
+                        attribute.Capability,
+                        cancellationToken
+                    )
+                );
                 hasCapability = true;
             }
-            else if (request is IAuditedRequest)
+            else if (audited)
             {
                 // A Property snapshot can never establish global authority.
-                actor = await accessService.GetAccessSnapshotAsync(userId, cancellationToken);
+                var actor = await accessService.GetAccessSnapshotAsync(userId, cancellationToken);
+                currentAccess.SetAuditActor(actor);
                 hasCapability = actor.Capabilities.Contains(attribute.Capability);
             }
             else
@@ -108,12 +108,10 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
 
             if (!hasCapability)
             {
-                if (request is IAuditedRequest denied)
+                if (audited)
                 {
-                    await WriteDeniedAsync(
-                        denied,
-                        actor!,
-                        propertyId ?? denied.AuditPropertyId,
+                    await recorder.Denied(
+                        request,
                         AuditReasonCode.MissingCapability,
                         cancellationToken
                     );
@@ -122,25 +120,12 @@ public sealed class AuthorizationBehaviour<TRequest, TResponse>(
                 return TResponse.Failure(ApplicationErrors.Forbidden());
             }
         }
+        if (audited && !currentAccess.HasAuditActor)
+        {
+            currentAccess.SetAuditActor(
+                await accessService.GetAccessSnapshotAsync(userId, cancellationToken)
+            );
+        }
         return await next(cancellationToken);
     }
-
-    private Task WriteDeniedAsync(
-        IAuditedRequest request,
-        AuditActorSnapshot actor,
-        Guid? propertyId,
-        string reason,
-        CancellationToken cancellationToken
-    ) =>
-        auditService.WriteDeniedAsync(
-            AuditEventFactory.Denied(
-                request.AuditOperation,
-                actor,
-                request.AuditResourceId,
-                propertyId,
-                reason,
-                workflowReference: request.AuditWorkflowReference
-            ),
-            cancellationToken
-        );
 }

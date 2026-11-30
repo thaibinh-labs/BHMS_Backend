@@ -1,7 +1,6 @@
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 
@@ -10,7 +9,6 @@ namespace BHMS_Backend.Application.Audit;
 public sealed class GetAuditDetailQueryHandler(
     IAuditReadStore store,
     AuditReadAccess readAccess,
-    IAccessReader access,
     AuditReadProjector projector,
     AuditIdentityEnricher identities,
     AccessAuditReferenceEnricher references
@@ -38,28 +36,16 @@ public sealed class GetAuditDetailQueryHandler(
 
         IReadOnlyCollection<string> capabilities = [];
 
+        // Fields are masked by what the reader's role grants at the event's Property.
         if (!reader.Scope.HasGlobalAccess && stored.Event.PropertyId is { } propertyId)
         {
-            var accessOutcome = await access.GetPropertyAccessAsync(
-                reader.ReaderId,
-                propertyId,
-                cancellationToken
-            );
-            if (accessOutcome.IsFailure)
-            {
-                return Result<AuditDetailDto>.Failure(accessOutcome.Error);
-            }
-
-            var propertyAccess = accessOutcome.Value;
-
-            if (!propertyAccess.EffectiveCapabilities.Contains(Capabilities.AuditRead))
+            capabilities = reader.Scope.CapabilitiesAt(propertyId);
+            if (!capabilities.Contains(Capabilities.AuditRead))
             {
                 return Result<AuditDetailDto>.Failure(
                     ApplicationErrors.NotFound(ResourceNames.AuditEvent, request.EventId)
                 );
             }
-
-            capabilities = propertyAccess.EffectiveCapabilities;
         }
 
         var detail = projector.Detail(
@@ -85,16 +71,6 @@ public sealed class GetAuditDetailQueryHandler(
             reader,
             cancellationToken
         );
-        var unchanged = await readAccess.EnsureUnchangedAsync(
-            reader.ReaderId,
-            reader.Version,
-            cancellationToken
-        );
-        if (unchanged.IsFailure)
-        {
-            return Result<AuditDetailDto>.Failure(unchanged.Error);
-        }
-
         return Result<AuditDetailDto>.Success(
             detail.Value with
             {

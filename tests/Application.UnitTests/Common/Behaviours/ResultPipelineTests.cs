@@ -1,9 +1,9 @@
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Behaviours;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Properties.Auditing;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +34,7 @@ public sealed class ResultPipelineTests
                 typeof(LoggingBehaviour<,>),
                 typeof(AuthorizationBehaviour<,>),
                 typeof(ValidationBehaviour<,>),
+                typeof(TransactionBehaviour<,>),
             }
         );
 
@@ -123,15 +124,18 @@ public sealed class ResultPipelineTests
                     state.Allowed ? [Capabilities.PropertyCreate] : []
                 )
             );
-        var audit = new Mock<IAuditService>();
-        audit
+        var writer = new Mock<IAuditEventWriter>();
+        writer
             .Setup(value =>
-                value.WriteDeniedAsync(It.IsAny<AuditEventDraft>(), It.IsAny<CancellationToken>())
+                value.WriteDeniedAsync(
+                    It.IsAny<ValidatedAuditEvent>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
             .Returns(
-                (AuditEventDraft draft, CancellationToken token) =>
+                (ValidatedAuditEvent denied, CancellationToken token) =>
                 {
-                    draft.ReasonCode.ShouldBe(AuditReasonCode.MissingCapability);
+                    denied.Draft.ReasonCode.ShouldBe(AuditReasonCode.MissingCapability);
                     state.DenialWrites++;
                     return state.AuditFailure is null
                         ? Task.CompletedTask
@@ -140,8 +144,23 @@ public sealed class ResultPipelineTests
             );
         builder.Services.AddSingleton(user.Object);
         builder.Services.AddSingleton(access.Object);
-        builder.Services.AddSingleton(audit.Object);
+        builder.Services.AddSingleton(writer.Object);
         builder.Services.AddSingleton(state);
+        builder.Services.AddSingleton(
+            new AuditCatalog(
+                [new ProbeDefinitions()],
+                AuditVisibilityRequirement.Owner,
+                [typeof(Probe)]
+            )
+        );
+        // Audited commands are transactional; a mocked transaction stands in for the database.
+        var context = new Mock<IApplicationDbContext>();
+        context
+            .Setup(value => value.BeginSerializableTransactionAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Mock.Of<IApplicationTransaction>());
+        builder.Services.AddSingleton(context.Object);
+        builder.Services.AddSingleton(Mock.Of<IDatabaseExceptionClassifier>());
+        builder.Services.AddSingleton(Mock.Of<IFileStore>());
         builder.Services.AddTransient<IRequestHandler<Probe, Result<string>>, ProbeHandler>();
         builder.Services.AddTransient<IValidator<Probe>, ProbeValidator>();
         return builder.Build();
@@ -156,14 +175,14 @@ public sealed class ResultPipelineTests
         public Exception? AuditFailure { get; set; }
     }
 
+    [Audited("probe.create")]
     [Authorize(Capabilities.PropertyCreate)]
-    public sealed record Probe(string Name) : IRequest<Result<string>>, IAuditedRequest
+    public sealed record Probe(string Name) : IRequest<Result<string>>, ITransactionalRequest;
+
+    private sealed class ProbeDefinitions : IAuditDefinitionProvider
     {
-        public AuditOperationDefinition AuditOperation =>
-            PropertyAuditDefinitions.For(AuditAction.CreateProperty);
-        public Guid? AuditResourceId => null;
-        public Guid? AuditPropertyId => null;
-        public string? AuditWorkflowReference => null;
+        public IEnumerable<AuditOperationDefinition> Definitions =>
+            [new("probe.create", AuditResourceType.Property, [])];
     }
 
     public sealed class ProbeValidator : AbstractValidator<Probe>
@@ -184,11 +203,13 @@ public sealed class ResultPipelineTests
         }
     }
 
-    public sealed class ProbeHandler(ProbeState state) : IRequestHandler<Probe, Result<string>>
+    public sealed class ProbeHandler(ProbeState state, IAuditScope audit)
+        : IRequestHandler<Probe, Result<string>>
     {
         public Task<Result<string>> Handle(Probe request, CancellationToken cancellationToken)
         {
             state.HandlerCalls++;
+            audit.Resource(Guid.NewGuid());
             return request.Name == "missing"
                 ? Task.FromResult(
                     Result<string>.Failure(new ApplicationError(ApplicationErrorKind.NotFound))

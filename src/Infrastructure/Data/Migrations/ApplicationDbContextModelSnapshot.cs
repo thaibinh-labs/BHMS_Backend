@@ -910,7 +910,7 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                             t.HasCheckConstraint("CK_AuditEvents_OutcomeReason", "(\"Outcome\" = 'Succeeded' AND \"ReasonCode\" IS NULL) OR (\"Outcome\" = 'Denied' AND \"ReasonCode\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_AuditEvents_PropertyLifecycleSnapshot", "\"Action\" NOT IN ('property.deactivate', 'property.reactivate', 'building.deactivate', 'building.reactivate', 'floor.deactivate', 'floor.reactivate', 'room.deactivate', 'room.reactivate') OR \"Outcome\" <> 'Succeeded' OR (coalesce(length(btrim(\"BusinessReason\")), 0) > 0 AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)");
+                            t.HasCheckConstraint("CK_AuditEvents_PropertyLifecycleSnapshot", "\"Action\" NOT IN ('property.status.set', 'building.status.set', 'floor.status.set', 'room.status.set') OR \"Outcome\" <> 'Succeeded' OR (coalesce(length(btrim(\"BusinessReason\")), 0) > 0 AND coalesce(length(btrim(\"ResourceReference\")), 0) > 0)");
 
                             t.HasCheckConstraint("CK_AuditEvents_UserActor", "\"ActorKind\" <> 'User' OR \"ActorId\" IS NOT NULL");
                         });
@@ -1159,97 +1159,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.ToTable("AspNetUserRoles", (string)null);
                 });
 
-            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.PermissionDefinition", b =>
-                {
-                    b.Property<string>("Key")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
-                    b.Property<bool>("IsDeprecated")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Module")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<string>("Risk")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.HasKey("Key");
-
-                    b.HasIndex("Module", "Action");
-
-                    b.ToTable("PermissionDefinitions", (string)null);
-                });
-
-            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.RolePermission", b =>
-                {
-                    b.Property<Guid>("RoleId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("PermissionKey")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
-                    b.HasKey("RoleId", "PermissionKey");
-
-                    b.HasIndex("PermissionKey");
-
-                    b.ToTable("RolePermissions", (string)null);
-                });
-
-            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyGrant", b =>
-                {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PropertyId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("CapabilityKey")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("CreatedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTimeOffset>("LastModifiedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("LastModifiedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("UserId", "PropertyId", "CapabilityKey");
-
-                    b.HasIndex("CapabilityKey");
-
-                    b.ToTable("UserPropertyGrants");
-                });
-
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1273,16 +1182,19 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<Guid>("LastModifiedByUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("RoleId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.HasKey("UserId", "PropertyId");
 
-                    b.HasIndex("RoleId");
-
                     b.HasIndex("PropertyId", "IsActive");
 
-                    b.ToTable("UserPropertyScopes", (string)null);
+                    b.ToTable("UserPropertyScopes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_UserPropertyScopes_Role", "\"Role\" IN ('Manager', 'CashierAccountant')");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -1739,51 +1651,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.RolePermission", b =>
-                {
-                    b.HasOne("BHMS_Backend.Infrastructure.Identity.PermissionDefinition", "Permission")
-                        .WithMany()
-                        .HasForeignKey("PermissionKey")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("BHMS_Backend.Infrastructure.Identity.ApplicationRole", "Role")
-                        .WithMany()
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Permission");
-
-                    b.Navigation("Role");
-                });
-
-            modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyGrant", b =>
-                {
-                    b.HasOne("BHMS_Backend.Infrastructure.Identity.PermissionDefinition", null)
-                        .WithMany()
-                        .HasForeignKey("CapabilityKey")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", null)
-                        .WithMany()
-                        .HasForeignKey("UserId", "PropertyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("BHMS_Backend.Infrastructure.Identity.UserPropertyScope", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
                         .WithMany()
                         .HasForeignKey("PropertyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("BHMS_Backend.Infrastructure.Identity.ApplicationRole", null)
-                        .WithMany()
-                        .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

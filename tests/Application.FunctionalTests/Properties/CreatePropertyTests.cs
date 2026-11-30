@@ -2,17 +2,14 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.CreateProperty;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
@@ -420,25 +417,13 @@ public class CreatePropertyTests : TestBase
 
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
-            var handler = new CreatePropertyCommandHandler(
-                scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
-                scope.ServiceProvider.GetRequiredService<IUser>(),
-                scope.ServiceProvider.GetRequiredService<IAccessReader>(),
-                new RejectingAuditService(),
-                scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
-                scope.ServiceProvider.GetRequiredService<IMapper>(),
-                new MutationExecutor(
-                    scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
-                    scope.ServiceProvider.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            TestAuditEventWriter.Of(scope.ServiceProvider).Override =
+                new RejectingAuditEventWriter();
 
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new CreatePropertyCommand("P-05", "Rollback", null, null),
-                    CancellationToken.None
-                )
+                scope
+                    .ServiceProvider.GetRequiredService<ISender>()
+                    .Send(new CreatePropertyCommand("P-05", "Rollback", null, null))
             );
         }
 
@@ -495,12 +480,12 @@ public class CreatePropertyTests : TestBase
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         json.ShouldContain("/api/v1/properties");
         json.ShouldContain("/api/v1/properties/{propertyId}");
-        json.ShouldContain("/api/v1/properties/{propertyId}/deactivate");
-        json.ShouldContain("/api/v1/properties/{propertyId}/reactivate");
+        json.ShouldContain("/api/v1/properties/{propertyId}/status");
+        json.ShouldNotContain("/api/v1/properties/{propertyId}/deactivate");
         json.ShouldContain("CreatePropertyRequest");
         json.ShouldContain("PropertyResponse");
         json.ShouldContain("UpdatePropertyRequest");
-        json.ShouldContain("PropertyLifecycleRequest");
+        json.ShouldContain("PropertyStatusRequest");
         json.ShouldNotContain("/api/v1/users/{userId}/property-scope");
         json.ShouldNotContain("SetUserPropertyScopesRequest");
         json.ShouldNotContain("auditAction", Case.Insensitive);
@@ -548,15 +533,6 @@ public class CreatePropertyTests : TestBase
         };
         (await roleManager.CreateAsync(role)).Succeeded.ShouldBeTrue();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        context.RolePermissions.Add(
-            new RolePermission
-            {
-                RoleId = role.Id,
-                PermissionKey = Capabilities.PropertyCreate,
-                IsActive = true,
-            }
-        );
-        await context.SaveChangesAsync();
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE \"AspNetRoles\" SET \"IsActive\" = TRUE WHERE \"Id\" = {role.Id}"
         );
@@ -615,21 +591,5 @@ public class CreatePropertyTests : TestBase
             message.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         }
         return FunctionalTestSetup.Client.SendAsync(message);
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent)
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        )
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
     }
 }

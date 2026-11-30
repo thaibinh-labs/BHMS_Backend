@@ -176,7 +176,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = scope.ServiceProvider;
-            var service = new ComposedAccess(services, new RejectingAuditService());
+            var service = new ComposedAccess(services, new RejectingAuditEventWriter());
             await Should.ThrowAsync<InvalidOperationException>(() =>
                 service.AssignTestPropertyScopesAsync(owner.Id, manager.Id, [propertyId])
             );
@@ -327,12 +327,17 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         }
 
         using var deactivate = Authorized(
-            HttpMethod.Post,
-            $"/api/v1/properties/{propertyId:D}/deactivate",
+            HttpMethod.Put,
+            $"/api/v1/properties/{propertyId:D}/status",
             ownerToken
         );
         deactivate.Content = JsonContent.Create(
-            new { Reason = " Sold by owner ", Version = version }
+            new
+            {
+                IsActive = false,
+                Reason = " Sold by owner ",
+                Version = version,
+            }
         );
         using var response = await FunctionalTestSetup.Client.SendAsync(deactivate);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -343,7 +348,7 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         var audit = await scopeCheck
             .ServiceProvider.GetRequiredService<ApplicationDbContext>()
             .AuditEvents.SingleAsync(auditEvent =>
-                auditEvent.Action == AuditAction.DeactivateProperty
+                auditEvent.Action == AuditAction.SetPropertyStatus
             );
         audit.BusinessReason.ShouldBe("Sold by owner");
         audit.ResourceReference.ShouldBe("LIFE-1");
@@ -351,12 +356,17 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         audit.Outcome.ShouldBe(AuditOutcome.Succeeded);
 
         using var staleReactivate = Authorized(
-            HttpMethod.Post,
-            $"/api/v1/properties/{propertyId:D}/reactivate",
+            HttpMethod.Put,
+            $"/api/v1/properties/{propertyId:D}/status",
             ownerToken
         );
         staleReactivate.Content = JsonContent.Create(
-            new { Reason = "Stale request", Version = version }
+            new
+            {
+                IsActive = true,
+                Reason = "Stale request",
+                Version = version,
+            }
         );
         using var staleResponse = await FunctionalTestSetup.Client.SendAsync(staleReactivate);
         staleResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -371,12 +381,17 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
                 .SingleAsync();
         }
         using var reactivate = Authorized(
-            HttpMethod.Post,
-            $"/api/v1/properties/{propertyId:D}/reactivate",
+            HttpMethod.Put,
+            $"/api/v1/properties/{propertyId:D}/status",
             ownerToken
         );
         reactivate.Content = JsonContent.Create(
-            new { Reason = "Back in service", Version = inactiveVersion }
+            new
+            {
+                IsActive = true,
+                Reason = "Back in service",
+                Version = inactiveVersion,
+            }
         );
         using var reactivatedResponse = await FunctionalTestSetup.Client.SendAsync(reactivate);
         using var reactivatedJson = JsonDocument.Parse(
@@ -445,21 +460,5 @@ public sealed class PropertyScopeAndLifecycleTests : TestBase
         var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent)
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        )
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
     }
 }

@@ -1,200 +1,133 @@
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using NUnit.Framework;
 using Shouldly;
 
 namespace BHMS_Backend.Application.UnitTests.Audit;
 
+/// <summary>The Property, Building and Floor maps produce the payloads stored before the maps.</summary>
 public sealed class PropertyAuditMappingTests
 {
-    [Test]
-    public void PropertySnapshotsShouldRetainBeforeValuesAcrossDomainMutation()
-    {
-        var property = Property.Create(
-            "AUDIT-P",
-            "Original",
-            "Old private address",
-            "Old private description"
-        );
-        var before = new PropertyDetailsAuditSnapshot(
-            property.Name,
-            property.Address,
-            property.Description
-        );
-        property.UpdateDetails("Updated", "New private address", "New private description");
-        var after = new PropertyDetailsAuditSnapshot(
-            property.Name,
-            property.Address,
-            property.Description
-        );
+    private static readonly AuditCatalog s_catalog = new(
+        [
+            new PropertyAuditDefinitions(),
+            new BuildingAuditDefinitions(),
+            new FloorAuditDefinitions(),
+        ],
+        AuditVisibilityRequirement.Owner
+    );
 
-        before.ShouldBe(
-            new PropertyDetailsAuditSnapshot(
-                "Original",
-                "Old private address",
-                "Old private description"
-            )
-        );
+    private AuditScope _scope = null!;
+
+    [SetUp]
+    public void SetUp() => _scope = new(s_catalog);
+
+    [Test]
+    public void PropertyUpdatesShouldRecordNamesAndOnlyThePresenceOfPrivateText()
+    {
+        var property = Loaded(Property.Create("AUDIT-P", "Original", "Old address", "Old text"));
+        property.UpdateDetails("Updated", "New address", "New text");
         Verify(
             AuditAction.UpdateProperty,
-            PropertyAuditEvents.Updated(before, after),
+            AuditResourceType.Property,
+            property.Id,
             [
                 new("Name", "Original", "Updated"),
                 new("Address", "set", "set"),
                 new("Description", "set", "set"),
             ]
         );
+        _scope.Rebase();
+
+        property.UpdateDetails("Updated", null, "New text");
+        Verify(
+            AuditAction.UpdateProperty,
+            AuditResourceType.Property,
+            property.Id,
+            [new("Address", "set", "unset")]
+        );
+        _scope.Rebase();
+
+        property.UpdateDetails("Updated", null, "New text");
+        Verify(AuditAction.UpdateProperty, AuditResourceType.Property, property.Id, []);
     }
 
     [Test]
-    public void PropertyChangesShouldDistinguishClearingSettingAndUnchangedValues()
+    public void FloorUpdatesShouldPreserveDirectionAndNullableClearing()
     {
-        Verify(
-            AuditAction.UpdateProperty,
-            PropertyAuditEvents.Updated(new("Same", "Private", null), new("Same", null, "Private")),
-            [new("Address", "set", "unset"), new("Description", "unset", "set")]
-        );
-        Verify(
-            AuditAction.UpdateProperty,
-            PropertyAuditEvents.Updated(new("Same", "Private", null), new("Same", "Private", null)),
-            []
-        );
-        Verify(
-            AuditAction.UpdateProperty,
-            PropertyAuditEvents.Updated(new("name", null, null), new("Name", null, null)),
-            [new("Name", "name", "Name")]
-        );
-    }
-
-    [Test]
-    public void FloorChangesShouldPreserveDirectionNullableClearingAndUnchangedFields()
-    {
+        var floor = Loaded(Floor.Create(Guid.NewGuid(), Guid.NewGuid(), "F-1", "Before", 12));
+        floor.UpdateDetails("After", null);
         Verify(
             AuditAction.UpdateFloor,
-            FloorAuditEvents.Updated(new("Before", 12), new("After", null)),
+            AuditResourceType.Floor,
+            floor.Id,
             [new("Name", "Before", "After"), new("DisplayOrder", "12", null)]
         );
-        Verify(
-            AuditAction.UpdateFloor,
-            FloorAuditEvents.Updated(new("Same", null), new("Same", 12)),
-            [new("DisplayOrder", null, "12")]
-        );
-        Verify(
-            AuditAction.UpdateFloor,
-            FloorAuditEvents.Updated(new("Same", 12), new("Same", 12)),
-            []
-        );
     }
 
     [Test]
-    public void BuildingUpdatesShouldEmitOnlyChangedNames()
-    {
-        Verify(
-            AuditAction.UpdateBuilding,
-            BuildingAuditEvents.Updated("Before", "After"),
-            [new("Name", "Before", "After")]
-        );
-        Verify(AuditAction.UpdateBuilding, BuildingAuditEvents.Updated("Same", "Same"), []);
-    }
-
-    [Test]
-    public void CreationAndStatusFactoriesShouldPreserveExactPayloadsForEveryResource()
+    public void CreationShouldRecordCodeAndStatusForEveryResource()
     {
         AuditFieldChange[] created = [new("Code", null, "R-1"), new("Status", null, "active")];
-        AuditFieldChange[] deactivated = [new("Status", "active", "inactive")];
-        AuditFieldChange[] reactivated = [new("Status", "inactive", "active")];
-        Verify(AuditAction.CreateProperty, PropertyAuditEvents.Created("R-1", "active"), created);
-        Verify(AuditAction.CreateBuilding, BuildingAuditEvents.Created("R-1", "active"), created);
-        Verify(AuditAction.CreateFloor, FloorAuditEvents.Created("R-1", "active"), created);
-        Verify(
-            AuditAction.DeactivateProperty,
-            PropertyAuditEvents.StatusChanged("active", "inactive"),
-            deactivated
-        );
-        Verify(
-            AuditAction.DeactivateBuilding,
-            BuildingAuditEvents.StatusChanged("active", "inactive"),
-            deactivated
-        );
-        Verify(
-            AuditAction.DeactivateFloor,
-            FloorAuditEvents.StatusChanged("active", "inactive"),
-            deactivated
-        );
-        Verify(
-            AuditAction.ReactivateProperty,
-            PropertyAuditEvents.StatusChanged("inactive", "active"),
-            reactivated
-        );
-        Verify(
-            AuditAction.ReactivateBuilding,
-            BuildingAuditEvents.StatusChanged("inactive", "active"),
-            reactivated
-        );
-        Verify(
-            AuditAction.ReactivateFloor,
-            FloorAuditEvents.StatusChanged("inactive", "active"),
-            reactivated
-        );
+        var property = Added(Property.Create("R-1", "Name"));
+        var building = Added(Building.Create(property.Id, "R-1", "Name"));
+        var floor = Added(Floor.Create(property.Id, building.Id, "R-1", "Name"));
+
+        Verify(AuditAction.CreateProperty, AuditResourceType.Property, property.Id, created);
+        Verify(AuditAction.CreateBuilding, AuditResourceType.Building, building.Id, created);
+        Verify(AuditAction.CreateFloor, AuditResourceType.Floor, floor.Id, created);
     }
 
-    private static void Verify(
-        string action,
-        IReadOnlyCollection<AuditFieldChange> changes,
-        AuditFieldChange[] expected
-    )
+    [Test]
+    public void StatusChangesShouldRecordTheTransitionAndTheCodeAsReference()
     {
+        var building = Loaded(Building.Create(Guid.NewGuid(), "B-1", "Name"));
+        building.Deactivate();
+        var deactivate = s_catalog.Find(AuditAction.SetBuildingStatus, AuditResourceType.Building)!;
+
+        _scope.Captured(deactivate, building.Id).ShouldBe([new("Status", "active", "inactive")]);
+        _scope.ReferenceOf(deactivate, building.Id).ShouldBe("B-1");
+        var update = s_catalog.Find(AuditAction.UpdateBuilding, AuditResourceType.Building)!;
+        _scope.ReferenceOf(update, building.Id).ShouldBeNull();
+    }
+
+    private T Loaded<T>(T entity)
+        where T : class
+    {
+        _scope.Track(entity, added: false);
+        return entity;
+    }
+
+    private T Added<T>(T entity)
+        where T : class
+    {
+        _scope.Track(entity, added: true);
+        return entity;
+    }
+
+    private void Verify(string action, string resourceType, Guid id, AuditFieldChange[] expected)
+    {
+        var operation = s_catalog.Find(action, resourceType)!;
+        var changes = _scope.Captured(operation, id).ToArray();
         changes.ShouldBe(expected);
-        var writer = new Mock<IAuditEventWriter>();
-        var service = new ApplicationAuditService(
-            new AuditContractCatalog(
-                [
-                    new PropertyAuditDefinitions(),
-                    new BuildingAuditDefinitions(),
-                    new FloorAuditDefinitions(),
-                ],
-                AuditVisibilityRequirement.Owner
-            ),
-            writer.Object,
-            NullLogger<ApplicationAuditService>.Instance
-        );
-        var operation = action switch
-        {
-            AuditAction.CreateBuilding
-            or AuditAction.UpdateBuilding
-            or AuditAction.DeactivateBuilding
-            or AuditAction.ReactivateBuilding => BuildingAuditDefinitions.For(action),
-            AuditAction.CreateFloor
-            or AuditAction.UpdateFloor
-            or AuditAction.DeactivateFloor
-            or AuditAction.ReactivateFloor => FloorAuditDefinitions.For(action),
-            _ => PropertyAuditDefinitions.For(action),
-        };
-        service.StageSucceeded(
-            AuditEventFactory.Succeeded(
-                operation,
-                AuditActorSnapshot.System,
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                changes,
-                businessReason: operation.RequiresReason ? "Reason" : null,
-                resourceReference: operation.RequiresReference ? "R-1" : null
-            )
-        );
-        writer.Verify(
-            value =>
-                value.StageSucceeded(
-                    It.Is<ValidatedAuditEvent>(audit =>
-                        audit.Draft.Action == action && audit.Draft.Changes.SequenceEqual(expected)
-                    )
+        ValidatedAuditEvent
+            .Prepare(
+                new AuditEventDraft(
+                    AuditActorSnapshot.System,
+                    operation.Action,
+                    null,
+                    operation.ResourceType,
+                    id,
+                    Guid.NewGuid(),
+                    null,
+                    changes
                 ),
-            Times.Once
-        );
+                AuditOutcome.Succeeded,
+                s_catalog
+            )
+            .Draft.Changes.ShouldBe(expected);
     }
 }

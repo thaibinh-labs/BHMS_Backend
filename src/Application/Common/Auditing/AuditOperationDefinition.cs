@@ -24,6 +24,82 @@ public class AuditFieldDefinition(
     public virtual bool AcceptsAfterWrite(string? value) => AcceptsWrite(value);
 }
 
+/// <summary>Fields whose value format repeats across modules.</summary>
+public static class AuditField
+{
+    public delegate bool CanonicalParser<TValue>(string value, out TValue result);
+
+    public static AuditField<string?> Text(
+        string name,
+        AuditVisibilityRequirement visibility,
+        IEnumerable<string>? allowedValues = null
+    ) => new(name, visibility, value => value, _ => true, allowedValues);
+
+    /// <summary>A canonical lowercase state, such as <c>active</c>.</summary>
+    public static AuditField<string?> Canonical<TValue>(
+        string name,
+        AuditVisibilityRequirement visibility,
+        CanonicalParser<TValue> parse
+    ) => new(name, visibility, value => value, value => value is null || parse(value, out _));
+
+    /// <summary>Records only whether a value is present, never the value.</summary>
+    public static AuditField<string?> Presence(
+        string name,
+        AuditVisibilityRequirement visibility
+    ) =>
+        new(
+            name,
+            visibility,
+            AuditValueFormats.Presence,
+            _ => true,
+            [AuditValueFormats.Set, AuditValueFormats.Unset]
+        );
+
+    public static AuditField<int?> Integer(
+        string name,
+        AuditVisibilityRequirement visibility,
+        bool allowNullAfter = false
+    ) =>
+        new(
+            name,
+            visibility,
+            AuditValueFormats.Integer,
+            AuditValueFormats.IsInteger,
+            allowNullAfter: allowNullAfter
+        );
+
+    public static AuditField<Guid?> Identifier(
+        string name,
+        AuditVisibilityRequirement visibility,
+        bool allowNullAfter = false
+    ) =>
+        new(
+            name,
+            visibility,
+            AuditValueFormats.Identifier,
+            AuditValueFormats.IsIdentifier,
+            allowNullAfter: allowNullAfter
+        );
+
+    public static AuditField<bool?> Boolean(string name, AuditVisibilityRequirement visibility) =>
+        new(name, visibility, AuditValueFormats.Boolean, AuditValueFormats.IsBoolean);
+
+    /// <summary>A comma-separated list of field names, never their values.</summary>
+    public static AuditField<string?> NameList(
+        string name,
+        AuditVisibilityRequirement visibility,
+        IReadOnlyCollection<string> names
+    ) =>
+        new(
+            name,
+            visibility,
+            value => value,
+            value =>
+                value is null
+                || value.Split(',').All(item => names.Contains(item, StringComparer.Ordinal))
+        );
+}
+
 public sealed class AuditField<T>(
     string name,
     AuditVisibilityRequirement visibility,
@@ -35,10 +111,44 @@ public sealed class AuditField<T>(
 {
     public AuditFieldChange Change(T before, T after) => new(Name, encode(before), encode(after));
 
+    public string? Encode(T value) => encode(value);
+
     public override bool AcceptsWrite(string? value) => validate(value) && Accepts(value);
 
     public override bool AcceptsAfterWrite(string? value) =>
         (allowNullAfter || value is not null) && AcceptsWrite(value);
+}
+
+/// <summary>Where an operation's events sit: under one Property, or outside every Property.</summary>
+public enum AuditOperationScope
+{
+    Property,
+    Global,
+}
+
+/// <summary>Whether an operation records a business reason, and who may read it.</summary>
+public sealed class AuditReason
+{
+    private AuditReason(bool allowed, bool required, AuditVisibilityRequirement visibility)
+    {
+        IsAllowed = allowed;
+        IsRequired = required;
+        Visibility = visibility;
+    }
+
+    public static AuditReason None { get; } = new(false, false, AuditVisibilityRequirement.Denied);
+
+    public bool IsAllowed { get; }
+
+    public bool IsRequired { get; }
+
+    public AuditVisibilityRequirement Visibility { get; }
+
+    public static AuditReason Optional(AuditVisibilityRequirement visibility) =>
+        new(true, false, visibility);
+
+    public static AuditReason Required(AuditVisibilityRequirement visibility) =>
+        new(true, true, visibility);
 }
 
 public sealed class AuditOperationDefinition
@@ -49,51 +159,37 @@ public sealed class AuditOperationDefinition
 
     public IReadOnlyDictionary<string, AuditFieldDefinition> Fields { get; }
 
-    public bool HasSafeResourceReference { get; }
+    public AuditOperationScope Scope { get; }
 
-    public AuditVisibilityRequirement BusinessReason { get; }
+    public AuditReason Reason { get; }
 
-    public string? RequiredCapability { get; }
+    /// <summary>The event carries a resource reference, such as a code, that every reader may see.</summary>
+    public bool HasReference { get; }
 
     public bool VariableFields { get; }
 
-    public bool RequiresReason { get; }
+    public AuditVisibilityRequirement BusinessReason => Reason.Visibility;
 
-    public bool RequiresProperty { get; }
+    public bool RequiresReason => Reason.IsRequired;
 
-    public bool GlobalOnly { get; }
+    public bool AllowsReason => Reason.IsAllowed;
 
-    public bool RequiresReference { get; }
+    public bool RequiresProperty => Scope == AuditOperationScope.Property;
 
-    public bool AllowsReason { get; }
-
-    public bool AllowsReference { get; }
+    public bool GlobalOnly => Scope == AuditOperationScope.Global;
 
     public AuditOperationDefinition(
         string action,
         string resourceType,
         IEnumerable<AuditFieldDefinition> fields,
-        bool hasSafeResourceReference = false,
-        AuditVisibilityRequirement? businessReason = null,
-        string? requiredCapability = null,
-        bool variableFields = false,
-        bool requiresReason = false,
-        bool requiresProperty = false,
-        bool globalOnly = false,
-        bool requiresReference = false,
-        bool allowsReason = false,
-        bool allowsReference = false
+        AuditOperationScope scope = AuditOperationScope.Property,
+        AuditReason? reason = null,
+        bool reference = false,
+        bool variableFields = false
     )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceType);
-
-        if (globalOnly && requiresProperty)
-        {
-            throw new ArgumentException(
-                "An audit operation cannot require both global and Property context."
-            );
-        }
 
         Action = action;
         ResourceType = resourceType;
@@ -114,20 +210,17 @@ public sealed class AuditOperationDefinition
         }
 
         Fields = byName.ToFrozenDictionary(StringComparer.Ordinal);
-        HasSafeResourceReference = hasSafeResourceReference;
-        BusinessReason = businessReason ?? AuditVisibilityRequirement.Denied;
-        RequiredCapability = requiredCapability;
+        Scope = scope;
+        Reason = reason ?? AuditReason.None;
+        HasReference = reference;
         VariableFields = variableFields;
-        RequiresReason = requiresReason;
-        RequiresProperty = requiresProperty;
-        GlobalOnly = globalOnly;
-        RequiresReference = requiresReference;
-        AllowsReason = allowsReason || requiresReason;
-        AllowsReference = allowsReference || requiresReference;
     }
 }
 
 public interface IAuditDefinitionProvider
 {
     IEnumerable<AuditOperationDefinition> Definitions { get; }
+
+    /// <summary>The entity maps whose changes the pipeline records for these operations.</summary>
+    IEnumerable<AuditEntity> Entities => [];
 }

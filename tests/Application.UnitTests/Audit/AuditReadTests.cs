@@ -10,8 +10,6 @@ public sealed class AuditReadTests
 {
     private readonly Guid _reader = Guid.NewGuid();
 
-    private readonly Guid _version = Guid.NewGuid();
-
     private static readonly DateTimeOffset s_now = DateTimeOffset.Parse(
         "2026-10-12T12:34:56.123456+00:00"
     );
@@ -20,7 +18,7 @@ public sealed class AuditReadTests
     public void CentralDefaultsShouldBeBoundedAndExactHistoryShouldRemainAvailable()
     {
         var search = Search();
-        var central = search.Normalize(new(), null, "events", _reader, _version).Value.Filters;
+        var central = search.Normalize(new(), null, "events", _reader).Value.Filters;
         central.FromUtc.ShouldBe(s_now.AddDays(-7));
         central.ToUtc.ShouldBe(s_now);
         central.Limit.ShouldBe(50);
@@ -29,14 +27,13 @@ public sealed class AuditReadTests
                 new(ResourceType: "User", ResourceId: Guid.NewGuid()),
                 null,
                 "events",
-                _reader,
-                _version
+                _reader
             )
             .Value.Filters.FromUtc.ShouldBeNull();
         search
-            .Normalize(new(WorkflowReference: "chain"), null, "events", _reader, _version)
+            .Normalize(new(WorkflowReference: "chain"), null, "events", _reader)
             .Value.Filters.FromUtc.ShouldBeNull();
-        search.Normalize(new(), null, "actors", _reader, _version).Value.Filters.Limit.ShouldBe(20);
+        search.Normalize(new(), null, "actors", _reader).Value.Filters.Limit.ShouldBe(20);
     }
 
     [Test]
@@ -71,7 +68,6 @@ public sealed class AuditReadTests
     }
 
     [TestCase("reader")]
-    [TestCase("version")]
     [TestCase("purpose")]
     [TestCase("filter")]
     [TestCase("limit")]
@@ -84,10 +80,9 @@ public sealed class AuditReadTests
             Limit: 50
         );
         var cursor = new AuditCursor(
-            1,
+            2,
             "events",
             _reader,
-            _version,
             filters,
             Guid.NewGuid(),
             s_now.AddSeconds(-1)
@@ -106,8 +101,7 @@ public sealed class AuditReadTests
                 input,
                 "token",
                 mismatch == "purpose" ? "actors" : "events",
-                mismatch == "reader" ? Guid.NewGuid() : _reader,
-                mismatch == "version" ? Guid.NewGuid() : _version
+                mismatch == "reader" ? Guid.NewGuid() : _reader
             )
             .Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
     }
@@ -117,19 +111,16 @@ public sealed class AuditReadTests
     {
         var filters = new AuditFilters(FromUtc: s_now.AddDays(-7), ToUtc: s_now, Limit: 50);
         var cursor = new AuditCursor(
-            1,
+            2,
             "events",
             _reader,
-            _version,
             filters,
             Guid.NewGuid(),
             s_now.AddTicks(-10)
         );
         var codec = new Mock<IAuditCursorCodec>();
         codec.Setup(x => x.Unprotect("token")).Returns(Result<AuditCursor>.Success(cursor));
-        var result = Search(codec.Object)
-            .Normalize(new(), "token", "events", _reader, _version)
-            .Value;
+        var result = Search(codec.Object).Normalize(new(), "token", "events", _reader).Value;
         result.Filters.ShouldBe(filters);
         result.Cursor!.LastOccurredAtUtc.ShouldBe(s_now.AddTicks(-10));
     }
@@ -141,24 +132,24 @@ public sealed class AuditReadTests
     public void InvalidProtectedCursorStructureShouldReturnCursorValidation(string invalidPart)
     {
         var cursor = new AuditCursor(
-            1,
+            2,
             "events",
             _reader,
-            _version,
             new(ToUtc: s_now, Limit: 50),
             Guid.NewGuid(),
             s_now
         );
         cursor = invalidPart switch
         {
-            "version" => cursor with { Version = 2 },
+            // A version 1 cursor was bound to an access version that is no longer checked.
+            "version" => cursor with { Version = 1 },
             "filters" => cursor with { Filters = null! },
             "position" => cursor with { LastId = Guid.Empty },
             _ => cursor with { LastOccurredAtUtc = null },
         };
         var codec = new Mock<IAuditCursorCodec>();
         codec.Setup(value => value.Unprotect("token")).Returns(Result<AuditCursor>.Success(cursor));
-        var result = Search(codec.Object).Normalize(new(), "token", "events", _reader, _version);
+        var result = Search(codec.Object).Normalize(new(), "token", "events", _reader);
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
         result.Error.FieldErrors.Keys.ShouldBe(["cursor"]);
         result.Error.DenialReasonCode.ShouldBeNull();

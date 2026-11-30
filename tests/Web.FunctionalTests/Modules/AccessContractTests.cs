@@ -18,15 +18,19 @@ public sealed class AccessContractTests
         var assignments = mapper.Map<PropertyAccessAssignment[]>(
             new PropertyAccessAssignmentContract[]
             {
-                missingAssignment ? null! : new(Guid.NewGuid(), Guid.NewGuid(), null!),
+                missingAssignment ? null! : new(Guid.NewGuid(), "Manager"),
             }
         );
 
-        AccessInputRules
-            .Assignments(assignments)
-            .Error.FieldErrors.Keys.ShouldBe([
-                missingAssignment ? "assignments" : "extraCapabilities",
-            ]);
+        var result = AccessInputRules.Assignments(assignments);
+        if (missingAssignment)
+        {
+            result.Error.FieldErrors.Keys.ShouldBe(["assignments"]);
+        }
+        else
+        {
+            result.IsSuccess.ShouldBeTrue();
+        }
     }
 
     [Test]
@@ -36,41 +40,14 @@ public sealed class AccessContractTests
         var mapper = factory.Services.GetRequiredService<IMapper>();
         var userId = Guid.NewGuid();
         var propertyId = Guid.NewGuid();
-        var roleId = Guid.NewGuid();
+        const string roleName = "Manager";
         var version = Guid.NewGuid();
-        var document = mapper.Map<UserAccessResponse>(
-            new UserAccessDto(userId, version, false, [new(propertyId, roleId, ["property.read"])])
-        );
-        document.UserId.ShouldBe(userId);
-        document.AccessVersion.ShouldBe(version);
-        document
-            .Assignments.Single()
-            .ShouldBe(
-                new PropertyAccessAssignmentContract(
-                    propertyId,
-                    roleId,
-                    document.Assignments.Single().ExtraCapabilities
-                )
-            );
-        document.Assignments.Single().ExtraCapabilities.ShouldBe(["property.read"]);
 
-        var role = mapper.Map<RoleAccessResponse>(
-            new RoleAccessDto(roleId, "Role", propertyId, true, false, version, ["property.read"])
-        );
-        role.Version.ShouldBe(version);
-        role.PropertyId.ShouldBe(propertyId);
+        var role = mapper.Map<RoleResponse>(new RoleDto(roleName, ["property.read"]));
+        role.Name.ShouldBe(roleName);
         role.Capabilities.ShouldBe(["property.read"]);
         var state = mapper.Map<PropertyAccessResponse>(
-            new PropertyAccess(
-                propertyId,
-                roleId,
-                "Role",
-                ["property.read"],
-                [],
-                ["property.read"],
-                version,
-                false
-            )
+            new PropertyAccess(propertyId, roleName, ["property.read"], version, false)
         );
         state.AccessVersion.ShouldBe(version);
         state.EffectiveCapabilities.ShouldBe(["property.read"]);

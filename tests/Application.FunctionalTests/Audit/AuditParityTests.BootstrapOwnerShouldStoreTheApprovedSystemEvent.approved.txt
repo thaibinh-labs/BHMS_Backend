@@ -1,0 +1,7 @@
+Succeeded identity.bootstrap_owner
+  actor: System  roles=[]
+  capabilities: []
+  resource: User <bootstrap-owner> property=
+  capability:  reasonCode=
+  reason:  reference= workflow=
+  changes: [{"name": "IsActive", "after": "True", "before": null}, {"name": "Role", "after": "Owner", "before": null}]

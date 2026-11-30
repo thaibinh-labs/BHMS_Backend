@@ -6,12 +6,10 @@ using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Access;
 using BHMS_Backend.Application.Users;
-using BHMS_Backend.Application.Users.Auditing;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
@@ -111,9 +109,14 @@ public sealed class UserAccountTests : TestBase
         (await ReadAsync<PagedResult<AccessUserSummaryDto>>(search)).TotalCount.ShouldBe(1);
         using var disabled = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/deactivate",
-            new { updated.AccessVersion, Reason = "Staff departure" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = false,
+                updated.AccessVersion,
+                Reason = "Staff departure",
+            }
         );
         var inactive = await ReadAsync<UserAccountDto>(disabled);
         inactive.IsActive.ShouldBeFalse();
@@ -121,25 +124,40 @@ public sealed class UserAccountTests : TestBase
         denied.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         using var noop = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/deactivate",
-            new { inactive.AccessVersion, Reason = "Already inactive" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = false,
+                inactive.AccessVersion,
+                Reason = "Already inactive",
+            }
         );
         (await ReadAsync<UserAccountDto>(noop)).AccessVersion.ShouldBe(inactive.AccessVersion);
         using var stale = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/deactivate",
-            new { updated.AccessVersion, Reason = "Stale view" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = false,
+                updated.AccessVersion,
+                Reason = "Stale view",
+            }
         );
         await ProblemAsync(stale, HttpStatusCode.Conflict, "concurrency_conflict");
         using var staleProblem = JsonDocument.Parse(await stale.Content.ReadAsStringAsync());
         staleProblem.RootElement.TryGetProperty("currentVersion", out _).ShouldBeFalse();
         using var enabled = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{account.Id}/reactivate",
-            new { inactive.AccessVersion, Reason = "Return" }
+            HttpMethod.Put,
+            $"/api/v1/users/{account.Id}/status",
+            new
+            {
+                IsActive = true,
+                inactive.AccessVersion,
+                Reason = "Return",
+            }
         );
         (await ReadAsync<UserAccountDto>(enabled)).IsActive.ShouldBeTrue();
     }
@@ -155,9 +173,14 @@ public sealed class UserAccountTests : TestBase
 
         using var disabled = await SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/users/{staff}/deactivate",
-            new { before.AccessVersion, Reason = "Staff departure" }
+            HttpMethod.Put,
+            $"/api/v1/users/{staff}/status",
+            new
+            {
+                IsActive = false,
+                before.AccessVersion,
+                Reason = "Staff departure",
+            }
         );
 
         (await ReadAsync<UserAccountDto>(disabled)).IsActive.ShouldBeFalse();
@@ -165,7 +188,7 @@ public sealed class UserAccountTests : TestBase
     }
 
     [Test]
-    public async Task StaffOnboardingShouldReuseContextualRolesGrantsAndSearchScoping()
+    public async Task StaffOnboardingShouldUseFixedRolesAndSearchScoping()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var property = Property.Create("ONBOARD", "Onboard");
@@ -174,27 +197,22 @@ public sealed class UserAccountTests : TestBase
         var services = scope.ServiceProvider;
         var accounts = new UserAccountTestClient(services);
         var access = services.GetRequiredService<IAccessReader>();
-        var role = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                property.Id,
-                "Reader",
-                [Capabilities.PropertyRead]
-            )
-        ).ShouldSucceed();
+        var db = services.GetRequiredService<ApplicationDbContext>();
+        var role = await db.Roles.SingleAsync(item => item.Name == Roles.CashierAccountant);
+        var ownerRole = await db.Roles.SingleAsync(item => item.Name == Roles.Owner);
         var request = new CreateUserAccountCommand(
             new("staff@example.com", "Nhân viên"),
             new(Password),
-            new(false, [new(property.Id, role.Id, [Capabilities.AuditRead])]),
+            new(false, [new(property.Id, role.Name!)]),
             "Onboarding"
         );
         var staff = await accounts.CreateAccountAsync(owner, request);
-        staff.Value.Assignments.Single().RoleId.ShouldBe(role.Id);
+        staff.Value.Assignments.Single().Role.ShouldBe(role.Name);
         var current = (
             await access.GetPropertyAccessAsync(staff.Value.Id, property.Id)
         ).ShouldSucceed();
         current.EffectiveCapabilities.ShouldBe(
-            [Capabilities.AuditRead, Capabilities.PropertyRead],
+            CapabilityCatalog.DefaultRoleMappings[Roles.CashierAccountant],
             ignoreOrder: true
         );
         (
@@ -211,7 +229,7 @@ public sealed class UserAccountTests : TestBase
                 request with
                 {
                     Profile = new("invalid@example.com", "Invalid"),
-                    Access = new(false, [new(other.Id, role.Id, [])]),
+                    Access = new(false, [new(other.Id, ownerRole.Name!)]),
                 }
             )
         ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
@@ -223,7 +241,7 @@ public sealed class UserAccountTests : TestBase
     }
 
     [Test]
-    public async Task PropertyDelegateShouldBeDeniedEveryGlobalAccountOperation()
+    public async Task StaffShouldBeDeniedEveryGlobalAccountOperation()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var p = Property.Create("DELEGATE", "Delegate");
@@ -232,20 +250,15 @@ public sealed class UserAccountTests : TestBase
         var services = scope.ServiceProvider;
         var accounts = new UserAccountTestClient(services);
         var access = services.GetRequiredService<IAccessReader>();
-        var role = (
-            await access.CreatePropertyRoleAsync(
-                owner,
-                p.Id,
-                "Delegate",
-                [Capabilities.PropertyRead, Capabilities.AccessUsersManage]
-            )
-        ).ShouldSucceed();
+        var role = await services
+            .GetRequiredService<ApplicationDbContext>()
+            .Roles.SingleAsync(item => item.Name == Roles.Manager);
         var staff = await accounts.CreateAccountAsync(
             owner,
             new(
                 new("delegate@example.com", "Delegate"),
                 new(Password),
-                new(false, [new(p.Id, role.Id, [])]),
+                new(false, [new(p.Id, role.Name!)]),
                 "Onboarding"
             )
         );
@@ -265,14 +278,24 @@ public sealed class UserAccountTests : TestBase
                 }
             ),
             (
-                HttpMethod.Post,
-                $"/api/v1/users/{owner}/deactivate",
-                new { AccessVersion = Guid.NewGuid(), Reason = "Denied" }
+                HttpMethod.Put,
+                $"/api/v1/users/{owner}/status",
+                new
+                {
+                    IsActive = false,
+                    AccessVersion = Guid.NewGuid(),
+                    Reason = "Denied",
+                }
             ),
             (
-                HttpMethod.Post,
-                $"/api/v1/users/{owner}/reactivate",
-                new { AccessVersion = Guid.NewGuid(), Reason = "Denied" }
+                HttpMethod.Put,
+                $"/api/v1/users/{owner}/status",
+                new
+                {
+                    IsActive = true,
+                    AccessVersion = Guid.NewGuid(),
+                    Reason = "Denied",
+                }
             ),
             (
                 HttpMethod.Post,
@@ -292,52 +315,18 @@ public sealed class UserAccountTests : TestBase
         }
         using var selfDeactivate = await SendAsync(
             await TokenAsync(owner),
-            HttpMethod.Post,
-            $"/api/v1/users/{owner}/deactivate",
-            new { AccessVersion = await access.GetAccessVersionAsync(owner), Reason = "Self" }
+            HttpMethod.Put,
+            $"/api/v1/users/{owner}/status",
+            new
+            {
+                IsActive = false,
+                AccessVersion = await access.GetAccessVersionAsync(owner),
+                Reason = "Self",
+            }
         );
         await ProblemAsync(selfDeactivate, HttpStatusCode.Forbidden, "forbidden");
         using var anonymous = await _client.GetAsync($"/api/v1/users/{owner}");
         anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Test]
-    public async Task InactivePermissionDefinitionShouldNotCreateAnActiveUnreadableStaffAccount()
-    {
-        var owner = await TestApp.RunAsOwnerAsync();
-        var property = Property.Create("INACTIVE-READ", "Inactive read");
-        await TestApp.AddAsync(property);
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var services = scope.ServiceProvider;
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        var permission = await context.PermissionDefinitions.SingleAsync(item =>
-            item.Key == Capabilities.PropertyRead
-        );
-        permission.IsActive = false;
-        await context.SaveChangesAsync();
-        var role = (
-            await services
-                .GetRequiredService<RoleManager<ApplicationRole>>()
-                .FindByNameAsync(Roles.Manager)
-        )!;
-        (
-            await new UserAccountTestClient(services).CreateAccountAsync(
-                owner,
-                new(
-                    new("unreadable@example.com", "Unreadable"),
-                    new(Password),
-                    new(false, [new(property.Id, role.Id, [Capabilities.PropertyRead])]),
-                    "Onboarding"
-                )
-            )
-        ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
-        using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var db = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        (
-            await db.Users.AnyAsync(user => user.UserName == "unreadable@example.com")
-        ).ShouldBeFalse();
-        (await db.UserPropertyScopes.AnyAsync()).ShouldBeFalse();
-        (await db.UserPropertyGrants.AnyAsync()).ShouldBeFalse();
     }
 
     [Test]
@@ -508,11 +497,7 @@ public sealed class UserAccountTests : TestBase
         var before = (await manager.FindByIdAsync(target.Id.ToString()))!;
         var stamp = before.SecurityStamp;
         var hash = before.PasswordHash;
-        var audit = new Mock<IAuditService>();
-        audit
-            .Setup(item => item.StageSucceeded(It.IsAny<AuditEventDraft>()))
-            .Throws(new InvalidOperationException("Injected audit failure"));
-        ((TestAuditService)services.GetRequiredService<IAuditService>()).Override = audit.Object;
+        TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
         var accounts = new UserAccountTestClient(services);
         var createRequest = OwnerRequest("must-rollback@example.com");
         if (operation == "create-staff")
@@ -526,7 +511,7 @@ public sealed class UserAccountTests : TestBase
             )!;
             createRequest = createRequest with
             {
-                Access = new(false, [new(property.Id, role.Id, [Capabilities.AuditRead])]),
+                Access = new(false, [new(property.Id, role.Name!)]),
             };
         }
         Func<Task> action = operation switch
@@ -568,7 +553,6 @@ public sealed class UserAccountTests : TestBase
         if (operation == "create-staff")
         {
             (await db.UserPropertyScopes.AnyAsync()).ShouldBeFalse();
-            (await db.UserPropertyGrants.AnyAsync()).ShouldBeFalse();
         }
     }
 
@@ -660,15 +644,7 @@ public sealed class UserAccountTests : TestBase
         var target = await CreateAsync(owner, OwnerRequest("revision@example.com"));
         // An access write that changes nothing keeps the revision, so this one makes a change.
         var property = await CapabilityAuthorizationTests.PropertyAsync("REVISION-RACE");
-        Guid managerId;
-        using (var setup = FunctionalTestSetup.ScopeFactory.CreateScope())
-        {
-            managerId = await setup
-                .ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .Roles.Where(role => role.Name == Roles.Manager)
-                .Select(role => role.Id)
-                .SingleAsync();
-        }
+        const string managerId = Roles.Manager;
         async Task<bool> MutateAsync(bool accessWrite)
         {
             using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -682,7 +658,7 @@ public sealed class UserAccountTests : TestBase
                         target.Id,
                         target.AccessVersion,
                         false,
-                        [new(property, managerId, [])]
+                        [new(property, managerId)]
                     );
                 if (outcome.IsFailure)
                 {
@@ -753,9 +729,14 @@ public sealed class UserAccountTests : TestBase
                 ["displayName", "reason"]
             ),
             (
-                $"/api/v1/users/{target.Id}/deactivate",
-                HttpMethod.Post,
-                new { target.AccessVersion, Reason = "" },
+                $"/api/v1/users/{target.Id}/status",
+                HttpMethod.Put,
+                new
+                {
+                    IsActive = false,
+                    target.AccessVersion,
+                    Reason = "",
+                },
                 ["reason"]
             ),
             (
@@ -856,8 +837,7 @@ public sealed class UserAccountTests : TestBase
                 ("/api/v1/users", "post"),
                 ("/api/v1/users/{userId}", "get"),
                 ("/api/v1/users/{userId}", "put"),
-                ("/api/v1/users/{userId}/deactivate", "post"),
-                ("/api/v1/users/{userId}/reactivate", "post"),
+                ("/api/v1/users/{userId}/status", "put"),
                 ("/api/v1/users/{userId}/reset-password", "post"),
                 ("/api/v1/users/change-password", "post"),
             }
@@ -893,109 +873,37 @@ public sealed class UserAccountTests : TestBase
         schema.TryGetProperty("securityStamp", out _).ShouldBeFalse();
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task ReturnedRejectionAfterCredentialAndAuditSavesShouldRollbackEvenIfDeniedWriteFails(
-        bool denyWriteFails
-    )
+    [Test]
+    public async Task FailureAfterTheCredentialSaveShouldRollBackTheResetAndItsAudit()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var target = await CreateAsync(owner, OwnerRequest("result-rollback@example.com"));
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        var services = scope.ServiceProvider;
-        var db = services.GetRequiredService<ApplicationDbContext>();
-        var store = services.GetRequiredService<IUserAccountStore>();
-        var identity = services.GetRequiredService<IIdentityService>();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var before = await db.Users.AsNoTracking().SingleAsync(user => user.Id == target.Id);
-        var audit = services.GetRequiredService<IAuditService>();
-        var fault = new InvalidOperationException("Injected independent denied-write failure.");
-        if (denyWriteFails)
+        using (TestDbContext.Use(inner => new FailAfterSaveContext(inner)))
         {
-            var rejectingAudit = new Mock<IAuditService>();
-            rejectingAudit
-                .Setup(service => service.StageSucceeded(It.IsAny<AuditEventDraft>()))
-                .Callback<AuditEventDraft>(audit.StageSucceeded);
-            rejectingAudit
-                .Setup(service =>
-                    service.WriteDeniedAsync(
-                        It.IsAny<AuditEventDraft>(),
-                        It.IsAny<CancellationToken>()
+            await Should.ThrowAsync<InvalidOperationException>(() =>
+                TestApp.SendAsync(
+                    new ResetUserPasswordCommand(
+                        target.Id,
+                        target.AccessVersion,
+                        NewPassword,
+                        "Recovery"
                     )
                 )
-                .ThrowsAsync(fault);
-            audit = rejectingAudit.Object;
-        }
-        var runner = new UserAccountMutationRunner(
-            store,
-            services.GetRequiredService<IAccessReader>(),
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            new MutationExecutor(
-                db,
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                audit
-            )
-        );
-        var operation = UserAuditDefinitions.For(AuditAction.ResetUserPassword);
-        Task<Result> RunAsync() =>
-            runner.RunAsync(
-                owner,
-                target.Id,
-                operation,
-                false,
-                async actor =>
-                {
-                    var account = (await store.GetAsync(target.Id, CancellationToken.None))!;
-                    (
-                        await store.UpdateAsync(
-                            account with
-                            {
-                                AccessVersion = Guid.NewGuid(),
-                            },
-                            account.AccessVersion,
-                            CancellationToken.None
-                        )
-                    ).IsSuccess.ShouldBeTrue();
-                    (
-                        await identity.ResetPasswordAsync(
-                            target.Id,
-                            NewPassword,
-                            CancellationToken.None
-                        )
-                    ).IsSuccess.ShouldBeTrue();
-                    audit.StageSucceeded(
-                        UserAuditEvents.Succeeded(actor, operation, target.Id, "Recovery", [])
-                    );
-                    await db.SaveChangesAsync();
-                    return Result.Failure(UserAccountErrors.Concurrency());
-                },
-                CancellationToken.None
             );
-        if (denyWriteFails)
-        {
-            (await Should.ThrowAsync<InvalidOperationException>(RunAsync)).ShouldBeSameAs(fault);
-        }
-        else
-        {
-            (await RunAsync()).Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
         }
 
-        db.Database.CurrentTransaction.ShouldBeNull();
-        db.ChangeTracker.Entries().ShouldBeEmpty();
-        (await db.SaveChangesAsync()).ShouldBe(0);
         var persisted = await db.Users.AsNoTracking().SingleAsync(user => user.Id == target.Id);
         persisted.AccessVersion.ShouldBe(before.AccessVersion);
         persisted.PasswordHash.ShouldBe(before.PasswordHash);
         persisted.SecurityStamp.ShouldBe(before.SecurityStamp);
         (
             await db.AuditEvents.CountAsync(item =>
-                item.ResourceId == target.Id && item.Outcome == AuditOutcome.Succeeded
+                item.ResourceId == target.Id && item.Action == AuditAction.ResetUserPassword
             )
-        ).ShouldBe(1);
-        (
-            await db.AuditEvents.CountAsync(item =>
-                item.ResourceId == target.Id && item.Outcome == AuditOutcome.Denied
-            )
-        ).ShouldBe(denyWriteFails ? 0 : 1);
+        ).ShouldBe(0);
     }
 
     private static CreateUserAccountCommand OwnerRequest(string login) =>
@@ -1047,7 +955,11 @@ public sealed class UserAccountTests : TestBase
         );
         if (result.IsFailure)
         {
-            result.Error.Kind.ShouldBe(ApplicationErrorKind.Duplicate);
+            // The loser sees the existing login, or a 409 when both inserts overlap.
+            result.Error.Kind.ShouldBeOneOf(
+                ApplicationErrorKind.Duplicate,
+                ApplicationErrorKind.Concurrency
+            );
         }
 
         return result.IsSuccess;

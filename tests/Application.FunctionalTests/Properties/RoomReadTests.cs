@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Queries.GetPropertyRooms;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
@@ -17,7 +16,6 @@ public sealed class RoomReadTests : TestBase
 {
     [TestCase(Roles.Manager)]
     [TestCase(Roles.CashierAccountant)]
-    [TestCase("Custom reader")]
     public async Task CollectionAndDetailShouldApplyContextualReadCapabilityWithoutLeakingCounts(
         string roleName
     )
@@ -28,32 +26,7 @@ public sealed class RoomReadTests : TestBase
         var own = await RoomMutationTests.AddRoomAsync(a.Id);
         var hidden = await RoomMutationTests.AddRoomAsync(b.Id);
         var user = await TestApp.RunAsUserAsync("room-reader@local", "Testing1234!", []);
-        if (roleName == "Custom reader")
-        {
-            using var setup = FunctionalTestSetup.ScopeFactory.CreateScope();
-            var access = setup.ServiceProvider.GetRequiredService<IAccessReader>();
-            var custom = (
-                await access.CreatePropertyRoleAsync(
-                    owner,
-                    a.Id,
-                    "Custom reader",
-                    [Capabilities.PropertyRead]
-                )
-            ).ShouldSucceed();
-            (
-                await access.SetUserAccessAsync(
-                    owner,
-                    user,
-                    await access.GetAccessVersionAsync(user),
-                    false,
-                    [new PropertyAccessAssignment(a.Id, custom.Id, [])]
-                )
-            ).ShouldSucceed();
-        }
-        else
-        {
-            await HierarchyTestSupport.AssignAsync(owner, user, a, roleName);
-        }
+        await HierarchyTestSupport.AssignAsync(owner, user, a, roleName);
         var token = await HierarchyTestSupport.TokenAsync(user);
         using (var projectionScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
@@ -61,8 +34,6 @@ public sealed class RoomReadTests : TestBase
             (
                 await new GetPropertyRoomsQueryHandler(
                     services.GetRequiredService<IApplicationDbContext>(),
-                    services.GetRequiredService<IUser>(),
-                    services.GetRequiredService<IPropertyScopeResolver>(),
                     services.GetRequiredService<IMapper>()
                 ).Handle(new GetPropertyRoomsQuery(a.Id), CancellationToken.None)
             )
@@ -253,8 +224,6 @@ public sealed class RoomReadTests : TestBase
         var context = services.GetRequiredService<ApplicationDbContext>();
         var result = await new GetPropertyRoomsQueryHandler(
             context,
-            services.GetRequiredService<IUser>(),
-            services.GetRequiredService<IPropertyScopeResolver>(),
             services.GetRequiredService<IMapper>()
         ).Handle(new GetPropertyRoomsQuery(property.Id), CancellationToken.None);
         result.ShouldSucceed().TotalCount.ShouldBe(6);

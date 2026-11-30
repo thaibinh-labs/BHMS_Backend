@@ -138,6 +138,7 @@ public sealed record TenantUpdatedResponse(Guid Id, Guid PropertyId, uint Versio
 
 /// <summary>Deactivate or reactivate a Tenant. The reason is required.</summary>
 public sealed record TenantStatusRequest(
+    [property: JsonRequired] bool IsActive,
     [property: JsonRequired] string Reason,
     [property: JsonRequired] uint Version
 );

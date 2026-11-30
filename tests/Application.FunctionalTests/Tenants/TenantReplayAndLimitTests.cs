@@ -3,13 +3,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Idempotency;
+using MediatR;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -82,23 +81,11 @@ public sealed class TenantReplayAndLimitTests : TestBase
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = scope.ServiceProvider;
-            var context = services.GetRequiredService<IApplicationDbContext>();
-            var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-            var rejecting = new RejectingAuditService();
-            var handler = new CreateTenantCommandHandler(
-                context,
-                services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessReader>(),
-                rejecting,
-                classifier,
-                services.GetRequiredService<TimeProvider>(),
-                new MutationExecutor(context, classifier, rejecting)
-            );
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new CreateTenantCommand(property.Id, "Rollback"),
-                    CancellationToken.None
-                )
+                services
+                    .GetRequiredService<ISender>()
+                    .Send(new CreateTenantCommand(property.Id, "Rollback"))
             );
         }
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -306,16 +293,5 @@ public sealed class TenantReplayAndLimitTests : TestBase
                 messages.Enqueue($"{formatter(state, exception)} {values} {exception}");
             }
         }
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent) =>
-            throw new InvalidOperationException("Injected audit failure.");
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        ) => throw new InvalidOperationException("Injected audit failure.");
     }
 }

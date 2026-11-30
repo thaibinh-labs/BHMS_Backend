@@ -31,10 +31,7 @@ public sealed class Rooms : IEndpointGroup
             .MapPut(UpdateRoom, "/{roomId:guid}")
             .Produces<RoomResponse>(StatusCodes.Status200OK);
         groupBuilder
-            .MapPost(DeactivateRoom, "/{roomId:guid}/deactivate")
-            .Produces<RoomResponse>(StatusCodes.Status200OK);
-        groupBuilder
-            .MapPost(ReactivateRoom, "/{roomId:guid}/reactivate")
+            .MapPut(SetRoomStatus, "/{roomId:guid}/status")
             .Produces<RoomResponse>(StatusCodes.Status200OK);
     }
 
@@ -164,37 +161,14 @@ public sealed class Rooms : IEndpointGroup
             : TypedResults.Ok(mapper.Map<RoomResponse>(result.Value));
     }
 
-    [EndpointSummary("Deactivate Room")]
+    [EndpointSummary("Set Room status")]
     [EndpointDescription(
-        "Change an available Room to inactive within the selected Property. Requires contextual property.manage permission, the current version and a nonblank reason of at most 500 characters without control characters. Other current states return 409 lifecycle_conflict; a stale version returns 409 concurrency_conflict. Returns the Room and its committed version."
+        "Sets a Room of the selected Property active (available) or inactive with the required reason of at most 500 characters and the current version. Requires contextual property.manage. Only an available Room can be deactivated; activation needs active selected ancestors. A Room already in the requested state (inactive, or available, pending move-in or occupied) is returned unchanged and records no audit. Blocked changes return 409 lifecycle_conflict; a stale version returns 409 concurrency_conflict."
     )]
-    public static Task<IResult> DeactivateRoom(
+    public static async Task<IResult> SetRoomStatus(
         Guid propertyId,
         Guid roomId,
-        [FromBody] RoomLifecycleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    ) => ChangeStatusAsync(propertyId, roomId, false, request, sender, mapper, cancellationToken);
-
-    [EndpointSummary("Reactivate Room")]
-    [EndpointDescription(
-        "Change an inactive Room to available within the selected Property. Requires contextual property.manage permission, active selected ancestors, the current version and a nonblank reason of at most 500 characters without control characters. Invalid states or inactive ancestors return 409 lifecycle_conflict; a stale version returns 409 concurrency_conflict. Returns the Room and its committed version."
-    )]
-    public static Task<IResult> ReactivateRoom(
-        Guid propertyId,
-        Guid roomId,
-        [FromBody] RoomLifecycleRequest request,
-        ISender sender,
-        IMapper mapper,
-        CancellationToken cancellationToken
-    ) => ChangeStatusAsync(propertyId, roomId, true, request, sender, mapper, cancellationToken);
-
-    private static async Task<IResult> ChangeStatusAsync(
-        Guid propertyId,
-        Guid roomId,
-        bool reactivate,
-        RoomLifecycleRequest request,
+        [FromBody] RoomStatusRequest request,
         ISender sender,
         IMapper mapper,
         CancellationToken cancellationToken
@@ -204,7 +178,7 @@ public sealed class Rooms : IEndpointGroup
             new SetRoomStatusCommand(
                 propertyId,
                 roomId,
-                reactivate,
+                request.IsActive,
                 request.Reason,
                 request.Version
             ),

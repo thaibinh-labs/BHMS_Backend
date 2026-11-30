@@ -83,12 +83,10 @@ public partial class DatabaseConnectivityTests
         );
     }
 
-    [TestCase("building.deactivate", "Building")]
-    [TestCase("building.reactivate", "Building")]
-    [TestCase("floor.deactivate", "Floor")]
-    [TestCase("floor.reactivate", "Floor")]
-    [TestCase("room.deactivate", "Room")]
-    [TestCase("room.reactivate", "Room")]
+    [TestCase("property.status.set", "Property")]
+    [TestCase("building.status.set", "Building")]
+    [TestCase("floor.status.set", "Floor")]
+    [TestCase("room.status.set", "Room")]
     public async Task HierarchyLifecycleAuditShouldRequireReasonAndReferenceEvenForDirectSql(
         string action,
         string resourceType

@@ -58,36 +58,6 @@ public sealed class IdentityMessagePresentationTests
         );
     }
 
-    [TestCase("en")]
-    public void UnknownRoleErrorsShouldRetainTheSafeNameFieldWithoutAuditMetadata(string culture)
-    {
-        WithCulture(
-            culture,
-            () =>
-            {
-                foreach (var code in new[] { "InvalidRoleName", "UnknownFailure" })
-                {
-                    var error = RoleOutcomeTranslator
-                        .Translate(
-                            IdentityResult.Failed(
-                                new IdentityError
-                                {
-                                    Code = code,
-                                    Description = "private provider text",
-                                }
-                            )
-                        )
-                        .Error;
-                    error.Kind.ShouldBe(ApplicationErrorKind.Validation);
-                    error.FieldErrors.Keys.ShouldBe(["name"]);
-                    error.FieldErrors["name"].ShouldBe(["The role name is invalid."]);
-                    error.DenialReasonCode.ShouldBeNull();
-                    error.CurrentVersion.ShouldBeNull();
-                }
-            }
-        );
-    }
-
     private static void WithCulture(string culture, Action assertions)
     {
         var originalCulture = CultureInfo.CurrentUICulture;

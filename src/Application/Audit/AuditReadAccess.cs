@@ -4,25 +4,18 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Audit;
 
-public sealed class AuditReadAccess(IAccessReader access, IUser user)
+/// <summary>
+/// Checks an audit read against the <c>audit.read</c> scope the request's authorization resolved,
+/// so every page reflects the reader's access at that moment.
+/// </summary>
+public sealed class AuditReadAccess(ICurrentAccess currentAccess, IAccessReader access)
 {
     public async Task<Result<AuditReaderSession>> AuthorizeAsync(
         Guid? propertyId,
         CancellationToken cancellationToken
     )
     {
-        if (user.Id is not { } readerId)
-        {
-            return Result<AuditReaderSession>.Failure(ApplicationErrors.Unauthenticated());
-        }
-
-        var version = await access.GetAccessVersionAsync(readerId, cancellationToken);
-        var scope = await access.GetPropertyScopeAsync(
-            readerId,
-            Capabilities.AuditRead,
-            cancellationToken
-        );
-
+        var scope = currentAccess.Scope;
         if (!scope.HasGlobalAccess && scope.PropertyIds.Count == 0)
         {
             return Result<AuditReaderSession>.Failure(ApplicationErrors.Forbidden());
@@ -39,35 +32,33 @@ public sealed class AuditReadAccess(IAccessReader access, IUser user)
             );
         }
 
-        // Global readers must also resolve an explicitly requested Property authoritatively.
+        // An Owner's explicit Property must still exist.
         if (propertyId.HasValue && scope.HasGlobalAccess)
         {
-            var accessOutcome = await access.GetPropertyAccessAsync(
-                readerId,
+            var exists = await access.GetPropertyAccessAsync(
+                currentAccess.UserId,
                 propertyId.Value,
                 cancellationToken
             );
-            if (accessOutcome.IsFailure)
+            if (exists.IsFailure)
             {
-                return Result<AuditReaderSession>.Failure(accessOutcome.Error);
+                return Result<AuditReaderSession>.Failure(exists.Error);
             }
         }
 
-        return Result<AuditReaderSession>.Success(new(readerId, version, scope));
-    }
-
-    public async Task<Result> EnsureUnchangedAsync(
-        Guid readerId,
-        Guid version,
-        CancellationToken cancellationToken
-    )
-    {
-        if (await access.GetAccessVersionAsync(readerId, cancellationToken) != version)
-        {
-            return Result.Failure(ApplicationErrors.Forbidden());
-        }
-        return Result.Success();
+        return Result<AuditReaderSession>.Success(new(currentAccess.UserId, scope));
     }
 }
 
-public sealed record AuditReaderSession(Guid ReaderId, Guid Version, PropertyScope Scope);
+/// <summary>The reader and the Properties <c>audit.read</c> reaches, with the role at each.</summary>
+public sealed record AuditReaderSession(Guid ReaderId, PropertyScope Scope)
+{
+    /// <summary>
+    /// Property names: <c>property.read</c> is held wherever <c>audit.read</c> is.
+    /// </summary>
+    public PropertyScope PropertyNames => Scope;
+
+    /// <summary>User names: account administration is the Owner's.</summary>
+    public PropertyScope AccessNames =>
+        Scope.HasGlobalAccess ? Scope : new PropertyScope(false, new HashSet<Guid>());
+}

@@ -9,19 +9,24 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
 {
     private static readonly AuditVisibilityRequirement s_read =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyRead);
+
     private static readonly AuditVisibilityRequirement s_manage =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage);
+
+    private static readonly AuditReason s_reason = AuditReason.Required(s_manage);
+
     public static AuditField<string?> Code { get; } =
-        new("Code", AuditVisibilityRequirement.AuditReader, value => value, _ => true);
+        AuditField.Text("Code", AuditVisibilityRequirement.AuditReader);
+
     public static AuditField<string?> Status { get; } =
-        new(
+        AuditField.Canonical<RoomStatus>(
             "Status",
             AuditVisibilityRequirement.AuditReader,
-            value => value,
-            value => value is null || RoomStatusExtensions.TryFromCanonicalValue(value, out _)
+            RoomStatusExtensions.TryFromCanonicalValue
         );
-    public static AuditField<string?> TypeLabel { get; } =
-        new("TypeLabel", s_read, value => value, _ => true);
+
+    public static AuditField<string?> TypeLabel { get; } = AuditField.Text("TypeLabel", s_read);
+
     public static AuditField<decimal?> Area { get; } =
         new(
             "Area",
@@ -37,6 +42,7 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
                 ) && Room.IsValidArea(area),
             allowNullAfter: true
         );
+
     public static AuditField<long?> CurrentRentalAmount { get; } =
         new(
             "CurrentRentalAmount",
@@ -52,58 +58,44 @@ public sealed class RoomAuditDefinitions : IAuditDefinitionProvider
                 )
                     && amount >= 0
         );
-    public static AuditField<int?> Capacity { get; } =
-        new("Capacity", s_read, AuditValueFormats.Integer, AuditValueFormats.IsInteger);
+
+    public static AuditField<int?> Capacity { get; } = AuditField.Integer("Capacity", s_read);
+
     public static AuditField<Guid?> BuildingId { get; } =
-        new(
-            "BuildingId",
-            s_read,
-            AuditValueFormats.Identifier,
-            AuditValueFormats.IsIdentifier,
-            allowNullAfter: true
-        );
+        AuditField.Identifier("BuildingId", s_read, allowNullAfter: true);
+
     public static AuditField<Guid?> FloorId { get; } =
-        new(
-            "FloorId",
-            s_read,
-            AuditValueFormats.Identifier,
-            AuditValueFormats.IsIdentifier,
-            allowNullAfter: true
-        );
-    public static AuditOperationDefinition Create { get; } =
-        new(
-            AuditAction.CreateRoom,
-            AuditResourceType.Room,
-            [Code, Status],
-            requiredCapability: Capabilities.PropertyManage,
-            requiresProperty: true
-        );
-    public static AuditOperationDefinition Update { get; } =
+        AuditField.Identifier("FloorId", s_read, allowNullAfter: true);
+
+    private static readonly AuditEntity<Room> s_entity = AuditEntity
+        .For<Room>(AuditResourceType.Room, room => room.Id)
+        .Reference(room => room.Code?.Value)
+        .Field(Code, room => room.Code?.Value)
+        .Field(Status, room => room.Status.ToCanonicalValue())
+        .Field(TypeLabel, room => room.TypeLabel)
+        .Field(Area, room => room.Area)
+        .Field(CurrentRentalAmount, room => room.CurrentRentalPrice?.Amount)
+        .Field(Capacity, room => room.Capacity)
+        .Field(BuildingId, room => room.BuildingId)
+        .Field(FloorId, room => room.FloorId);
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
+
+    public IEnumerable<AuditOperationDefinition> Definitions { get; } =
+    [
+        new(AuditAction.CreateRoom, AuditResourceType.Room, [Code, Status]),
         new(
             AuditAction.UpdateRoom,
             AuditResourceType.Room,
             [TypeLabel, Area, CurrentRentalAmount, Capacity, BuildingId, FloorId],
-            requiredCapability: Capabilities.PropertyManage,
-            variableFields: true,
-            requiresProperty: true
-        );
-    public static AuditOperationDefinition Deactivate { get; } =
-        Lifecycle(AuditAction.DeactivateRoom);
-    public static AuditOperationDefinition Reactivate { get; } =
-        Lifecycle(AuditAction.ReactivateRoom);
-    public IEnumerable<AuditOperationDefinition> Definitions =>
-        [Create, Update, Deactivate, Reactivate];
-
-    private static AuditOperationDefinition Lifecycle(string action) =>
+            variableFields: true
+        ),
         new(
-            action,
+            AuditAction.SetRoomStatus,
             AuditResourceType.Room,
             [Status],
-            hasSafeResourceReference: true,
-            businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyManage,
-            requiresReason: true,
-            requiresProperty: true,
-            requiresReference: true
-        );
+            reason: s_reason,
+            reference: true
+        ),
+    ];
 }

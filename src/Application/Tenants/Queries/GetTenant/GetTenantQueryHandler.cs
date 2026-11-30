@@ -8,8 +8,7 @@ namespace BHMS_Backend.Application.Tenants.Queries.GetTenant;
 
 public sealed class GetTenantQueryHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IAccessReader accessService,
+    ICurrentAccess access,
     IMapper mapper
 ) : IRequestHandler<GetTenantQuery, Result<TenantDto>>
 {
@@ -18,22 +17,10 @@ public sealed class GetTenantQueryHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return Result<TenantDto>.Failure(ApplicationErrors.Unauthenticated());
-        }
-        var access = await accessService.GetPropertyAccessAsync(
-            userId,
-            request.PropertyId,
-            cancellationToken
-        );
-        if (access.IsFailure)
-        {
-            return Result<TenantDto>.Failure(access.Error);
-        }
         // Missing and not-readable Tenants share one 404.
-        var tenant = await TenantReadAccess
-            .Readable(context, request.PropertyId)
+        var tenant = await context
+            .Tenants.AsNoTracking()
+            .Where(TenantQueries.ActiveAt(request.PropertyId))
             .Include(candidate => candidate.PropertyLinks)
             .Include(candidate => candidate.Attachments)
             .SingleOrDefaultAsync(candidate => candidate.Id == request.TenantId, cancellationToken);
@@ -43,7 +30,7 @@ public sealed class GetTenantQueryHandler(
                 ApplicationErrors.NotFound(ResourceNames.Tenant, request.TenantId)
             );
         }
-        var sensitive = access.Value.EffectiveCapabilities.Contains(
+        var sensitive = access.Property.EffectiveCapabilities.Contains(
             Capabilities.TenantSensitiveRead
         );
         return Result<TenantDto>.Success(

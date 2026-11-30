@@ -33,12 +33,7 @@ public sealed class AuditContractTests
                 null
             ),
             null,
-            new(
-                "User",
-                Guid.NewGuid(),
-                [new(Guid.NewGuid(), "private-role")],
-                ["private.capability"]
-            ),
+            new("User", Guid.NewGuid(), [new("private-role")], ["private.capability"]),
             [new("Unknown", "private-before", "private-after")],
             "private-reason",
             null
@@ -49,7 +44,7 @@ public sealed class AuditContractTests
         response.ActorAccessSnapshot.IsRedacted.ShouldBeTrue();
         response.BusinessReason.ShouldBeNull();
         response.Event.Resource.Reference.ShouldBeNull();
-        response.ActorAccessSnapshot.Roles.Single().Name.ShouldBeEmpty();
+        response.ActorAccessSnapshot.Roles.Single().ShouldBeEmpty();
         response.ActorAccessSnapshot.Capabilities.ShouldBeEmpty();
         response.Changes.Single().ShouldBe(new AuditChangeResponse("Unknown", null, null, true));
         var json = JsonSerializer.Serialize(
@@ -155,12 +150,7 @@ public sealed class AuditContractTests
             new AuditDetailDto(
                 summary,
                 "property.manage",
-                new(
-                    "User",
-                    summary.ActorId,
-                    [new(Guid.NewGuid(), "Recorded role")],
-                    ["audit.read"]
-                ),
+                new("User", summary.ActorId, [new("Recorded role")], ["audit.read"]),
                 [],
                 null,
                 false,
@@ -173,7 +163,7 @@ public sealed class AuditContractTests
         detailJson.TryGetProperty("actor", out _).ShouldBeFalse();
         detailJson.TryGetProperty("isActorAccessRedacted", out _).ShouldBeFalse();
         detail.ActorAccessSnapshot.IsRedacted.ShouldBeTrue();
-        detail.ActorAccessSnapshot.Roles.Single().Name.ShouldBe("Recorded role");
+        detail.ActorAccessSnapshot.Roles.Single().ShouldBe("Recorded role");
         var global = mapper.Map<AuditSummaryResponse>(
             summary with
             {

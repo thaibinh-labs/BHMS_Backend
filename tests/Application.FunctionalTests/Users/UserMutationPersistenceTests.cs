@@ -16,21 +16,21 @@ namespace BHMS_Backend.Application.FunctionalTests.Users;
 
 public sealed class UserMutationPersistenceTests : TestBase
 {
-    [TestCase("serialization", 3, "identity")]
-    [TestCase("deadlock", 2, "identity")]
-    [TestCase("optimistic", 3, "identity")]
-    [TestCase("unknown", 1, "identity")]
-    [TestCase("serialization", 3, "audit")]
-    [TestCase("deadlock", 2, "audit")]
-    [TestCase("optimistic", 3, "audit")]
-    public async Task AccountCreationShouldRollbackIntermediateIdentityWritesAndUseSharedFailurePolicy(
+    // One attempt: a conflict returns 409 and anything else propagates, after a full rollback.
+    [TestCase("serialization", "identity")]
+    [TestCase("deadlock", "identity")]
+    [TestCase("optimistic", "identity")]
+    [TestCase("unknown", "identity")]
+    [TestCase("serialization", "audit")]
+    [TestCase("deadlock", "audit")]
+    [TestCase("optimistic", "audit")]
+    public async Task AccountCreationShouldRollbackIntermediateIdentityWritesAfterOneAttempt(
         string mode,
-        int failures,
         string phase
     )
     {
         await TestApp.RunAsOwnerAsync();
-        var probe = new SaveProbe(mode, failures, phase);
+        var probe = new SaveProbe(mode, 1, phase);
         await using var root = new WebApiFactory(FunctionalTestSetup.ConnectionString);
         await using var factory = root.WithWebHostBuilder(builder =>
             builder
@@ -51,60 +51,32 @@ public sealed class UserMutationPersistenceTests : TestBase
             new(true, []),
             "Onboarding"
         );
-        Result<UserAccountDto>? result = null;
         if (mode == "unknown")
         {
             await Should.ThrowAsync<PostgresException>(() => sender.Send(command));
         }
         else
         {
-            result = await sender.Send(command);
-            if (failures == 2)
-            {
-                result.IsSuccess.ShouldBeTrue();
-            }
-            else
-            {
-                result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
-                result.Error.CurrentVersion.ShouldBeNull();
-                result.Error.DenialReasonCode.ShouldBeNull();
-            }
+            var result = await sender.Send(command);
+            result.Error.Kind.ShouldBe(ApplicationErrorKind.Concurrency);
+            result.Error.CurrentVersion.ShouldBeNull();
+            result.Error.DenialReasonCode.ShouldBeNull();
         }
 
-        var expectedAttempts = mode is "optimistic" or "unknown" ? 1 : 3;
-        probe.InsertedIds.Count.ShouldBe(expectedAttempts);
-        probe.InsertedIds.Distinct().Count().ShouldBe(1);
-        probe.FailureAttempts.ShouldBe(failures == 2 ? 3 : expectedAttempts);
+        probe.InsertedIds.Count.ShouldBe(1);
+        probe.FailureAttempts.ShouldBe(1);
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         db.Database.CurrentTransaction.ShouldBeNull();
-        if (failures != 2)
-        {
-            db.ChangeTracker.Entries().ShouldBeEmpty();
-            (await db.SaveChangesAsync()).ShouldBe(0);
-        }
+        db.ChangeTracker.Entries().ShouldBeEmpty();
+        (await db.SaveChangesAsync()).ShouldBe(0);
 
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
         var persisted = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var id = probe.InsertedIds.First();
-        var expectedCount = failures == 2 ? 1 : 0;
-        (await persisted.Users.CountAsync(user => user.Id == id)).ShouldBe(expectedCount);
-        (await persisted.UserRoles.CountAsync(role => role.UserId == id)).ShouldBe(expectedCount);
+        var id = probe.InsertedIds.Single();
+        (await persisted.Users.AnyAsync(user => user.Id == id)).ShouldBeFalse();
+        (await persisted.UserRoles.AnyAsync(role => role.UserId == id)).ShouldBeFalse();
         (await persisted.UserPropertyScopes.AnyAsync(item => item.UserId == id)).ShouldBeFalse();
-        (await persisted.UserPropertyGrants.AnyAsync(item => item.UserId == id)).ShouldBeFalse();
-        var audits = await persisted
-            .AuditEvents.AsNoTracking()
-            .Where(item => item.ResourceId == id)
-            .ToListAsync();
-        audits.Count.ShouldBe(expectedCount);
-        if (expectedCount == 1)
-        {
-            audits.Single().Outcome.ShouldBe(AuditOutcome.Succeeded);
-            audits.Single().WorkflowReference.ShouldBe($"user-onboarding:{id:D}");
-            result!.Value.Id.ShouldBe(id);
-            result.Value.AccessVersion.ShouldBe(
-                (await persisted.Users.SingleAsync(user => user.Id == id)).AccessVersion
-            );
-        }
+        (await persisted.AuditEvents.AnyAsync(item => item.ResourceId == id)).ShouldBeFalse();
     }
 
     private sealed class SaveProbe(string mode, int failures, string phase)

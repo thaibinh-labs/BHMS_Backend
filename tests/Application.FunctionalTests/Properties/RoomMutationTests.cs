@@ -1,15 +1,13 @@
 using System.Net;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Properties.Rooms.Commands.SetRoomStatus;
 using BHMS_Backend.Application.Properties.Rooms.Commands.UpdateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -293,9 +291,9 @@ public sealed class RoomMutationTests : TestBase
         var room = await AddRoomAsync(property.Id);
         using var invalid = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/deactivate",
-            new RoomLifecycleRequest(" ", room.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(false, " ", room.Version)
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             invalid,
@@ -304,18 +302,18 @@ public sealed class RoomMutationTests : TestBase
         );
         using var deactivate = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/deactivate",
-            new RoomLifecycleRequest(" Close ", room.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(false, " Close ", room.Version)
         );
         var inactive = await HierarchyTestSupport.ReadAsync<RoomResponse>(deactivate);
         inactive.Status.ShouldBe("inactive");
         inactive.Version.ShouldNotBe(room.Version);
         using var stale = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/reactivate",
-            new RoomLifecycleRequest("secret stale reason", room.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(true, "secret stale reason", room.Version)
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             stale,
@@ -324,28 +322,27 @@ public sealed class RoomMutationTests : TestBase
         );
         using var repeat = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/deactivate",
-            new RoomLifecycleRequest("secret repeated reason", inactive.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(false, "secret repeated reason", inactive.Version)
         );
-        await BuildingHierarchyTests.AssertProblemAsync(
-            repeat,
-            HttpStatusCode.Conflict,
-            "lifecycle_conflict"
+        // The state already reached is a no-op: same version, no second event.
+        (await HierarchyTestSupport.ReadAsync<RoomResponse>(repeat)).Version.ShouldBe(
+            inactive.Version
         );
         using var activate = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/reactivate",
-            new RoomLifecycleRequest("Resume", inactive.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(true, "Resume", inactive.Version)
         );
         var active = await HierarchyTestSupport.ReadAsync<RoomResponse>(activate);
         active.Status.ShouldBe("available");
         using var stop = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/deactivate",
-            new RoomLifecycleRequest("Close", active.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(false, "Close", active.Version)
         );
         inactive = await HierarchyTestSupport.ReadAsync<RoomResponse>(stop);
         using (var change = FunctionalTestSetup.ScopeFactory.CreateScope())
@@ -356,9 +353,9 @@ public sealed class RoomMutationTests : TestBase
         }
         using var parent = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/reactivate",
-            new RoomLifecycleRequest("secret inactive parent", inactive.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(true, "secret inactive parent", inactive.Version)
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             parent,
@@ -406,16 +403,20 @@ public sealed class RoomMutationTests : TestBase
         var token = await HierarchyTestSupport.TokenAsync(user);
         foreach (var target in new[] { own.Id, hidden.Id, Guid.NewGuid() })
         {
-            var method = operation == "update" ? HttpMethod.Put : HttpMethod.Post;
             var requestedProperty = target == own.Id ? property.Id : outside.Id;
             var path =
                 $"/api/v1/properties/{requestedProperty}/rooms/{target}"
-                + (operation == "update" ? "" : "/" + operation);
+                + (operation == "update" ? "" : "/status");
             object body =
                 operation == "update"
                     ? new UpdateRoomRequest("", -1, 0, 0)
-                    : new RoomLifecycleRequest("", 0);
-            using var result = await HierarchyTestSupport.SendAsync(token, method, path, body);
+                    : new RoomStatusRequest(operation == "reactivate", "", 0);
+            using var result = await HierarchyTestSupport.SendAsync(
+                token,
+                HttpMethod.Put,
+                path,
+                body
+            );
             await BuildingHierarchyTests.AssertProblemAsync(
                 result,
                 target == own.Id ? HttpStatusCode.Forbidden : HttpStatusCode.NotFound,
@@ -436,62 +437,41 @@ public sealed class RoomMutationTests : TestBase
         var room = await AddRoomAsync(property.Id);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var s = scope.ServiceProvider;
-        var context = new HierarchyTestSupport.FailAfterSaveContext(
-            s.GetRequiredService<IApplicationDbContext>()
-        );
-        var executor = new MutationExecutor(
-            context,
-            s.GetRequiredService<IDatabaseExceptionClassifier>(),
-            s.GetRequiredService<IAuditService>()
+        using var context = TestDbContext.Use(
+            inner => new HierarchyTestSupport.FailAfterSaveContext(inner)
         );
         if (lifecycle)
         {
-            var handler = new SetRoomStatusCommandHandler(
-                context,
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<IMapper>(),
-                executor
-            );
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new SetRoomStatusCommand(
-                        room.PropertyId,
-                        room.Id,
-                        false,
-                        "Close",
-                        room.Version
-                    ),
-                    CancellationToken.None
-                )
+                s.GetRequiredService<ISender>()
+                    .Send(
+                        new SetRoomStatusCommand(
+                            room.PropertyId,
+                            room.Id,
+                            false,
+                            "Close",
+                            room.Version
+                        )
+                    )
             );
         }
         else
         {
-            var handler = new UpdateRoomCommandHandler(
-                context,
-                s.GetRequiredService<IUser>(),
-                s.GetRequiredService<IAccessReader>(),
-                s.GetRequiredService<IAuditService>(),
-                s.GetRequiredService<IMapper>(),
-                executor
-            );
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new UpdateRoomCommand(
-                        room.PropertyId,
-                        room.Id,
-                        "Changed",
-                        null,
-                        200,
-                        3,
-                        null,
-                        null,
-                        room.Version
-                    ),
-                    CancellationToken.None
-                )
+                s.GetRequiredService<ISender>()
+                    .Send(
+                        new UpdateRoomCommand(
+                            room.PropertyId,
+                            room.Id,
+                            "Changed",
+                            null,
+                            200,
+                            3,
+                            null,
+                            null,
+                            room.Version
+                        )
+                    )
             );
         }
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -523,10 +503,9 @@ public sealed class RoomMutationTests : TestBase
         var current = await HierarchyTestSupport.ReadAsync<RoomResponse>(update);
         using var stale = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/"
-                + (reactivate ? "reactivate" : "deactivate"),
-            new RoomLifecycleRequest("Do not retain rejected reason", room.Version)
+            HttpMethod.Put,
+            $"/api/v1/properties/{room.PropertyId}/rooms/{room.Id}/status",
+            new RoomStatusRequest(reactivate, "Do not retain rejected reason", room.Version)
         );
         await BuildingHierarchyTests.AssertProblemAsync(
             stale,

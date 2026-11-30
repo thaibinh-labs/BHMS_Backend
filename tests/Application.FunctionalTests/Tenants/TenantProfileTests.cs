@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Properties;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Constants;
@@ -174,8 +173,7 @@ public sealed class TenantProfileTests : TestBase
             owner,
             "ten-sens-clerk@local",
             property,
-            Roles.CashierAccountant,
-            Capabilities.TenantManage
+            Roles.CashierAccountant
         );
         var id = await CreateIdAsync(manager, property.Id, s_fullProfile);
 
@@ -191,8 +189,6 @@ public sealed class TenantProfileTests : TestBase
             using var rejected = await CreateAsync(clerk, property.Id, body);
             await ProblemAsync(rejected, HttpStatusCode.Forbidden, "forbidden");
         }
-        // Whitespace becomes null, so it is not a sensitive value.
-        await CreateIdAsync(clerk, property.Id, new { fullName = "B", permanentAddress = "   " });
 
         using var documentSearch = await SearchAsync(
             clerk,
@@ -215,7 +211,7 @@ public sealed class TenantProfileTests : TestBase
 
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        (await db.Tenants.CountAsync()).ShouldBe(2);
+        (await db.Tenants.CountAsync()).ShouldBe(1);
         (
             await db.AuditEvents.CountAsync(item =>
                 item.Action == AuditAction.CreateTenant

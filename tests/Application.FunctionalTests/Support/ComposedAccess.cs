@@ -1,126 +1,65 @@
 using BHMS_Backend.Application.Access;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Users;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
-using Microsoft.AspNetCore.Http;
+using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BHMS_Backend.Application.FunctionalTests.Support;
 
 /// <summary>
-/// The Access administration handlers built by hand around one scope, so a test can swap the audit
-/// service or the user manager for a failing one. Calls the handlers directly, after the pipeline.
+/// Sends Access administration through the pipeline in one caller-owned scope, so a test can swap
+/// the audit writer or arm the scope's user manager with a failing validator.
 /// </summary>
 internal sealed class ComposedAccess : IAccessReader
 {
+    private readonly IServiceProvider _services;
+    private readonly IAuditEventWriter? _audit;
     private readonly AccessReader _reader;
-    private readonly AccessStore _store;
-    private readonly AccessMutationRunner _mutations;
-    private readonly AccessAssignments _assignments;
 
+    // The user manager is the scope's own instance; a test arms it before sending.
     public ComposedAccess(
         IServiceProvider services,
-        IAuditService audit,
+        IAuditEventWriter? audit = null,
         UserManager<ApplicationUser>? userManager = null
     )
     {
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-        _reader = new AccessReader(context);
-        _store = new AccessStore(
-            context,
-            _reader,
-            services.GetRequiredService<RoleManager<ApplicationRole>>(),
-            userManager ?? services.GetRequiredService<UserManager<ApplicationUser>>(),
-            services.GetRequiredService<TimeProvider>()
-        );
-        _mutations = new AccessMutationRunner(
-            _reader,
-            audit,
-            classifier,
-            new MutationExecutor(context, classifier, audit)
-        );
-        _assignments = new AccessAssignments(_store, _reader);
+        _services = services;
+        _audit = audit;
+        _reader = new AccessReader(services.GetRequiredService<ApplicationDbContext>());
+        if (
+            userManager is not null
+            && !ReferenceEquals(
+                userManager,
+                services.GetRequiredService<UserManager<ApplicationUser>>()
+            )
+        )
+        {
+            throw new ArgumentException("Pass the scope's own user manager.", nameof(userManager));
+        }
     }
 
-    public Task<Result<UserAccessDto>> SetUserAccessAsync(
+    public Task<Result<UserAccountDto>> SetUserAccessAsync(
         Guid actorId,
         Guid userId,
         Guid version,
         bool isOwner,
         IReadOnlyCollection<PropertyAccessAssignment> assignments
-    ) =>
-        new ReplaceUserAccessCommandHandler(
-            As(actorId),
-            _store,
-            _reader,
-            _assignments,
-            _mutations
-        ).Handle(
-            new ReplaceUserAccessCommand(userId, version, isOwner, assignments),
-            CancellationToken.None
-        );
-
-    public async Task<Result<PropertyAccess>> SetMemberAccessAsync(
-        Guid actorId,
-        Guid propertyId,
-        Guid userId,
-        Guid version,
-        Guid? roleId,
-        IReadOnlyCollection<string> grants
     )
     {
-        var result = await new ReplaceMemberAccessCommandHandler(
-            As(actorId),
-            _store,
-            _reader,
-            new NoAccountStore(),
-            _assignments,
-            _mutations
-        ).Handle(
-            new ReplaceMemberAccessCommand(propertyId, userId, version, roleId, grants),
-            CancellationToken.None
-        );
-        return result.IsFailure
-            ? Result<PropertyAccess>.Failure(result.Error)
-            : Result<PropertyAccess>.Success(result.Value.Access);
-    }
-
-    public Task<Result<RoleAccessDto>> CreatePropertyRoleAsync(
-        Guid actorId,
-        Guid propertyId,
-        string name,
-        IReadOnlyCollection<string> capabilities
-    ) =>
-        new CreatePropertyRoleCommandHandler(As(actorId), _store, _mutations).Handle(
-            new CreatePropertyRoleCommand(propertyId, name, capabilities),
-            CancellationToken.None
-        );
-
-    public Task<Result<RoleAccessDto>> UpdateScopedRoleAsync(
-        Guid actorId,
-        Guid? propertyId,
-        Guid roleId,
-        Guid version,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive
-    )
-    {
-        var handler = new UpdateRoleCommandHandler(As(actorId), _store, _reader, _mutations);
-        return propertyId is { } id
-            ? handler.Handle(
-                new UpdatePropertyRoleCommand(id, roleId, version, capabilities, isActive),
-                CancellationToken.None
-            )
-            : handler.Handle(
-                new UpdateRoleCommand(roleId, version, capabilities, isActive),
-                CancellationToken.None
-            );
+        ((TestCurrentUser)_services.GetRequiredService<IUser>()).OverrideId = actorId;
+        if (_audit is not null)
+        {
+            TestAuditEventWriter.Of(_services).Override = _audit;
+        }
+        return _services
+            .GetRequiredService<ISender>()
+            .Send(new ReplaceUserAccessCommand(userId, version, isOwner, assignments));
     }
 
     public Task<Result<PropertyAccess>> GetPropertyAccessAsync(
@@ -168,25 +107,4 @@ internal sealed class ComposedAccess : IAccessReader
         Guid userId,
         CancellationToken cancellationToken = default
     ) => _reader.HasProtectedOwnerAssignmentAsync(userId, cancellationToken);
-
-    private static IUser As(Guid actorId) =>
-        new TestCurrentUser(new HttpContextAccessor()) { OverrideId = actorId };
-
-    // These tests read the member result's access, never its display name.
-    private sealed class NoAccountStore : IUserAccountStore
-    {
-        public Task LockAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-
-        public Task<Application.Users.UserAccountSnapshot?> GetAsync(
-            Guid userId,
-            CancellationToken cancellationToken
-        ) => Task.FromResult<Application.Users.UserAccountSnapshot?>(null);
-
-        public Task<Result> UpdateAsync(
-            Application.Users.UserAccountSnapshot account,
-            Guid expectedVersion,
-            CancellationToken cancellationToken
-        ) => throw new NotSupportedException();
-    }
 }

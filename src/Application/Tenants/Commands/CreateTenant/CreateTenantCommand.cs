@@ -1,7 +1,7 @@
 using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
-using BHMS_Backend.Application.Tenants.Auditing;
 
 namespace BHMS_Backend.Application.Tenants.Commands.CreateTenant;
 
@@ -19,6 +19,7 @@ public sealed record IdentityDocumentInput(
     string? IssuePlace
 );
 
+[Audited(AuditAction.CreateTenant)]
 [Authorize(Capabilities.TenantManage, AuthorizationScope.Property)]
 public sealed record CreateTenantCommand(
     Guid PropertyId,
@@ -33,7 +34,7 @@ public sealed record CreateTenantCommand(
     string? Note = null,
     EmergencyContactInput? EmergencyContact = null,
     IdentityDocumentInput? IdentityDocument = null
-) : IRequest<Result<TenantCreatedDto>>, IConditionalPropertyCapabilities, IAuditedRequest
+) : IRequest<Result<TenantCreatedDto>>, IConditionalPropertyCapabilities, ITransactionalRequest
 {
     /// <summary>Whitespace-only text becomes null, so it is not a sensitive value.</summary>
     public bool SetsSensitiveField =>
@@ -45,8 +46,9 @@ public sealed record CreateTenantCommand(
     public IReadOnlyCollection<string> RequiredPropertyCapabilities =>
         SetsSensitiveField ? [Capabilities.TenantSensitiveRead] : [];
 
-    public AuditOperationDefinition AuditOperation => TenantAuditDefinitions.Create;
-    public Guid? AuditResourceId => null;
-    public Guid? AuditPropertyId => PropertyId;
-    public string? AuditWorkflowReference => null;
+    public IReadOnlyDictionary<string, Func<ApplicationError>> UniqueConstraints =>
+        new Dictionary<string, Func<ApplicationError>>
+        {
+            [TenantConstraintNames.TenantDocumentNumberUnique] = TenantErrors.DuplicateDocument,
+        };
 }

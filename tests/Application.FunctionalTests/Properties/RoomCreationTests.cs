@@ -1,16 +1,13 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Rooms.Commands.CreateRoom;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -425,13 +422,8 @@ public sealed class RoomCreationTests : TestBase
             HttpStatusCode.Forbidden,
             "forbidden"
         );
-        await HierarchyTestSupport.AssignAsync(
-            owner,
-            cashier,
-            property,
-            Roles.CashierAccountant,
-            [Capabilities.PropertyManage]
-        );
+        // Managing Rooms comes with the Manager role.
+        await HierarchyTestSupport.AssignAsync(owner, cashier, property, Roles.Manager);
         var token = await HierarchyTestSupport.TokenAsync(cashier);
         using var hidden = await CreateAsync(token, Body(outside.Id));
         await BuildingHierarchyTests.AssertProblemAsync(
@@ -452,41 +444,29 @@ public sealed class RoomCreationTests : TestBase
         var property = await HierarchyTestSupport.AddPropertyAsync("ROOM-ROLLBACK");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        IApplicationDbContext context = services.GetRequiredService<IApplicationDbContext>();
-        IAuditService audit = services.GetRequiredService<IAuditService>();
-        if (afterSave)
+        using var context = afterSave
+            ? TestDbContext.Use(inner => new HierarchyTestSupport.FailAfterSaveContext(inner))
+            : null;
+        if (!afterSave)
         {
-            context = new HierarchyTestSupport.FailAfterSaveContext(context);
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
         }
-        else
-        {
-            audit = new BuildingHierarchyTests.RejectingAuditService();
-        }
-        var classifier = services.GetRequiredService<IDatabaseExceptionClassifier>();
-        var handler = new CreateRoomCommandHandler(
-            context,
-            services.GetRequiredService<IUser>(),
-            services.GetRequiredService<IAccessReader>(),
-            audit,
-            classifier,
-            services.GetRequiredService<IMapper>(),
-            new MutationExecutor(context, classifier, audit)
-        );
         await Should.ThrowAsync<InvalidOperationException>(() =>
-            handler.Handle(
-                new CreateRoomCommand(
-                    property.Id,
-                    null,
-                    null,
-                    "FAIL",
-                    "Studio",
-                    null,
-                    100,
-                    1,
-                    "available"
-                ),
-                CancellationToken.None
-            )
+            services
+                .GetRequiredService<ISender>()
+                .Send(
+                    new CreateRoomCommand(
+                        property.Id,
+                        null,
+                        null,
+                        "FAIL",
+                        "Studio",
+                        null,
+                        100,
+                        1,
+                        "available"
+                    )
+                )
         );
         await AssertNoRoomsOrSuccessAsync();
     }

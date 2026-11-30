@@ -1,17 +1,14 @@
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Users.Auditing;
+using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Users;
 
 public sealed class ChangeOwnPasswordCommandHandler(
-    IUser user,
     IIdentityService identity,
     IUserAccountStore store,
-    IAuditService audit,
     TimeProvider clock,
-    UserAccountMutationRunner mutations
+    ICurrentAccess currentAccess
 ) : IRequestHandler<ChangeOwnPasswordCommand, Result>
 {
     public async Task<Result> Handle(
@@ -19,61 +16,47 @@ public sealed class ChangeOwnPasswordCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        if (user.Id is not { } actorId)
+        // A deactivated account keeps its session until it expires; it may not change anything.
+        if (await store.GetAsync(currentAccess.UserId, cancellationToken) is not { IsActive: true })
         {
             return Result.Failure(ApplicationErrors.Unauthenticated());
         }
 
-        var operation = UserAuditDefinitions.For(AuditAction.ChangeUserPassword);
-        return await mutations.RunAsync(
-            actorId,
-            actorId,
-            operation,
-            true,
-            async actor =>
-            {
-                var targetResult = await UserAccountDocuments.TargetAsync(
-                    store,
-                    actorId,
-                    request.AccessVersion,
-                    cancellationToken
-                );
-                if (targetResult.IsFailure)
-                {
-                    return Result.Failure(targetResult.Error);
-                }
-
-                var target = targetResult.Value;
-                var updated = UserAccountDocuments.Touch(target, actorId, clock);
-
-                var revisionUpdate = await store.UpdateAsync(
-                    updated,
-                    request.AccessVersion,
-                    cancellationToken
-                );
-                if (revisionUpdate.IsFailure)
-                {
-                    return Result.Failure(revisionUpdate.Error);
-                }
-
-                var passwordChange = await identity.ChangePasswordAsync(
-                    actorId,
-                    request.CurrentPassword,
-                    request.NewPassword,
-                    cancellationToken
-                );
-                if (passwordChange.IsFailure)
-                {
-                    return Result.Failure(passwordChange.Error);
-                }
-
-                audit.StageSucceeded(
-                    UserAuditEvents.Succeeded(actor, operation, actorId, null, [])
-                );
-
-                return Result.Success();
-            },
+        var targetResult = await UserAccountDocuments.TargetAsync(
+            store,
+            currentAccess.UserId,
+            request.AccessVersion,
             cancellationToken
         );
+        if (targetResult.IsFailure)
+        {
+            return Result.Failure(targetResult.Error);
+        }
+
+        var target = targetResult.Value;
+        var updated = UserAccountDocuments.Touch(target, currentAccess.UserId, clock);
+
+        var revisionUpdate = await store.UpdateAsync(
+            updated,
+            request.AccessVersion,
+            cancellationToken
+        );
+        if (revisionUpdate.IsFailure)
+        {
+            return Result.Failure(revisionUpdate.Error);
+        }
+
+        var passwordChange = await identity.ChangePasswordAsync(
+            currentAccess.UserId,
+            request.CurrentPassword,
+            request.NewPassword,
+            cancellationToken
+        );
+        if (passwordChange.IsFailure)
+        {
+            return Result.Failure(passwordChange.Error);
+        }
+
+        return Result.Success();
     }
 }

@@ -3,7 +3,6 @@ using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Users.Auditing;
 using Moq;
@@ -16,9 +15,8 @@ public sealed class AccessAuditReferenceEnricherTests
 {
     private const string PropertyId = "11111111-1111-4111-8111-111111111111";
     private const string OtherPropertyId = "22222222-2222-4222-8222-222222222222";
-    private const string RoleId = "33333333-3333-4333-8333-333333333333";
+    private const string Role = "Manager";
     private readonly Guid _reader = Guid.NewGuid();
-    private Mock<IAccessReader> _access = null!;
     private Mock<IAuditReadStore> _store = null!;
     private AuditIdentityBatch? _batch;
 
@@ -26,16 +24,6 @@ public sealed class AccessAuditReferenceEnricherTests
     public void SetUp()
     {
         _batch = null;
-        _access = new(MockBehavior.Strict);
-        _access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new PropertyScope(true, new HashSet<Guid>()));
         _store = new(MockBehavior.Strict);
         _store
             .Setup(value =>
@@ -51,13 +39,7 @@ public sealed class AccessAuditReferenceEnricherTests
                     {
                         [Guid.Parse(PropertyId)] = new("P1", "Current property"),
                     },
-                    new Dictionary<AuditIdentityKey, AuditCurrentIdentityDto>
-                    {
-                        [new("Role", Guid.Parse(RoleId), Guid.Parse(PropertyId))] = new(
-                            null,
-                            "Current role"
-                        ),
-                    }
+                    new Dictionary<AuditIdentityKey, AuditCurrentIdentityDto>()
                 )
             );
     }
@@ -65,15 +47,15 @@ public sealed class AccessAuditReferenceEnricherTests
     [Test]
     public async Task BothSidesShouldYieldNeutralContextualReferencesWithoutRewritingEvidence()
     {
-        var prior = $"{PropertyId}:{RoleId}:billing.manage";
-        var after = $"{prior};{OtherPropertyId}:{RoleId}:invoice.manage";
+        var prior = $"{PropertyId}:{Role}:billing.manage";
+        var after = $"{prior};{OtherPropertyId}:{Role}:invoice.manage";
         var original = Detail(
             AuditAction.ReplaceUserAccess,
             new("Assignments", prior, after, false),
             new("IsGlobalOwner", "False", "False", false)
         );
         var result = await Enrich(original);
-        result.Count.ShouldBe(4);
+        result.Count.ShouldBe(2);
         result
             .Single(value => value.Type == "Property" && value.Id == Guid.Parse(PropertyId))
             .ShouldBe(
@@ -84,19 +66,11 @@ public sealed class AccessAuditReferenceEnricherTests
                     new("P1", "Current property")
                 )
             );
-        result
-            .Single(value => value.Type == "Role" && value.PropertyId == Guid.Parse(PropertyId))
-            .Current!.Name.ShouldBe("Current role");
-        result
-            .Single(value =>
-                value.Type == "Role" && value.PropertyId == Guid.Parse(OtherPropertyId)
-            )
-            .Current.ShouldBeNull();
         original.Changes[0].Before.ShouldBe(prior);
         original.Changes[0].After.ShouldBe(after);
         original.Changes[1].After.ShouldBe("False");
         _batch!.PropertyIds.Count.ShouldBe(2);
-        _batch.Targets.Count.ShouldBe(2);
+        _batch.Targets.ShouldBeEmpty();
         _store.Verify(
             value =>
                 value.ReadCurrentIdentitiesAsync(
@@ -118,12 +92,7 @@ public sealed class AccessAuditReferenceEnricherTests
     {
         var detail = Detail(
             AuditAction.ReplaceUserAccess,
-            new AuditChangeDto(
-                "Assignments",
-                null,
-                $"{PropertyId}:{RoleId}:",
-                scenario == "Redacted"
-            )
+            new AuditChangeDto("Assignments", null, $"{PropertyId}:{Role}:", scenario == "Redacted")
         );
         detail = scenario switch
         {
@@ -143,67 +112,23 @@ public sealed class AccessAuditReferenceEnricherTests
         };
         (await Enrich(detail)).ShouldBeEmpty();
         _store.VerifyNoOtherCalls();
-        _access.VerifyNoOtherCalls();
     }
 
     [TestCase("not-an-assignment")]
-    [TestCase(PropertyId + ":" + RoleId)]
-    [TestCase(PropertyId + ":" + RoleId + ":audit.read;")]
-    [TestCase(PropertyId + ":" + RoleId + ":audit.read;" + PropertyId + ":" + RoleId + ":")]
-    [TestCase("00000000-0000-0000-0000-000000000000:" + RoleId + ":")]
-    [TestCase(PropertyId + ":" + RoleId + ":audit.read,,invoice.manage")]
-    [TestCase(PropertyId + ":" + RoleId + ":audit.read\nspoofed")]
+    [TestCase(PropertyId + ":" + Role)]
+    [TestCase(PropertyId + ":" + Role + ":audit.read;")]
+    [TestCase(PropertyId + ":" + Role + ":audit.read;" + PropertyId + ":" + Role + ":")]
+    [TestCase("00000000-0000-0000-0000-000000000000:" + Role + ":")]
+    [TestCase(PropertyId + ":" + Role + ":audit.read,,invoice.manage")]
+    [TestCase(PropertyId + ":" + Role + ":audit.read\nspoofed")]
     public async Task MalformedFieldsShouldNotPartiallyDiscloseReferences(string malformed)
     {
         var detail = Detail(
             AuditAction.ReplaceUserAccess,
-            new AuditChangeDto("Assignments", $"{PropertyId}:{RoleId}:", malformed, false)
+            new AuditChangeDto("Assignments", $"{PropertyId}:{Role}:", malformed, false)
         );
         (await Enrich(detail)).ShouldBeEmpty();
         _store.VerifyNoOtherCalls();
-        _access.VerifyNoOtherCalls();
-    }
-
-    [TestCase(true, false)]
-    [TestCase(false, true)]
-    [TestCase(false, false)]
-    public async Task DirectoryLabelsShouldRequireCurrentCapabilitiesAtTheRecordedContext(
-        bool users,
-        bool roles
-    )
-    {
-        Scope(Capabilities.PropertyRead, false);
-        Scope(Capabilities.AccessUsersManage, users);
-        Scope(Capabilities.AccessRolesManage, roles);
-        var detail = Detail(
-            AuditAction.ReplacePropertyAccess,
-            new AuditChangeDto("RoleId", RoleId, null, false)
-        );
-        detail = detail with { Event = detail.Event with { PropertyId = Guid.Parse(PropertyId) } };
-        var reference = (await Enrich(detail)).Single();
-        reference.Id.ShouldBe(Guid.Parse(RoleId));
-        reference.Current?.Name.ShouldBe(users || roles ? "Current role" : null);
-        if (!users && !roles)
-        {
-            _store.VerifyNoOtherCalls();
-        }
-    }
-
-    [Test]
-    public async Task DeniedNamesShouldRemainNullEvenWhenTheStoreReturnsUnrequestedIdentities()
-    {
-        Scope(Capabilities.PropertyRead, true);
-        Scope(Capabilities.AccessUsersManage, false);
-        Scope(Capabilities.AccessRolesManage, false);
-        var result = await Enrich(
-            Detail(
-                AuditAction.ReplaceUserAccess,
-                new AuditChangeDto("Assignments", "", $"{PropertyId}:{RoleId}:", false)
-            )
-        );
-        result.Single(value => value.Type == "Property").Current.ShouldNotBeNull();
-        result.Single(value => value.Type == "Role").Current.ShouldBeNull();
-        _batch!.Targets.ShouldBeEmpty();
     }
 
     [TestCase(1)]
@@ -219,7 +144,7 @@ public sealed class AccessAuditReferenceEnricherTests
         var result = await Enrich(
             Detail(AuditAction.CreateUser, new AuditChangeDto("Assignments", null, encoded, false))
         );
-        result.Count.ShouldBe(count * 2);
+        result.Count.ShouldBe(count);
         _store.Verify(
             value =>
                 value.ReadCurrentIdentitiesAsync(
@@ -227,15 +152,6 @@ public sealed class AccessAuditReferenceEnricherTests
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
-        );
-        _access.Verify(
-            value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Exactly(3)
         );
     }
 
@@ -251,23 +167,17 @@ public sealed class AccessAuditReferenceEnricherTests
                 )
             )
         ).ShouldBeEmpty();
-        _access.VerifyNoOtherCalls();
         _store.VerifyNoOtherCalls();
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task ReaderRevisionShouldBeRecheckedAfterReferenceLookup(bool revoke)
+    [Test]
+    public async Task DetailShouldCarryTheReferencesOfItsChanges()
     {
-        var version = Guid.NewGuid();
         var read = false;
         var detail = Detail(
             AuditAction.ReplaceUserAccess,
-            new AuditChangeDto("Assignments", "", $"{PropertyId}:{RoleId}:", false)
+            new AuditChangeDto("Assignments", "", $"{PropertyId}:{Role}:", false)
         );
-        _access
-            .Setup(value => value.GetAccessVersionAsync(_reader, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => revoke && read ? Guid.NewGuid() : version);
         _store
             .Setup(value =>
                 value.ReadDetailAsync(
@@ -281,7 +191,7 @@ public sealed class AccessAuditReferenceEnricherTests
                     detail.Event,
                     null,
                     detail.Actor,
-                    [new("Assignments", "", $"{PropertyId}:{RoleId}:")],
+                    [new("Assignments", "", $"{PropertyId}:{Role}:")],
                     null,
                     null
                 )
@@ -300,30 +210,23 @@ public sealed class AccessAuditReferenceEnricherTests
                     new Dictionary<AuditIdentityKey, AuditCurrentIdentityDto>()
                 )
             );
-        var user = new Mock<IUser>();
-        user.SetupGet(value => value.Id).Returns(_reader);
-        var catalog = new AuditContractCatalog(
+        var current = new CurrentAccess();
+        current.SetUser(_reader);
+        current.SetScope(new(true, new HashSet<Guid>()));
+        var catalog = new AuditCatalog(
             [new UserAuditDefinitions(), new AccessAuditDefinitions()],
-            AccessAuditDefinitions.RoleRead
+            AccessAuditDefinitions.ActorRead
         );
         var result = await new GetAuditDetailQueryHandler(
             _store.Object,
-            new AuditReadAccess(_access.Object, user.Object),
-            _access.Object,
+            new AuditReadAccess(current, Mock.Of<IAccessReader>()),
             new AuditReadProjector(catalog),
-            new AuditIdentityEnricher(_store.Object, _access.Object, catalog),
-            new AccessAuditReferenceEnricher(_store.Object, _access.Object)
+            new AuditIdentityEnricher(_store.Object, catalog),
+            new AccessAuditReferenceEnricher(_store.Object)
         ).Handle(new(detail.Event.Id), CancellationToken.None);
         read.ShouldBeTrue();
-        if (revoke)
-        {
-            result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
-        }
-        else
-        {
-            result.Value.Changes.ShouldBe(detail.Changes);
-            result.Value.References.Count.ShouldBe(2);
-        }
+        result.Value.Changes.ShouldBe(detail.Changes);
+        result.Value.References.Count.ShouldBe(1);
     }
 
     [TestCase(false)]
@@ -343,7 +246,7 @@ public sealed class AccessAuditReferenceEnricherTests
             .ThrowsAsync(failure);
         var detail = Detail(
             AuditAction.CreateUser,
-            new AuditChangeDto("Assignments", null, $"{PropertyId}:{RoleId}:", false)
+            new AuditChangeDto("Assignments", null, $"{PropertyId}:{Role}:", false)
         );
         var thrown = await Should.ThrowAsync<Exception>(() => Enrich(detail));
         if (cancel)
@@ -357,48 +260,29 @@ public sealed class AccessAuditReferenceEnricherTests
     }
 
     [Test]
-    public async Task OutOfScopeHistoryShouldNotReachDirectoryLookups()
+    public async Task GlobalEventsShouldNotReachLookupsForAStaffReader()
     {
         var detail = Detail(
-            AuditAction.ReplacePropertyAccess,
-            new AuditChangeDto("RoleId", null, RoleId, false)
+            AuditAction.CreateUser,
+            new AuditChangeDto("Assignments", null, $"{PropertyId}:{Role}:", false)
         );
-        detail = detail with { Event = detail.Event with { PropertyId = Guid.Parse(PropertyId) } };
-        var result = await new AccessAuditReferenceEnricher(
-            _store.Object,
-            _access.Object
-        ).EnrichAsync(
+        var result = await Enrich(
             detail,
-            new(
-                _reader,
-                Guid.NewGuid(),
-                new(false, new HashSet<Guid> { Guid.Parse(OtherPropertyId) })
-            ),
-            CancellationToken.None
+            new(false, new HashSet<Guid> { Guid.Parse(OtherPropertyId) })
         );
         result.ShouldBeEmpty();
-        _access.VerifyNoOtherCalls();
         _store.VerifyNoOtherCalls();
     }
 
-    private Task<IReadOnlyList<AuditReferenceDto>> Enrich(AuditDetailDto detail) =>
-        new AccessAuditReferenceEnricher(_store.Object, _access.Object).EnrichAsync(
+    private Task<IReadOnlyList<AuditReferenceDto>> Enrich(
+        AuditDetailDto detail,
+        PropertyScope? scope = null
+    ) =>
+        new AccessAuditReferenceEnricher(_store.Object).EnrichAsync(
             detail,
-            new(_reader, Guid.NewGuid(), new(true, new HashSet<Guid>())),
+            new(_reader, scope ?? new(true, new HashSet<Guid>())),
             CancellationToken.None
         );
-
-    private void Scope(string capability, bool allowed) =>
-        _access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(_reader, capability, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(
-                new PropertyScope(
-                    false,
-                    allowed ? new HashSet<Guid> { Guid.Parse(PropertyId) } : new HashSet<Guid>()
-                )
-            );
 
     private static AuditDetailDto Detail(string action, params AuditChangeDto[] changes) =>
         new(

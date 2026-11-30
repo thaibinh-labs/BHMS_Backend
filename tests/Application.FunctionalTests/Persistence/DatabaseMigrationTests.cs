@@ -38,7 +38,6 @@ public class DatabaseMigrationTests : TestBase
                   ('AspNetUserRoles', 'UserId'),
                   ('AspNetUserRoles', 'RoleId'),
                   ('AspNetUserTokens', 'UserId'),
-                  ('RolePermissions', 'RoleId'),
                   ('AuditEvents', 'ActorId'),
                   ('AuditEvents', 'ResourceId'),
                   ('AuditEvents', 'PropertyId'))
@@ -53,7 +52,7 @@ public class DatabaseMigrationTests : TestBase
             columnTypes[$"{reader.GetString(0)}.{reader.GetString(1)}"] = reader.GetString(2);
         }
 
-        columnTypes.Count.ShouldBe(12);
+        columnTypes.Count.ShouldBe(11);
         columnTypes.Values.ShouldAllBe(dataType => dataType == "uuid");
     }
 
@@ -86,7 +85,6 @@ public class DatabaseMigrationTests : TestBase
         Guid userId;
         Guid accessVersion;
         int roleCount;
-        int mappingCount;
 
         await using (var firstFactory = new WebApiFactory(FunctionalTestSetup.ConnectionString))
         {
@@ -138,12 +136,11 @@ public class DatabaseMigrationTests : TestBase
                     user.Id,
                     await access.GetAccessVersionAsync(user.Id),
                     false,
-                    [new PropertyAccessAssignment(property.Id, manager.Id, [])]
+                    [new PropertyAccessAssignment(property.Id, manager.Name!)]
                 )
             ).ShouldSucceed();
             accessVersion = await access.GetAccessVersionAsync(user.Id);
             roleCount = await firstContext.Roles.CountAsync();
-            mappingCount = await firstContext.RolePermissions.CountAsync();
         }
 
         await using (var restartedFactory = new WebApiFactory(FunctionalTestSetup.ConnectionString))
@@ -169,7 +166,6 @@ public class DatabaseMigrationTests : TestBase
                 await context.UserPropertyScopes.SingleAsync(scope => scope.UserId == userId)
             ).PropertyId.ShouldBe(property.Id);
             (await context.Roles.CountAsync()).ShouldBe(roleCount);
-            (await context.RolePermissions.CountAsync()).ShouldBe(mappingCount);
             (
                 (TestCurrentUser)restartedScope.ServiceProvider.GetRequiredService<IUser>()
             ).OverrideId = userId;

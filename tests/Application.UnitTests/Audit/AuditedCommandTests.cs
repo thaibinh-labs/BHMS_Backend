@@ -1,0 +1,106 @@
+using BHMS_Backend.Application.Common.Auditing;
+using BHMS_Backend.Application.Common.Persistence;
+using BHMS_Backend.Application.Common.Security;
+using NUnit.Framework;
+using Shouldly;
+
+namespace BHMS_Backend.Application.UnitTests.Audit;
+
+public sealed class AuditedCommandTests
+{
+    private static readonly AuditOperationDefinition s_update = new(
+        "test.update",
+        AuditResourceType.Room,
+        [],
+        reason: AuditReason.Optional(AuditVisibilityRequirement.Denied)
+    );
+
+    private static readonly AuditOperationDefinition s_required = new(
+        "test.required",
+        AuditResourceType.Room,
+        [],
+        reason: AuditReason.Required(AuditVisibilityRequirement.Denied)
+    );
+
+    private static readonly AuditOperationDefinition s_silent = new(
+        "test.silent",
+        AuditResourceType.Room,
+        []
+    );
+
+    [Test]
+    public void EveryTransactionalCommandShouldBeAuditedAndFollowTheConvention()
+    {
+        var catalog =
+            Microsoft.Extensions.DependencyInjection.DependencyInjection.CreateAuditCatalog();
+        var commands = typeof(ITransactionalRequest)
+            .Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(ITransactionalRequest).IsAssignableFrom(type))
+            .ToArray();
+
+        commands.ShouldNotBeEmpty();
+        foreach (var command in commands)
+        {
+            catalog.Command(command).ShouldNotBeNull(command.FullName);
+        }
+    }
+
+    [Test]
+    public void ACommandShouldExposeItsResourcePropertyReasonAndAction()
+    {
+        var command = Create(typeof(GoodCommand), new AuditedAttribute("test.update"));
+        var resource = Guid.NewGuid();
+        var property = Guid.NewGuid();
+        var request = new GoodCommand(property, resource, "  Moved  ");
+
+        command.Definition.ShouldBe(s_update);
+        command.ResourceId(request).ShouldBe(resource);
+        command.PropertyId(request).ShouldBe(property);
+        command.Reason(request).ShouldBe("Moved");
+        command.Reason(request with { Reason = "  " }).ShouldBeNull();
+        command.Capability.ShouldBe(Capabilities.PropertyManage);
+    }
+
+    [TestCase(typeof(GoodCommand), "test.unknown", false, "unknown action")]
+    [TestCase(typeof(NotTransactionalCommand), "test.update", false, "not transactional")]
+    [TestCase(typeof(GoodCommand), "test.update", true, "resource twice")]
+    [TestCase(typeof(GoodCommand), "test.silent", false, "does not record")]
+    [TestCase(typeof(NoReasonCommand), "test.required", false, "requires one")]
+    [TestCase(typeof(TextIdCommand), "test.update", false, "not a Guid")]
+    public void ACommandThatBreaksTheConventionShouldBeRejected(
+        Type type,
+        string action,
+        bool resourceIsActor,
+        string problem
+    )
+    {
+        var audited = new AuditedAttribute(action) { ResourceIsActor = resourceIsActor };
+
+        Should
+            .Throw<InvalidOperationException>(() => Create(type, audited))
+            .Message.ShouldContain(problem);
+    }
+
+    private static AuditedCommand Create(Type type, AuditedAttribute audited) =>
+        AuditedCommand.Create(
+            type,
+            audited,
+            action =>
+                new[] { s_update, s_required, s_silent }.SingleOrDefault(value =>
+                    value.Action == action
+                )
+        );
+
+    [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
+    private sealed record GoodCommand(Guid PropertyId, Guid RoomId, string? Reason)
+        : ITransactionalRequest;
+
+    [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
+    private sealed record NotTransactionalCommand(Guid RoomId);
+
+    [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
+    private sealed record NoReasonCommand(Guid RoomId) : ITransactionalRequest;
+
+    [Authorize(Capabilities.PropertyManage, AuthorizationScope.Property)]
+    private sealed record TextIdCommand(string RoomId) : ITransactionalRequest;
+}

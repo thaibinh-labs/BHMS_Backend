@@ -14,20 +14,12 @@ namespace BHMS_Backend.Infrastructure.Identity;
 /// <summary>The Identity and membership rows behind access administration; no decisions here.</summary>
 public sealed class AccessStore(
     ApplicationDbContext context,
-    AccessReader reader,
-    RoleManager<ApplicationRole> roleManager,
     UserManager<ApplicationUser> userManager,
     TimeProvider timeProvider
 ) : IAccessStore
 {
     public Task LockUsersAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
         context.LockAsync<ApplicationUser>(userIds, true, cancellationToken);
-
-    public Task LockRolesAsync(
-        IEnumerable<Guid> roleIds,
-        bool write,
-        CancellationToken cancellationToken
-    ) => context.LockAsync<ApplicationRole>(roleIds, write, cancellationToken);
 
     public void RequireTransaction()
     {
@@ -63,34 +55,16 @@ public sealed class AccessStore(
             .UserPropertyScopes.AsNoTracking()
             .Where(scope => scope.UserId == userId && scope.IsActive)
             .ToListAsync(cancellationToken);
-        var grants = await context
-            .UserPropertyGrants.AsNoTracking()
-            .Where(grant => grant.UserId == userId && grant.IsActive)
-            .ToListAsync(cancellationToken);
         var isGlobalOwner = await ProtectedOwnerResolver
             .Assignments(context)
             .AnyAsync(assignment => assignment.UserId == userId, cancellationToken);
         var assignments = scopes
             .OrderBy(scope => scope.PropertyId)
-            .Select(scope => new PropertyAccessAssignment(
-                scope.PropertyId,
-                scope.RoleId,
-                grants
-                    .Where(grant => grant.PropertyId == scope.PropertyId)
-                    .Select(grant => grant.CapabilityKey)
-                    .Order(StringComparer.Ordinal)
-                    .ToArray()
-            ))
+            .Select(scope => new PropertyAccessAssignment(scope.PropertyId, scope.Role))
             .ToArray();
 
         return new UserAccessDto(userId, version.Value, isGlobalOwner, assignments);
     }
-
-    public Task<Result<PropertyAccess>> GetMemberAccessAsync(
-        Guid userId,
-        Guid propertyId,
-        CancellationToken cancellationToken
-    ) => reader.ReadPropertyAccessAsync(userId, propertyId, false, cancellationToken);
 
     public async Task<bool> HasAnyAccessAsync(Guid userId, CancellationToken cancellationToken) =>
         await context.UserRoles.AnyAsync(row => row.UserId == userId, cancellationToken)
@@ -125,39 +99,6 @@ public sealed class AccessStore(
             .Select(ToState)
             .ToArray();
 
-    public async Task<IReadOnlyList<MembershipState>> GetActiveRoleMembershipsAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    ) =>
-        (
-            await context
-                .UserPropertyScopes.Where(scope => scope.RoleId == roleId && scope.IsActive)
-                .ToListAsync(cancellationToken)
-        )
-            .Select(ToState)
-            .ToArray();
-
-    public async Task<IReadOnlyList<Guid>> GetActiveGlobalRoleUsersAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    ) =>
-        await context
-            .UserRoles.Where(assignment => assignment.RoleId == roleId && assignment.IsActive)
-            .Select(assignment => assignment.UserId)
-            .ToArrayAsync(cancellationToken);
-
-    public async Task<IReadOnlyCollection<string>> GetActiveGrantsAsync(
-        Guid userId,
-        Guid propertyId,
-        CancellationToken cancellationToken
-    ) =>
-        await context
-            .UserPropertyGrants.Where(grant =>
-                grant.UserId == userId && grant.PropertyId == propertyId && grant.IsActive
-            )
-            .Select(grant => grant.CapabilityKey)
-            .ToArrayAsync(cancellationToken);
-
     public async Task<PropertyStatus?> GetPropertyStatusAsync(
         Guid propertyId,
         CancellationToken cancellationToken
@@ -167,79 +108,6 @@ public sealed class AccessStore(
             .Where(property => property.Id == propertyId)
             .Select(property => (PropertyStatus?)property.Status)
             .SingleOrDefaultAsync(cancellationToken);
-
-    public async Task<AccessRoleState?> GetRoleAsync(
-        Guid roleId,
-        Guid? assignableAt,
-        CancellationToken cancellationToken
-    ) =>
-        await context.Roles.SingleOrDefaultAsync(role => role.Id == roleId, cancellationToken)
-            is { } role
-            ? new AccessRoleState(
-                role.Id,
-                role.DisplayName ?? role.Name!,
-                role.PropertyId,
-                role.IsDefault,
-                role.IsProtected,
-                role.IsActive,
-                role.AccessVersion,
-                assignableAt is { } propertyId
-                    && MembershipEligibility.IsAssignable(role, propertyId)
-            )
-            : null;
-
-    public async Task<IReadOnlyCollection<string>> GetRoleCapabilitiesAsync(
-        Guid roleId,
-        CancellationToken cancellationToken
-    ) => await reader.RoleCapabilities(roleId).ToArrayAsync(cancellationToken);
-
-    public async Task<IReadOnlyCollection<RoleAccessDto>> ListRolesAsync(
-        Guid? propertyId,
-        CancellationToken cancellationToken
-    )
-    {
-        var query = context
-            .Roles.AsNoTracking()
-            .Where(role =>
-                role.IsDefault && role.PropertyId == null
-                || propertyId != null && role.PropertyId == propertyId
-            );
-        if (propertyId is not null)
-        {
-            query = query.Where(role => !role.IsProtected);
-        }
-
-        var rows = await query.OrderBy(role => role.Name).ToListAsync(cancellationToken);
-        var ids = rows.Select(role => role.Id).ToArray();
-        var mappings = await (
-            from mapping in context.RolePermissions
-            join permission in context.PermissionDefinitions
-                on mapping.PermissionKey equals permission.Key
-            where
-                ids.Contains(mapping.RoleId)
-                && mapping.IsActive
-                && permission.IsActive
-                && !permission.IsDeprecated
-            select new { mapping.RoleId, permission.Key }
-        ).ToListAsync(cancellationToken);
-
-        return rows.Select(role => new RoleAccessDto(
-                role.Id,
-                role.DisplayName ?? role.Name!,
-                role.PropertyId,
-                role.IsActive,
-                role.IsProtected,
-                role.AccessVersion,
-                mappings
-                    .Where(mapping =>
-                        mapping.RoleId == role.Id && CapabilityCatalog.IsKnown(mapping.Key)
-                    )
-                    .Select(mapping => mapping.Key)
-                    .Order(StringComparer.Ordinal)
-                    .ToArray()
-            ))
-            .ToArray();
-    }
 
     public Task<Result<PagedResult<AccessUserSummaryDto>>> ListUsersAsync(
         Guid? propertyId,
@@ -291,7 +159,7 @@ public sealed class AccessStore(
         Guid actorId,
         Guid userId,
         Guid propertyId,
-        Guid roleId,
+        string role,
         CancellationToken cancellationToken
     )
     {
@@ -303,12 +171,12 @@ public sealed class AccessStore(
         if (existing is null)
         {
             context.UserPropertyScopes.Add(
-                new UserPropertyScope(userId, propertyId, roleId, actorId, now)
+                new UserPropertyScope(userId, propertyId, role, actorId, now)
             );
         }
         else
         {
-            existing.SetRole(roleId, actorId, now);
+            existing.SetRole(role, actorId, now);
         }
     }
 
@@ -324,46 +192,6 @@ public sealed class AccessStore(
             cancellationToken
         );
         membership.SetActive(false, actorId, timeProvider.GetUtcNow());
-        await ReplaceGrantsAsync(actorId, userId, propertyId, [], cancellationToken);
-    }
-
-    public async Task ReplaceGrantsAsync(
-        Guid actorId,
-        Guid userId,
-        Guid propertyId,
-        IReadOnlyCollection<string> grants,
-        CancellationToken cancellationToken
-    )
-    {
-        var rows = await context
-            .UserPropertyGrants.Where(grant =>
-                grant.UserId == userId && grant.PropertyId == propertyId
-            )
-            .ToListAsync(cancellationToken);
-        var now = timeProvider.GetUtcNow();
-
-        foreach (var row in rows)
-        {
-            row.IsActive = grants.Contains(row.CapabilityKey);
-            row.LastModifiedAtUtc = now;
-            row.LastModifiedByUserId = actorId;
-        }
-        foreach (var key in grants.Where(key => rows.All(row => row.CapabilityKey != key)))
-        {
-            context.UserPropertyGrants.Add(
-                new UserPropertyGrant
-                {
-                    UserId = userId,
-                    PropertyId = propertyId,
-                    CapabilityKey = key,
-                    IsActive = true,
-                    CreatedAtUtc = now,
-                    CreatedByUserId = actorId,
-                    LastModifiedAtUtc = now,
-                    LastModifiedByUserId = actorId,
-                }
-            );
-        }
     }
 
     public async Task SetGlobalOwnerAsync(
@@ -404,73 +232,6 @@ public sealed class AccessStore(
         }
     }
 
-    public async Task<Result<Guid>> CreateRoleAsync(
-        Guid roleId,
-        Guid propertyId,
-        string name,
-        IReadOnlyCollection<string> capabilities,
-        CancellationToken cancellationToken
-    )
-    {
-        var role = new ApplicationRole
-        {
-            Id = roleId,
-            Name = $"{propertyId:N}:{name}",
-            DisplayName = name,
-            PropertyId = propertyId,
-            IsActive = true,
-            IsDefault = false,
-            IsProtected = false,
-        };
-        var outcome = RoleOutcomeTranslator.Translate(await roleManager.CreateAsync(role));
-        if (outcome.IsFailure)
-        {
-            return Result<Guid>.Failure(outcome.Error);
-        }
-        context.RolePermissions.AddRange(
-            capabilities.Select(key => new RolePermission
-            {
-                RoleId = role.Id,
-                PermissionKey = key,
-                IsActive = true,
-            })
-        );
-        return Result<Guid>.Success(role.AccessVersion);
-    }
-
-    public async Task<Guid> UpdateRoleAsync(
-        Guid roleId,
-        IReadOnlyCollection<string> capabilities,
-        bool isActive,
-        CancellationToken cancellationToken
-    )
-    {
-        var role = await context.Roles.SingleAsync(
-            candidate => candidate.Id == roleId,
-            cancellationToken
-        );
-        var mappings = await context
-            .RolePermissions.Where(mapping => mapping.RoleId == roleId)
-            .ToListAsync(cancellationToken);
-        foreach (var mapping in mappings)
-        {
-            mapping.IsActive = capabilities.Contains(mapping.PermissionKey);
-        }
-        context.RolePermissions.AddRange(
-            capabilities
-                .Where(key => mappings.All(mapping => mapping.PermissionKey != key))
-                .Select(key => new RolePermission
-                {
-                    RoleId = roleId,
-                    PermissionKey = key,
-                    IsActive = true,
-                })
-        );
-        role.IsActive = isActive;
-        role.AccessVersion = Guid.NewGuid();
-        return role.AccessVersion;
-    }
-
     public async Task InvalidateAsync(
         Guid userId,
         Guid actorId,
@@ -495,5 +256,5 @@ public sealed class AccessStore(
         context.SaveChangesAsync(cancellationToken);
 
     private static MembershipState ToState(UserPropertyScope scope) =>
-        new(scope.UserId, scope.PropertyId, scope.RoleId, scope.IsActive);
+        new(scope.UserId, scope.PropertyId, scope.Role, scope.IsActive);
 }

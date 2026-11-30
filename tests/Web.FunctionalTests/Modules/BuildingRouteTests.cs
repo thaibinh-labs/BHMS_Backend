@@ -21,7 +21,7 @@ public sealed class BuildingRouteTests
                 && !endpoint.RoutePattern.RawText.Contains("/floors")
             )
             .ToArray();
-        routes.Length.ShouldBe(6);
+        routes.Length.ShouldBe(5);
         routes
             .All(endpoint =>
                 endpoint.RoutePattern.RawText!.StartsWith(
@@ -37,12 +37,7 @@ public sealed class BuildingRouteTests
                 endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Contains("DELETE")
             )
             .ShouldBeFalse();
-        routes
-            .Count(endpoint =>
-                endpoint.RoutePattern.RawText!.EndsWith("/deactivate")
-                || endpoint.RoutePattern.RawText!.EndsWith("/reactivate")
-            )
-            .ShouldBe(2);
+        routes.Count(endpoint => endpoint.RoutePattern.RawText!.EndsWith("/status")).ShouldBe(1);
         Buildings.RoutePrefix.ShouldBe("/api/v1/properties/{propertyId:guid}/buildings");
     }
 }

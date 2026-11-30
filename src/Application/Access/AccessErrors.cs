@@ -12,12 +12,6 @@ public static class AccessErrors
     public static ApplicationError NotFound(string resource, Guid id) =>
         ApplicationErrors.NotFound(resource, id, AuditReasonCode.TargetNotFound);
 
-    public static ApplicationError DuplicateRole() =>
-        ApplicationErrors.Duplicate(
-            AccessMessages.DuplicateRole,
-            denialReason: AuditReasonCode.DuplicateRole
-        );
-
     public static ApplicationError Concurrency(string message, bool audit = true) =>
         ApplicationErrors.Concurrency(
             message,

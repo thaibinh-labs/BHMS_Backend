@@ -30,8 +30,7 @@ public sealed class TenantContractTests
                     Prefix + "/{tenantId}",
                     Prefix + "/{tenantId}/link",
                     Prefix + "/{tenantId}/end-link",
-                    Prefix + "/{tenantId}/deactivate",
-                    Prefix + "/{tenantId}/reactivate",
+                    Prefix + "/{tenantId}/status",
                     Prefix + "/{tenantId}/contract-roles",
                     Prefix + "/{tenantId}/occupancies",
                     Prefix + "/{tenantId}/attachments/{side}",
@@ -86,8 +85,7 @@ public sealed class TenantContractTests
     [TestCase("PUT", "/0195f0a2-0000-7000-8000-000000000001")]
     [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/link")]
     [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/end-link")]
-    [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/deactivate")]
-    [TestCase("POST", "/0195f0a2-0000-7000-8000-000000000001/reactivate")]
+    [TestCase("PUT", "/0195f0a2-0000-7000-8000-000000000001/status")]
     [TestCase("GET", "/0195f0a2-0000-7000-8000-000000000001/contract-roles")]
     [TestCase("GET", "/0195f0a2-0000-7000-8000-000000000001/occupancies")]
     [TestCase("GET", "/0195f0a2-0000-7000-8000-000000000001/attachments/front")]

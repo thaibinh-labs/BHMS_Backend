@@ -27,8 +27,7 @@ public sealed class GetAuditEventsQueryHandler(
             request.ToFilters(),
             request.Cursor,
             AuditCursorPurposes.Events,
-            reader.ReaderId,
-            reader.Version
+            reader.ReaderId
         );
         if (normalization.IsFailure)
         {
@@ -55,16 +54,6 @@ public sealed class GetAuditEventsQueryHandler(
         var hasMore = rows.Count > items.Length;
         items = await identities.EnrichAsync(items, reader, cancellationToken);
 
-        var unchanged = await readAccess.EnsureUnchangedAsync(
-            reader.ReaderId,
-            reader.Version,
-            cancellationToken
-        );
-        if (unchanged.IsFailure)
-        {
-            return Result<AuditPage<AuditSummaryDto>>.Failure(unchanged.Error);
-        }
-
         return Result<AuditPage<AuditSummaryDto>>.Success(
             new(
                 items,
@@ -73,7 +62,6 @@ public sealed class GetAuditEventsQueryHandler(
                     ? search.NextCursor(
                         AuditCursorPurposes.Events,
                         reader.ReaderId,
-                        reader.Version,
                         filters,
                         items[^1].Id,
                         items[^1].OccurredAtUtc

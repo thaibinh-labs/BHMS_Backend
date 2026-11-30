@@ -271,7 +271,7 @@ public sealed class ApplicationMessageConsumerTests
                     .Error;
                 duplicate.FieldErrors["capabilities"].ShouldBe(["Capabilities must be unique."]);
                 duplicate.DenialReasonCode.ShouldBeNull();
-                var assignment = new PropertyAccessAssignment(Guid.NewGuid(), Guid.NewGuid(), []);
+                var assignment = new PropertyAccessAssignment(Guid.NewGuid(), "Manager");
                 var assignments = AccessInputRules
                     .Assignments([assignment, assignment], "access.assignments")
                     .Error;

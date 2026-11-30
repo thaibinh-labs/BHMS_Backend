@@ -1,12 +1,11 @@
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Access.Auditing;
 
 // Only consume masked detail. Recorded values are never rewritten by reference enrichment.
-public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessReader access)
+public sealed class AccessAuditReferenceEnricher(IAuditReadStore store)
 {
     public async Task<IReadOnlyList<AuditReferenceDto>> EnrichAsync(
         AuditDetailDto detail,
@@ -29,15 +28,14 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessR
         var references = new HashSet<AuditIdentityKey>();
         foreach (var change in detail.Changes)
         {
-            var kind = KindFor(summary, change.Name);
-            if (change.IsRedacted || kind == ReferenceKind.None)
+            if (change.IsRedacted || !HoldsAssignments(summary, change.Name))
             {
                 continue;
             }
             var fieldReferences = new HashSet<AuditIdentityKey>();
             if (
-                TryCollect(kind, change.Before, summary.PropertyId, fieldReferences)
-                && TryCollect(kind, change.After, summary.PropertyId, fieldReferences)
+                TryCollect(change.Before, fieldReferences)
+                && TryCollect(change.After, fieldReferences)
             )
             {
                 references.UnionWith(fieldReferences);
@@ -48,50 +46,12 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessR
             return [];
         }
 
-        var empty = new PropertyScope(false, new HashSet<Guid>());
-        var propertyScope = references.Any(key => key.ResourceType == AuditResourceType.Property)
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.PropertyRead,
-                cancellationToken
-            )
-            : empty;
-        var usersScope = references.Any(key =>
-            key.ResourceType is AuditResourceType.Role or AuditResourceType.User
-        )
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.AccessUsersManage,
-                cancellationToken
-            )
-            : empty;
-        var rolesScope = references.Any(key => key.ResourceType == AuditResourceType.Role)
-            ? await access.GetPropertyScopeAsync(
-                reader.ReaderId,
-                Capabilities.AccessRolesManage,
-                cancellationToken
-            )
-            : empty;
         var batch = new AuditIdentityBatch(
             references
-                .Where(key =>
-                    key.ResourceType == AuditResourceType.Property
-                    && Allows(propertyScope, key.PropertyId)
-                )
+                .Where(key => Allows(reader.PropertyNames, key.PropertyId))
                 .Select(key => key.ResourceId)
                 .ToHashSet(),
-            references
-                .Where(key =>
-                    key.ResourceType switch
-                    {
-                        AuditResourceType.Role => Allows(usersScope, key.PropertyId)
-                            || Allows(rolesScope, key.PropertyId),
-                        AuditResourceType.User => reader.Scope.HasGlobalAccess
-                            && usersScope.HasGlobalAccess,
-                        _ => false,
-                    }
-                )
-                .ToHashSet()
+            new HashSet<AuditIdentityKey>()
         );
         var identities =
             batch.PropertyIds.Count > 0 || batch.Targets.Count > 0
@@ -120,58 +80,35 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessR
             .ToArray();
     }
 
-    private static ReferenceKind KindFor(AuditSummaryDto summary, string field) =>
-        (summary.Action, summary.ResourceType, field, summary.PropertyId.HasValue) switch
-        {
-            (
-                AuditAction.CreateUser
-                    or AuditAction.ReplaceUserAccess,
-                AuditResourceType.User,
-                "Assignments",
-                false
-            ) => ReferenceKind.Assignments,
-            (AuditAction.ReplacePropertyAccess, AuditResourceType.User, "RoleId", true) =>
-                ReferenceKind.Role,
-            _ => ReferenceKind.None,
-        };
+    private static bool HoldsAssignments(AuditSummaryDto summary, string field) =>
+        summary.Action is AuditAction.CreateUser or AuditAction.ReplaceUserAccess
+        && summary.ResourceType == AuditResourceType.User
+        && field == "Assignments"
+        && summary.PropertyId is null;
 
-    private static bool TryCollect(
-        ReferenceKind kind,
-        string? text,
-        Guid? propertyId,
-        HashSet<AuditIdentityKey> references
-    )
+    // A malformed list yields no reference at all rather than a partial one.
+    private static bool TryCollect(string? text, HashSet<AuditIdentityKey> references)
     {
         if (text is null)
         {
             return true;
         }
-        if (kind == ReferenceKind.Assignments)
+        var properties = new HashSet<Guid>();
+        foreach (var item in text.Length == 0 ? [] : text.Split(';'))
         {
-            var properties = new HashSet<Guid>();
-            foreach (var item in text.Length == 0 ? [] : text.Split(';'))
+            var parts = item.Split(':');
+            if (
+                parts.Length != 3
+                || !TryId(parts[0], out var property)
+                || parts[1].Length == 0
+                || !properties.Add(property)
+                || !IsCapabilityList(parts[2])
+            )
             {
-                var parts = item.Split(':');
-                if (
-                    parts.Length != 3
-                    || !TryId(parts[0], out var property)
-                    || !TryId(parts[1], out var role)
-                    || !properties.Add(property)
-                    || !IsCapabilityList(parts[2])
-                )
-                {
-                    return false;
-                }
-                references.Add(new(AuditResourceType.Property, property, property));
-                references.Add(new(AuditResourceType.Role, role, property));
+                return false;
             }
-            return true;
+            references.Add(new(AuditResourceType.Property, property, property));
         }
-        if (!TryId(text, out var roleId))
-        {
-            return false;
-        }
-        references.Add(new(AuditResourceType.Role, roleId, propertyId));
         return true;
     }
 
@@ -193,11 +130,4 @@ public sealed class AccessAuditReferenceEnricher(IAuditReadStore store, IAccessR
 
     private static bool Allows(PropertyScope scope, Guid? propertyId) =>
         scope.HasGlobalAccess || propertyId is { } id && scope.PropertyIds.Contains(id);
-
-    private enum ReferenceKind
-    {
-        None,
-        Assignments,
-        Role,
-    }
 }

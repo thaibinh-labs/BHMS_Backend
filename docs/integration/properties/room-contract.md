@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [MG-01 specification](../../../../BHMS_Specifications/01-domain/property-room-specification.md); [Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md) |
-| Last reviewed | 2026-10-30 (paired location and independent-room filter; dated verification recorded separately) |
+| Last reviewed | 2026-11-29 (one status route) |
 
 ## Route and payload
 
@@ -46,8 +46,7 @@ outside this slice. No DELETE or generic status-setting route is exposed.
 | Method/path | Payload and behavior |
 | --- | --- |
 | PUT /api/v1/properties/{propertyId}/rooms/{roomId} | Required typeLabel, currentRentalAmount, capacity and version; nullable area/buildingId/floorId replace editable values; returns 200 RoomResponse |
-| POST /api/v1/properties/{propertyId}/rooms/{roomId}/deactivate | Required reason and version; available to inactive; returns 200 RoomResponse |
-| POST /api/v1/properties/{propertyId}/rooms/{roomId}/reactivate | Required reason and version; inactive to available under active ancestors; returns 200 RoomResponse |
+| PUT /api/v1/properties/{propertyId}/rooms/{roomId}/status | Required isActive, reason and version. `false`: available to inactive; `true`: inactive to available under active ancestors. A Room already there (inactive, or available, pending move-in or occupied) is returned unchanged without an audit event. Returns 200 RoomResponse |
 
 Mutations require contextual `property.manage` at the route Property before Application validation.
 The Serializable transaction refreshes that authorization and loads the Room using both route IDs.

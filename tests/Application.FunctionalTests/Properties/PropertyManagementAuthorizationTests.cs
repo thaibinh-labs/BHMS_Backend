@@ -1,11 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Access;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Commands.UpdateProperty;
@@ -14,6 +11,7 @@ using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Infrastructure.Identity;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
@@ -28,7 +26,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
     private const string Password = "PropertyManagement1234!";
 
     [Test]
-    public async Task OwnerCashierAndCustomReaderShouldReceiveOnlyTheirScopedReadModel()
+    public async Task OwnerCashierAndManagerShouldReceiveOnlyTheirScopedReadModel()
     {
         await SeedAccessModelAsync();
         var ownerId = await TestApp.RunAsUserAsync(
@@ -41,7 +39,11 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             Password,
             [Roles.CashierAccountant]
         );
-        var observerId = await TestApp.RunAsUserAsync("read-model-observer@local", Password, []);
+        var observerId = await TestApp.RunAsUserAsync(
+            "read-model-observer@local",
+            Password,
+            [Roles.Manager]
+        );
         var first = await AddPropertyAsync("READ-MODEL-1", "First");
         var second = await AddPropertyAsync("READ-MODEL-2", "Second");
 
@@ -51,23 +53,9 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             (
                 await service.AssignTestPropertyScopesAsync(ownerId, cashierId, [first.Id])
             ).IsSuccess.ShouldBeTrue();
-            var observerRole = (
-                await service.CreatePropertyRoleAsync(
-                    ownerId,
-                    second.Id,
-                    "PropertyObserver",
-                    [Capabilities.PropertyRead]
-                )
-            ).ShouldSucceed();
             (
-                await service.SetUserAccessAsync(
-                    ownerId,
-                    observerId,
-                    await service.GetAccessVersionAsync(observerId),
-                    false,
-                    [new PropertyAccessAssignment(second.Id, observerRole.Id, [])]
-                )
-            ).ShouldSucceed();
+                await service.AssignTestPropertyScopesAsync(ownerId, observerId, [second.Id])
+            ).IsSuccess.ShouldBeTrue();
         }
 
         var ownerPage = await GetPageAsync(
@@ -232,7 +220,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var managerResponse = await SendLifecycleAsync(
             await IssueAccessTokenAsync(managerId),
             property.Id,
-            "deactivate",
+            false,
             property.Version,
             "Manager attempt"
         );
@@ -241,7 +229,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var creatorResponse = await SendLifecycleAsync(
             await IssueAccessTokenAsync(creatorId),
             property.Id,
-            "deactivate",
+            false,
             property.Version,
             "Non-global attempt"
         );
@@ -251,7 +239,7 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var ownerResponse = await SendLifecycleAsync(
             ownerToken,
             property.Id,
-            "deactivate",
+            false,
             property.Version,
             "Owner stopped operations"
         );
@@ -262,11 +250,15 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using var repeatedResponse = await SendLifecycleAsync(
             ownerToken,
             property.Id,
-            "deactivate",
+            false,
             changed.Version,
             "Repeated request"
         );
-        repeatedResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        // The state already reached is a no-op: same version, no second event.
+        repeatedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (
+            await repeatedResponse.Content.ReadFromJsonAsync<PropertyStatusResponse>()
+        )!.Version.ShouldBe(changed.Version);
 
         using var delete = Authorized(
             HttpMethod.Delete,
@@ -282,10 +274,10 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
             await context.Properties.AsNoTracking().SingleAsync(item => item.Id == property.Id)
         ).Status.ShouldBe(PropertyStatus.Inactive);
         var audits = await context
-            .AuditEvents.Where(item => item.Action == AuditAction.DeactivateProperty)
+            .AuditEvents.Where(item => item.Action == AuditAction.SetPropertyStatus)
             .ToListAsync();
         audits.Count(item => item.Outcome == AuditOutcome.Succeeded).ShouldBe(1);
-        audits.Count(item => item.Outcome == AuditOutcome.Denied).ShouldBe(3);
+        audits.Count(item => item.Outcome == AuditOutcome.Denied).ShouldBe(2);
         audits
             .Single(item => item.Outcome == AuditOutcome.Succeeded)
             .BusinessReason.ShouldBe("Owner stopped operations");
@@ -306,59 +298,37 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         using (var updateScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = updateScope.ServiceProvider;
-            var handler = new UpdatePropertyCommandHandler(
-                services.GetRequiredService<IApplicationDbContext>(),
-                services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessReader>(),
-                services.GetRequiredService<IPropertyScopeResolver>(),
-                new RejectingAuditService(),
-                services.GetRequiredService<IMapper>(),
-                new MutationExecutor(
-                    services.GetRequiredService<IApplicationDbContext>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new UpdatePropertyCommand(
-                        updateProperty.Id,
-                        "Should roll back",
-                        null,
-                        null,
-                        updateProperty.Version
-                    ),
-                    CancellationToken.None
-                )
+                services
+                    .GetRequiredService<ISender>()
+                    .Send(
+                        new UpdatePropertyCommand(
+                            updateProperty.Id,
+                            "Should roll back",
+                            null,
+                            null,
+                            updateProperty.Version
+                        )
+                    )
             );
         }
 
         using (var lifecycleScope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             var services = lifecycleScope.ServiceProvider;
-            var handler = new SetPropertyStatusCommandHandler(
-                services.GetRequiredService<IApplicationDbContext>(),
-                services.GetRequiredService<IUser>(),
-                services.GetRequiredService<IAccessReader>(),
-                services.GetRequiredService<IPropertyScopeResolver>(),
-                new RejectingAuditService(),
-                services.GetRequiredService<IMapper>(),
-                new MutationExecutor(
-                    services.GetRequiredService<IApplicationDbContext>(),
-                    services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                    new RejectingAuditService()
-                )
-            );
+            TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
             await Should.ThrowAsync<InvalidOperationException>(() =>
-                handler.Handle(
-                    new SetPropertyStatusCommand(
-                        lifecycleProperty.Id,
-                        Reactivate: false,
-                        "Should roll back",
-                        lifecycleProperty.Version
-                    ),
-                    CancellationToken.None
-                )
+                services
+                    .GetRequiredService<ISender>()
+                    .Send(
+                        new SetPropertyStatusCommand(
+                            lifecycleProperty.Id,
+                            IsActive: false,
+                            "Should roll back",
+                            lifecycleProperty.Version
+                        )
+                    )
             );
         }
 
@@ -442,17 +412,24 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
     private static async Task<HttpResponseMessage> SendLifecycleAsync(
         string token,
         Guid propertyId,
-        string action,
+        bool isActive,
         uint version,
         string reason
     )
     {
         var request = Authorized(
-            HttpMethod.Post,
-            $"/api/v1/properties/{propertyId:D}/{action}",
+            HttpMethod.Put,
+            $"/api/v1/properties/{propertyId:D}/status",
             token
         );
-        request.Content = JsonContent.Create(new { Reason = reason, Version = version });
+        request.Content = JsonContent.Create(
+            new
+            {
+                IsActive = isActive,
+                Reason = reason,
+                Version = version,
+            }
+        );
         return await FunctionalTestSetup.Client.SendAsync(request);
     }
 
@@ -461,21 +438,5 @@ public sealed class PropertyManagementAuthorizationTests : TestBase
         var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
-    }
-
-    private sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent)
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        )
-        {
-            throw new InvalidOperationException("Injected audit failure.");
-        }
     }
 }

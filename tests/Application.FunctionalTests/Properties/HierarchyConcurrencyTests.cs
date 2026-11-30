@@ -1,8 +1,5 @@
-using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
@@ -30,59 +27,22 @@ public sealed class HierarchyConcurrencyTests : TestBase
         var results = await Task.WhenAll(
                 CaptureAsync(async () =>
                 {
-                    using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-                    var services = scope.ServiceProvider;
-                    var context = new PausingContext(
-                        services.GetRequiredService<IApplicationDbContext>(),
-                        gate
-                    );
-                    var handler = new SetBuildingStatusCommandHandler(
-                        context,
-                        services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessReader>(),
-                        services.GetRequiredService<IAuditService>(),
-                        services.GetRequiredService<IMapper>(),
-                        new MutationExecutor(
-                            context,
-                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                            services.GetRequiredService<IAuditService>()
-                        )
-                    );
-                    return await handler.Handle(
+                    using var context = TestDbContext.Use(inner => new PausingContext(inner, gate));
+                    return await TestApp.SendAsync(
                         new SetBuildingStatusCommand(
                             property.Id,
                             building.Id,
                             false,
                             "Close",
                             building.Version
-                        ),
-                        CancellationToken.None
+                        )
                     );
                 }),
                 CaptureAsync(async () =>
                 {
-                    using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-                    var services = scope.ServiceProvider;
-                    var context = new PausingContext(
-                        services.GetRequiredService<IApplicationDbContext>(),
-                        gate
-                    );
-                    var handler = new CreateFloorCommandHandler(
-                        context,
-                        services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessReader>(),
-                        services.GetRequiredService<IAuditService>(),
-                        services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                        services.GetRequiredService<IMapper>(),
-                        new MutationExecutor(
-                            context,
-                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                            services.GetRequiredService<IAuditService>()
-                        )
-                    );
-                    return await handler.Handle(
-                        new CreateFloorCommand(property.Id, building.Id, "F", "Floor", null),
-                        CancellationToken.None
+                    using var context = TestDbContext.Use(inner => new PausingContext(inner, gate));
+                    return await TestApp.SendAsync(
+                        new CreateFloorCommand(property.Id, building.Id, "F", "Floor", null)
                     );
                 })
             )
@@ -114,54 +74,16 @@ public sealed class HierarchyConcurrencyTests : TestBase
         var results = await Task.WhenAll(
                 CaptureAsync(async () =>
                 {
-                    using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-                    var services = scope.ServiceProvider;
-                    var context = new PausingContext(
-                        services.GetRequiredService<IApplicationDbContext>(),
-                        gate
-                    );
-                    var handler = new SetPropertyStatusCommandHandler(
-                        context,
-                        services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessReader>(),
-                        services.GetRequiredService<IPropertyScopeResolver>(),
-                        services.GetRequiredService<IAuditService>(),
-                        services.GetRequiredService<IMapper>(),
-                        new MutationExecutor(
-                            context,
-                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                            services.GetRequiredService<IAuditService>()
-                        )
-                    );
-                    return await handler.Handle(
-                        new SetPropertyStatusCommand(property.Id, false, "Close", property.Version),
-                        CancellationToken.None
+                    using var context = TestDbContext.Use(inner => new PausingContext(inner, gate));
+                    return await TestApp.SendAsync(
+                        new SetPropertyStatusCommand(property.Id, false, "Close", property.Version)
                     );
                 }),
                 CaptureAsync(async () =>
                 {
-                    using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-                    var services = scope.ServiceProvider;
-                    var context = new PausingContext(
-                        services.GetRequiredService<IApplicationDbContext>(),
-                        gate
-                    );
-                    var handler = new CreateBuildingCommandHandler(
-                        context,
-                        services.GetRequiredService<IUser>(),
-                        services.GetRequiredService<IAccessReader>(),
-                        services.GetRequiredService<IAuditService>(),
-                        services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                        services.GetRequiredService<IMapper>(),
-                        new MutationExecutor(
-                            context,
-                            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                            services.GetRequiredService<IAuditService>()
-                        )
-                    );
-                    return await handler.Handle(
-                        new CreateBuildingCommand(property.Id, "RACE", "Block"),
-                        CancellationToken.None
+                    using var context = TestDbContext.Use(inner => new PausingContext(inner, gate));
+                    return await TestApp.SendAsync(
+                        new CreateBuildingCommand(property.Id, "RACE", "Block")
                     );
                 })
             )

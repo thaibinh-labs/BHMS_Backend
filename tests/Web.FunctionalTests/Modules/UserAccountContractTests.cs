@@ -51,7 +51,7 @@ public sealed class UserAccountContractTests
         var mapper = factory.Services.GetRequiredService<IMapper>();
         var id = Guid.NewGuid();
         var propertyId = Guid.NewGuid();
-        var roleId = Guid.NewGuid();
+        const string roleId = "Manager";
         var version = Guid.NewGuid();
         var response = mapper.Map<UserAccountResponse>(
             new UserAccountDto(
@@ -61,7 +61,7 @@ public sealed class UserAccountContractTests
                 false,
                 false,
                 version,
-                [new(propertyId, roleId, ["property.read"])],
+                [new(propertyId, roleId)],
                 null,
                 null,
                 null,
@@ -75,7 +75,6 @@ public sealed class UserAccountContractTests
         response.LastModifiedAtUtc.ShouldBeNull();
         response.LastModifiedByUserId.ShouldBeNull();
         response.Assignments.Single().PropertyId.ShouldBe(propertyId);
-        response.Assignments.Single().RoleId.ShouldBe(roleId);
-        response.Assignments.Single().ExtraCapabilities.ShouldBe(["property.read"]);
+        response.Assignments.Single().Role.ShouldBe(roleId);
     }
 }

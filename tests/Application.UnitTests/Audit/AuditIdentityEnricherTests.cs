@@ -3,9 +3,9 @@ using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Auditing;
+using BHMS_Backend.Application.Properties.Rooms.Auditing;
 using BHMS_Backend.Application.Users.Auditing;
 using Moq;
 using NUnit.Framework;
@@ -15,9 +15,14 @@ namespace BHMS_Backend.Application.UnitTests.Audit;
 
 public sealed class AuditIdentityEnricherTests
 {
-    private static readonly AuditContractCatalog s_catalog = new(
-        [new PropertyAuditDefinitions(), new UserAuditDefinitions(), new AccessAuditDefinitions()],
-        AccessAuditDefinitions.RoleRead
+    private static readonly AuditCatalog s_catalog = new(
+        [
+            new PropertyAuditDefinitions(),
+            new UserAuditDefinitions(),
+            new RoomAuditDefinitions(),
+            new AccessAuditDefinitions(),
+        ],
+        AccessAuditDefinitions.ActorRead
     );
     private readonly Guid _property = Guid.NewGuid();
     private readonly Guid _reader = Guid.NewGuid();
@@ -35,7 +40,6 @@ public sealed class AuditIdentityEnricherTests
         bool eligible
     )
     {
-        var access = Access();
         var store = Store();
         AuditIdentityBatch? captured = null;
         store
@@ -58,11 +62,11 @@ public sealed class AuditIdentityEnricherTests
             ActorKind = "System",
             ActorId = null,
         };
-        var result = await new AuditIdentityEnricher(
-            store.Object,
-            access.Object,
-            s_catalog
-        ).EnrichAsync([row], Reader(), CancellationToken.None);
+        var result = await new AuditIdentityEnricher(store.Object, s_catalog).EnrichAsync(
+            [row],
+            Reader(),
+            CancellationToken.None
+        );
         captured!.Targets.Count.ShouldBe(eligible ? 1 : 0);
         result.Single().Id.ShouldBe(row.Id);
         result.Single().ResourceReference.ShouldBe("recorded");
@@ -70,18 +74,15 @@ public sealed class AuditIdentityEnricherTests
     }
 
     [Test]
-    public async Task CapabilityChecksAndTargetKeysAreDeduplicatedWithoutCrossPropertyReuse()
+    public async Task TargetKeysAreDeduplicatedWithoutCrossPropertyReuse()
     {
-        var access = Access();
         var store = Store();
         var target = Guid.NewGuid();
         var other = Guid.NewGuid();
-        var p = Row(AuditAction.ReplacePropertyAccess, AuditResourceType.User) with
-        {
-            ResourceId = target,
-        };
+        var p = Row(AuditAction.UpdateRoom, AuditResourceType.Room) with { ResourceId = target };
         var q = p with { Id = Guid.NewGuid(), PropertyId = other };
-        var key = new AuditIdentityKey(AuditResourceType.User, target, _property);
+        var key = new AuditIdentityKey(AuditResourceType.Room, target, _property);
+        var otherKey = new AuditIdentityKey(AuditResourceType.Room, target, other);
         store
             .Setup(value =>
                 value.ReadCurrentIdentitiesAsync(
@@ -90,7 +91,7 @@ public sealed class AuditIdentityEnricherTests
                 )
             )
             .Callback<AuditIdentityBatch, CancellationToken>(
-                (batch, _) => batch.Targets.ShouldBe([key])
+                (batch, _) => batch.Targets.ShouldBe([key, otherKey], ignoreOrder: true)
             )
             .ReturnsAsync(
                 new AuditIdentityResult(
@@ -101,32 +102,14 @@ public sealed class AuditIdentityEnricherTests
                     }
                 )
             );
-        var result = await new AuditIdentityEnricher(
-            store.Object,
-            access.Object,
-            s_catalog
-        ).EnrichAsync([p, p, q], Reader(), CancellationToken.None);
+        var result = await new AuditIdentityEnricher(store.Object, s_catalog).EnrichAsync(
+            [p, p, q],
+            Owner(),
+            CancellationToken.None
+        );
         result[0].CurrentResource!.Name.ShouldBe("Current target");
         result[1].CurrentResource.ShouldBe(result[0].CurrentResource);
         result[2].CurrentResource.ShouldBeNull();
-        access.Verify(
-            value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    Capabilities.AccessUsersManage,
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
-        access.Verify(
-            value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    Capabilities.PropertyRead,
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
     }
 
     [Test]
@@ -151,11 +134,7 @@ public sealed class AuditIdentityEnricherTests
                     }
                 )
             );
-        var result = await new AuditIdentityEnricher(
-            store.Object,
-            Access().Object,
-            s_catalog
-        ).EnrichAsync(
+        var result = await new AuditIdentityEnricher(store.Object, s_catalog).EnrichAsync(
             [
                 row,
                 row with
@@ -178,24 +157,14 @@ public sealed class AuditIdentityEnricherTests
     }
 
     [Test]
-    public async Task AuditOnlyAndEmptyPagesDoNotQueryIdentities()
+    public async Task EventsOutsideTheScopeAndEmptyPagesDoNotQueryIdentities()
     {
-        var access = Access();
-        access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new PropertyScope(false, new HashSet<Guid>()));
         var store = Store();
-        var enricher = new AuditIdentityEnricher(store.Object, access.Object, s_catalog);
+        var enricher = new AuditIdentityEnricher(store.Object, s_catalog);
         (await enricher.EnrichAsync([], Reader(), CancellationToken.None)).ShouldBeEmpty();
         var rows = await enricher.EnrichAsync(
             [Row(AuditAction.UpdateProperty, AuditResourceType.Property)],
-            Reader(),
+            new(_reader, new(false, new HashSet<Guid> { Guid.NewGuid() })),
             CancellationToken.None
         );
         rows.Single().CurrentProperty.ShouldBeNull();
@@ -219,7 +188,7 @@ public sealed class AuditIdentityEnricherTests
                 )
             )
             .ThrowsAsync(failure);
-        var enricher = new AuditIdentityEnricher(store.Object, Access().Object, s_catalog);
+        var enricher = new AuditIdentityEnricher(store.Object, s_catalog);
         var error = await Should.ThrowAsync<Exception>(() =>
             enricher.EnrichAsync(
                 [Row(AuditAction.UpdateProperty, AuditResourceType.Property)],
@@ -237,25 +206,10 @@ public sealed class AuditIdentityEnricherTests
         }
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task ListExcludesLookaheadAndChecksReaderRevisionAfterIdentityRead(bool revoke)
+    [Test]
+    public async Task ListExcludesLookaheadFromTheIdentityRead()
     {
-        var access = Access();
-        var version = Guid.NewGuid();
         var identityRead = false;
-        access
-            .Setup(value => value.GetAccessVersionAsync(_reader, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => revoke && identityRead ? Guid.NewGuid() : version);
-        access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    Capabilities.AuditRead,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new PropertyScope(true, new HashSet<Guid>()));
         var store = Store();
         var row = Row(AuditAction.UpdateProperty, AuditResourceType.Property);
         var lookahead = row with
@@ -297,73 +251,30 @@ public sealed class AuditIdentityEnricherTests
                     new Dictionary<AuditIdentityKey, AuditCurrentIdentityDto>()
                 )
             );
-        var user = new Mock<IUser>();
-        user.SetupGet(value => value.Id).Returns(_reader);
+        var current = new CurrentAccess();
+        current.SetUser(_reader);
+        current.SetScope(new(true, new HashSet<Guid>()));
         var codec = new Mock<IAuditCursorCodec>();
         codec.Setup(value => value.Protect(It.IsAny<AuditCursor>())).Returns("opaque");
-        var readAccess = new AuditReadAccess(access.Object, user.Object);
+        var readAccess = new AuditReadAccess(current, Mock.Of<IAccessReader>());
         var search = new AuditSearchNormalizer(TimeProvider.System, codec.Object);
         var result = await new GetAuditEventsQueryHandler(
             store.Object,
             readAccess,
             search,
             new AuditReadProjector(s_catalog),
-            new AuditIdentityEnricher(store.Object, access.Object, s_catalog)
+            new AuditIdentityEnricher(store.Object, s_catalog)
         ).Handle(new(Limit: 1), CancellationToken.None);
         identityRead.ShouldBeTrue();
-        if (revoke)
-        {
-            result.Error.Kind.ShouldBe(ApplicationErrorKind.Forbidden);
-        }
-        else
-        {
-            result.Value.Items.Select(value => value.Id).ShouldBe([row.Id]);
-            result.Value.HasMore.ShouldBeTrue();
-            result.Value.NextCursor.ShouldBe("opaque");
-        }
+        result.Value.Items.Select(value => value.Id).ShouldBe([row.Id]);
+        result.Value.HasMore.ShouldBeTrue();
+        result.Value.NextCursor.ShouldBe("opaque");
     }
 
-    [TestCase(true, false, false, true)]
-    [TestCase(false, true, false, true)]
-    [TestCase(false, false, false, false)]
-    [TestCase(true, false, true, false)]
-    [TestCase(false, true, true, true)]
-    public async Task RoleDiscoveryUsesContextualDirectoryCapabilities(
-        bool users,
-        bool roles,
-        bool global,
-        bool eligible
-    )
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task UserNamesAreShownOnlyToTheOwner(bool owner)
     {
-        var access = Access();
-        access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    Capabilities.AccessUsersManage,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new PropertyScope(
-                    global && users,
-                    users ? new HashSet<Guid> { _property } : new HashSet<Guid>()
-                )
-            );
-        access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    Capabilities.AccessRolesManage,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new PropertyScope(
-                    global && roles,
-                    roles ? new HashSet<Guid> { _property } : new HashSet<Guid>()
-                )
-            );
         var store = Store();
         store
             .Setup(value =>
@@ -373,7 +284,7 @@ public sealed class AuditIdentityEnricherTests
                 )
             )
             .Callback<AuditIdentityBatch, CancellationToken>(
-                (batch, _) => batch.Targets.Count.ShouldBe(eligible ? 1 : 0)
+                (batch, _) => batch.Targets.Count.ShouldBe(owner ? 1 : 0)
             )
             .ReturnsAsync(
                 new AuditIdentityResult(
@@ -381,17 +292,15 @@ public sealed class AuditIdentityEnricherTests
                     new Dictionary<AuditIdentityKey, AuditCurrentIdentityDto>()
                 )
             );
-        var row = Row(AuditAction.SetRoleCapabilities, AuditResourceType.Role) with
-        {
-            PropertyId = global ? null : _property,
-        };
-        await new AuditIdentityEnricher(store.Object, access.Object, s_catalog).EnrichAsync(
+        var row = Row(AuditAction.SetUserStatus, AuditResourceType.User) with { PropertyId = null };
+        await new AuditIdentityEnricher(store.Object, s_catalog).EnrichAsync(
             [row],
-            Reader(),
+            owner ? Owner() : Reader(),
             CancellationToken.None
         );
-        if (global && !eligible)
+        if (!owner)
         {
+            // A staff reader resolves no name for a global event, so nothing is looked up.
             store.VerifyNoOtherCalls();
         }
     }
@@ -413,22 +322,9 @@ public sealed class AuditIdentityEnricherTests
         );
 
     private AuditReaderSession Reader() =>
-        new(_reader, Guid.NewGuid(), new(false, new HashSet<Guid> { _property }));
+        new(_reader, new(false, new HashSet<Guid> { _property }));
+
+    private AuditReaderSession Owner() => new(_reader, new(true, new HashSet<Guid>()));
 
     private static Mock<IAuditReadStore> Store() => new(MockBehavior.Strict);
-
-    private Mock<IAccessReader> Access()
-    {
-        var access = new Mock<IAccessReader>(MockBehavior.Strict);
-        access
-            .Setup(value =>
-                value.GetPropertyScopeAsync(
-                    _reader,
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new PropertyScope(false, new HashSet<Guid> { _property }));
-        return access;
-    }
 }

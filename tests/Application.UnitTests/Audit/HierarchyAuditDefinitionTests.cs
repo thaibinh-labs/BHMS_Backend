@@ -12,102 +12,21 @@ public sealed class HierarchyAuditDefinitionTests
 {
     private static IEnumerable<TestCaseData> OperationCases()
     {
-        yield return new(
-            "Property",
-            AuditAction.CreateProperty,
-            "Code,Status",
-            Capabilities.PropertyCreate,
-            false,
-            false
-        );
+        yield return new("Property", AuditAction.CreateProperty, "Code,Status", false, false);
         yield return new(
             "Property",
             AuditAction.UpdateProperty,
             "Name,Address,Description",
-            Capabilities.PropertyManage,
             true,
             false
         );
-        yield return new(
-            "Property",
-            AuditAction.DeactivateProperty,
-            "Status",
-            Capabilities.PropertyCreate,
-            false,
-            true
-        );
-        yield return new(
-            "Property",
-            AuditAction.ReactivateProperty,
-            "Status",
-            Capabilities.PropertyCreate,
-            false,
-            true
-        );
-        yield return new(
-            "Building",
-            AuditAction.CreateBuilding,
-            "Code,Status",
-            Capabilities.PropertyManage,
-            false,
-            false
-        );
-        yield return new(
-            "Building",
-            AuditAction.UpdateBuilding,
-            "Name",
-            Capabilities.PropertyManage,
-            true,
-            false
-        );
-        yield return new(
-            "Building",
-            AuditAction.DeactivateBuilding,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
-        yield return new(
-            "Building",
-            AuditAction.ReactivateBuilding,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
-        yield return new(
-            "Floor",
-            AuditAction.CreateFloor,
-            "Code,Status",
-            Capabilities.PropertyManage,
-            false,
-            false
-        );
-        yield return new(
-            "Floor",
-            AuditAction.UpdateFloor,
-            "Name,DisplayOrder",
-            Capabilities.PropertyManage,
-            true,
-            false
-        );
-        yield return new(
-            "Floor",
-            AuditAction.DeactivateFloor,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
-        yield return new(
-            "Floor",
-            AuditAction.ReactivateFloor,
-            "Status",
-            Capabilities.PropertyManage,
-            false,
-            true
-        );
+        yield return new("Property", AuditAction.SetPropertyStatus, "Status", false, true);
+        yield return new("Building", AuditAction.CreateBuilding, "Code,Status", false, false);
+        yield return new("Building", AuditAction.UpdateBuilding, "Name", true, false);
+        yield return new("Building", AuditAction.SetBuildingStatus, "Status", false, true);
+        yield return new("Floor", AuditAction.CreateFloor, "Code,Status", false, false);
+        yield return new("Floor", AuditAction.UpdateFloor, "Name,DisplayOrder", true, false);
+        yield return new("Floor", AuditAction.SetFloorStatus, "Status", false, true);
     }
 
     [TestCaseSource(nameof(OperationCases))]
@@ -115,27 +34,23 @@ public sealed class HierarchyAuditDefinitionTests
         string resource,
         string action,
         string fields,
-        string capability,
         bool variable,
         bool lifecycle
     )
     {
         var (provider, resolve) = Owner(resource);
         var definition = resolve(action);
-        provider.Definitions.Count().ShouldBe(4);
+        provider.Definitions.Count().ShouldBe(3);
         provider.Definitions.Single(value => value.Action == action).ShouldBeSameAs(definition);
         definition.Action.ShouldBe(action);
         definition.ResourceType.ShouldBe(resource);
-        definition.RequiredCapability.ShouldBe(capability);
         definition.Fields.Keys.Order().ShouldBe(fields.Split(',').Order());
         definition.VariableFields.ShouldBe(variable);
         definition.RequiresProperty.ShouldBeTrue();
         definition.GlobalOnly.ShouldBeFalse();
         definition.RequiresReason.ShouldBe(lifecycle);
         definition.AllowsReason.ShouldBe(lifecycle);
-        definition.RequiresReference.ShouldBe(lifecycle);
-        definition.AllowsReference.ShouldBe(lifecycle);
-        definition.HasSafeResourceReference.ShouldBe(lifecycle);
+        definition.HasReference.ShouldBe(lifecycle);
 
         foreach (var field in definition.Fields.Values)
         {
@@ -163,36 +78,18 @@ public sealed class HierarchyAuditDefinitionTests
         definition.BusinessReason.Allows(Reader(owner: true)).ShouldBe(lifecycle);
     }
 
-    [TestCase("Property")]
-    [TestCase("Building")]
-    [TestCase("Floor")]
-    public void ProvidersShouldRejectForeignAndUnknownActions(string resource)
-    {
-        var (_, resolve) = Owner(resource);
-        var foreign = Providers()
-            .SelectMany(provider => provider.Definitions)
-            .Where(definition => definition.ResourceType != resource)
-            .Select(definition => definition.Action);
-        foreach (var action in foreign.Append("unknown.action"))
-        {
-            Should
-                .Throw<AuditContractViolationException>(() => resolve(action))
-                .Kind.ShouldBe(AuditContractViolationKind.UnknownOperation);
-        }
-    }
-
     [Test]
     public void CatalogShouldResolveEachOperationOnceAndPreserveFilterOptions()
     {
         var providers = Providers();
         var definitions = providers.SelectMany(provider => provider.Definitions).ToArray();
-        definitions.Length.ShouldBe(12);
+        definitions.Length.ShouldBe(9);
         definitions
             .Select(value => (value.Action, value.ResourceType))
             .Distinct()
             .Count()
-            .ShouldBe(12);
-        var catalog = new AuditContractCatalog(providers, AuditVisibilityRequirement.Owner);
+            .ShouldBe(9);
+        var catalog = new AuditCatalog(providers, AuditVisibilityRequirement.Owner);
         foreach (var definition in definitions)
         {
             catalog.Find(definition.Action, definition.ResourceType).ShouldBeSameAs(definition);
@@ -202,16 +99,13 @@ public sealed class HierarchyAuditDefinitionTests
         {
             AuditAction.CreateProperty,
             AuditAction.UpdateProperty,
-            AuditAction.DeactivateProperty,
-            AuditAction.ReactivateProperty,
+            AuditAction.SetPropertyStatus,
             AuditAction.CreateBuilding,
             AuditAction.UpdateBuilding,
-            AuditAction.DeactivateBuilding,
-            AuditAction.ReactivateBuilding,
+            AuditAction.SetBuildingStatus,
             AuditAction.CreateFloor,
             AuditAction.UpdateFloor,
-            AuditAction.DeactivateFloor,
-            AuditAction.ReactivateFloor,
+            AuditAction.SetFloorStatus,
         }.Order(StringComparer.Ordinal);
         catalog.Options.Actions.Select(option => option.Code).ShouldBe(expectedActions);
         catalog
@@ -220,7 +114,7 @@ public sealed class HierarchyAuditDefinitionTests
         catalog.Options.Outcomes.Select(option => option.Code).ShouldBe(["Succeeded", "Denied"]);
         catalog.Options.ActorKinds.Select(option => option.Code).ShouldBe(["User", "System"]);
         Should.Throw<ArgumentException>(() =>
-            new AuditContractCatalog(
+            new AuditCatalog(
                 [.. providers, new BuildingAuditDefinitions()],
                 AuditVisibilityRequirement.Owner
             )
@@ -237,14 +131,17 @@ public sealed class HierarchyAuditDefinitionTests
     private static (
         IAuditDefinitionProvider Provider,
         Func<string, AuditOperationDefinition> Resolve
-    ) Owner(string resource) =>
-        resource switch
+    ) Owner(string resource)
+    {
+        IAuditDefinitionProvider provider = resource switch
         {
-            "Property" => (new PropertyAuditDefinitions(), PropertyAuditDefinitions.For),
-            "Building" => (new BuildingAuditDefinitions(), BuildingAuditDefinitions.For),
-            "Floor" => (new FloorAuditDefinitions(), FloorAuditDefinitions.For),
+            "Property" => new PropertyAuditDefinitions(),
+            "Building" => new BuildingAuditDefinitions(),
+            "Floor" => new FloorAuditDefinitions(),
             _ => throw new ArgumentOutOfRangeException(nameof(resource)),
         };
+        return (provider, provider.Definition);
+    }
 
     private static AuditReaderContext Reader(string? capability = null, bool owner = false) =>
         new(

@@ -1,5 +1,6 @@
 using System.Data;
 using System.Reflection;
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace BHMS_Backend.Infrastructure.Data;
 
@@ -31,16 +33,22 @@ public class ApplicationDbContext
         IApplicationDbContext,
         IDataProtectionKeyContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-        : base(options) { }
+    private readonly AuditScope? _auditScope;
+
+    public ApplicationDbContext(
+        DbContextOptions<ApplicationDbContext> options,
+        AuditScope? auditScope = null
+    )
+        : base(options)
+    {
+        _auditScope = auditScope;
+        if (auditScope is not null)
+        {
+            ChangeTracker.Tracked += OnTracked;
+        }
+    }
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
-
-    public DbSet<UserPropertyGrant> UserPropertyGrants => Set<UserPropertyGrant>();
-
-    public DbSet<PermissionDefinition> PermissionDefinitions => Set<PermissionDefinition>();
-
-    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
@@ -76,7 +84,31 @@ public class ApplicationDbContext
         where TEntity : class, IVersioned =>
         Entry(entity).Property(nameof(IVersioned.Version)).OriginalValue = version;
 
-    public void ClearTracking() => ChangeTracker.Clear();
+    public void ClearTracking()
+    {
+        ChangeTracker.Clear();
+        _auditScope?.Forget();
+    }
+
+    // Hands each tracked entity to the audit scope, which snapshots the mapped ones.
+    private void OnTracked(object? sender, EntityTrackedEventArgs args)
+    {
+        var entry = args.Entry;
+        if (entry.Metadata.FindOwnership() is not { } ownership)
+        {
+            _auditScope!.Track(entry.Entity, entry.State == EntityState.Added);
+            return;
+        }
+        // An owned value is tracked after its owner in the same query; snapshot the owner again.
+        if (
+            args.FromQuery
+            && ownership.Properties is [var key]
+            && entry.Property(key.Name).CurrentValue is Guid ownerId
+        )
+        {
+            _auditScope!.Recapture(ownership.PrincipalEntityType.ClrType, ownerId);
+        }
+    }
 
     public DbSet<UserPropertyScope> UserPropertyScopes => Set<UserPropertyScope>();
 

@@ -48,7 +48,7 @@ public partial class DatabaseConnectivityTests
         var second = await store.ReadEventsAsync(
             scope,
             filters,
-            new(1, "events", actor, Guid.NewGuid(), filters, last.Id, last.OccurredAtUtc),
+            new(2, "events", actor, filters, last.Id, last.OccurredAtUtc),
             CancellationToken.None
         );
         first.Take(3).Select(x => x.Id).Intersect(second.Take(3).Select(x => x.Id)).ShouldBeEmpty();

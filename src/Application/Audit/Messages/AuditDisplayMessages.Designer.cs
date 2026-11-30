@@ -106,15 +106,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Create role.
-        /// </summary>
-        internal static string CreateRole {
-            get {
-                return ResourceManager.GetString("CreateRole", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Create tenant.
         /// </summary>
         internal static string CreateTenant {
@@ -151,83 +142,38 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate building.
+        ///   Looks up a localized string similar to Set building status.
         /// </summary>
-        internal static string DeactivateBuilding {
+        internal static string SetBuildingStatus {
             get {
-                return ResourceManager.GetString("DeactivateBuilding", resourceCulture);
+                return ResourceManager.GetString("SetBuildingStatus", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate floor.
+        ///   Looks up a localized string similar to Set floor status.
         /// </summary>
-        internal static string DeactivateFloor {
+        internal static string SetFloorStatus {
             get {
-                return ResourceManager.GetString("DeactivateFloor", resourceCulture);
+                return ResourceManager.GetString("SetFloorStatus", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate property.
+        ///   Looks up a localized string similar to Set property status.
         /// </summary>
-        internal static string DeactivateProperty {
+        internal static string SetPropertyStatus {
             get {
-                return ResourceManager.GetString("DeactivateProperty", resourceCulture);
+                return ResourceManager.GetString("SetPropertyStatus", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate room.
+        ///   Looks up a localized string similar to Set room status.
         /// </summary>
-        internal static string DeactivateRoom {
+        internal static string SetRoomStatus {
             get {
-                return ResourceManager.GetString("DeactivateRoom", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate building.
-        /// </summary>
-        internal static string ReactivateBuilding {
-            get {
-                return ResourceManager.GetString("ReactivateBuilding", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate floor.
-        /// </summary>
-        internal static string ReactivateFloor {
-            get {
-                return ResourceManager.GetString("ReactivateFloor", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate property.
-        /// </summary>
-        internal static string ReactivateProperty {
-            get {
-                return ResourceManager.GetString("ReactivateProperty", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate room.
-        /// </summary>
-        internal static string ReactivateRoom {
-            get {
-                return ResourceManager.GetString("ReactivateRoom", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Replace property access.
-        /// </summary>
-        internal static string ReplacePropertyAccess {
-            get {
-                return ResourceManager.GetString("ReplacePropertyAccess", resourceCulture);
+                return ResourceManager.GetString("SetRoomStatus", resourceCulture);
             }
         }
         
@@ -277,15 +223,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Role.
-        /// </summary>
-        internal static string ResourceRole {
-            get {
-                return ResourceManager.GetString("ResourceRole", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Room.
         /// </summary>
         internal static string ResourceRoom {
@@ -300,15 +237,6 @@ namespace BHMS_Backend.Application.Audit.Messages {
         internal static string ResourceUser {
             get {
                 return ResourceManager.GetString("ResourceUser", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Set role capabilities.
-        /// </summary>
-        internal static string SetRoleCapabilities {
-            get {
-                return ResourceManager.GetString("SetRoleCapabilities", resourceCulture);
             }
         }
         
@@ -538,20 +466,11 @@ namespace BHMS_Backend.Application.Audit.Messages {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Deactivate tenant.
+        ///   Looks up a localized string similar to Set tenant status.
         /// </summary>
-        internal static string DeactivateTenant {
+        internal static string SetTenantStatus {
             get {
-                return ResourceManager.GetString("DeactivateTenant", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Reactivate tenant.
-        /// </summary>
-        internal static string ReactivateTenant {
-            get {
-                return ResourceManager.GetString("ReactivateTenant", resourceCulture);
+                return ResourceManager.GetString("SetTenantStatus", resourceCulture);
             }
         }
     }

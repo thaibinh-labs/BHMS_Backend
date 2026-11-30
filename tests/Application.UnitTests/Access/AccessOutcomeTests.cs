@@ -22,18 +22,6 @@ public sealed class AccessOutcomeTests
         }
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void ProtectedRoleGuardShouldRejectDisabledOrMissingCriticalCapabilities(bool enabled)
-    {
-        var result = AccessPolicy.PreserveProtectedRole(
-            enabled,
-            enabled ? [] : CapabilityCatalog.CriticalOwnerKeys.ToArray()
-        );
-        result.Error.Kind.ShouldBe(ApplicationErrorKind.Lifecycle);
-        result.Error.DenialReasonCode.ShouldBe(AuditReasonCode.ProtectedOwner);
-    }
-
     [Test]
     public void UnknownAndOwnerOnlyKeysShouldRemainSemanticChecksAfterShapeValidation()
     {
@@ -62,7 +50,6 @@ public sealed class AccessOutcomeTests
     [TestCase(0)]
     [TestCase(1)]
     [TestCase(2)]
-    [TestCase(3)]
     public void MalformedAssignmentsShouldHaveNoDenialMetadata(int scenario)
     {
         var id = Guid.NewGuid();
@@ -70,8 +57,7 @@ public sealed class AccessOutcomeTests
         {
             0 => null,
             1 => [null!],
-            2 => [new(id, Guid.NewGuid(), null!)],
-            _ => [new(id, Guid.NewGuid(), []), new(id, Guid.NewGuid(), [])],
+            _ => [new(id, "Manager"), new(id, "CashierAccountant")],
         };
         var result = AccessInputRules.Assignments(assignments);
         result.Error.Kind.ShouldBe(ApplicationErrorKind.Validation);

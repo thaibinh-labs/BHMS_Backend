@@ -20,7 +20,6 @@ public sealed class HierarchyOpenApiTests : TestBase
                 "/api/v1/properties/{propertyId}/buildings",
                 "/api/v1/properties/{propertyId}/buildings/{buildingId}/floors",
                 "/api/v1/users",
-                "/api/v1/properties/{propertyId}/users",
             }
         )
         {
@@ -96,16 +95,16 @@ public sealed class HierarchyOpenApiTests : TestBase
             var detail = path + "/{" + idName + "}";
             paths.GetProperty(detail).TryGetProperty("put", out _).ShouldBeTrue();
             paths.GetProperty(detail).TryGetProperty("delete", out _).ShouldBeFalse();
-            paths.GetProperty(detail + "/deactivate").TryGetProperty("post", out _).ShouldBeTrue();
-            paths.GetProperty(detail + "/reactivate").TryGetProperty("post", out _).ShouldBeTrue();
+            paths.GetProperty(detail + "/status").TryGetProperty("put", out _).ShouldBeTrue();
+            paths.TryGetProperty(detail + "/deactivate", out _).ShouldBeFalse();
         }
         var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
         AssertFields(schemas, "CreateBuildingRequest", ["code", "name"]);
         AssertFields(schemas, "UpdateBuildingRequest", ["name", "version"]);
         AssertFields(schemas, "CreateFloorRequest", ["code", "name", "displayOrder"]);
         AssertFields(schemas, "UpdateFloorRequest", ["name", "displayOrder", "version"]);
-        AssertFields(schemas, "BuildingLifecycleRequest", ["reason", "version"]);
-        AssertFields(schemas, "FloorLifecycleRequest", ["reason", "version"]);
+        AssertFields(schemas, "BuildingStatusRequest", ["isActive", "reason", "version"]);
+        AssertFields(schemas, "FloorStatusRequest", ["isActive", "reason", "version"]);
         AssertFields(
             schemas,
             "BuildingResponse",

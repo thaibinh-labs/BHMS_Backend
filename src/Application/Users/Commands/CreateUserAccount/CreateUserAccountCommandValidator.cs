@@ -68,15 +68,7 @@ public sealed class CreateUserAccountCommandValidator : AbstractValidator<Create
                     () =>
                     {
                         RuleFor(command => command.Access.Assignments)
-                            .Must(items =>
-                                items.All(item =>
-                                    item is not null
-                                    && item.ExtraCapabilities is not null
-                                    && item.ExtraCapabilities.All(capability =>
-                                        capability is not null
-                                    )
-                                )
-                            )
+                            .Must(items => items.All(item => item is not null))
                             .WithMessage(_ => UserMessages.AssignmentShapeRequired)
                             .OverridePropertyName(UserAccountFields.Create.AccessAssignments);
                     }

@@ -95,7 +95,7 @@ public sealed class AuditReadTests : TestBase
     }
 
     [Test]
-    public async Task CursorShouldTraverseEqualTimestampsAndRejectFilterAndAccessChanges()
+    public async Task CursorShouldTraverseEqualTimestampsAndRejectFilterChanges()
     {
         var owner = await UserAsync("audit-cursor-owner", Roles.Owner);
         var p = await PropertyAsync("CURSOR-P");
@@ -157,9 +157,10 @@ public sealed class AuditReadTests : TestBase
                     update.SetProperty(x => x.AccessVersion, Guid.NewGuid())
                 );
         }
+        // A cursor is not bound to the access version; access is checked on every page.
         (
             await SendAsync(owner, new GetAuditEventsQuery(Cursor: first.NextCursor))
-        ).Error.Kind.ShouldBe(ApplicationErrorKind.Validation);
+        ).ShouldSucceed();
         (
             (
                 await SendAsync(
@@ -168,6 +169,37 @@ public sealed class AuditReadTests : TestBase
                 )
             ).ShouldSucceed()
         ).Items.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task AManagerRemovedFromAPropertyShouldLoseItsEventsOnTheNextPage()
+    {
+        var owner = await UserAsync("audit-removed-owner", Roles.Owner);
+        var manager = await UserAsync("audit-removed-manager");
+        var p = await PropertyAsync("REMOVED-P");
+        var q = await PropertyAsync("REMOVED-Q");
+        await AssignAsync(owner, manager, Roles.Manager, p, q);
+        for (var i = 0; i < 3; i++)
+        {
+            await AppendAsync(owner, p);
+            await AppendAsync(owner, q);
+        }
+        var first = (await SendAsync(manager, new GetAuditEventsQuery(Limit: 2))).ShouldSucceed();
+        first.HasMore.ShouldBeTrue();
+
+        await AssignAsync(owner, manager, Roles.Manager, q);
+        var rest = new List<AuditSummaryDto>();
+        var next = first.NextCursor;
+        while (next is not null)
+        {
+            var page = (
+                await SendAsync(manager, new GetAuditEventsQuery(Cursor: next))
+            ).ShouldSucceed();
+            rest.AddRange(page.Items);
+            next = page.NextCursor;
+        }
+        rest.ShouldNotBeEmpty();
+        rest.ShouldAllBe(item => item.PropertyId == q);
     }
 
     [Test]
@@ -248,7 +280,7 @@ public sealed class AuditReadTests : TestBase
                 context,
                 new(
                     new("User", owner, [], []),
-                    "property.deactivate",
+                    AuditAction.SetPropertyStatus,
                     Capabilities.PropertyManage,
                     "Property",
                     p,
@@ -272,8 +304,9 @@ public sealed class AuditReadTests : TestBase
             .Items[0]
             .Id;
         var limited = (await SendAsync(reader, new GetAuditDetailQuery(eventId))).ShouldSucceed();
-        limited.BusinessReason.ShouldBeNull();
-        limited.IsBusinessReasonRedacted.ShouldBeTrue();
+        // The reader is a Manager, who manages the Property and so sees the reason.
+        limited.BusinessReason.ShouldBe("Restricted reason");
+        limited.IsBusinessReasonRedacted.ShouldBeFalse();
         limited.Changes.Single(x => x.Name == "Status").After.ShouldBe("inactive");
         limited.Changes.Single(x => x.Name == "Unexpected").IsRedacted.ShouldBeTrue();
         (
@@ -281,7 +314,7 @@ public sealed class AuditReadTests : TestBase
         ).BusinessReason.ShouldBe("Restricted reason");
         (
             (await SendAsync(reader, new GetAuditFilterOptionsQuery())).ShouldSucceed()
-        ).Actions.ShouldContain(x => x.Code == "access.property.replace");
+        ).Actions.ShouldContain(x => x.Code == "access.user.replace");
         using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
         {
             await scope
@@ -299,70 +332,28 @@ public sealed class AuditReadTests : TestBase
     }
 
     [Test]
-    public async Task AccessValuesAndActorSnapshotsShouldFollowCurrentPermissionsAtEachProperty()
+    public async Task ActorSnapshotsShouldBeVisibleOnlyToTheOwner()
     {
         var owner = await UserAsync("visibility-owner", Roles.Owner);
         var auditReader = await UserAsync("visibility-auditor");
-        var usersReader = await UserAsync("visibility-users");
-        var rolesReader = await UserAsync("visibility-roles");
         var p = await PropertyAsync("VISIBILITY-P");
         var q = await PropertyAsync("VISIBILITY-Q");
-        await AssignCapabilitiesAsync(owner, auditReader, p, q, []);
-        await AssignCapabilitiesAsync(owner, usersReader, p, q, [Capabilities.AccessUsersManage]);
-        await AssignCapabilitiesAsync(owner, rolesReader, p, q, [Capabilities.AccessRolesManage]);
-        var memberEvent = await AppendAccessAsync(
-            owner,
-            p,
-            AuditAction.ReplacePropertyAccess,
-            "User",
-            "Grants"
-        );
-        var roleEvent = await AppendAccessAsync(
-            owner,
-            p,
-            AuditAction.SetRoleCapabilities,
-            "Role",
-            "Capabilities"
-        );
-        var otherPropertyEvent = await AppendAccessAsync(
-            owner,
-            q,
-            AuditAction.ReplacePropertyAccess,
-            "User",
-            "Grants"
-        );
+        await AssignManagerAsync(owner, auditReader, p, q);
+        var eventId = await AppendWithActorAsync(owner, p);
 
-        foreach (var reader in new[] { auditReader, usersReader, rolesReader, owner })
+        foreach (var reader in new[] { auditReader, owner })
         {
-            var member = (
-                await SendAsync(reader, new GetAuditDetailQuery(memberEvent))
+            var detail = (
+                await SendAsync(reader, new GetAuditDetailQuery(eventId))
             ).ShouldSucceed();
-            var role = (
-                await SendAsync(reader, new GetAuditDetailQuery(roleEvent))
-            ).ShouldSucceed();
-            member.Changes.Single().IsRedacted.ShouldBe(reader != usersReader && reader != owner);
-            role.Changes.Single().IsRedacted.ShouldBe(reader == auditReader);
-            member.IsActorAccessRedacted.ShouldBe(reader == auditReader);
-            member
+            // The recorded actor's access is account administration, the Owner's alone.
+            detail.Changes.Single().IsRedacted.ShouldBeFalse();
+            detail.IsActorAccessRedacted.ShouldBe(reader == auditReader);
+            detail
                 .Actor.Roles.Single()
-                .Name.ShouldBe(reader == auditReader ? string.Empty : "Historical role");
-            member.Actor.Capabilities.Count.ShouldBe(reader == auditReader ? 0 : 1);
-            member.Actor.Roles.Single().Id.ShouldNotBe(Guid.Empty);
+                .Name.ShouldBe(reader == auditReader ? string.Empty : Roles.Owner);
+            detail.Actor.Capabilities.Count.ShouldBe(reader == auditReader ? 0 : 1);
         }
-        // Users administration at P must not reveal values at Q, where only audit is granted.
-        (
-            (
-                await SendAsync(usersReader, new GetAuditDetailQuery(otherPropertyEvent))
-            ).ShouldSucceed()
-        )
-            .Changes.Single()
-            .IsRedacted.ShouldBeTrue();
-        await AssignCapabilitiesAsync(owner, usersReader, p, q, []);
-        var revoked = (
-            await SendAsync(usersReader, new GetAuditDetailQuery(memberEvent))
-        ).ShouldSucceed();
-        revoked.Changes.Single().IsRedacted.ShouldBeTrue();
-        revoked.IsActorAccessRedacted.ShouldBeTrue();
         // Actor lookup remains usable without administration privileges.
         (
             (await SendAsync(auditReader, new GetAuditActorsQuery(PropertyId: p))).ShouldSucceed()
@@ -391,12 +382,7 @@ public sealed class AuditReadTests : TestBase
                 await HistoricalAuditFixture.AppendAsync(
                     context,
                     new(
-                        new(
-                            "User",
-                            owner,
-                            [new(Guid.NewGuid(), "Historical role")],
-                            [Capabilities.PropertyRead]
-                        ),
+                        new("User", owner, [new("Historical role")], [Capabilities.PropertyRead]),
                         action,
                         Capabilities.PropertyManage,
                         "Property",
@@ -450,21 +436,19 @@ public sealed class AuditReadTests : TestBase
         var pendingContext =
             pendingScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await using var pendingTransaction = await pendingContext.Database.BeginTransactionAsync();
-        pendingScope
-            .ServiceProvider.GetRequiredService<IAuditService>()
-            .StageSucceeded(
-                new(
-                    new("User", owner, [], []),
-                    "property.update",
-                    Capabilities.PropertyManage,
-                    "Property",
-                    resource,
-                    p,
-                    null,
-                    []
-                )
-            );
-        await pendingContext.SaveChangesAsync();
+        await HistoricalAuditFixture.AppendAsync(
+            pendingContext,
+            new(
+                new("User", owner, [], []),
+                "property.update",
+                Capabilities.PropertyManage,
+                "Property",
+                resource,
+                p,
+                null,
+                []
+            )
+        );
         var first = (
             await SendAsync(
                 owner,
@@ -582,66 +566,45 @@ public sealed class AuditReadTests : TestBase
             .ShouldBe("boolean");
     }
 
-    private static async Task AssignCapabilitiesAsync(
-        Guid owner,
-        Guid reader,
-        Guid p,
-        Guid q,
-        string[] extra
-    )
+    private static async Task AssignManagerAsync(Guid owner, Guid reader, Guid p, Guid q)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
-        var role = await RoleAsync(scope, Roles.CashierAccountant);
+        var role = await RoleAsync(scope, Roles.Manager);
         (
             await access.SetUserAccessAsync(
                 owner,
                 reader,
                 await access.GetAccessVersionAsync(reader),
                 false,
-                [
-                    new(p, role.Id, new[] { Capabilities.AuditRead }.Concat(extra).ToArray()),
-                    new(q, role.Id, [Capabilities.AuditRead]),
-                ]
+                [new(p, role.Name!), new(q, role.Name!)]
             )
         ).ShouldSucceed();
     }
 
-    private static async Task<Guid> AppendAccessAsync(
-        Guid owner,
-        Guid property,
-        string action,
-        string resource,
-        string field
-    )
+    private static async Task<Guid> AppendWithActorAsync(Guid owner, Guid property)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var resourceId = Guid.NewGuid();
         await HistoricalAuditFixture.AppendAsync(
             context,
             new(
-                new(
-                    "User",
-                    owner,
-                    [new(Guid.NewGuid(), "Historical role")],
-                    [Capabilities.PropertyRead]
-                ),
-                action,
-                resource == "Role"
-                    ? Capabilities.AccessRolesManage
-                    : Capabilities.AccessUsersManage,
-                resource,
-                resourceId,
+                new("User", owner, [new(Roles.Owner)], [Capabilities.PropertyRead]),
+                AuditAction.UpdateProperty,
+                Capabilities.PropertyManage,
+                AuditResourceType.Property,
+                property,
                 property,
                 null,
-                [new(field, null, Capabilities.PropertyRead)]
+                [new("Name", "Before", "After")]
             )
         );
         await context.SaveChangesAsync();
 
         return await context
-            .AuditEvents.Where(value => value.ResourceId == resourceId)
+            .AuditEvents.Where(value =>
+                value.ResourceId == property && value.Action == AuditAction.UpdateProperty
+            )
             .Select(value => value.Id)
             .SingleAsync();
     }
@@ -666,6 +629,8 @@ public sealed class AuditReadTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var access = scope.ServiceProvider.GetRequiredService<IAccessReader>();
         var role = await RoleAsync(scope, roleName);
+        // Audit reading comes with the Manager role, so that is the role at grantAt.
+        var auditRole = await RoleAsync(scope, Roles.Manager);
         var properties = q.HasValue ? new[] { p, q.Value } : new[] { p };
         (
             await access.SetUserAccessAsync(
@@ -676,8 +641,7 @@ public sealed class AuditReadTests : TestBase
                 properties
                     .Select(id => new PropertyAccessAssignment(
                         id,
-                        role.Id,
-                        id == grantAt ? [Capabilities.AuditRead] : []
+                        id == grantAt ? auditRole.Name! : role.Name!
                     ))
                     .ToArray()
             )

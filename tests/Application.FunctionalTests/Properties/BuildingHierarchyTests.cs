@@ -1,14 +1,11 @@
 using System.Net;
 using System.Text.Json;
-using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Data;
 using BHMS_Backend.Web.Contracts;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -174,38 +171,63 @@ public sealed class BuildingHierarchyTests : TestBase
         );
         using var blocked = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{property.Id}/deactivate",
-            new { Reason = "Stop", property.Version }
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Stop",
+                property.Version,
+            }
         );
         await AssertProblemAsync(blocked, HttpStatusCode.Conflict, "lifecycle_conflict");
         using var inactiveResponse = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{building.Id}/deactivate",
-            new { Reason = " Renovation ", building.Version }
+            HttpMethod.Put,
+            $"{path}/{building.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = " Renovation ",
+                building.Version,
+            }
         );
         var inactive = await HierarchyTestSupport.ReadAsync<BuildingResponse>(inactiveResponse);
         inactive.Status.ShouldBe("inactive");
         using var stale = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{building.Id}/reactivate",
-            new { Reason = "Resume", building.Version }
+            HttpMethod.Put,
+            $"{path}/{building.Id}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Resume",
+                building.Version,
+            }
         );
         await AssertProblemAsync(stale, HttpStatusCode.Conflict, "concurrency_conflict");
         using var stopped = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"/api/v1/properties/{property.Id}/deactivate",
-            new { Reason = "Stop", property.Version }
+            HttpMethod.Put,
+            $"/api/v1/properties/{property.Id}/status",
+            new
+            {
+                IsActive = false,
+                Reason = "Stop",
+                property.Version,
+            }
         );
         stopped.StatusCode.ShouldBe(HttpStatusCode.OK);
         using var parentInactive = await HierarchyTestSupport.SendAsync(
             token,
-            HttpMethod.Post,
-            $"{path}/{building.Id}/reactivate",
-            new { Reason = "Resume", inactive.Version }
+            HttpMethod.Put,
+            $"{path}/{building.Id}/status",
+            new
+            {
+                IsActive = true,
+                Reason = "Resume",
+                inactive.Version,
+            }
         );
         await AssertProblemAsync(parentInactive, HttpStatusCode.Conflict, "lifecycle_conflict");
         using var deniedCreate = await HierarchyTestSupport.SendAsync(
@@ -225,7 +247,9 @@ public sealed class BuildingHierarchyTests : TestBase
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var audit = await context.AuditEvents.SingleAsync(item =>
-            item.ResourceId == building.Id && item.Action == AuditAction.DeactivateBuilding
+            item.ResourceId == building.Id
+            && item.Action == AuditAction.SetBuildingStatus
+            && item.Outcome == AuditOutcome.Succeeded
         );
         audit.BusinessReason.ShouldBe("Renovation");
         audit.ResourceReference.ShouldBe("B");
@@ -278,13 +302,8 @@ public sealed class BuildingHierarchyTests : TestBase
             new { Code = "B", Name = "Block" }
         );
         await AssertProblemAsync(missing, HttpStatusCode.NotFound, "resource_not_found");
-        await HierarchyTestSupport.AssignAsync(
-            owner,
-            cashier,
-            property,
-            Roles.CashierAccountant,
-            [Capabilities.PropertyManage]
-        );
+        // Managing the hierarchy comes with the Manager role.
+        await HierarchyTestSupport.AssignAsync(owner, cashier, property, Roles.Manager);
         using var granted = await HierarchyTestSupport.SendAsync(
             await HierarchyTestSupport.TokenAsync(cashier),
             HttpMethod.Post,
@@ -355,25 +374,11 @@ public sealed class BuildingHierarchyTests : TestBase
         var property = await HierarchyTestSupport.AddPropertyAsync("ROLLBACK-B");
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        var handler = new CreateBuildingCommandHandler(
-            context,
-            services.GetRequiredService<IUser>(),
-            services.GetRequiredService<IAccessReader>(),
-            new RejectingAuditService(),
-            services.GetRequiredService<IDatabaseExceptionClassifier>(),
-            services.GetRequiredService<IMapper>(),
-            new MutationExecutor(
-                context,
-                services.GetRequiredService<IDatabaseExceptionClassifier>(),
-                new RejectingAuditService()
-            )
-        );
+        TestAuditEventWriter.Of(services).Override = new RejectingAuditEventWriter();
         await Should.ThrowAsync<InvalidOperationException>(() =>
-            handler.Handle(
-                new CreateBuildingCommand(property.Id, "FAIL", "Failure"),
-                CancellationToken.None
-            )
+            services
+                .GetRequiredService<ISender>()
+                .Send(new CreateBuildingCommand(property.Id, "FAIL", "Failure"))
         );
         using var verify = FunctionalTestSetup.ScopeFactory.CreateScope();
         var check = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -395,16 +400,5 @@ public sealed class BuildingHierarchyTests : TestBase
         json.RootElement.GetProperty("code").GetString().ShouldBe(code);
         json.RootElement.GetProperty("status").GetInt32().ShouldBe((int)status);
         json.RootElement.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
-    }
-
-    internal sealed class RejectingAuditService : IAuditService
-    {
-        public void StageSucceeded(AuditEventDraft auditEvent) =>
-            throw new InvalidOperationException("Injected audit failure.");
-
-        public Task WriteDeniedAsync(
-            AuditEventDraft auditEvent,
-            CancellationToken cancellationToken = default
-        ) => throw new InvalidOperationException("Injected audit failure.");
     }
 }

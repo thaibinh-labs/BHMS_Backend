@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
@@ -10,88 +9,53 @@ public sealed class PropertyAuditDefinitions : IAuditDefinitionProvider
     private static readonly AuditVisibilityRequirement s_read =
         AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyRead);
 
-    private static readonly AuditVisibilityRequirement s_manage =
-        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage);
+    private static readonly AuditReason s_reason = AuditReason.Required(
+        AuditVisibilityRequirement.OwnerOrAnyCapability(Capabilities.PropertyManage)
+    );
 
     public static AuditField<string?> Code { get; } =
-        new("Code", AuditVisibilityRequirement.AuditReader, value => value, _ => true);
+        AuditField.Text("Code", AuditVisibilityRequirement.AuditReader);
 
     public static AuditField<string?> Status { get; } =
-        new(
+        AuditField.Canonical<PropertyStatus>(
             "Status",
             AuditVisibilityRequirement.AuditReader,
-            value => value,
-            value => value is null || PropertyStatusExtensions.TryFromCanonicalValue(value, out _)
+            PropertyStatusExtensions.TryFromCanonicalValue
         );
 
-    public static AuditField<string?> Name { get; } =
-        new("Name", s_read, value => value, _ => true);
+    public static AuditField<string?> Name { get; } = AuditField.Text("Name", s_read);
 
-    public static AuditField<string?> Address { get; } =
-        new(
-            "Address",
-            s_read,
-            AuditValueFormats.Presence,
-            _ => true,
-            [AuditValueFormats.Set, AuditValueFormats.Unset]
-        );
+    public static AuditField<string?> Address { get; } = AuditField.Presence("Address", s_read);
 
     public static AuditField<string?> Description { get; } =
+        AuditField.Presence("Description", s_read);
+
+    private static readonly AuditEntity<Property> s_entity = AuditEntity
+        .For<Property>(AuditResourceType.Property, property => property.Id)
+        .Reference(property => property.Code?.Value)
+        .Field(Code, property => property.Code?.Value)
+        .Field(Status, property => property.Status.ToCanonicalValue())
+        .Field(Name, property => property.Name)
+        .Field(Address, property => property.Address)
+        .Field(Description, property => property.Description);
+
+    public IEnumerable<AuditEntity> Entities { get; } = [s_entity];
+
+    public IEnumerable<AuditOperationDefinition> Definitions { get; } =
+    [
+        new(AuditAction.CreateProperty, AuditResourceType.Property, [Code, Status]),
         new(
-            "Description",
-            s_read,
-            AuditValueFormats.Presence,
-            _ => true,
-            [AuditValueFormats.Set, AuditValueFormats.Unset]
-        );
-
-    private static readonly FrozenDictionary<string, AuditOperationDefinition> s_operations =
-        Build().ToFrozenDictionary(value => value.Action, StringComparer.Ordinal);
-
-    public IEnumerable<AuditOperationDefinition> Definitions => s_operations.Values;
-
-    public static AuditOperationDefinition For(string action) =>
-        s_operations.GetValueOrDefault(action)
-        ?? throw new AuditContractViolationException(AuditContractViolationKind.UnknownOperation);
-
-    private static IEnumerable<AuditOperationDefinition> Build()
-    {
-        yield return new(
-            AuditAction.CreateProperty,
-            AuditResourceType.Property,
-            [Code, Status],
-            requiredCapability: Capabilities.PropertyCreate,
-            requiresProperty: true
-        );
-        yield return new(
             AuditAction.UpdateProperty,
             AuditResourceType.Property,
             [Name, Address, Description],
-            requiredCapability: Capabilities.PropertyManage,
-            variableFields: true,
-            requiresProperty: true
-        );
-        yield return new(
-            AuditAction.DeactivateProperty,
+            variableFields: true
+        ),
+        new(
+            AuditAction.SetPropertyStatus,
             AuditResourceType.Property,
             [Status],
-            hasSafeResourceReference: true,
-            businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyCreate,
-            requiresReason: true,
-            requiresProperty: true,
-            requiresReference: true
-        );
-        yield return new(
-            AuditAction.ReactivateProperty,
-            AuditResourceType.Property,
-            [Status],
-            hasSafeResourceReference: true,
-            businessReason: s_manage,
-            requiredCapability: Capabilities.PropertyCreate,
-            requiresReason: true,
-            requiresProperty: true,
-            requiresReference: true
-        );
-    }
+            reason: s_reason,
+            reference: true
+        ),
+    ];
 }

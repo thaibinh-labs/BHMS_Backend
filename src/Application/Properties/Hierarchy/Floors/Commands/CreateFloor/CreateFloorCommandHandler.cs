@@ -1,97 +1,49 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
 
 public sealed class CreateFloorCommandHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IAccessReader accessService,
-    IAuditService auditService,
-    IDatabaseExceptionClassifier databaseExceptionClassifier,
-    IMapper mapper,
-    MutationExecutor mutations
+    IAuditScope audit,
+    IMapper mapper
 ) : IRequestHandler<CreateFloorCommand, Result<FloorDto>>
 {
-    public Task<Result<FloorDto>> Handle(
-        CreateFloorCommand request,
-        CancellationToken cancellationToken
-    )
+    public async Task<Result<FloorDto>> Handle(CreateFloorCommand request, CancellationToken token)
     {
-        if (currentUser.Id is not { } actorId)
+        var property = await context.Properties.SingleAsync(
+            candidate => candidate.Id == request.PropertyId,
+            token
+        );
+        var found = await context.Buildings.FindInPropertyAsync(
+            request.PropertyId,
+            request.BuildingId,
+            token
+        );
+        if (found.IsFailure)
         {
-            return Task.FromResult(Result<FloorDto>.Failure(ApplicationErrors.Unauthenticated()));
+            return Result<FloorDto>.Failure(found.Error);
         }
-        var execution = new MutationExecution<Floor, Result<FloorDto>>(
-            MutationProfile.Properties,
-            MutateAsync,
-            entity => Result<FloorDto>.Success(mapper.Map<FloorDto>(entity))
-        )
+        var building = found.Value;
+        if (property.Status != PropertyStatus.Active || building.Status != PropertyStatus.Active)
         {
-            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
-            TranslateConstraint = exception =>
-                databaseExceptionClassifier.IsUniqueConstraintViolation(
-                    exception,
-                    PropertyConstraintNames.FloorNormalizedCodeUnique
-                )
-                    ? FloorErrors.DuplicateCode()
-                    : null,
-        };
-        return mutations.ExecuteAsync(execution, cancellationToken);
-
-        async Task<Result<Floor>> MutateAsync(MutationAttempt attempt, CancellationToken token)
-        {
-            var parents = await HierarchyMutationAccess.LoadBuildingAsync(
-                context,
-                accessService,
-                attempt,
-                actorId,
-                request,
-                request.PropertyId,
-                request.BuildingId,
-                token
-            );
-            if (parents.IsFailure)
-            {
-                return Result<Floor>.Failure(parents.Error);
-            }
-            var (property, building) = parents.Value;
-            var actor = attempt.AuditContext!.Actor;
-            if (
-                property.Status != PropertyStatus.Active
-                || building.Status != PropertyStatus.Active
-            )
-            {
-                return Result<Floor>.Failure(FloorErrors.ParentsInactive());
-            }
-
-            var floor = Floor.Create(
-                property.Id,
-                building.Id,
-                request.Code,
-                request.Name,
-                request.DisplayOrder
-            );
-            context.Floors.Add(floor);
-            var changes = FloorAuditEvents.Created(
-                floor.Code.Value,
-                floor.Status.ToCanonicalValue()
-            );
-            auditService.StageSucceeded(
-                AuditEventFactory.Succeeded(
-                    request.AuditOperation,
-                    actor,
-                    floor.Id,
-                    property.Id,
-                    changes
-                )
-            );
-            return Result<Floor>.Success(floor);
+            return Result<FloorDto>.Failure(FloorErrors.ParentsInactive());
         }
+
+        var floor = Floor.Create(
+            property.Id,
+            building.Id,
+            request.Code,
+            request.Name,
+            request.DisplayOrder
+        );
+        context.Floors.Add(floor);
+        audit.Resource(floor.Id);
+        // Saved here so the response carries the new version.
+        await context.SaveChangesAsync(token);
+        return Result<FloorDto>.Success(mapper.Map<FloorDto>(floor));
     }
 }

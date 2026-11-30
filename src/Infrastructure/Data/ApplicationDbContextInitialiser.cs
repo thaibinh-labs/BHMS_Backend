@@ -1,5 +1,4 @@
-using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Users.Auditing;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Infrastructure.Identity;
@@ -45,7 +44,7 @@ public class ApplicationDbContextInitialiser
 
     private readonly BootstrapOwnerOptions _bootstrapOwner;
 
-    private readonly IAuditService _auditService;
+    private readonly AuditRecorder _audit;
 
     public ApplicationDbContextInitialiser(
         ILogger<ApplicationDbContextInitialiser> logger,
@@ -53,7 +52,7 @@ public class ApplicationDbContextInitialiser
         RoleManager<ApplicationRole> roleManager,
         UserManager<ApplicationUser> userManager,
         IOptions<BootstrapOwnerOptions> bootstrapOwner,
-        IAuditService auditService
+        AuditRecorder audit
     )
     {
         _logger = logger;
@@ -61,7 +60,7 @@ public class ApplicationDbContextInitialiser
         _roleManager = roleManager;
         _userManager = userManager;
         _bootstrapOwner = bootstrapOwner.Value;
-        _auditService = auditService;
+        _audit = audit;
     }
 
     public async Task MigrateAsync()
@@ -92,9 +91,7 @@ public class ApplicationDbContextInitialiser
 
     public async Task TrySeedAsync()
     {
-        await UpsertPermissionDefinitionsAsync();
-
-        foreach (var (roleName, baselineCapabilities) in CapabilityCatalog.DefaultRoleMappings)
+        foreach (var roleName in Roles.DefaultProfiles)
         {
             var role = await _roleManager.FindByNameAsync(roleName);
 
@@ -127,31 +124,7 @@ public class ApplicationDbContextInitialiser
                     );
                 }
             }
-
-            // A capability the role has never had a row for is new to the catalog: grant it.
-            // An administrator's removal keeps the row inactive, so it is never re-granted here.
-            var known = await _context
-                .RolePermissions.Where(mapping => mapping.RoleId == role.Id)
-                .Select(mapping => mapping.PermissionKey)
-                .ToListAsync();
-            _context.RolePermissions.AddRange(
-                baselineCapabilities
-                    .Except(known, StringComparer.Ordinal)
-                    .Select(capability => new RolePermission
-                    {
-                        RoleId = role.Id,
-                        PermissionKey = capability,
-                        IsActive = true,
-                    })
-            );
-
-            if (role.IsProtected && known.Count > 0)
-            {
-                await EnsureCriticalOwnerMappingsAsync(role.Id);
-            }
         }
-
-        await _context.SaveChangesAsync();
 
         if (!_bootstrapOwner.Enabled)
         {
@@ -195,76 +168,17 @@ public class ApplicationDbContextInitialiser
             "assign the bootstrap Owner role"
         );
 
-        _auditService.StageSucceeded(UserAuditEvents.Bootstrap(owner.Id, Roles.Owner));
+        _audit.System(
+            AuditAction.BootstrapOwner,
+            AuditResourceType.User,
+            owner.Id,
+            UserAuditDefinitions.Bootstrapped(Roles.Owner)
+        );
         await _context.SaveChangesAsync();
 
         await transaction.CommitAsync();
 
         _logger.BootstrapOwnerCreated();
-    }
-
-    private async Task UpsertPermissionDefinitionsAsync()
-    {
-        var existing = await _context.PermissionDefinitions.ToDictionaryAsync(
-            permission => permission.Key,
-            StringComparer.Ordinal
-        );
-
-        foreach (var definition in CapabilityCatalog.All)
-        {
-            if (!existing.TryGetValue(definition.Key, out var permission))
-            {
-                _context.PermissionDefinitions.Add(
-                    new PermissionDefinition
-                    {
-                        Key = definition.Key,
-                        Module = definition.Module,
-                        Action = definition.Action,
-                        Risk = definition.Risk.ToString(),
-                        IsActive = true,
-                        IsDeprecated = false,
-                    }
-                );
-                continue;
-            }
-
-            permission.Module = definition.Module;
-            permission.Action = definition.Action;
-            permission.Risk = definition.Risk.ToString();
-            permission.IsActive = true;
-            permission.IsDeprecated = false;
-        }
-
-        await _context.SaveChangesAsync();
-    }
-
-    private async Task EnsureCriticalOwnerMappingsAsync(Guid ownerRoleId)
-    {
-        var mappings = await _context
-            .RolePermissions.Where(mapping =>
-                mapping.RoleId == ownerRoleId
-                && CapabilityCatalog.CriticalOwnerKeys.Contains(mapping.PermissionKey)
-            )
-            .ToDictionaryAsync(mapping => mapping.PermissionKey, StringComparer.Ordinal);
-
-        foreach (var capability in CapabilityCatalog.CriticalOwnerKeys)
-        {
-            if (mappings.TryGetValue(capability, out var mapping))
-            {
-                mapping.IsActive = true;
-            }
-            else
-            {
-                _context.RolePermissions.Add(
-                    new RolePermission
-                    {
-                        RoleId = ownerRoleId,
-                        PermissionKey = capability,
-                        IsActive = true,
-                    }
-                );
-            }
-        }
     }
 
     private Task<bool> HasActiveOwnerAsync() =>

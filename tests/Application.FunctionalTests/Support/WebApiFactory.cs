@@ -1,5 +1,6 @@
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Infrastructure.Auditing;
+using BHMS_Backend.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -35,8 +36,15 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IUser>().AddScoped<IUser, TestCurrentUser>();
-            services.AddScoped<ApplicationAuditService>();
-            services.RemoveAll<IAuditService>().AddScoped<IAuditService, TestAuditService>();
+            services.AddScoped<AuditEventWriter>();
+            services
+                .RemoveAll<IAuditEventWriter>()
+                .AddScoped<IAuditEventWriter, TestAuditEventWriter>();
+            services
+                .RemoveAll<IApplicationDbContext>()
+                .AddScoped<IApplicationDbContext>(provider =>
+                    TestDbContext.Resolve(provider.GetRequiredService<ApplicationDbContext>())
+                );
         });
     }
 }

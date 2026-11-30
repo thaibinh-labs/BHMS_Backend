@@ -2,30 +2,19 @@ using AutoMapper;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Rooms.Queries.GetPropertyRooms;
 
-public sealed class GetPropertyRoomsQueryHandler(
-    IApplicationDbContext context,
-    IUser currentUser,
-    IPropertyScopeResolver scopeResolver,
-    IMapper mapper
-) : IRequestHandler<GetPropertyRoomsQuery, Result<PagedResult<RoomReadDto>>>
+public sealed class GetPropertyRoomsQueryHandler(IApplicationDbContext context, IMapper mapper)
+    : IRequestHandler<GetPropertyRoomsQuery, Result<PagedResult<RoomReadDto>>>
 {
     public async Task<Result<PagedResult<RoomReadDto>>> Handle(
         GetPropertyRoomsQuery request,
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
-        {
-            return Result<PagedResult<RoomReadDto>>.Failure(ApplicationErrors.Unauthenticated());
-        }
-        var scope = await scopeResolver.ResolveAsync(userId, cancellationToken);
-        var query = RoomReadQuery.Scoped(context, scope);
-        query = query.Where(row => row.Room.PropertyId == request.PropertyId);
+        var query = RoomReadQuery.InProperty(context, request.PropertyId);
         if (request.IndependentOnly)
         {
             query = query.Where(row => row.Room.BuildingId == null && row.Room.FloorId == null);

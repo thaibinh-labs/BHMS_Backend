@@ -252,4 +252,43 @@ public sealed class TenantLinkingTests : TestBase
         using var detail = await GetJsonAsync(managerA, first.Id, id);
         detail.RootElement.GetProperty("fullName").GetString().ShouldBe("Đỗ Quang B");
     }
+
+    [Test]
+    public async Task OnlyTheOwnerMayChangeTheStatusOfASharedTenant()
+    {
+        var owner = await TestApp.RunAsOwnerAsync();
+        var first = await HierarchyTestSupport.AddPropertyAsync("LNK-T1");
+        var second = await HierarchyTestSupport.AddPropertyAsync("LNK-T2");
+        var managerA = await StaffAsync(owner, "lnk-t1@local", first, Roles.Manager);
+        var ownerToken = await HierarchyTestSupport.TokenAsync(owner);
+        var id = await CreateIdAsync(managerA, first.Id, new { fullName = "Phan Thu" });
+        using var linked = await LinkAsync(
+            ownerToken,
+            second.Id,
+            id,
+            await VersionAsync(managerA, first.Id, id)
+        );
+        var version = await ReadVersionAsync(linked);
+        var status = new
+        {
+            isActive = false,
+            reason = "Chuyển đi",
+            version,
+        };
+
+        using var staff = await HierarchyTestSupport.SendAsync(
+            managerA,
+            HttpMethod.Put,
+            $"{TenantTestSupport.Route(first.Id)}/{id:D}/status",
+            status
+        );
+        await ProblemAsync(staff, HttpStatusCode.Forbidden, "forbidden");
+        using var byOwner = await HierarchyTestSupport.SendAsync(
+            ownerToken,
+            HttpMethod.Put,
+            $"{TenantTestSupport.Route(first.Id)}/{id:D}/status",
+            status
+        );
+        (await ReadVersionAsync(byOwner)).ShouldNotBe(version);
+    }
 }

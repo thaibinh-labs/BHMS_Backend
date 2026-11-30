@@ -27,9 +27,5 @@ public class CapabilityCatalogTests
         mappings[Roles.Manager].ShouldNotContain(Capabilities.InvoiceCorrect);
         mappings[Roles.CashierAccountant].ShouldContain(Capabilities.PaymentRecord);
         mappings[Roles.CashierAccountant].ShouldNotContain(Capabilities.PaymentCorrect);
-        CapabilityCatalog.CriticalOwnerKeys.ShouldBe(
-            [Capabilities.AccessUsersManage, Capabilities.AccessRolesManage],
-            ignoreOrder: true
-        );
     }
 }

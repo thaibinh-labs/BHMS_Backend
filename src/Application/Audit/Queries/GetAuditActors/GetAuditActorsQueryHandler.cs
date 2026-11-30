@@ -24,8 +24,7 @@ public sealed class GetAuditActorsQueryHandler(
             request.ToFilters(),
             request.Cursor,
             AuditCursorPurposes.Actors,
-            reader.ReaderId,
-            reader.Version
+            reader.ReaderId
         );
         if (normalization.IsFailure)
         {
@@ -50,16 +49,6 @@ public sealed class GetAuditActorsQueryHandler(
         var items = rows.Take(filters.Limit!.Value).ToArray();
         var hasMore = rows.Count > items.Length;
 
-        var unchanged = await readAccess.EnsureUnchangedAsync(
-            reader.ReaderId,
-            reader.Version,
-            cancellationToken
-        );
-        if (unchanged.IsFailure)
-        {
-            return Result<AuditPage<AuditActorDto>>.Failure(unchanged.Error);
-        }
-
         return Result<AuditPage<AuditActorDto>>.Success(
             new(
                 items,
@@ -68,7 +57,6 @@ public sealed class GetAuditActorsQueryHandler(
                     ? search.NextCursor(
                         AuditCursorPurposes.Actors,
                         reader.ReaderId,
-                        reader.Version,
                         filters,
                         items[^1].Id,
                         displayName: items[^1].DisplayName

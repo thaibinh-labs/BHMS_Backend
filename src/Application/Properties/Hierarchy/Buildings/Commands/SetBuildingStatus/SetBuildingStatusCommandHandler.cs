@@ -1,104 +1,72 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Results;
-using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 
 public sealed class SetBuildingStatusCommandHandler(
     IApplicationDbContext context,
-    IUser currentUser,
-    IAccessReader accessService,
-    IAuditService auditService,
-    IMapper mapper,
-    MutationExecutor mutations
+    IAuditScope audit,
+    IMapper mapper
 ) : IRequestHandler<SetBuildingStatusCommand, Result<BuildingDto>>
 {
-    public Task<Result<BuildingDto>> Handle(
+    public async Task<Result<BuildingDto>> Handle(
         SetBuildingStatusCommand request,
-        CancellationToken cancellationToken
+        CancellationToken token
     )
     {
-        if (currentUser.Id is not { } actorId)
+        var property = await context.Properties.SingleAsync(
+            candidate => candidate.Id == request.PropertyId,
+            token
+        );
+        var found = await context.Buildings.FindInPropertyAsync(
+            request.PropertyId,
+            request.BuildingId,
+            token
+        );
+        if (found.IsFailure)
         {
-            return Task.FromResult(
-                Result<BuildingDto>.Failure(ApplicationErrors.Unauthenticated())
-            );
+            return Result<BuildingDto>.Failure(found.Error);
         }
-        var execution = new MutationExecution<Building, Result<BuildingDto>>(
-            MutationProfile.Properties,
-            MutateAsync,
-            entity => Result<BuildingDto>.Success(mapper.Map<BuildingDto>(entity))
-        )
+        var building = found.Value;
+        if (building.Version != request.Version)
         {
-            PrepareDenialAsync = MutationAudit.PrepareDenialAsync,
-        };
-        return mutations.ExecuteAsync(execution, cancellationToken);
-
-        async Task<Result<Building>> MutateAsync(MutationAttempt attempt, CancellationToken token)
-        {
-            var parents = await HierarchyMutationAccess.LoadBuildingAsync(
-                context,
-                accessService,
-                attempt,
-                actorId,
-                request,
-                request.PropertyId,
-                request.BuildingId,
-                token
-            );
-            if (parents.IsFailure)
-            {
-                return Result<Building>.Failure(parents.Error);
-            }
-            var (property, building) = parents.Value;
-            var actor = attempt.AuditContext!.Actor;
-            if (building.Version != request.Version)
-            {
-                return attempt.RejectStaleRevision<Building>(
-                    AuditReasonCode.BuildingConcurrencyConflict
-                );
-            }
-
-            if (request.Reactivate && (property.Status != PropertyStatus.Active))
-            {
-                return Result<Building>.Failure(BuildingErrors.ParentInactive());
-            }
-
-            if (
-                !request.Reactivate
-                && await context.AnyActiveAsync(property.Id, building.Id, null, token)
-            )
-            {
-                return Result<Building>.Failure(BuildingErrors.ActiveDescendants());
-            }
-
-            var beforeStatus = building.Status.ToCanonicalValue();
-            var transition = request.Reactivate ? building.Reactivate() : building.Deactivate();
-            if (transition != LifecycleTransitionOutcome.Succeeded)
-            {
-                return Result<Building>.Failure(BuildingErrors.InvalidTransition());
-            }
-            context.SetOriginalVersion(building, request.Version);
-            var changes = BuildingAuditEvents.StatusChanged(
-                beforeStatus,
-                building.Status.ToCanonicalValue()
-            );
-            auditService.StageSucceeded(
-                AuditEventFactory.Succeeded(
-                    request.AuditOperation,
-                    actor,
-                    building.Id,
-                    property.Id,
-                    changes,
-                    businessReason: request.Reason.Trim(),
-                    resourceReference: building.Code.Value
+            return Result<BuildingDto>.Failure(
+                ApplicationErrors.Concurrency(
+                    denialReason: AuditReasonCode.BuildingConcurrencyConflict
                 )
             );
-            return Result<Building>.Success(building);
         }
+
+        if ((building.Status == PropertyStatus.Active) == request.IsActive)
+        {
+            // Already in the requested state: no change and no audit.
+            audit.Skip();
+            return Result<BuildingDto>.Success(mapper.Map<BuildingDto>(building));
+        }
+
+        if (request.IsActive && (property.Status != PropertyStatus.Active))
+        {
+            return Result<BuildingDto>.Failure(BuildingErrors.ParentInactive());
+        }
+
+        if (
+            !request.IsActive && await context.AnyActiveAsync(property.Id, building.Id, null, token)
+        )
+        {
+            return Result<BuildingDto>.Failure(BuildingErrors.ActiveDescendants());
+        }
+
+        var transition = request.IsActive ? building.Reactivate() : building.Deactivate();
+        if (transition != LifecycleTransitionOutcome.Succeeded)
+        {
+            return Result<BuildingDto>.Failure(BuildingErrors.InvalidTransition());
+        }
+        context.SetOriginalVersion(building, request.Version);
+        // Saved here so the response carries the new version.
+        await context.SaveChangesAsync(token);
+        return Result<BuildingDto>.Success(mapper.Map<BuildingDto>(building));
     }
 }

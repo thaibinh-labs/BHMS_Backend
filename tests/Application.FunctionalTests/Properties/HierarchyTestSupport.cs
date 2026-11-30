@@ -214,8 +214,7 @@ internal static class HierarchyTestSupport
         Guid ownerId,
         Guid userId,
         Property property,
-        string roleName,
-        IReadOnlyCollection<string>? extraCapabilities = null
+        string roleName
     )
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
@@ -231,7 +230,7 @@ internal static class HierarchyTestSupport
                 userId,
                 await access.GetAccessVersionAsync(userId),
                 false,
-                [new PropertyAccessAssignment(property.Id, role.Id, extraCapabilities ?? [])]
+                [new PropertyAccessAssignment(property.Id, role.Name!)]
             )
         ).ShouldSucceed();
     }

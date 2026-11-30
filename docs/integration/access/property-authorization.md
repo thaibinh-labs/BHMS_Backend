@@ -6,26 +6,34 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
+| Last reviewed | 2026-11-29 (access contract cleanup: fixed role list, one user list, no access read or capability catalog) |
 
-Business authority is [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-074--editable-property-roles-and-delegated-administration) and MG-06. Current route declarations are in [AccessAdministration](../../../src/Web/Endpoints/AccessAdministration.cs).
+Business authority is [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền) and MG-06. Current route declarations are in [AccessAdministration](../../../src/Web/Endpoints/AccessAdministration.cs).
 
 ## Model and runtime
 
-Each active membership has one RoleId. Shared operational defaults are Manager and Cashier/Accountant with editable mappings. A custom operational role has one immutable PropertyId owner. Protected Owner uses the existing global Identity assignment and the canonical ProtectedOwnerResolver: active account, active assignment, active/default/protected Owner role with no property owner. Capabilities never create Owner status.
+There are three fixed roles. Owner is global: an active account with the active protected Owner
+role assignment, resolved by `ProtectedOwnerResolver`; it holds every known capability and needs no
+membership. Staff have one active membership per Property, each with the Manager or
+Cashier/Accountant role. Role capabilities are fixed in `CapabilityCatalog.DefaultRoleMappings` and
+cannot be edited; there are no custom roles and no individual grants.
 
-For Property P, effective staff capabilities are active known/property-eligible RolePermissions union active individual grants at P. Active account, membership, valid role ownership and application-defined permission status are checked. Global staff UserRoles never authorize Property operations, and no fallback combines capabilities from other Properties. Every stored membership has a role; removing a membership deactivates its row.
+For Property P, a staff member's capabilities are those of the role on their active membership at
+P. Global staff role rows never authorize Property operations, and no capability carries over from
+another Property. Removing a membership deactivates its row.
 
-Property request metadata requires explicit context; global actions resolve protected Owner. Collection queries apply capability-aware scope before filters/count/pagination. UpdateProperty repeats authorization inside its Serializable transaction. Property concurrency, lifecycle and non-disclosing reads remain enforced.
-
+Property request metadata requires explicit context; global actions resolve protected Owner.
+Collection queries apply capability-aware scope before filters/count/pagination. Property
+concurrency, lifecycle and non-disclosing reads remain enforced.
 
 ## Administration boundaries
 
-Owner manages shared defaults, global accounts/Owners, initial membership onboarding and cross-property assignments. Effective access.users.manage at P authorizes existing members’ Role/grants at P. Effective access.roles.manage at P authorizes local custom role creation/editing. Either management capability permits property role discovery, including shared defaults. A delegate cannot replace other memberships, edit shared/Q roles, onboard/re-onboard members, change global account status or appoint/remove Owners.
-
-Property creation/lifecycle, invoice.correct and payment.correct are hard Owner-only keys. Operational mappings/grants must be known and property-eligible. Delegate changes validate the entire resulting role-plus-grants set against actor effective access. Direct self changes and local-role edits changing the acting delegate’s effective access fail. Redundant edits that preserve effective access do not elevate the actor.
-
-Role reductions/deactivation validate affected assignments: an active staff account retains at least one valid readable membership. Deactivation archives memberships/grants for that role and records one member-access audit event per removed membership. Shared edits invalidate all affected assigned users across Properties; local edits invalidate assigned users at that Property. A per-user revision/security stamp invalidates that user’s sessions across contexts; unrelated users are untouched.
+Only an Owner administers access: accounts, Owner status, memberships and their roles.
+`access.users.manage` is an Owner-only capability, like Property creation/lifecycle,
+`invoice.correct` and `payment.correct`. `access.roles.manage` was retired on 2026-11-29 with the
+fixed roles; the capability catalog endpoint now requires `access.users.manage`. Nobody changes their own access. An
+active staff account keeps at least one membership, and at least one active Owner remains. A
+per-user revision and security stamp invalidate that user's sessions when their access changes.
 
 Writes use shared Serializable execution, authorization row locks, concurrency tokens, and expected
 revisions. SQLSTATE 40001/40P01 permits three total attempts with cleared tracking and rebuilt actor
@@ -34,9 +42,8 @@ snapshots. Raw EF/Identity concurrency never retries. Technical exhaustion retur
 with one minimized business denial. Neither path returns currentVersion. Unknown faults propagate.
 
 The private Access coordinator keeps visibility-before-write-authorization checks and captures denial
-metadata inside the transaction. Mappings/memberships/grants, revisions/security stamps, and required
-success audit share one atomic outcome. Role creation IDs are stable across retries; entities and
-reads are rebuilt per attempt. See [C3 evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
+metadata inside the transaction. Memberships, revisions/security stamps, and required success audit
+share one atomic outcome; entities and reads are rebuilt per attempt. See [C3 evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
 
 ## Public API contracts
 
@@ -45,21 +52,14 @@ All administration endpoints require authentication. Global account discovery an
 | Method/path | Authority / payload |
 |---|---|
 | GET /api/v1/users/me | Identity, IsActive, HasGlobalPropertyAccess, GlobalCapabilities, AccessVersion; legacy Roles/Capabilities fields removed |
-| GET /api/v1/properties/{propertyId}/access | Current actor: assigned role, RoleCapabilities, ExtraCapabilities, EffectiveCapabilities, AccessVersion and global-access flag |
-| GET /api/v1/users | Owner global account discovery; search/page/pageSize, max 100 |
-| GET/PUT /api/v1/users/{userId}/access | Owner full target document/write: accessVersion, isGlobalOwner, assignments [{propertyId, roleId, extraCapabilities}] |
-| GET /api/v1/properties/{propertyId}/users | Property member discovery only; search/page/pageSize |
-| GET/PUT /api/v1/properties/{propertyId}/users/{userId}/access | Property membership only; write accessVersion, roleId, extraCapabilities. Null roleId removes membership; no other assignments in response. Responses add the member's `displayName` (falls back to user name, email, then id); an unknown `userId` returns 404 `resource_not_found` |
-| GET /api/v1/roles | Owner shared default discovery |
-| PUT /api/v1/roles/{roleId} | Owner shared default edit: version, isActive, capabilities |
-| GET /api/v1/properties/{propertyId}/roles | Authorized property admin discovers shared operational defaults and local roles |
-| POST /api/v1/properties/{propertyId}/roles | access.roles.manage: name, capabilities; creates property-owned custom role |
-| PUT /api/v1/properties/{propertyId}/roles/{roleId} | access.roles.manage: version, isActive, capabilities; local custom role only |
-| GET /api/v1/access/capabilities | Owner known capability catalog and property eligibility |
+| GET /api/v1/properties/{propertyId}/access | Current actor: role name (`Owner`, `Manager` or `CashierAccountant`), EffectiveCapabilities, AccessVersion and global-access flag |
+| GET /api/v1/users | Owner account discovery; optional propertyId (active members of that Property, applied before counting and paging), search/page/pageSize, max 100 |
+| PUT /api/v1/users/{userId}/access | Owner full access write: accessVersion, isGlobalOwner, assignments [{propertyId, role}], where role is `Manager` or `CashierAccountant`. Returns the account document of GET /api/v1/users/{userId}, which is also where access is read |
+| GET /api/v1/roles | Owner: `[{ name, capabilities }]` for the assignable roles `Manager` and `CashierAccountant`, from the capability catalogue; Owner is the `isGlobalOwner` flag, not a listed role |
 
-GUID revisions are opaque equality values, not counters. Successful mutations return the current revision; a user or member access write that changes nothing keeps the revision and the user's sessions. Shared Role edits can change a target user revision between member reads/writes, so clients must reload on conflict. A successful self-independent role change may invalidate the editing actor’s token if the actor is also assigned that role; authenticate again as needed.
+GUID revisions are opaque equality values, not counters. Successful mutations return the current revision; an access write that changes nothing keeps the revision and the user's sessions. Clients reload on conflict.
 
-Clients consume global access separately from contextual Property access. The prior global union response is retired. The retired property-scope endpoint and legacy mutation adapter signatures have been removed; callers must use the explicit revision/role/grants APIs.
+Clients consume global access separately from contextual Property access. The prior global union response is retired. The retired property-scope endpoint and legacy mutation adapter signatures have been removed; callers must use the explicit revision and role APIs. Role editing, Property role lists, member access routes and grants were removed with DEC-087.
 
 
 ## Operations and verification
@@ -79,5 +79,5 @@ or mismatched Room returns 404 after authorization and valid input.
 Mutations refresh authoritative access inside their Serializable transaction. User/role locks
 serialize access changes against in-flight writes. Reads do not write denial audits. Every Room
 operation, including collection reads by Owner, explicitly names its Property; flat Room discovery
-is removed. Global accounts/shared roles, Owner-only Property lifecycle and capability-specific
+is removed. Global accounts, Owner-only Property lifecycle and capability-specific
 audit reads retain their existing boundaries.

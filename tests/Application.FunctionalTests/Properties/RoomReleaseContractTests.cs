@@ -1,6 +1,5 @@
 using System.Net;
 using BHMS_Backend.Application.Common.Auditing;
-using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Constants;
 using BHMS_Backend.Web.Contracts;
 
@@ -9,7 +8,7 @@ namespace BHMS_Backend.Application.FunctionalTests.Properties;
 public sealed class RoomReleaseContractTests : TestBase
 {
     [Test]
-    public async Task RoomAuditsShouldFilterByAuthoritativePropertyResourceAndActionAndMaskCommercialChanges()
+    public async Task RoomAuditsShouldFilterByAuthoritativePropertyResourceAndAction()
     {
         var owner = await TestApp.RunAsOwnerAsync();
         var token = await HierarchyTestSupport.TokenAsync(owner);
@@ -32,13 +31,8 @@ public sealed class RoomReleaseContractTests : TestBase
             "Testing1234!",
             [Roles.CashierAccountant]
         );
-        await HierarchyTestSupport.AssignAsync(
-            owner,
-            cashier,
-            a,
-            Roles.CashierAccountant,
-            [Capabilities.AuditRead]
-        );
+        // Audit reading comes with the Manager role, which also manages Rooms.
+        await HierarchyTestSupport.AssignAsync(owner, cashier, a, Roles.Manager);
         var reader = await HierarchyTestSupport.TokenAsync(cashier);
         using var list = await HierarchyTestSupport.SendAsync(
             reader,
@@ -65,9 +59,8 @@ public sealed class RoomReleaseContractTests : TestBase
         var changes = await HierarchyTestSupport.ReadAsync<AuditDetailResponse>(detail);
         changes.Event.ShouldBeEquivalentTo(audit);
         var price = changes.Changes.Single(change => change.Name == "CurrentRentalAmount");
-        price.IsRedacted.ShouldBeTrue();
-        price.Before.ShouldBeNull();
-        price.After.ShouldBeNull();
+        price.IsRedacted.ShouldBeFalse();
+        price.After.ShouldBe("987654");
         changes.Changes.Single(change => change.Name == "TypeLabel").IsRedacted.ShouldBeFalse();
         using var hidden = await HierarchyTestSupport.SendAsync(
             reader,

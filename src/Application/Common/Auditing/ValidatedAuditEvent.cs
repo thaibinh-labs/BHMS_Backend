@@ -1,3 +1,5 @@
+using BHMS_Backend.Application.Common.Security;
+
 namespace BHMS_Backend.Application.Common.Auditing;
 
 public sealed class ValidatedAuditEvent
@@ -15,7 +17,7 @@ public sealed class ValidatedAuditEvent
     internal static ValidatedAuditEvent Prepare(
         AuditEventDraft draft,
         string outcome,
-        AuditContractCatalog catalog
+        AuditCatalog catalog
     )
     {
         ArgumentNullException.ThrowIfNull(draft);
@@ -88,7 +90,7 @@ public sealed class ValidatedAuditEvent
 
         if (
             !validActor
-            || draft.RequiredCapability != definition.RequiredCapability
+            || draft.RequiredCapability is { } capability && !CapabilityCatalog.IsKnown(capability)
             || draft.ResourceId == Guid.Empty
             || draft.PropertyId == Guid.Empty
             || definition.GlobalOnly && draft.PropertyId is not null
@@ -114,9 +116,10 @@ public sealed class ValidatedAuditEvent
             && (!definition.RequiresReason || !string.IsNullOrWhiteSpace(draft.BusinessReason))
             && (definition.AllowsReason || draft.BusinessReason is null)
             && (
-                !definition.RequiresReference || !string.IsNullOrWhiteSpace(draft.ResourceReference)
-            )
-            && (definition.AllowsReference || draft.ResourceReference is null);
+                definition.HasReference
+                    ? !string.IsNullOrWhiteSpace(draft.ResourceReference)
+                    : draft.ResourceReference is null
+            );
     }
 
     private static bool Within(string? value, int length) =>
