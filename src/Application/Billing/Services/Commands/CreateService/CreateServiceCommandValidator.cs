@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Billing.Messages;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Properties;
@@ -26,5 +27,31 @@ public sealed class CreateServiceCommandValidator : AbstractValidator<CreateServ
         RuleFor(command => command.Timing)
             .Must(value => ServiceValues.TryParseTiming(value, out _))
             .WithMessage(_ => CommonMessages.ValueInvalid);
+        When(
+            command => command.InitialPrice is not null,
+            () =>
+            {
+                RuleFor(command => command.InitialPrice!.StartMonth)
+                    .Must(value => ServicePolicyVersion.TryParseMonth(value, out _))
+                    .WithMessage(_ => BillingMessages.MonthInvalid);
+                RuleFor(command => command.InitialPrice!.Method)
+                    .Must(value => ServiceValues.TryParseMethod(value, out _))
+                    .WithMessage(_ => CommonMessages.ValueInvalid);
+                RuleFor(command => command.InitialPrice!.UnitPrice)
+                    .Must(
+                        (command, _) =>
+                            !ServiceValues.TryParseMethod(
+                                command.InitialPrice!.Method,
+                                out var method
+                            )
+                            || ServicePolicyVersion.IsValidPrice(
+                                method,
+                                command.InitialPrice.UnitPrice,
+                                command.InitialPrice.FixedAmount
+                            )
+                    )
+                    .WithMessage(_ => BillingMessages.PriceInvalid);
+            }
+        );
     }
 }

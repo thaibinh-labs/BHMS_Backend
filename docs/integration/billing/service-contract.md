@@ -73,6 +73,14 @@ write returns `{ id, serviceId, version }`: the id and version of what it create
 case-insensitive), `name` (up to 100 characters), `category`, `seriesName` and `timing` of the
 default series. A second electricity or water service is `409 duplicate_resource`.
 
+`initialPrice` is optional: `startMonth`, `method`, and `unitPrice` or `fixedAmount` as the method
+needs. It adds the first version of the default series, already `active`, in the same
+transaction, so a new service can be charged without a separate add and publish. The new series
+has no other version and no finalized charge, so neither the start-month nor the lock check
+applies. `not_applicable`, or a method that does not fit the service or timing, is `400` on
+`Method`; a price that does not fit the method is `400` on `InitialPrice.UnitPrice`. The audit
+event of the creation then also records the series, start month, method and price.
+
 ### Series
 
 Add: `name`, `timing`. Rename: `name`, `version`. Default: `version` of the series that becomes

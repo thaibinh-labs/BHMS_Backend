@@ -44,7 +44,12 @@ public sealed class ServiceAuditDefinitions : IAuditDefinitionProvider
 
     public IEnumerable<AuditOperationDefinition> Definitions { get; } =
     [
-        new(AuditAction.CreateService, AuditResourceType.Service, [Code, Category]),
+        new(
+            AuditAction.CreateService,
+            AuditResourceType.Service,
+            [Code, Category, Series, StartMonth, Method, Price],
+            variableFields: true
+        ),
         new(AuditAction.UpdateService, AuditResourceType.Service, [Name]),
         new(AuditAction.CreatePolicySeries, AuditResourceType.Service, [Series]),
         new(AuditAction.UpdatePolicySeries, AuditResourceType.Service, [Series]),

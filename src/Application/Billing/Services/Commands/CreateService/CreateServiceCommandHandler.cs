@@ -1,3 +1,4 @@
+using BHMS_Backend.Application.Billing.Services.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
@@ -36,6 +37,32 @@ public sealed class CreateServiceCommandHandler(IApplicationDbContext context, I
         context.Services.Add(service);
         context.PolicySeries.Add(series);
         audit.Resource(service.Id);
+        if (request.InitialPrice is { } price)
+        {
+            ServicePolicyVersion.TryParseMonth(price.StartMonth, out var month);
+            ServiceValues.TryParseMethod(price.Method, out var method);
+            // A first price that stops the service would make the service pointless.
+            if (
+                method == CalculationMethod.NotApplicable
+                || !ServicePolicyVersion.Fits(category, timing, method)
+            )
+            {
+                return Result<ServiceChangedDto>.Failure(ServiceErrors.MethodNotAllowed());
+            }
+            // A new series has no finalized charge and no other version, so it publishes at once.
+            var version = ServicePolicyVersion.Create(
+                series,
+                category,
+                month,
+                method,
+                price.UnitPrice,
+                price.FixedAmount,
+                null
+            );
+            version.Publish();
+            context.PolicyVersions.Add(version);
+            audit.Change(ServiceAuditDefinitions.VersionChanges(series, version, true));
+        }
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ServiceChangedDto>.Success(new(service.Id, service.Id, service.Version));

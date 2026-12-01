@@ -7,7 +7,15 @@ public sealed record CreateServiceRequest(
     [property: JsonRequired] string Name,
     [property: JsonRequired] string Category,
     [property: JsonRequired] string SeriesName,
-    [property: JsonRequired] string Timing
+    [property: JsonRequired] string Timing,
+    InitialPriceRequest? InitialPrice = null
+);
+
+public sealed record InitialPriceRequest(
+    [property: JsonRequired] string StartMonth,
+    [property: JsonRequired] string Method,
+    long? UnitPrice = null,
+    long? FixedAmount = null
 );
 
 public sealed record UpdateServiceRequest(

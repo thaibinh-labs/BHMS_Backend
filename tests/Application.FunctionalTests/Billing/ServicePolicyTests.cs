@@ -145,6 +145,91 @@ public sealed class ServicePolicyTests : TestBase
     }
 
     [Test]
+    public async Task AServiceShouldStartWithItsFirstPriceAlreadyApplying()
+    {
+        var setup = await ArrangeAsync("SVC-PRICE");
+        static object Body(string code, string category, object initialPrice) =>
+            new
+            {
+                code,
+                name = $"Dịch vụ {code}",
+                category,
+                seriesName = "Giá chung",
+                timing = "arrears",
+                initialPrice,
+            };
+
+        using (
+            var created = await CreateAsync(
+                setup.Manager,
+                setup.PropertyId,
+                Body(
+                    "NUOC",
+                    "water",
+                    new
+                    {
+                        startMonth = "2026-11",
+                        method = "metered_room",
+                        unitPrice = 20000,
+                    }
+                ),
+                route: Route(setup.PropertyId)
+            )
+        )
+        {
+            await OkAsync(created, HttpStatusCode.Created);
+        }
+        foreach (
+            var (code, price) in new (string, object)[]
+            {
+                // Stopping a service as its first price, a method the service cannot use, and a
+                // price the method does not take are refused, and nothing is created.
+                ("STOP", new { startMonth = "2026-11", method = "not_applicable" }),
+                (
+                    "METER",
+                    new
+                    {
+                        startMonth = "2026-11",
+                        method = "metered_room",
+                        unitPrice = 1,
+                    }
+                ),
+                (
+                    "FIXED",
+                    new
+                    {
+                        startMonth = "2026-11",
+                        method = "fixed_per_room",
+                        unitPrice = 1,
+                    }
+                ),
+            }
+        )
+        {
+            using var refused = await CreateAsync(
+                setup.Manager,
+                setup.PropertyId,
+                Body(code, "other", price),
+                route: Route(setup.PropertyId)
+            );
+            await ProblemAsync(refused, HttpStatusCode.BadRequest, "validation_failed");
+        }
+
+        var list = await ListAsync(setup.Cashier, setup.PropertyId);
+        var version = ServiceOf(list, "NUOC")
+            .GetProperty("series")
+            .EnumerateArray()
+            .ShouldHaveSingleItem()
+            .GetProperty("versions")
+            .EnumerateArray()
+            .ShouldHaveSingleItem();
+        version.GetProperty("status").GetString().ShouldBe("active");
+        version.GetProperty("startMonth").GetString().ShouldBe("2026-11");
+        version.GetProperty("unitPrice").GetInt64().ShouldBe(20000);
+        list.GetArrayLength().ShouldBe(1);
+    }
+
+    [Test]
     public async Task VersionsShouldFitTheServiceAndNeverShareAnActiveStartMonth()
     {
         var setup = await ArrangeAsync("SVC-VER");

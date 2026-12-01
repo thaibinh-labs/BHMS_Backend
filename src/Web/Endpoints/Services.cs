@@ -58,7 +58,7 @@ public sealed class Services : IEndpointGroup
 
     [EndpointSummary("Create service")]
     [EndpointDescription(
-        "Create a service of the selected Property with its default price series. Requires contextual billing.manage. The Idempotency-Key header is required. category is electricity, water or other; a Property has at most one electricity and one water service (409 duplicate_resource). timing is prepaid or arrears and never changes. The code is unique in the Property."
+        "Create a service of the selected Property with its default price series. Requires contextual billing.manage. The Idempotency-Key header is required. category is electricity, water or other; a Property has at most one electricity and one water service (409 duplicate_resource). timing is prepaid or arrears and never changes. The code is unique in the Property. initialPrice (optional) adds the first price of the default series, already applying: startMonth, method, and unitPrice or fixedAmount as the method needs; not_applicable or a method that does not fit the service or timing is 400 on Method."
     )]
     public static async Task<IResult> CreateService(
         Guid propertyId,
@@ -75,7 +75,15 @@ public sealed class Services : IEndpointGroup
                 request.Name,
                 request.Category,
                 request.SeriesName,
-                request.Timing
+                request.Timing,
+                request.InitialPrice is { } price
+                    ? new InitialPrice(
+                        price.StartMonth,
+                        price.Method,
+                        price.UnitPrice,
+                        price.FixedAmount
+                    )
+                    : null
             ),
             cancellationToken
         );
