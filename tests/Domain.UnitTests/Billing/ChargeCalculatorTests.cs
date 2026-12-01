@@ -310,6 +310,34 @@ public sealed class ChargeCalculatorTests
     }
 
     [Test]
+    public void AMeterInstalledAfterThePeriodEndShouldNotServeThatPeriod()
+    {
+        var policy = Policy(
+            ServiceCategory.Electricity,
+            CalculationMethod.MeteredRoom,
+            unitPrice: 1000
+        );
+        // Installed on the first day of December, inside November's reading window.
+        var (meter, initial) = Meter.Create(
+            s_property,
+            s_room,
+            "E-1",
+            null,
+            null,
+            UtilityType.Electricity,
+            new DateOnly(2026, 12, 1),
+            500,
+            s_today
+        );
+
+        ChargeCalculator.ServesPeriod(s_november, meter.Id, [initial]).ShouldBeFalse();
+        ChargeCalculator.ServesPeriod(s_december, meter.Id, [initial]).ShouldBeTrue();
+        Calculate(s_november, Contract(new DateOnly(2026, 11, 1)), policy, [meter], [initial])
+            .Blockers.Single()
+            .Code.ShouldBe(ChargeBlockers.NoMeter);
+    }
+
+    [Test]
     public void AMeterInstalledDuringTheStayShouldCountFromItsInitialReading()
     {
         var policy = Policy(

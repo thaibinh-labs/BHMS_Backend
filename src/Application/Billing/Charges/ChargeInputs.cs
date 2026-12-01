@@ -72,6 +72,7 @@ public sealed class ChargeInputs
                                 meter.Status == MeterStatus.Active
                                 && meter.RoomId == subject.Contract.RoomId
                                 && meter.Utility == UtilityOf(policy.Category)
+                                && ChargeCalculator.ServesPeriod(Period, meter.Id, Readings)
                             )
                         )
                 )

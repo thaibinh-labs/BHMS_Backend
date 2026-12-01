@@ -254,7 +254,7 @@ public sealed class BillingPeriods : IEndpointGroup
 
     [EndpointSummary("Record periodic readings")]
     [EndpointDescription(
-        "Record the periodic readings of an open period in bulk, 1 to 500 rows. Requires contextual billing.manage. Valid rows are saved together and returned in recorded; each invalid row is returned in rejected with its meterId, a stable reason (meter_not_found, meter_not_active, repeated_in_request, already_recorded, date_invalid, value_invalid) and a message, and never blocks the others. A reading is dated in the period's reading window and not in the future, and is not below the previous official reading of its Meter. A finalized period returns 409 lifecycle_conflict."
+        "Record the periodic readings of an open period in bulk, 1 to 500 rows. Requires contextual billing.manage. Valid rows are saved together and returned in recorded; each invalid row is returned in rejected with its meterId, a stable reason (meter_not_found, meter_not_active, meter_not_in_period for a Meter installed after the period end, repeated_in_request, already_recorded, date_invalid, value_invalid) and a message, and never blocks the others. A reading is dated in the period's reading window and not in the future, and is not below the previous official reading of its Meter. A finalized period returns 409 lifecycle_conflict."
     )]
     public static async Task<IResult> RecordPeriodicReadings(
         Guid propertyId,

@@ -29,6 +29,9 @@ Service usage and the charges of a period are in the [charge contract](charge-co
 - **Required Meters:** a periodic reading is required for every active Meter of a Room where a
   Contract still there at the period end uses `metered_room` for that utility (DEC-092). The
   sheet marks them `required`.
+- **Meters of a period:** a Meter is part of a period only when its opening reading (`initial`,
+  or `replacement_in` after a replacement) is dated no later than the period end (DEC-093). A
+  later Meter is left off the sheet, never required and refused with `meter_not_in_period`.
 
 ## Capabilities
 
@@ -86,6 +89,7 @@ in `rejected` and never blocks the others.
 | --- | --- |
 | `meter_not_found` | Not a Meter of this Property |
 | `meter_not_active` | The Meter is inactive or replaced |
+| `meter_not_in_period` | The Meter was installed after the period end (DEC-093) |
 | `repeated_in_request` | The Meter appeared earlier in the same request |
 | `already_recorded` | The Meter already has an official reading for this period; correct it instead |
 | `date_invalid` | Outside the reading window, in the future, or out of order with a neighbour |

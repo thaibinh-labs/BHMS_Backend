@@ -245,6 +245,23 @@ public static class ChargeCalculator
     }
 
     /// <summary>
+    /// Whether a Meter was installed by the end of the period: its opening reading, the initial
+    /// one or the one a replacement put in, is dated no later than the period end (DEC-093). A
+    /// Meter installed later is not part of the period at all.
+    /// </summary>
+    public static bool ServesPeriod(
+        BillingPeriod period,
+        Guid meterId,
+        IEnumerable<MeterReading> readings
+    ) =>
+        readings.Any(reading =>
+            reading.MeterId == meterId
+            && reading.Status == ReadingStatus.Official
+            && reading.Context is ReadingContext.Initial or ReadingContext.ReplacementIn
+            && reading.ReadingDate <= period.EndDate
+        );
+
+    /// <summary>
     /// Whether the Contract still lives in the Room at the end of the period, so the period's
     /// periodic reading closes its consumption.
     /// </summary>
@@ -279,7 +296,11 @@ public static class ChargeCalculator
         var utility =
             policy.Category == ServiceCategory.Water ? UtilityType.Water : UtilityType.Electricity;
         var roomMeters = meters
-            .Where(meter => meter.RoomId == contract.RoomId && meter.Utility == utility)
+            .Where(meter =>
+                meter.RoomId == contract.RoomId
+                && meter.Utility == utility
+                && ServesPeriod(period, meter.Id, readings)
+            )
             .ToList();
         if (contract.MovedInOn is not { } movedIn)
         {

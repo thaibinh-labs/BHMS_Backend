@@ -225,6 +225,45 @@ public sealed class BillingPeriodTests : TestBase
     }
 
     [Test]
+    public async Task AMeterInstalledAfterThePeriodEndShouldStayOutOfThePeriod()
+    {
+        var arranged = await ArrangeAsync("BP-LATE");
+        var setup = arranged.Setup;
+        var room = await ContractFlow.AddRoomAsync(setup.Property.Id, "R103");
+        using var created = await CreateAsync(
+            setup.Manager,
+            setup.Property.Id,
+            new
+            {
+                code = "E-3",
+                utility = "electricity",
+                roomId = room,
+                // The day after the period end is still inside its reading window.
+                initialReadingDate = s_lastEnd.AddDays(1),
+                initialReadingValue = 500,
+            },
+            route: $"/api/v1/properties/{setup.Property.Id:D}/meters"
+        );
+        var text = await created.Content.ReadAsStringAsync();
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, text);
+        var late = JsonDocument.Parse(text).RootElement.GetProperty("id").GetGuid();
+
+        var sheet = await SheetAsync(setup.Cashier, arranged);
+        sheet
+            .GetProperty("rows")
+            .EnumerateArray()
+            .Select(row => row.GetProperty("meterId").GetGuid())
+            .ShouldNotContain(late);
+        var result = await RecordAsync(
+            setup.Manager,
+            arranged,
+            Row(late, 510, s_lastEnd.AddDays(1))
+        );
+        result.GetProperty("recorded").GetArrayLength().ShouldBe(0);
+        Reasons(result).ShouldBe(["meter_not_in_period"]);
+    }
+
+    [Test]
     public async Task ACorrectionShouldSupersedeTheReadingAndKeepItsHistory()
     {
         var arranged = await ArrangeAsync("BP-CORR");

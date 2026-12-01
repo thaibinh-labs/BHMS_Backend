@@ -66,6 +66,9 @@
   <data name="MeterNotActive" xml:space="preserve">
     <value>The Meter is not active.</value>
   </data>
+  <data name="MeterNotInPeriod" xml:space="preserve">
+    <value>The Meter was installed after this period ended.</value>
+  </data>
   <data name="MeterRepeatedInRequest" xml:space="preserve">
     <value>This Meter appears more than once in the request.</value>
   </data>

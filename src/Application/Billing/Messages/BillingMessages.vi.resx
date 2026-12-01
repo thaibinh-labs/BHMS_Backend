@@ -66,6 +66,9 @@
   <data name="MeterNotActive" xml:space="preserve">
     <value>Đồng hồ không đang hoạt động.</value>
   </data>
+  <data name="MeterNotInPeriod" xml:space="preserve">
+    <value>Đồng hồ được lắp sau khi kỳ này kết thúc.</value>
+  </data>
   <data name="MeterRepeatedInRequest" xml:space="preserve">
     <value>Đồng hồ này xuất hiện nhiều lần trong yêu cầu.</value>
   </data>

@@ -44,7 +44,9 @@ public sealed class GetReadingSheetQueryHandler(IApplicationDbContext context)
             )
             .ToListAsync(cancellationToken);
 
+        // A Meter installed after the period end is not part of it (DEC-093).
         var rows = meters
+            .Where(meter => ChargeCalculator.ServesPeriod(period, meter.Id, readings))
             .Select(meter =>
             {
                 var own = readings.Where(reading => reading.MeterId == meter.Id).ToList();

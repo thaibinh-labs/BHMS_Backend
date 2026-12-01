@@ -203,6 +203,15 @@ namespace BHMS_Backend.Application.Billing.Messages {
                 return ResourceManager.GetString("MeterNotActive", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Meter was installed after this period ended..
+        /// </summary>
+        internal static string MeterNotInPeriod {
+            get {
+                return ResourceManager.GetString("MeterNotInPeriod", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to The Meter is not found in this Property..

@@ -52,6 +52,16 @@ public sealed class RecordPeriodicReadingsCommandHandler(
             .Select(reading => reading.MeterId)
             .ToListAsync(cancellationToken);
         var taken = new HashSet<Guid>(recordedBefore);
+        var openings = await context
+            .MeterReadings.AsNoTracking()
+            .Where(reading =>
+                meterIds.Contains(reading.MeterId)
+                && (
+                    reading.Context == ReadingContext.Initial
+                    || reading.Context == ReadingContext.ReplacementIn
+                )
+            )
+            .ToListAsync(cancellationToken);
         var seen = new HashSet<Guid>();
         var recorded = new List<RecordedReadingDto>();
         var rejected = new List<RejectedReadingDto>();
@@ -87,6 +97,17 @@ public sealed class RecordPeriodicReadingsCommandHandler(
                         row.MeterId,
                         ReadingRejection.MeterNotActive,
                         BillingMessages.MeterNotActive
+                    )
+                );
+                continue;
+            }
+            if (!ChargeCalculator.ServesPeriod(period, row.MeterId, openings))
+            {
+                rejected.Add(
+                    new(
+                        row.MeterId,
+                        ReadingRejection.MeterNotInPeriod,
+                        BillingMessages.MeterNotInPeriod
                     )
                 );
                 continue;

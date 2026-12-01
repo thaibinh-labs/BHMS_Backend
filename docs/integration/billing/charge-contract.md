@@ -83,7 +83,7 @@ occupant days, usage or 1), `unitPrice`, `fixedAmount`, `amount`, `chargeableDay
 | Blocker | Meaning |
 | --- | --- |
 | `no_version` | The series the Contract uses has no active version for the month |
-| `no_meter` | `metered_room` but the Room has no Meter of that utility |
+| `no_meter` | `metered_room` but the Room has no Meter of that utility installed by the period end (DEC-093) |
 | `missing_reading` | The Contract is still there at the end and an active Meter has no periodic reading |
 
 ### Finalize
