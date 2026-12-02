@@ -51,7 +51,7 @@ internal static class MeterErrors
             field,
             MessageText.Format(
                 BillingMessages.ReadingDateInvalid,
-                previous?.ToString("yyyy-MM-dd") ?? "-"
+                previous is { } date ? MessageText.Date(date) : "-"
             )
         );
 

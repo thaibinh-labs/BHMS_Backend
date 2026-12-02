@@ -87,7 +87,14 @@ public sealed class RecordServiceUsageCommandHandler(
         audit.Change([BillingPeriodAuditDefinitions.Service.Change(null, service.Code.Value)]);
         await context.SaveChangesAsync(cancellationToken);
         return Result<ServiceUsageDto>.Success(
-            new(usage.Id, usage.ContractId, usage.ServiceId, usage.Quantity, "official", null)
+            new(
+                usage.Id,
+                usage.ContractId,
+                usage.ServiceId,
+                usage.Quantity,
+                ReadingStatus.Official.ToCanonicalValue(),
+                null
+            )
         );
     }
 }

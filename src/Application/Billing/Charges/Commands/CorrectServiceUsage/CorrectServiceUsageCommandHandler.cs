@@ -70,7 +70,7 @@ public sealed class CorrectServiceUsageCommandHandler(
                 correction.ContractId,
                 correction.ServiceId,
                 correction.Quantity,
-                "official",
+                ReadingStatus.Official.ToCanonicalValue(),
                 correction.Reason
             )
         );

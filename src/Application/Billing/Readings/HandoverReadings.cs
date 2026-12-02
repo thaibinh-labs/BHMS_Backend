@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Billing.Messages;
+using BHMS_Backend.Application.Billing.Meters;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Messages;
@@ -40,34 +41,24 @@ internal static class HandoverReadings
             .Where(meter => meter.RoomId == roomId && meter.Status == MeterStatus.Active)
             .OrderBy(meter => meter.NormalizedCode)
             .ToListAsync(cancellationToken);
-        var ids = meters.Select(meter => meter.Id).ToArray();
-        var latest = await context
-            .MeterReadings.AsNoTracking()
-            .Where(reading =>
-                ids.Contains(reading.MeterId) && reading.Status == ReadingStatus.Official
-            )
-            .GroupBy(reading => reading.MeterId)
-            .Select(group =>
-                group
-                    .OrderByDescending(reading => reading.ReadingDate)
-                    .ThenByDescending(reading => reading.Value)
-                    .First()
-            )
-            .ToDictionaryAsync(reading => reading.MeterId, cancellationToken);
-        return meters
-            .Select(meter =>
-            {
-                var last = latest.GetValueOrDefault(meter.Id);
-                return new HandoverMeterDto(
+        var required = new List<HandoverMeterDto>();
+        foreach (var meter in meters)
+        {
+            var last = await context
+                .MeterReadings.AsNoTracking()
+                .LatestOfficialAsync(meter.Id, cancellationToken);
+            required.Add(
+                new(
                     meter.Id,
                     meter.Code.Value,
                     meter.Utility.ToCanonicalValue(),
                     meter.Utility.Unit(),
                     last?.ReadingDate,
                     last?.Value
-                );
-            })
-            .ToList();
+                )
+            );
+        }
+        return required;
     }
 
     /// <summary>

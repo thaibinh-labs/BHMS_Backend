@@ -17,7 +17,4 @@ internal static class ReadingErrors
             BillingMessages.ReadingNotCorrectable,
             AuditReasonCode.MeterReadingLifecycleConflict
         );
-
-    internal static ApplicationError Validation(string field, string message) =>
-        ApplicationErrors.Validation(field, message);
 }

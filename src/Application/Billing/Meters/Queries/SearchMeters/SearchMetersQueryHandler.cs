@@ -45,7 +45,18 @@ public sealed class SearchMetersQueryHandler(IApplicationDbContext context)
         var rows =
             from meter in meters
             join room in context.Rooms.AsNoTracking() on meter.RoomId equals room.Id
-            select new { Meter = meter, RoomCode = room.Code };
+            select new
+            {
+                Meter = meter,
+                RoomCode = room.Code,
+                Latest = readings
+                    .Where(reading =>
+                        reading.MeterId == meter.Id && reading.Status == ReadingStatus.Official
+                    )
+                    .OrderByDescending(reading => reading.ReadingDate)
+                    .ThenByDescending(reading => reading.Value)
+                    .FirstOrDefault(),
+            };
         return await rows.OrderBy(row => row.Meter.NormalizedCode)
             .ThenBy(row => row.Meter.Id)
             .ToPagedResultAsync(
@@ -59,24 +70,8 @@ public sealed class SearchMetersQueryHandler(IApplicationDbContext context)
                     row.Meter.Status.ToCanonicalValue(),
                     row.Meter.RoomId,
                     row.RoomCode.Value,
-                    readings
-                        .Where(reading =>
-                            reading.MeterId == row.Meter.Id
-                            && reading.Status == ReadingStatus.Official
-                        )
-                        .OrderByDescending(reading => reading.ReadingDate)
-                        .ThenByDescending(reading => reading.Value)
-                        .Select(reading => (DateOnly?)reading.ReadingDate)
-                        .FirstOrDefault(),
-                    readings
-                        .Where(reading =>
-                            reading.MeterId == row.Meter.Id
-                            && reading.Status == ReadingStatus.Official
-                        )
-                        .OrderByDescending(reading => reading.ReadingDate)
-                        .ThenByDescending(reading => reading.Value)
-                        .Select(reading => (long?)reading.Value)
-                        .FirstOrDefault(),
+                    (DateOnly?)row.Latest!.ReadingDate,
+                    (long?)row.Latest!.Value,
                     row.Meter.Version
                 ),
                 cancellationToken

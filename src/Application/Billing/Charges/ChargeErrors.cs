@@ -1,4 +1,3 @@
-using System.Globalization;
 using BHMS_Backend.Application.Billing.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Messages;
@@ -38,10 +37,7 @@ internal static class ChargeErrors
 
     internal static ApplicationError NotEnded(BillingPeriod period) =>
         ApplicationErrors.Lifecycle(
-            MessageText.Format(
-                BillingMessages.PeriodNotEnded,
-                period.EndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-            ),
+            MessageText.Format(BillingMessages.PeriodNotEnded, MessageText.Date(period.EndDate)),
             AuditReasonCode.BillingPeriodLifecycleConflict
         );
 

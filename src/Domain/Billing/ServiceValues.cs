@@ -63,6 +63,15 @@ public static class ServiceValues
 
     public static string ToCanonicalValue(this ChargeTiming value) => Timings[(int)value];
 
+    /// <summary>The Meter utility a metered service reads; only electricity and water have one.</summary>
+    public static UtilityType ToUtility(this ServiceCategory value) =>
+        value switch
+        {
+            ServiceCategory.Electricity => UtilityType.Electricity,
+            ServiceCategory.Water => UtilityType.Water,
+            _ => throw new ArgumentOutOfRangeException(nameof(value)),
+        };
+
     public static string ToCanonicalValue(this CalculationMethod value) => Methods[(int)value];
 
     public static string ToCanonicalValue(this PolicyVersionStatus value) =>

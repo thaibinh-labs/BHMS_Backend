@@ -236,12 +236,15 @@ public static class ChargeCalculator
             return null;
         }
         var start = Max(period.StartDate, chargeStart);
-        var end = period.EndDate.AddDays(1);
-        if (contract.ActualEndDate is { } actualEnd && actualEnd < end)
-        {
-            end = actualEnd;
-        }
+        var end = EndInPeriod(period, contract);
         return end > start ? (start, end) : null;
+    }
+
+    /// <summary>The first day the Contract no longer counts in the period: the day after it, or the actual end when sooner.</summary>
+    private static DateOnly EndInPeriod(BillingPeriod period, ChargeContract contract)
+    {
+        var end = period.EndDate.AddDays(1);
+        return contract.ActualEndDate is { } actualEnd && actualEnd < end ? actualEnd : end;
     }
 
     /// <summary>
@@ -293,8 +296,7 @@ public static class ChargeCalculator
         IReadOnlyDictionary<Guid, BillingPeriod> periods
     )
     {
-        var utility =
-            policy.Category == ServiceCategory.Water ? UtilityType.Water : UtilityType.Electricity;
+        var utility = policy.Category.ToUtility();
         var roomMeters = meters
             .Where(meter =>
                 meter.RoomId == contract.RoomId
@@ -312,11 +314,7 @@ public static class ChargeCalculator
             return ([], ChargeBlockers.NoMeter);
         }
         var stayStart = Max(period.StartDate, movedIn);
-        var stayEnd = period.EndDate.AddDays(1);
-        if (contract.ActualEndDate is { } actualEnd && actualEnd < stayEnd)
-        {
-            stayEnd = actualEnd;
-        }
+        var stayEnd = EndInPeriod(period, contract);
         if (
             PresentAtEnd(period, contract)
             && roomMeters.Any(meter =>

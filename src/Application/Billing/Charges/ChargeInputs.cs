@@ -71,16 +71,13 @@ public sealed class ChargeInputs
                             Meters.Where(meter =>
                                 meter.Status == MeterStatus.Active
                                 && meter.RoomId == subject.Contract.RoomId
-                                && meter.Utility == UtilityOf(policy.Category)
+                                && meter.Utility == policy.Category.ToUtility()
                                 && ChargeCalculator.ServesPeriod(Period, meter.Id, Readings)
                             )
                         )
                 )
                 .Select(meter => meter.Id),
         ];
-
-    public static UtilityType UtilityOf(ServiceCategory category) =>
-        category == ServiceCategory.Water ? UtilityType.Water : UtilityType.Electricity;
 
     public static async Task<ChargeInputs> LoadAsync(
         IApplicationDbContext context,

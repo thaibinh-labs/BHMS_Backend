@@ -54,7 +54,7 @@ public sealed class CorrectMeterReadingCommandHandler(
         if (!period.AcceptsPeriodicDate(request.ReadingDate) || request.ReadingDate > today)
         {
             return Result<MeterReadingRowDto>.Failure(
-                ReadingErrors.Validation(
+                ApplicationErrors.Validation(
                     ReadingFields.ReadingDate,
                     ReadingChecks.OutsideWindow(period)
                 )
@@ -71,7 +71,7 @@ public sealed class CorrectMeterReadingCommandHandler(
         )
         {
             return Result<MeterReadingRowDto>.Failure(
-                ReadingErrors.Validation(problem.Field, problem.Message)
+                ApplicationErrors.Validation(problem.Field, problem.Message)
             );
         }
 

@@ -21,7 +21,7 @@ internal static class BillingPeriodErrors
 
     internal static ApplicationError NotStarted(DateOnly start) =>
         ApplicationErrors.Lifecycle(
-            MessageText.Format(BillingMessages.PeriodNotStarted, start.ToString("yyyy-MM-dd")),
+            MessageText.Format(BillingMessages.PeriodNotStarted, MessageText.Date(start)),
             AuditReasonCode.BillingPeriodLifecycleConflict
         );
 

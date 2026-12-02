@@ -9,8 +9,8 @@ internal static class ReadingChecks
     internal static string OutsideWindow(BillingPeriod period) =>
         MessageText.Format(
             BillingMessages.ReadingOutsideWindow,
-            period.ReadingWindowStart.ToString("yyyy-MM-dd"),
-            period.ReadingWindowEnd.ToString("yyyy-MM-dd")
+            MessageText.Date(period.ReadingWindowStart),
+            MessageText.Date(period.ReadingWindowEnd)
         );
 
     /// <summary>
@@ -30,7 +30,7 @@ internal static class ReadingChecks
                 ReadingFields.ReadingDate,
                 MessageText.Format(
                     BillingMessages.ReadingDateInvalid,
-                    previous.ReadingDate.ToString("yyyy-MM-dd")
+                    MessageText.Date(previous.ReadingDate)
                 )
             );
         }
@@ -40,7 +40,7 @@ internal static class ReadingChecks
                 ReadingFields.ReadingDate,
                 MessageText.Format(
                     BillingMessages.ReadingDateAfterNext,
-                    next.ReadingDate.ToString("yyyy-MM-dd")
+                    MessageText.Date(next.ReadingDate)
                 )
             );
         }
