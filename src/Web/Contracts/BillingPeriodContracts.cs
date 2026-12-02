@@ -128,7 +128,6 @@ public sealed record ChargeLineResponse(
     int ChargeableDays,
     int DaysInMonth,
     int OccupantDays,
-    string Explanation,
     IReadOnlyList<ChargeSegmentResponse> Segments
 );
 

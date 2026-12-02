@@ -105,7 +105,7 @@ The capabilities `billing.read` and `billing.manage` already exist and are grant
   - Room Meter segments between consecutive official readings inside the stay; vacant consumption left unallocated.
   - Replacement inside the period: segment sum per Meter, times the unit price.
   - Fixed arrears charges prorated by chargeable days or occupant-days over the days of the month.
-  - `included` as a zero charge with an explanation; `not_applicable` produces nothing.
+  - `included` as a zero charge; `not_applicable` produces nothing.
 - **Preview:** `GetPeriodCharges` computes on read and returns each charge with its breakdown, plus blockers grouped by Room and service (missing reading, no version, Room Meter missing for `metered_room`).
 - **Tests:** golden unit tests for every method and for AC-MG04-005 and 007, including the December example in MG-05 section 13.6 inputs. AC-MG04-004 and 008 are `[Future P2]` (DEC-091).
 
@@ -137,7 +137,7 @@ Answered by the owner on 2026-11-30 and recorded in MG-04 sections 13.2 and 13.4
 | # | Item | Needed before |
 | --- | --- | --- |
 | 1 | ~~Error codes for the new conflicts~~ Settled: the shared codes of the API error contract cover them | Each slice contract doc |
-| 2 | ~~Breakdown shape stored with a finalized charge~~ Settled: a `jsonb` column with days, segments and explanation | Slice G |
+| 2 | ~~Breakdown shape stored with a finalized charge~~ Settled: a `jsonb` column with days, segments and quantity | Slice G |
 | 3 | ~~Whether "used" lives on versions and assignments~~ Settled: derived from finalized charges and Contract finalization marks | Slice G |
 
 ## 7. Verification

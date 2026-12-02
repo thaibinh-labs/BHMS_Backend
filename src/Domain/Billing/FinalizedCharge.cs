@@ -24,7 +24,7 @@ public sealed class FinalizedCharge : BaseAuditableEntity
     public long? FixedAmount { get; private set; }
     public long Amount { get; private set; }
 
-    /// <summary>The calculation breakdown as JSON: days, segments and explanation.</summary>
+    /// <summary>The calculation breakdown as JSON: days, segments and quantity.</summary>
     public string Breakdown { get; private set; } = string.Empty;
 
     public static FinalizedCharge From(BillingPeriod period, ChargeLine line, string breakdown)

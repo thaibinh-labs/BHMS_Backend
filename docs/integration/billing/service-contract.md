@@ -32,7 +32,7 @@ Errors follow the [Problem Details contract](../api-error-contract.md).
 | `fixed_per_room` | `fixedAmount` per month | all | Yes |
 | `fixed_per_person` | `fixedAmount` per person per month | all | Yes |
 | `quantity` | `unitPrice` per recorded unit | other | No |
-| `included` | none; a zero charge with an explanation | all | Yes |
+| `included` | none; a zero charge | all | Yes |
 | `not_applicable` | none; no charge | all | Yes |
 
   Master Meters, tiered prices and free allowances are outside P1 (DEC-091). Prices are whole VND

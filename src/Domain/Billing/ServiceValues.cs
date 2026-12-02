@@ -27,7 +27,7 @@ public enum CalculationMethod
     /// <summary>A recorded quantity times a unit price.</summary>
     Quantity,
 
-    /// <summary>A zero charge with an explanation.</summary>
+    /// <summary>A zero charge.</summary>
     Included,
 
     /// <summary>No charge at all.</summary>

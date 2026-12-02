@@ -36,7 +36,6 @@ internal static class ChargeMapping
             line.Breakdown.ChargeableDays,
             line.Breakdown.DaysInMonth,
             line.Breakdown.OccupantDays,
-            line.Breakdown.Explanation,
             line.Breakdown.Segments.Select(segment => new ChargeSegmentDto(
                     segment.MeterId,
                     segment.FromReadingId,

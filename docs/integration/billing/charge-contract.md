@@ -28,7 +28,7 @@ Covers service usage, the arrears charges of a period and their finalization. Pe
 | `fixed_per_room` | Amount × chargeable days ÷ days of the month |
 | `fixed_per_person` | Amount × occupant days ÷ days of the month |
 | `quantity` | Recorded usage × unit price; no usage counts as 0 |
-| `included` | 0, with an explanation |
+| `included` | 0 |
 | `not_applicable` | No charge |
 
   Amounts round to whole VND, half away from zero.
@@ -77,7 +77,7 @@ an ended Contract not yet `finalized` can be finalized on its own), `finalized`,
 
 Each charge: `serviceId`, `serviceCode`, `seriesId`, `versionId`, `method`, `quantity` (units,
 occupant days, usage or 1), `unitPrice`, `fixedAmount`, `amount`, `chargeableDays`, `daysInMonth`,
-`occupantDays`, `explanation` and `segments` (`meterId`, `fromReadingId`, `toReadingId`,
+`occupantDays` and `segments` (`meterId`, `fromReadingId`, `toReadingId`,
 `fromValue`, `toValue`, `units`).
 
 | Blocker | Meaning |

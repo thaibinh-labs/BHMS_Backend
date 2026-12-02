@@ -31,7 +31,6 @@ public sealed record ChargeLineDto(
     int ChargeableDays,
     int DaysInMonth,
     int OccupantDays,
-    string Explanation,
     IReadOnlyList<ChargeSegmentDto> Segments
 );
 

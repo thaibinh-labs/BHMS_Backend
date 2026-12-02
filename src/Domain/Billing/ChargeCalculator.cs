@@ -43,8 +43,7 @@ public sealed record ChargeBreakdown(
     int DaysInMonth,
     int OccupantDays,
     IReadOnlyList<ChargeSegment> Segments,
-    long? Quantity,
-    string Explanation
+    long? Quantity
 );
 
 public sealed record ChargeLine(
@@ -127,7 +126,7 @@ public static class ChargeCalculator
                             version,
                             1,
                             Prorate(version.FixedAmount!.Value, days, daysInMonth),
-                            new(days, daysInMonth, 0, [], null, $"{days}/{daysInMonth} days")
+                            new(days, daysInMonth, 0, [], null)
                         )
                     );
                     break;
@@ -143,14 +142,7 @@ public static class ChargeCalculator
                             version,
                             occupantDays,
                             Prorate(version.FixedAmount!.Value, occupantDays, daysInMonth),
-                            new(
-                                days,
-                                daysInMonth,
-                                occupantDays,
-                                [],
-                                null,
-                                $"{occupantDays} occupant days / {daysInMonth}"
-                            )
+                            new(days, daysInMonth, occupantDays, [], null)
                         )
                     );
                     break;
@@ -164,14 +156,7 @@ public static class ChargeCalculator
                             version,
                             quantity,
                             quantity * version.UnitPrice!.Value,
-                            new(
-                                days,
-                                daysInMonth,
-                                0,
-                                [],
-                                quantity,
-                                $"{quantity} x {version.UnitPrice}"
-                            )
+                            new(days, daysInMonth, 0, [], quantity)
                         )
                     );
                     break;
@@ -184,7 +169,7 @@ public static class ChargeCalculator
                             version,
                             0,
                             0,
-                            new(days, daysInMonth, 0, [], null, "Included in the rent")
+                            new(days, daysInMonth, 0, [], null)
                         )
                     );
                     break;
@@ -213,14 +198,7 @@ public static class ChargeCalculator
                             version,
                             units,
                             units * version.UnitPrice!.Value,
-                            new(
-                                days,
-                                daysInMonth,
-                                0,
-                                metered.Segments,
-                                null,
-                                $"{units} x {version.UnitPrice}"
-                            )
+                            new(days, daysInMonth, 0, metered.Segments, null)
                         )
                     );
                     break;
