@@ -88,9 +88,10 @@ public sealed class PolicyResolverTests
         february.Version!.UnitPrice.ShouldBe(3000);
         var april = ServiceAt(Month(2027, 4));
         april.Applies.ShouldBeFalse();
+        april.Source.ShouldBe(PolicyResolver.SourceAssignment);
         april.SeriesId.ShouldBeNull();
         var june = ServiceAt(Month(2027, 6));
-        june.Source.ShouldBe(PolicyResolver.SourceAssignment);
+        june.Source.ShouldBe(PolicyResolver.SourceDefault);
         june.SeriesId.ShouldBe(standard.Id);
         june.Version!.UnitPrice.ShouldBe(3800);
 

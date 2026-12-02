@@ -62,7 +62,7 @@ Response: `id`, `serviceId`, `startMonth`, `choice`, `seriesId`, `seriesName`, `
 
 `month` defaults to the current business month. Response: `month`, `services` and
 `assignments` (oldest first, each as in the set response). Each service, by code: `serviceId`,
-`serviceCode`, `serviceName`, `category`, `source` (`default` or `assignment`), `applies`
+`serviceCode`, `serviceName`, `category`, `source` (`default` while the Contract follows the default series, including after choosing `default`; `assignment` when it is pinned to another series or not charged), `applies`
 (`false` for `not_applicable`, by assignment or by a `not_applicable` version), `seriesId`,
 `seriesName`, `timing` and `version` (as in the service list, or `null`).
 

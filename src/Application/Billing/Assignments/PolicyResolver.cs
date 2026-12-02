@@ -41,7 +41,10 @@ public sealed record ContractServicesDto(
 /// </summary>
 public static class PolicyResolver
 {
+    /// <summary>The Contract follows the default series, also after choosing "default".</summary>
     public const string SourceDefault = "default";
+
+    /// <summary>The Contract is pinned to a series of its own, or is not charged.</summary>
     public const string SourceAssignment = "assignment";
 
     /// <summary>The assignment, series and version a Contract uses for a service in a month.</summary>
@@ -99,7 +102,9 @@ public static class PolicyResolver
             service.Code.Value,
             service.Name,
             service.Category.ToCanonicalValue(),
-            assignment is null ? SourceDefault : SourceAssignment,
+            assignment is null or { Choice: AssignmentChoice.Default }
+                ? SourceDefault
+                : SourceAssignment,
             !notApplicable && version?.Method != CalculationMethod.NotApplicable,
             chosen?.Id,
             chosen?.Name,
