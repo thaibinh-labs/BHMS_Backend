@@ -77,9 +77,7 @@ public sealed class SetContractServiceAssignmentCommandHandler(
             .MaxAsync(mark => (DateOnly?)mark.PeriodMonth, cancellationToken);
         if (lockedFrom is { } locked)
         {
-            return Result<ServiceAssignmentDto>.Failure(
-                Charges.ChargeFinalizer.MonthLocked(locked)
-            );
+            return Result<ServiceAssignmentDto>.Failure(ServiceErrors.MonthLocked(locked));
         }
 
         var assignment = ContractServiceAssignment.Create(

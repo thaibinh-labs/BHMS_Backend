@@ -1,67 +1,10 @@
 using BHMS_Backend.Application.Billing.Charges;
-using BHMS_Backend.Application.Billing.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
-using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Domain.Billing;
 
 namespace BHMS_Backend.Application.Billing.Periods;
-
-public sealed record BillingPeriodDto(
-    Guid Id,
-    Guid PropertyId,
-    string Code,
-    DateOnly StartDate,
-    DateOnly EndDate,
-    string Status,
-    DateOnly ReadingWindowStart,
-    DateOnly ReadingWindowEnd,
-    uint Version
-);
-
-public static class BillingPeriodConstraintNames
-{
-    public const string CodeUnique = "UX_BillingPeriods_PropertyId_Code";
-}
-
-public static class BillingPeriodFields
-{
-    public const string StartDate = "StartDate";
-}
-
-internal static class BillingPeriodErrors
-{
-    internal static ApplicationError StartRequired() =>
-        ApplicationErrors.Validation(
-            BillingPeriodFields.StartDate,
-            BillingMessages.PeriodStartRequired
-        );
-
-    internal static ApplicationError StartNotAllowed() =>
-        ApplicationErrors.Validation(
-            BillingPeriodFields.StartDate,
-            BillingMessages.PeriodStartNotAllowed
-        );
-
-    internal static ApplicationError NotStarted(DateOnly start) =>
-        ApplicationErrors.Lifecycle(
-            MessageText.Format(BillingMessages.PeriodNotStarted, start.ToString("yyyy-MM-dd")),
-            AuditReasonCode.BillingPeriodLifecycleConflict
-        );
-
-    internal static ApplicationError Duplicate() =>
-        ApplicationErrors.Duplicate(
-            BillingMessages.DuplicatePeriod,
-            AuditReasonCode.BillingPeriodDuplicate
-        );
-
-    internal static ApplicationError Finalized() =>
-        ApplicationErrors.Lifecycle(
-            BillingMessages.PeriodFinalized,
-            AuditReasonCode.BillingPeriodLifecycleConflict
-        );
-}
 
 internal static class BillingPeriodQueries
 {
@@ -109,4 +52,20 @@ internal static class BillingPeriodQueries
         BillingPeriod period,
         CancellationToken cancellationToken
     ) => (await ChargeInputs.LoadAsync(context, period, cancellationToken)).RequiredMeterIds();
+
+    /// <summary>The code of the earliest period of the Property that is still open before this one.</summary>
+    internal static Task<string?> EarlierOpenCodeAsync(
+        this IQueryable<BillingPeriod> periods,
+        BillingPeriod period,
+        CancellationToken cancellationToken
+    ) =>
+        periods
+            .Where(candidate =>
+                candidate.PropertyId == period.PropertyId
+                && candidate.StartDate < period.StartDate
+                && candidate.Status == BillingPeriodStatus.Open
+            )
+            .OrderBy(candidate => candidate.StartDate)
+            .Select(candidate => candidate.Code)
+            .FirstOrDefaultAsync(cancellationToken);
 }

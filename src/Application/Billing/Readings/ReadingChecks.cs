@@ -1,65 +1,8 @@
 using BHMS_Backend.Application.Billing.Messages;
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Messages;
-using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Domain.Billing;
 
 namespace BHMS_Backend.Application.Billing.Readings;
-
-public sealed record MeterReadingRowDto(
-    Guid Id,
-    Guid MeterId,
-    string MeterCode,
-    string Context,
-    DateOnly ReadingDate,
-    long Value,
-    string Status,
-    Guid? BillingPeriodId,
-    string? Reason,
-    Guid? SupersededById,
-    DateTimeOffset RecordedAt
-);
-
-public static class ReadingConstraintNames
-{
-    public const string OnePeriodicPerPeriod = "UX_MeterReadings_MeterId_BillingPeriodId_Periodic";
-}
-
-public static class ReadingFields
-{
-    public const string ReadingDate = "ReadingDate";
-    public const string Value = "Value";
-}
-
-/// <summary>Why one row of a bulk request was not saved; stable for the client.</summary>
-public static class ReadingRejection
-{
-    public const string MeterNotFound = "meter_not_found";
-    public const string MeterNotActive = "meter_not_active";
-    public const string MeterNotInPeriod = "meter_not_in_period";
-    public const string RepeatedInRequest = "repeated_in_request";
-    public const string AlreadyRecorded = "already_recorded";
-    public const string DateInvalid = "date_invalid";
-    public const string ValueInvalid = "value_invalid";
-}
-
-internal static class ReadingErrors
-{
-    internal static ApplicationError AlreadyRecorded() =>
-        ApplicationErrors.Duplicate(
-            BillingMessages.ReadingAlreadyRecorded,
-            AuditReasonCode.MeterReadingLifecycleConflict
-        );
-
-    internal static ApplicationError NotCorrectable() =>
-        ApplicationErrors.Lifecycle(
-            BillingMessages.ReadingNotCorrectable,
-            AuditReasonCode.MeterReadingLifecycleConflict
-        );
-
-    internal static ApplicationError Validation(string field, string message) =>
-        ApplicationErrors.Validation(field, message);
-}
 
 internal static class ReadingChecks
 {

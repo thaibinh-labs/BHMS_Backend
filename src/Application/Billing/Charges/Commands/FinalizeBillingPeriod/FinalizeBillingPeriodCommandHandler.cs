@@ -46,14 +46,13 @@ public sealed class FinalizeBillingPeriodCommandHandler(
         var today = BusinessCalendar.Today(timeProvider.GetUtcNow());
         if (!period.HasEnded(today))
         {
-            return Result<PeriodChargesDto>.Failure(ChargeFinalizer.NotEnded(period));
+            return Result<PeriodChargesDto>.Failure(ChargeErrors.NotEnded(period));
         }
         if (
-            await ChargeFinalizer.EarlierOpenPeriodAsync(context, period, cancellationToken) is
-            { } open
+            await context.BillingPeriods.EarlierOpenCodeAsync(period, cancellationToken) is { } open
         )
         {
-            return Result<PeriodChargesDto>.Failure(ChargeFinalizer.PreviousOpen(open));
+            return Result<PeriodChargesDto>.Failure(ChargeErrors.PreviousOpen(open));
         }
 
         var inputs = await ChargeInputs.LoadAsync(context, period, cancellationToken);
@@ -69,7 +68,7 @@ public sealed class FinalizeBillingPeriodCommandHandler(
         var blockers = computed.Sum(item => item.Result.Blockers.Count);
         if (blockers > 0)
         {
-            return Result<PeriodChargesDto>.Failure(ChargeFinalizer.Blocked(blockers));
+            return Result<PeriodChargesDto>.Failure(ChargeErrors.Blocked(blockers));
         }
         var count = ChargeFinalizer.Store(context, inputs, computed);
         if (period.Finalize(today) != LifecycleTransitionOutcome.Succeeded)

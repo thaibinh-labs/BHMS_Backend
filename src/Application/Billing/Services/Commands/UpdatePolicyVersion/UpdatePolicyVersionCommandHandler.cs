@@ -45,9 +45,7 @@ public sealed class UpdatePolicyVersionCommandHandler(
             )
         )
         {
-            return Result<ServiceChangedDto>.Failure(
-                Charges.ChargeFinalizer.Lifecycle(Messages.BillingMessages.VersionUsed)
-            );
+            return Result<ServiceChangedDto>.Failure(ServiceErrors.VersionUsed());
         }
         if (version.Status == PolicyVersionStatus.Cancelled)
         {
@@ -73,7 +71,7 @@ public sealed class UpdatePolicyVersionCommandHandler(
             .MaxAsync(charge => (DateOnly?)charge.PeriodMonth, cancellationToken);
         if (lockedFrom is { } locked)
         {
-            return Result<ServiceChangedDto>.Failure(Charges.ChargeFinalizer.MonthLocked(locked));
+            return Result<ServiceChangedDto>.Failure(ServiceErrors.MonthLocked(locked));
         }
         if (!ServicePolicyVersion.Fits(service.Category, series.Timing, method))
         {

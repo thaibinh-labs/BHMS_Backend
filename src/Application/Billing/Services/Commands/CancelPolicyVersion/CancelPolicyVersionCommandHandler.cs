@@ -45,9 +45,7 @@ public sealed class CancelPolicyVersionCommandHandler(
             )
         )
         {
-            return Result<ServiceChangedDto>.Failure(
-                Charges.ChargeFinalizer.Lifecycle(Messages.BillingMessages.VersionUsed)
-            );
+            return Result<ServiceChangedDto>.Failure(ServiceErrors.VersionUsed());
         }
         if (version.Cancel() != LifecycleTransitionOutcome.Succeeded)
         {

@@ -40,7 +40,7 @@ public sealed class CreatePolicyVersionCommandHandler(
             .MaxAsync(charge => (DateOnly?)charge.PeriodMonth, cancellationToken);
         if (lockedFrom is { } locked)
         {
-            return Result<ServiceChangedDto>.Failure(Charges.ChargeFinalizer.MonthLocked(locked));
+            return Result<ServiceChangedDto>.Failure(ServiceErrors.MonthLocked(locked));
         }
         if (!ServicePolicyVersion.Fits(service.Category, series.Timing, method))
         {

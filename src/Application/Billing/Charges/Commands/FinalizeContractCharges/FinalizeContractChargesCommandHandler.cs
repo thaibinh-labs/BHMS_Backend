@@ -1,4 +1,3 @@
-using BHMS_Backend.Application.Billing.Messages;
 using BHMS_Backend.Application.Billing.Periods;
 using BHMS_Backend.Application.Billing.Periods.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
@@ -34,11 +33,10 @@ public sealed class FinalizeContractChargesCommandHandler(
             return Result<PeriodChargesDto>.Failure(BillingPeriodErrors.Finalized());
         }
         if (
-            await ChargeFinalizer.EarlierOpenPeriodAsync(context, period, cancellationToken) is
-            { } open
+            await context.BillingPeriods.EarlierOpenCodeAsync(period, cancellationToken) is { } open
         )
         {
-            return Result<PeriodChargesDto>.Failure(ChargeFinalizer.PreviousOpen(open));
+            return Result<PeriodChargesDto>.Failure(ChargeErrors.PreviousOpen(open));
         }
         var done = await ChargeFinalizer.FinalizedContractsAsync(
             context,
@@ -47,9 +45,7 @@ public sealed class FinalizeContractChargesCommandHandler(
         );
         if (done.Contains(request.ContractId))
         {
-            return Result<PeriodChargesDto>.Failure(
-                ChargeFinalizer.Lifecycle(BillingMessages.ContractChargesFinalized)
-            );
+            return Result<PeriodChargesDto>.Failure(ChargeErrors.ContractFinalized());
         }
         var inputs = await ChargeInputs.LoadAsync(context, period, cancellationToken);
         var subject = inputs.Subjects.SingleOrDefault(candidate =>
@@ -57,14 +53,12 @@ public sealed class FinalizeContractChargesCommandHandler(
         );
         if (subject?.Contract.ActualEndDate is not { } end || end > period.EndDate.AddDays(1))
         {
-            return Result<PeriodChargesDto>.Failure(
-                ChargeFinalizer.Lifecycle(BillingMessages.ContractNotEndedInPeriod)
-            );
+            return Result<PeriodChargesDto>.Failure(ChargeErrors.ContractNotEndedInPeriod());
         }
         var result = inputs.Calculate(subject);
         if (result.Blockers.Count > 0)
         {
-            return Result<PeriodChargesDto>.Failure(ChargeFinalizer.Blocked(result.Blockers.Count));
+            return Result<PeriodChargesDto>.Failure(ChargeErrors.Blocked(result.Blockers.Count));
         }
         var count = ChargeFinalizer.Store(context, inputs, [(subject, result)]);
         audit.Change([BillingPeriodAuditDefinitions.ChargeCount.Change(null, count)]);
