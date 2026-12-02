@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Billing.Services.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Contracts;
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Contracts;
 
@@ -18,21 +19,16 @@ public sealed class SetContractServiceAssignmentCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var contract = await context.Contracts.SingleOrDefaultAsync(
-            candidate =>
-                candidate.Id == request.ContractId && candidate.PropertyId == request.PropertyId,
+        var loaded = await context.Contracts.FindInPropertyAsync(
+            request.PropertyId,
+            request.ContractId,
             cancellationToken
         );
-        if (contract is null)
+        if (loaded.IsFailure)
         {
-            return Result<ServiceAssignmentDto>.Failure(
-                ApplicationErrors.NotFound(
-                    ResourceNames.Contract,
-                    request.ContractId,
-                    AuditReasonCode.TargetNotFound
-                )
-            );
+            return Result<ServiceAssignmentDto>.Failure(loaded.Error);
         }
+        var contract = loaded.Value;
         if (
             contract.Status
             is not (

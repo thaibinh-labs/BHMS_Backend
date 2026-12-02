@@ -1,8 +1,10 @@
 using BHMS_Backend.Application.Billing.Periods;
 using BHMS_Backend.Application.Billing.Periods.Auditing;
+using BHMS_Backend.Application.Billing.Services;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Contracts;
 using BHMS_Backend.Domain.Billing;
 
 namespace BHMS_Backend.Application.Billing.Charges.Commands.RecordServiceUsage;
@@ -40,26 +42,23 @@ public sealed class RecordServiceUsageCommandHandler(
         {
             return Result<ServiceUsageDto>.Failure(BillingPeriodErrors.Finalized());
         }
-        var contractFound = await context.Contracts.AnyAsync(
-            contract =>
-                contract.Id == request.ContractId && contract.PropertyId == request.PropertyId,
-            cancellationToken
-        );
-        var service = await context.Services.SingleOrDefaultAsync(
-            candidate =>
-                candidate.Id == request.ServiceId && candidate.PropertyId == request.PropertyId,
-            cancellationToken
-        );
-        if (!contractFound || service is null)
+        var contract = await context
+            .Contracts.AsNoTracking()
+            .FindInPropertyAsync(request.PropertyId, request.ContractId, cancellationToken);
+        if (contract.IsFailure)
         {
-            return Result<ServiceUsageDto>.Failure(
-                ApplicationErrors.NotFound(
-                    contractFound ? ResourceNames.Service : ResourceNames.Contract,
-                    contractFound ? request.ServiceId : request.ContractId,
-                    AuditReasonCode.TargetNotFound
-                )
-            );
+            return Result<ServiceUsageDto>.Failure(contract.Error);
         }
+        var loadedService = await context.Services.FindServiceAsync(
+            request.PropertyId,
+            request.ServiceId,
+            cancellationToken
+        );
+        if (loadedService.IsFailure)
+        {
+            return Result<ServiceUsageDto>.Failure(loadedService.Error);
+        }
+        var service = loadedService.Value;
         if (service.Category != ServiceCategory.Other)
         {
             return Result<ServiceUsageDto>.Failure(ChargeErrors.UsageServiceInvalid());

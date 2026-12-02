@@ -1,3 +1,4 @@
+using System.Globalization;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Billing;
@@ -96,10 +97,7 @@ public sealed class ServiceAuditDefinitions : IAuditDefinitionProvider
             yield return Method.Change(null, version.Method.ToCanonicalValue());
             if ((version.UnitPrice ?? version.FixedAmount) is { } price)
             {
-                yield return Price.Change(
-                    null,
-                    price.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                );
+                yield return Price.Change(null, price.ToString(CultureInfo.InvariantCulture));
             }
         }
     }

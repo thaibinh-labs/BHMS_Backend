@@ -1,12 +1,11 @@
+using System.Text.Json;
 using BHMS_Backend.Domain.Billing;
 
 namespace BHMS_Backend.Application.Billing.Charges;
 
 internal static class ChargeMapping
 {
-    private static readonly System.Text.Json.JsonSerializerOptions s_json = new(
-        System.Text.Json.JsonSerializerDefaults.Web
-    );
+    private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
 
     /// <summary>A stored charge, read back with the breakdown it was finalized with.</summary>
     internal static ChargeLineDto ToDto(this FinalizedCharge charge, string serviceCode) =>
@@ -20,7 +19,7 @@ internal static class ChargeMapping
             charge.UnitPrice,
             charge.FixedAmount,
             charge.Amount,
-            System.Text.Json.JsonSerializer.Deserialize<ChargeBreakdown>(charge.Breakdown, s_json)!
+            JsonSerializer.Deserialize<ChargeBreakdown>(charge.Breakdown, s_json)!
         ).ToDto(serviceCode);
 
     internal static ChargeLineDto ToDto(this ChargeLine line, string serviceCode) =>

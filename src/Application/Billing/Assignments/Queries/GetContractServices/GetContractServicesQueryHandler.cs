@@ -1,6 +1,6 @@
-using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Contracts;
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Common;
 
@@ -16,20 +16,12 @@ public sealed class GetContractServicesQueryHandler(
         CancellationToken cancellationToken
     )
     {
-        var exists = await context.Contracts.AnyAsync(
-            contract =>
-                contract.Id == request.ContractId && contract.PropertyId == request.PropertyId,
-            cancellationToken
-        );
-        if (!exists)
+        var loaded = await context
+            .Contracts.AsNoTracking()
+            .FindInPropertyAsync(request.PropertyId, request.ContractId, cancellationToken);
+        if (loaded.IsFailure)
         {
-            return Result<ContractServicesDto>.Failure(
-                ApplicationErrors.NotFound(
-                    ResourceNames.Contract,
-                    request.ContractId,
-                    AuditReasonCode.TargetNotFound
-                )
-            );
+            return Result<ContractServicesDto>.Failure(loaded.Error);
         }
         var today = BusinessCalendar.Today(timeProvider.GetUtcNow());
         var month =
