@@ -41,116 +41,26 @@ public sealed class RecordPeriodicReadingsCommandHandler(
             .Meters.AsNoTracking()
             .Where(meter => meter.PropertyId == request.PropertyId && meterIds.Contains(meter.Id))
             .ToDictionaryAsync(meter => meter.Id, cancellationToken);
-        var recordedBefore = await context
-            .MeterReadings.AsNoTracking()
-            .Where(reading =>
-                reading.BillingPeriodId == period.Id
-                && reading.Context == ReadingContext.Periodic
-                && reading.Status == ReadingStatus.Official
-                && meterIds.Contains(reading.MeterId)
-            )
-            .Select(reading => reading.MeterId)
-            .ToListAsync(cancellationToken);
-        var taken = new HashSet<Guid>(recordedBefore);
-        var openings = await context
-            .MeterReadings.AsNoTracking()
-            .Where(reading =>
-                meterIds.Contains(reading.MeterId)
-                && (
-                    reading.Context == ReadingContext.Initial
-                    || reading.Context == ReadingContext.ReplacementIn
+        var official = (
+            await context
+                .MeterReadings.AsNoTracking()
+                .Where(reading =>
+                    meterIds.Contains(reading.MeterId) && reading.Status == ReadingStatus.Official
                 )
-            )
-            .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken)
+        ).ToLookup(reading => reading.MeterId);
         var seen = new HashSet<Guid>();
         var recorded = new List<RecordedReadingDto>();
         var rejected = new List<RejectedReadingDto>();
 
         foreach (var row in request.Readings)
         {
-            if (!seen.Add(row.MeterId))
+            var own = official[row.MeterId].ToList();
+            var (previous, next) = ReadingChecks.Neighbours(own, row.ReadingDate);
+            var rejection = Check(row, period, today, meters, own, previous, next, seen);
+            if (rejection is { } reason)
             {
-                rejected.Add(
-                    new(
-                        row.MeterId,
-                        ReadingRejection.RepeatedInRequest,
-                        BillingMessages.MeterRepeatedInRequest
-                    )
-                );
-                continue;
-            }
-            if (!meters.TryGetValue(row.MeterId, out var meter))
-            {
-                rejected.Add(
-                    new(
-                        row.MeterId,
-                        ReadingRejection.MeterNotFound,
-                        BillingMessages.MeterNotFoundInRequest
-                    )
-                );
-                continue;
-            }
-            if (meter.Status != MeterStatus.Active)
-            {
-                rejected.Add(
-                    new(
-                        row.MeterId,
-                        ReadingRejection.MeterNotActive,
-                        BillingMessages.MeterNotActive
-                    )
-                );
-                continue;
-            }
-            if (!ChargeCalculator.ServesPeriod(period, row.MeterId, openings))
-            {
-                rejected.Add(
-                    new(
-                        row.MeterId,
-                        ReadingRejection.MeterNotInPeriod,
-                        BillingMessages.MeterNotInPeriod
-                    )
-                );
-                continue;
-            }
-            if (taken.Contains(row.MeterId))
-            {
-                rejected.Add(
-                    new(
-                        row.MeterId,
-                        ReadingRejection.AlreadyRecorded,
-                        BillingMessages.ReadingAlreadyRecorded
-                    )
-                );
-                continue;
-            }
-            if (!period.AcceptsPeriodicDate(row.ReadingDate) || row.ReadingDate > today)
-            {
-                rejected.Add(
-                    new(
-                        row.MeterId,
-                        ReadingRejection.DateInvalid,
-                        ReadingChecks.OutsideWindow(period)
-                    )
-                );
-                continue;
-            }
-            var (previous, next) = await context.MeterReadings.NeighboursAsync(
-                row.MeterId,
-                row.ReadingDate,
-                null,
-                cancellationToken
-            );
-            if (ReadingChecks.Problem(row.ReadingDate, row.Value, previous, next) is { } problem)
-            {
-                rejected.Add(
-                    new(
-                        row.MeterId,
-                        problem.Field == ReadingFields.ReadingDate
-                            ? ReadingRejection.DateInvalid
-                            : ReadingRejection.ValueInvalid,
-                        problem.Message
-                    )
-                );
+                rejected.Add(new(row.MeterId, reason.Code, reason.Message));
                 continue;
             }
             var reading = MeterReading.RecordPeriodic(
@@ -179,5 +89,57 @@ public sealed class RecordPeriodicReadingsCommandHandler(
             await context.SaveChangesAsync(cancellationToken);
         }
         return Result<PeriodicReadingsResultDto>.Success(new(recorded, rejected));
+    }
+
+    /// <summary>The first reason the row cannot be saved, as a stable code and a message; null when it can.</summary>
+    private static (string Code, string Message)? Check(
+        PeriodicReadingInput row,
+        BillingPeriod period,
+        DateOnly today,
+        IReadOnlyDictionary<Guid, Meter> meters,
+        IReadOnlyList<MeterReading> official,
+        MeterReading? previous,
+        MeterReading? next,
+        HashSet<Guid> seen
+    )
+    {
+        if (!seen.Add(row.MeterId))
+        {
+            return (ReadingRejection.RepeatedInRequest, BillingMessages.MeterRepeatedInRequest);
+        }
+        if (!meters.TryGetValue(row.MeterId, out var meter))
+        {
+            return (ReadingRejection.MeterNotFound, BillingMessages.MeterNotFoundInRequest);
+        }
+        if (meter.Status != MeterStatus.Active)
+        {
+            return (ReadingRejection.MeterNotActive, BillingMessages.MeterNotActive);
+        }
+        if (!ChargeCalculator.ServesPeriod(period, row.MeterId, official))
+        {
+            return (ReadingRejection.MeterNotInPeriod, BillingMessages.MeterNotInPeriod);
+        }
+        if (
+            official.Any(reading =>
+                reading.Context == ReadingContext.Periodic && reading.BillingPeriodId == period.Id
+            )
+        )
+        {
+            return (ReadingRejection.AlreadyRecorded, BillingMessages.ReadingAlreadyRecorded);
+        }
+        if (!period.AcceptsPeriodicDate(row.ReadingDate) || row.ReadingDate > today)
+        {
+            return (ReadingRejection.DateInvalid, ReadingChecks.OutsideWindow(period));
+        }
+        if (ReadingChecks.Problem(row.ReadingDate, row.Value, previous, next) is { } problem)
+        {
+            return (
+                problem.Field == ReadingFields.ReadingDate
+                    ? ReadingRejection.DateInvalid
+                    : ReadingRejection.ValueInvalid,
+                problem.Message
+            );
+        }
+        return null;
     }
 }

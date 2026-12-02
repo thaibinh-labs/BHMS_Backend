@@ -65,31 +65,41 @@ internal static class ReadingChecks
     /// The official readings of a Meter just before and just after a date, leaving one reading
     /// out when it is being corrected. Values never fall, so the value breaks a tie on one day.
     /// </summary>
+    internal static (MeterReading? Previous, MeterReading? Next) Neighbours(
+        IEnumerable<MeterReading> official,
+        DateOnly date,
+        Guid? exclude = null
+    )
+    {
+        var others = official.Where(reading => reading.Id != exclude).ToList();
+        var previous = others
+            .Where(reading => reading.ReadingDate <= date)
+            .OrderByDescending(reading => reading.ReadingDate)
+            .ThenByDescending(reading => reading.Value)
+            .FirstOrDefault();
+        var next = others
+            .Where(reading => reading.ReadingDate > date)
+            .OrderBy(reading => reading.ReadingDate)
+            .ThenBy(reading => reading.Value)
+            .FirstOrDefault();
+        return (previous, next);
+    }
+
     internal static async Task<(MeterReading? Previous, MeterReading? Next)> NeighboursAsync(
         this IQueryable<MeterReading> readings,
         Guid meterId,
         DateOnly date,
         Guid? exclude,
         CancellationToken cancellationToken
-    )
-    {
-        var official = readings
-            .AsNoTracking()
-            .Where(reading =>
-                reading.MeterId == meterId
-                && reading.Status == ReadingStatus.Official
-                && reading.Id != exclude
-            );
-        var previous = await official
-            .Where(reading => reading.ReadingDate <= date)
-            .OrderByDescending(reading => reading.ReadingDate)
-            .ThenByDescending(reading => reading.Value)
-            .FirstOrDefaultAsync(cancellationToken);
-        var next = await official
-            .Where(reading => reading.ReadingDate > date)
-            .OrderBy(reading => reading.ReadingDate)
-            .ThenBy(reading => reading.Value)
-            .FirstOrDefaultAsync(cancellationToken);
-        return (previous, next);
-    }
+    ) =>
+        Neighbours(
+            await readings
+                .AsNoTracking()
+                .Where(reading =>
+                    reading.MeterId == meterId && reading.Status == ReadingStatus.Official
+                )
+                .ToListAsync(cancellationToken),
+            date,
+            exclude
+        );
 }
