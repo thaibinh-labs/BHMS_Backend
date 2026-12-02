@@ -1,7 +1,18 @@
 using System.Net;
 using System.Text.Json;
+using BHMS_Backend.Application.Billing.Charges.Commands.FinalizeBillingPeriod;
+using BHMS_Backend.Application.Billing.Charges.Commands.FinalizeContractCharges;
+using BHMS_Backend.Application.Billing.Charges.Commands.RecordServiceUsage;
+using BHMS_Backend.Application.Billing.Readings.Commands.CorrectMeterReading;
+using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.FunctionalTests.Contracts;
 using BHMS_Backend.Application.FunctionalTests.Properties;
+using BHMS_Backend.Domain.Billing;
+using BHMS_Backend.Infrastructure.Data;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static BHMS_Backend.Application.FunctionalTests.Billing.BillingTestSupport;
 using static BHMS_Backend.Application.FunctionalTests.Tenants.TenantTestSupport;
 
@@ -397,29 +408,7 @@ public sealed class ChargeTests : TestBase
     {
         var arranged = await ArrangeAsync("CHG-END");
         var setup = arranged.Setup;
-        using (
-            var closed = await ContractFlow.SendAsync(
-                setup.Manager,
-                HttpMethod.Post,
-                setup,
-                $"/{arranged.ContractId:D}/close",
-                new
-                {
-                    actualEndDate = s_lastStart.AddDays(10),
-                    roomTarget = "available",
-                    reason = "Trả phòng sớm",
-                    version = await ContractFlow.CurrentVersionAsync(
-                        setup.Manager,
-                        setup,
-                        arranged.ContractId
-                    ),
-                    readings = new[] { new { meterId = arranged.Meter, value = 120 } },
-                }
-            )
-        )
-        {
-            closed.StatusCode.ShouldBe(HttpStatusCode.OK, await closed.Content.ReadAsStringAsync());
-        }
+        await CloseEarlyAsync(arranged);
 
         using (
             var contract = await HierarchyTestSupport.SendAsync(
@@ -449,6 +438,152 @@ public sealed class ChargeTests : TestBase
         }
         (await FinalizedAsync(arranged)).Length.ShouldBe(before);
     }
+
+    [Test]
+    public async Task ACorrectionAndThePeriodFinalizationShouldNotBothCommit()
+    {
+        var arranged = await ArrangeAsync("CHG-RACE-READ");
+        await RecordReadingAsync(arranged, 145);
+        var readingId = ChargeOf(await ChargesAsync(arranged), "DIEN")
+            .GetProperty("segments")[0]
+            .GetProperty("toReadingId")
+            .GetGuid();
+        var version = await PeriodVersionAsync(arranged);
+        var propertyId = arranged.Setup.Property.Id;
+
+        var gate = new HierarchyConcurrencyTests.SaveGate();
+        var outcomes = await Task.WhenAll(
+                SendTogetherAsync(
+                    new FinalizeBillingPeriodCommand(propertyId, arranged.PeriodId, version),
+                    gate,
+                    "CHG-RACE-READ-mgr@local"
+                ),
+                SendTogetherAsync(
+                    new CorrectMeterReadingCommand(
+                        propertyId,
+                        readingId,
+                        s_lastEnd,
+                        160,
+                        "Đọc nhầm số"
+                    ),
+                    gate,
+                    "CHG-RACE-READ-mgr@local"
+                )
+            )
+            .WaitAsync(TimeSpan.FromSeconds(30));
+
+        outcomes.Count(kind => kind is null).ShouldBe(1);
+        outcomes.Single(kind => kind is not null).ShouldBe(ApplicationErrorKind.Concurrency);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var finalized = await db.BillingPeriods.AnyAsync(period =>
+            period.Id == arranged.PeriodId && period.Status == BillingPeriodStatus.Finalized
+        );
+        var official = await db
+            .MeterReadings.Where(reading =>
+                reading.BillingPeriodId == arranged.PeriodId
+                && reading.Status == ReadingStatus.Official
+            )
+            .SingleAsync();
+        // The one that lost leaves no trace: a finalized period keeps the reading it charged.
+        (await db.FinalizedCharges.CountAsync()).ShouldBe(finalized ? 3 : 0);
+        official.Value.ShouldBe(finalized ? 145 : 160);
+    }
+
+    [Test]
+    public async Task AUsageAndTheContractFinalizationShouldNotBothCommit()
+    {
+        var arranged = await ArrangeAsync("CHG-RACE-USE");
+        await CloseEarlyAsync(arranged);
+        var propertyId = arranged.Setup.Property.Id;
+
+        var gate = new HierarchyConcurrencyTests.SaveGate();
+        var outcomes = await Task.WhenAll(
+                SendTogetherAsync(
+                    new RecordServiceUsageCommand(
+                        propertyId,
+                        arranged.PeriodId,
+                        arranged.ContractId,
+                        arranged.Laundry,
+                        3
+                    ),
+                    gate,
+                    "CHG-RACE-USE-mgr@local"
+                ),
+                SendTogetherAsync(
+                    new FinalizeContractChargesCommand(
+                        propertyId,
+                        arranged.PeriodId,
+                        arranged.ContractId
+                    ),
+                    gate,
+                    "CHG-RACE-USE-mgr@local"
+                )
+            )
+            .WaitAsync(TimeSpan.FromSeconds(30));
+
+        outcomes.Count(kind => kind is null).ShouldBe(1);
+        outcomes.Single(kind => kind is not null).ShouldBe(ApplicationErrorKind.Concurrency);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var finalized = await db.ContractChargeFinalizations.AnyAsync();
+        var usages = await db.ServiceUsages.CountAsync();
+        // A finalized Contract never gains a usage afterwards, and a recorded usage is never skipped.
+        usages.ShouldBe(finalized ? 0 : 1);
+    }
+
+    /// <summary>Sends a command whose save waits for the other command's save, so both read the same state.</summary>
+    private static async Task<ApplicationErrorKind?> SendTogetherAsync<T>(
+        IRequest<Result<T>> command,
+        HierarchyConcurrencyTests.SaveGate gate,
+        string manager
+    )
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        ((TestCurrentUser)scope.ServiceProvider.GetRequiredService<IUser>()).OverrideId = (
+            await db.Users.SingleAsync(user => user.UserName == manager)
+        ).Id;
+        using var context = TestDbContext.Use(inner => new HierarchyConcurrencyTests.PausingContext(
+            inner,
+            gate
+        ));
+        var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(command);
+        return result.IsFailure ? result.Error.Kind : null;
+    }
+
+    /// <summary>Closes the Contract ten days into the month, handing the Meter back at 120.</summary>
+    private static async Task CloseEarlyAsync(Arranged arranged)
+    {
+        var setup = arranged.Setup;
+        using var closed = await ContractFlow.SendAsync(
+            setup.Manager,
+            HttpMethod.Post,
+            setup,
+            $"/{arranged.ContractId:D}/close",
+            new
+            {
+                actualEndDate = s_lastStart.AddDays(10),
+                roomTarget = "available",
+                reason = "Trả phòng sớm",
+                version = await ContractFlow.CurrentVersionAsync(
+                    setup.Manager,
+                    setup,
+                    arranged.ContractId
+                ),
+                readings = new[] { new { meterId = arranged.Meter, value = 120 } },
+            }
+        );
+        closed.StatusCode.ShouldBe(HttpStatusCode.OK, await closed.Content.ReadAsStringAsync());
+    }
+
+    private static Task<HttpResponseMessage> FinalizeContractAsync(Arranged arranged) =>
+        HierarchyTestSupport.SendAsync(
+            arranged.Setup.Manager,
+            HttpMethod.Post,
+            $"{Period(arranged)}/contracts/{arranged.ContractId:D}/finalize",
+            new { }
+        );
 
     private static async Task<Guid> ServiceIdAsync(Arranged arranged, string code)
     {
