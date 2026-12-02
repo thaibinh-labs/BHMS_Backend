@@ -51,7 +51,7 @@ internal sealed class ServiceConfiguration : IEntityTypeConfiguration<ServiceDef
             .HasIndex(service => new { service.PropertyId, service.NormalizedCode })
             .IsUnique()
             .HasDatabaseName(ServiceConstraintNames.CodeUnique);
-        // One electricity and one water service per Property (DEC-091).
+        // One electricity and one water service per Property.
         builder
             .HasIndex(service => new { service.PropertyId, service.Category })
             .IsUnique()

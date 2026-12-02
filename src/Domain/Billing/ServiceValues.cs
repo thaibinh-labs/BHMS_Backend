@@ -16,7 +16,7 @@ public enum ChargeTiming
     Arrears,
 }
 
-/// <summary>The P1 ways a service is charged (DEC-091).</summary>
+/// <summary>The ways a service is charged.</summary>
 public enum CalculationMethod
 {
     /// <summary>Room Meter consumption times a fixed unit price.</summary>
@@ -104,7 +104,7 @@ public static class ServiceValues
 
     /// <summary>
     /// Whether a service of this category may be charged this way: meters for electricity and
-    /// water, recorded quantities for other services (DEC-091).
+    /// water, recorded quantities for other services.
     /// </summary>
     public static bool Allows(this ServiceCategory category, CalculationMethod method) =>
         method switch
@@ -114,7 +114,7 @@ public static class ServiceValues
             _ => true,
         };
 
-    /// <summary>Only fixed amounts can be billed ahead (DEC-089).</summary>
+    /// <summary>Only fixed amounts can be billed ahead.</summary>
     public static bool Allows(this ChargeTiming timing, CalculationMethod method) =>
         timing is ChargeTiming.Arrears
         || method

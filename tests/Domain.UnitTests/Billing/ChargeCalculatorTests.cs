@@ -390,11 +390,11 @@ public sealed class ChargeCalculatorTests
             CalculationMethod.FixedPerPerson,
             fixedAmount: 50_000
         );
-        // AC-MG05-007: a move-in on 16 November charges 15 of 30 days.
+        // A move-in on 16 November charges 15 of 30 days.
         var movedIn = Contract(new DateOnly(2026, 11, 16));
         Calculate(s_november, movedIn, perRoom).Lines.Single().Amount.ShouldBe(50_000);
         Calculate(s_december, movedIn, perRoom).Lines.Single().Amount.ShouldBe(100_000);
-        // AC-MG05-008: the end on 21 December charges 20 of 31 days.
+        // The end on 21 December charges 20 of 31 days.
         var leaving = Contract(new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 21));
         Calculate(s_december, leaving, perRoom).Lines.Single().Amount.ShouldBe(64_516);
 

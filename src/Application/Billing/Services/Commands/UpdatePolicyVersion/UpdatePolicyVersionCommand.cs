@@ -5,7 +5,7 @@ using BHMS_Backend.Application.Common.Security;
 
 namespace BHMS_Backend.Application.Billing.Services.Commands.UpdatePolicyVersion;
 
-/// <summary>Changes a draft or active price version. Changing an active one needs a reason. A version a finalized charge or an issued line uses never changes (DEC-088).</summary>
+/// <summary>Changes a draft or active price version. Changing an active one needs a reason. A version a finalized charge or an issued line uses never changes.</summary>
 [Audited(AuditAction.UpdatePolicyVersion)]
 [Authorize(Capabilities.BillingManage, AuthorizationScope.Property)]
 public sealed record UpdatePolicyVersionCommand(

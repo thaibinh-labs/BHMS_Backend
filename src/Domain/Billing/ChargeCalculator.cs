@@ -77,7 +77,7 @@ public sealed record ChargeResult(
 /// <summary>
 /// Computes the arrears charges of one Contract in one period. Pure: the preview, the Contract
 /// finalization and the period finalization all call it, so the screen and the stored result
-/// never differ (DEC-088, DEC-089, DEC-091).
+/// never differ.
 /// </summary>
 public static class ChargeCalculator
 {
@@ -223,8 +223,8 @@ public static class ChargeCalculator
 
     /// <summary>
     /// The chargeable days in the period as <c>[start, end)</c>: from the later of the period
-    /// start and the charge start, to the earlier of the day after the period and the actual end
-    /// (DEC-089). Null when there is none.
+    /// start and the charge start, to the earlier of the day after the period and the actual end.
+    /// Null when there is none.
     /// </summary>
     public static (DateOnly Start, DateOnly End)? ChargeableWindow(
         BillingPeriod period,
@@ -246,7 +246,7 @@ public static class ChargeCalculator
 
     /// <summary>
     /// Whether a Meter was installed by the end of the period: its opening reading, the initial
-    /// one or the one a replacement put in, is dated no later than the period end (DEC-093). A
+    /// one or the one a replacement put in, is dated no later than the period end. A
     /// Meter installed later is not part of the period at all.
     /// </summary>
     public static bool ServesPeriod(
@@ -272,7 +272,7 @@ public static class ChargeCalculator
 
     /// <summary>
     /// The position a reading stands for: a periodic reading for the start of the day after its
-    /// period, any other reading for the start of its own day (DEC-088).
+    /// period, any other reading for the start of its own day.
     /// </summary>
     public static DateOnly Position(
         MeterReading reading,
@@ -346,7 +346,7 @@ public static class ChargeCalculator
                 .ThenBy(point => point.Reading.Value)
                 .ToList();
             // The opening reading is the last one at or before the stay starts; the Meter's
-            // initial reading opens it when the Meter came later (DEC-092).
+            // initial reading opens it when the Meter came later.
             var opening = ordered.LastOrDefault(point => point.At <= stayStart);
             var points = ordered
                 .Where(point => point.At > stayStart && point.At <= stayEnd)

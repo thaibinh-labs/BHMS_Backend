@@ -6,7 +6,7 @@ using BHMS_Backend.Application.Common.Security;
 namespace BHMS_Backend.Application.Billing.Services.Commands.CreateService;
 
 /// <summary>
-/// Creates a service with its default price series (DEC-091), and with its first price already
+/// Creates a service with its default price series, and with its first price already
 /// applying when one is given. Electricity and water exist at most once per Property.
 /// </summary>
 [Audited(AuditAction.CreateService)]

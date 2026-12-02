@@ -2,8 +2,7 @@ namespace BHMS_Backend.Domain.Billing;
 
 /// <summary>
 /// The quantity of a <c>quantity</c> service a Contract used in a period. A wrong one is
-/// superseded by a new record with a reason, never edited; a missing one counts as zero
-/// (DEC-088).
+/// superseded by a new record with a reason, never edited; a missing one counts as zero.
 /// </summary>
 public sealed class ServiceUsage : BaseAuditableEntity
 {

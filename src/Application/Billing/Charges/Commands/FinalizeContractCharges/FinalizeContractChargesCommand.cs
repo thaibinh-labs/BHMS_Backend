@@ -7,7 +7,7 @@ namespace BHMS_Backend.Application.Billing.Charges.Commands.FinalizeContractChar
 
 /// <summary>
 /// Finalizes the charges of a Contract that ended in or before the period, before the whole
-/// period is finalized, so its settlement can be invoiced at once (DEC-088). The period
+/// period is finalized, so its settlement can be invoiced at once. The period
 /// finalization then skips it.
 /// </summary>
 [Audited(AuditAction.FinalizeContractCharges)]

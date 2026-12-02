@@ -45,7 +45,7 @@ internal static class BillingPeriodQueries
 
     /// <summary>
     /// Active Meters that need a periodic reading in the period: those of a Room where a
-    /// Contract still there at the end uses <c>metered_room</c> for that utility (DEC-092).
+    /// Contract still there at the end uses <c>metered_room</c> for that utility.
     /// </summary>
     internal static async Task<HashSet<Guid>> RequiredMeterIdsAsync(
         this IApplicationDbContext context,

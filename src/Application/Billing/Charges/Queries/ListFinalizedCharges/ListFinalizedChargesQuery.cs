@@ -13,8 +13,8 @@ public sealed record FinalizedChargeDto(
 );
 
 /// <summary>
-/// The finalized arrears charges of a Contract or a period, the source invoicing reads
-/// (REQ-CHARGE-006). At least one of the two filters is given.
+/// The finalized arrears charges of a Contract or a period, the source invoicing reads.
+/// At least one of the two filters is given.
 /// </summary>
 [Authorize(Capabilities.BillingRead, AuthorizationScope.Property)]
 public sealed record ListFinalizedChargesQuery(

@@ -83,7 +83,7 @@ public sealed class BillingPeriod : BaseAuditableEntity, IVersioned
         return New(PropertyId, start);
     }
 
-    /// <summary>Whether the period is over, so it may be finalized (DEC-092).</summary>
+    /// <summary>Whether the period is over, so it may be finalized.</summary>
     public bool HasEnded(DateOnly today) => today > EndDate;
 
     /// <summary>Locks the period once every charge is final; it never reopens.</summary>

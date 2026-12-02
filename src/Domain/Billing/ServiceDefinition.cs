@@ -21,7 +21,7 @@ public sealed class ServiceDefinition : BaseAuditableEntity, IVersioned
 
     public static bool IsValidName(string? value) => TextRules.IsRequired(value, NameMaxLength);
 
-    /// <summary>Creates the service with its default policy series (DEC-091).</summary>
+    /// <summary>Creates the service with its default policy series.</summary>
     public static (ServiceDefinition Service, ServicePolicySeries DefaultSeries) Create(
         Guid propertyId,
         string code,

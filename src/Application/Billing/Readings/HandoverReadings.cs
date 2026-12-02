@@ -21,7 +21,7 @@ public sealed record HandoverMeterDto(
 );
 
 /// <summary>
-/// The Meter readings a Contract records when its Occupants move in or out (MG-03 section 15.1).
+/// The Meter readings a Contract records when its Occupants move in or out.
 /// A move-in and a move-out both need every active Meter of the Room. A Room without Meters
 /// needs none.
 /// </summary>

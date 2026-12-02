@@ -8,7 +8,7 @@ namespace BHMS_Backend.Application.Billing.Assignments.Commands.SetContractServi
 /// <summary>
 /// Changes what a Contract uses for a service from a month on: another series of the service,
 /// <c>not_applicable</c>, or <c>default</c>. Every change is a new record with its reason; the
-/// earlier ones stay as history (DEC-091).
+/// earlier ones stay as history.
 /// </summary>
 [Audited(AuditAction.AssignContractService)]
 [Authorize(Capabilities.BillingManage, AuthorizationScope.Property)]

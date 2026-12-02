@@ -54,7 +54,7 @@ internal sealed class FinalizedChargeConfiguration : IEntityTypeConfiguration<Fi
             .HasMaxLength(32)
             .IsRequired();
         builder.Property(charge => charge.Breakdown).HasColumnType("jsonb").IsRequired();
-        // One finalized charge per Contract, service and period (REQ-CHARGE-005).
+        // One finalized charge per Contract, service and period.
         builder
             .HasIndex(charge => new
             {

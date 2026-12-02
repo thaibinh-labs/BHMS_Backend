@@ -55,7 +55,7 @@ public sealed class ChargeInputs
 
     /// <summary>
     /// The active Meters whose periodic reading the period needs: those of a Room where a
-    /// Contract still there at the end uses <c>metered_room</c> for that utility (DEC-092).
+    /// Contract still there at the end uses <c>metered_room</c> for that utility.
     /// </summary>
     public HashSet<Guid> RequiredMeterIds() =>
         [
@@ -164,7 +164,7 @@ public sealed class ChargeInputs
                         );
                         return (service, assignment, chosen, version);
                     })
-                    // Prepaid amounts are billed with the rent (DEC-089), not here.
+                    // Prepaid amounts are billed with the rent, not here.
                     .Where(pick => pick.chosen?.Timing != ChargeTiming.Prepaid)
                     .Select(pick => new ChargePolicy(
                         pick.service.Id,

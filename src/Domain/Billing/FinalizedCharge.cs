@@ -2,7 +2,7 @@ namespace BHMS_Backend.Domain.Billing;
 
 /// <summary>
 /// An arrears charge that is final: never edited or deleted, and the only source invoicing
-/// reads (REQ-CHARGE-006). It keeps the version and the breakdown it was computed from.
+/// reads. It keeps the version and the breakdown it was computed from.
 /// </summary>
 public sealed class FinalizedCharge : BaseAuditableEntity
 {

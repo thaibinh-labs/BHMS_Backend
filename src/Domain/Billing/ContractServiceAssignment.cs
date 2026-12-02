@@ -16,7 +16,7 @@ public enum AssignmentChoice
 /// <summary>
 /// One change of the series a Contract uses for a service, from a month on. Records are never
 /// edited or deleted, so the history stays; for a month the latest record that has started wins,
-/// and a Contract without one uses the default series (DEC-088, DEC-091).
+/// and a Contract without one uses the default series.
 /// </summary>
 public sealed class ContractServiceAssignment : BaseAuditableEntity
 {

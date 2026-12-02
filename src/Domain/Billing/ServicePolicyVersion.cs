@@ -5,7 +5,7 @@ namespace BHMS_Backend.Domain.Billing;
 /// <summary>
 /// The price of a series from a start month on, with no end: a period uses the active version
 /// with the latest start not after it. Draft and active versions stay editable until a finalized
-/// charge or an issued prepaid line uses them (DEC-088); an active unused one can be cancelled.
+/// charge or an issued prepaid line uses them; an active unused one can be cancelled.
 /// </summary>
 public sealed class ServicePolicyVersion : BaseAuditableEntity, IVersioned
 {

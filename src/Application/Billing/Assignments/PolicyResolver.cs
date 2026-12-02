@@ -37,7 +37,7 @@ public sealed record ContractServicesDto(
 /// <summary>
 /// Picks the series and version a Contract uses for a service in a month: the latest assignment
 /// that has started, else the default series; then the active version of that series with the
-/// latest start month not after the month (REQ-SERVICE-003, DEC-088).
+/// latest start month not after the month.
 /// </summary>
 public static class PolicyResolver
 {

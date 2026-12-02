@@ -169,7 +169,7 @@ public sealed class HandoverReadingTests : TestBase
                 .Select(meter => meter.GetProperty("meterId").GetGuid())
                 .ShouldBe([roomMeter, water], ignoreOrder: true);
         }
-        // AC-MG04-009: a missing reading refuses the closure and changes nothing.
+        // A missing reading refuses the closure and changes nothing.
         using (var missing = await CloseAsync(setup, pending.ContractId, Values((roomMeter, 150))))
         {
             await ProblemAsync(missing, HttpStatusCode.BadRequest, "validation_failed");
