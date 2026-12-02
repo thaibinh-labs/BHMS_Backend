@@ -23,8 +23,8 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     NormalizedSerial = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
                     Note = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     Utility = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    Kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                     Status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    RoomId = table.Column<Guid>(type: "uuid", nullable: false),
                     ReplacesMeterId = table.Column<Guid>(type: "uuid", nullable: true),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     Created = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
@@ -36,7 +36,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                 {
                     table.PrimaryKey("PK_Meters", x => x.Id);
                     table.CheckConstraint("CK_Meters_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0");
-                    table.CheckConstraint("CK_Meters_Kind", "\"Kind\" IN ('room', 'master')");
                     table.CheckConstraint("CK_Meters_Status", "\"Status\" IN ('active', 'inactive', 'replaced')");
                     table.CheckConstraint("CK_Meters_Utility", "\"Utility\" IN ('electricity', 'water')");
                     table.ForeignKey(
@@ -49,6 +48,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         name: "FK_Meters_Properties_PropertyId",
                         column: x => x.PropertyId,
                         principalTable: "Properties",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Meters_Rooms_RoomId",
+                        column: x => x.RoomId,
+                        principalTable: "Rooms",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -82,44 +87,10 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
-            migrationBuilder.CreateTable(
-                name: "MeterRooms",
-                columns: table => new
-                {
-                    MeterId = table.Column<Guid>(type: "uuid", nullable: false),
-                    RoomId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Utility = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    Kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MeterRooms", x => new { x.MeterId, x.RoomId });
-                    table.ForeignKey(
-                        name: "FK_MeterRooms_Meters_MeterId",
-                        column: x => x.MeterId,
-                        principalTable: "Meters",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_MeterRooms_Rooms_RoomId",
-                        column: x => x.RoomId,
-                        principalTable: "Rooms",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_MeterReadings_MeterId_Status_ReadingDate",
                 table: "MeterReadings",
                 columns: new[] { "MeterId", "Status", "ReadingDate" });
-
-            migrationBuilder.CreateIndex(
-                name: "UX_MeterRooms_RoomId_Utility_Kind_Active",
-                table: "MeterRooms",
-                columns: new[] { "RoomId", "Utility", "Kind" },
-                unique: true,
-                filter: "\"IsActive\"");
 
             migrationBuilder.CreateIndex(
                 name: "UX_Meters_PropertyId_NormalizedCode",
@@ -135,6 +106,13 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                 filter: "\"Status\" = 'active' AND \"NormalizedSerial\" IS NOT NULL");
 
             migrationBuilder.CreateIndex(
+                name: "UX_Meters_RoomId_Utility_Active",
+                table: "Meters",
+                columns: new[] { "RoomId", "Utility" },
+                unique: true,
+                filter: "\"Status\" = 'active'");
+
+            migrationBuilder.CreateIndex(
                 name: "UX_Meters_ReplacesMeterId",
                 table: "Meters",
                 column: "ReplacesMeterId",
@@ -146,9 +124,6 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
         {
             migrationBuilder.DropTable(
                 name: "MeterReadings");
-
-            migrationBuilder.DropTable(
-                name: "MeterRooms");
 
             migrationBuilder.DropTable(
                 name: "Meters");
