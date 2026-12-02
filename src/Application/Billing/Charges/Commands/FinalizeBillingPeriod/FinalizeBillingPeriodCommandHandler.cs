@@ -12,8 +12,7 @@ namespace BHMS_Backend.Application.Billing.Charges.Commands.FinalizeBillingPerio
 public sealed class FinalizeBillingPeriodCommandHandler(
     IApplicationDbContext context,
     IAuditScope audit,
-    TimeProvider timeProvider,
-    ISender sender
+    TimeProvider timeProvider
 ) : IRequestHandler<FinalizeBillingPeriodCommand, Result<PeriodChargesDto>>
 {
     public async Task<Result<PeriodChargesDto>> Handle(
@@ -78,9 +77,8 @@ public sealed class FinalizeBillingPeriodCommandHandler(
         context.SetOriginalVersion(period, request.Version);
         audit.Change([BillingPeriodAuditDefinitions.ChargeCount.Change(null, count)]);
         await context.SaveChangesAsync(cancellationToken);
-        return await sender.Send(
-            new Queries.GetPeriodCharges.GetPeriodChargesQuery(request.PropertyId, period.Id),
-            cancellationToken
+        return Result<PeriodChargesDto>.Success(
+            await PeriodChargesBuilder.BuildAsync(context, inputs, cancellationToken)
         );
     }
 }

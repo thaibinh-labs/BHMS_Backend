@@ -93,6 +93,7 @@ public static class ChargeCalculator
     {
         var lines = new List<ChargeLine>();
         var blockers = new List<ChargeBlocker>();
+        var readingsByMeter = readings.ToLookup(reading => reading.MeterId);
         var window = ChargeableWindow(period, contract);
         var daysInMonth = DateTime.DaysInMonth(period.StartDate.Year, period.StartDate.Month);
         foreach (var policy in policies.Where(policy => !policy.NotApplicable))
@@ -188,7 +189,14 @@ public static class ChargeCalculator
                     );
                     break;
                 case CalculationMethod.MeteredRoom:
-                    var metered = Metered(period, contract, policy, meters, readings, periods);
+                    var metered = Metered(
+                        period,
+                        contract,
+                        policy,
+                        meters,
+                        readingsByMeter,
+                        periods
+                    );
                     if (metered.Blocker is { } code)
                     {
                         blockers.Add(
@@ -292,7 +300,7 @@ public static class ChargeCalculator
         ChargeContract contract,
         ChargePolicy policy,
         IReadOnlyList<Meter> meters,
-        IReadOnlyList<MeterReading> readings,
+        ILookup<Guid, MeterReading> readings,
         IReadOnlyDictionary<Guid, BillingPeriod> periods
     )
     {
@@ -301,7 +309,7 @@ public static class ChargeCalculator
             .Where(meter =>
                 meter.RoomId == contract.RoomId
                 && meter.Utility == utility
-                && ServesPeriod(period, meter.Id, readings)
+                && ServesPeriod(period, meter.Id, readings[meter.Id])
             )
             .ToList();
         if (contract.MovedInOn is not { } movedIn)
@@ -319,12 +327,12 @@ public static class ChargeCalculator
             PresentAtEnd(period, contract)
             && roomMeters.Any(meter =>
                 meter.Status == MeterStatus.Active
-                && !readings.Any(reading =>
-                    reading.MeterId == meter.Id
-                    && reading.Context == ReadingContext.Periodic
-                    && reading.BillingPeriodId == period.Id
-                    && reading.Status == ReadingStatus.Official
-                )
+                && !readings[meter.Id]
+                    .Any(reading =>
+                        reading.Context == ReadingContext.Periodic
+                        && reading.BillingPeriodId == period.Id
+                        && reading.Status == ReadingStatus.Official
+                    )
             )
         )
         {
@@ -333,10 +341,8 @@ public static class ChargeCalculator
         var segments = new List<ChargeSegment>();
         foreach (var meter in roomMeters)
         {
-            var ordered = readings
-                .Where(reading =>
-                    reading.MeterId == meter.Id && reading.Status == ReadingStatus.Official
-                )
+            var ordered = readings[meter.Id]
+                .Where(reading => reading.Status == ReadingStatus.Official)
                 .Select(reading => (Reading: reading, At: Position(reading, periods)))
                 .OrderBy(point => point.At)
                 // On one day a move-out closes the index before a move-in opens it.

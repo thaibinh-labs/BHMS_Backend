@@ -9,8 +9,7 @@ namespace BHMS_Backend.Application.Billing.Charges.Commands.FinalizeContractChar
 
 public sealed class FinalizeContractChargesCommandHandler(
     IApplicationDbContext context,
-    IAuditScope audit,
-    ISender sender
+    IAuditScope audit
 ) : IRequestHandler<FinalizeContractChargesCommand, Result<PeriodChargesDto>>
 {
     public async Task<Result<PeriodChargesDto>> Handle(
@@ -63,9 +62,8 @@ public sealed class FinalizeContractChargesCommandHandler(
         var count = ChargeFinalizer.Store(context, inputs, [(subject, result)]);
         audit.Change([BillingPeriodAuditDefinitions.ChargeCount.Change(null, count)]);
         await context.SaveChangesAsync(cancellationToken);
-        return await sender.Send(
-            new Queries.GetPeriodCharges.GetPeriodChargesQuery(request.PropertyId, period.Id),
-            cancellationToken
+        return Result<PeriodChargesDto>.Success(
+            await PeriodChargesBuilder.BuildAsync(context, inputs, cancellationToken)
         );
     }
 }

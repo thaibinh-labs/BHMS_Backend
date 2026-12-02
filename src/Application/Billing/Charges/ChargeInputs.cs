@@ -34,7 +34,10 @@ public sealed class ChargeInputs
         Meters = meters;
         Readings = readings;
         Periods = periods;
+        _readingsByMeter = readings.ToLookup(reading => reading.MeterId);
     }
+
+    private readonly ILookup<Guid, MeterReading> _readingsByMeter;
 
     public BillingPeriod Period { get; }
     public IReadOnlyList<ChargeSubject> Subjects { get; }
@@ -72,7 +75,11 @@ public sealed class ChargeInputs
                                 meter.Status == MeterStatus.Active
                                 && meter.RoomId == subject.Contract.RoomId
                                 && meter.Utility == policy.Category.ToUtility()
-                                && ChargeCalculator.ServesPeriod(Period, meter.Id, Readings)
+                                && ChargeCalculator.ServesPeriod(
+                                    Period,
+                                    meter.Id,
+                                    _readingsByMeter[meter.Id]
+                                )
                             )
                         )
                 )
@@ -125,15 +132,18 @@ public sealed class ChargeInputs
                 usage.BillingPeriodId == period.Id && usage.Status == ReadingStatus.Official
             )
             .ToListAsync(cancellationToken);
+        var roomIds = contracts.Select(contract => contract.RoomId).Distinct().ToArray();
         var meters = await context
             .Meters.AsNoTracking()
-            .Where(meter => meter.PropertyId == propertyId)
+            .Where(meter => meter.PropertyId == propertyId && roomIds.Contains(meter.RoomId))
             .ToListAsync(cancellationToken);
         var meterIds = meters.Select(meter => meter.Id).ToArray();
         var readings = await context
             .MeterReadings.AsNoTracking()
             .Where(reading =>
-                meterIds.Contains(reading.MeterId) && reading.Status == ReadingStatus.Official
+                meterIds.Contains(reading.MeterId)
+                && reading.Status == ReadingStatus.Official
+                && reading.ReadingDate <= period.ReadingWindowEnd
             )
             .ToListAsync(cancellationToken);
         var periods = await context
