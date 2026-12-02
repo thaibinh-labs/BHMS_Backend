@@ -22,6 +22,675 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.BillingPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BillingPeriods_PropertyId_Code");
+
+                    b.ToTable("BillingPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BillingPeriods_Dates", "\"EndDate\" >= \"StartDate\" AND \"Code\" = to_char(\"StartDate\", 'YYYY-MM')");
+
+                            t.HasCheckConstraint("CK_BillingPeriods_Status", "\"Status\" IN ('open', 'finalized')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractChargeFinalization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BillingPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("PeriodMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillingPeriodId", "ContractId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ContractChargeFinalizations_Period_Contract");
+
+                    b.HasIndex("ContractId", "PeriodMonth");
+
+                    b.ToTable("ContractChargeFinalizations", (string)null);
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractServiceAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Choice")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeriesId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("ContractId", "ServiceId", "StartMonth");
+
+                    b.ToTable("ContractServiceAssignments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractServiceAssignments_Choice", "\"Choice\" IN ('series', 'not_applicable', 'default')");
+
+                            t.HasCheckConstraint("CK_ContractServiceAssignments_Series", "(\"Choice\" = 'series') = (\"SeriesId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ContractServiceAssignments_StartMonth", "EXTRACT(DAY FROM \"StartMonth\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.FinalizedCharge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("BillingPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Breakdown")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("FixedAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateOnly>("PeriodMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PolicyVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("UnitPrice")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PolicyVersionId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("ContractId", "PeriodMonth");
+
+                    b.HasIndex("SeriesId", "PeriodMonth");
+
+                    b.HasIndex("BillingPeriodId", "ContractId", "ServiceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinalizedCharges_Period_Contract_Service");
+
+                    b.ToTable("FinalizedCharges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FinalizedCharges_Amount", "\"Amount\" >= 0");
+
+                            t.HasCheckConstraint("CK_FinalizedCharges_Method", "\"Method\" IN ('metered_room', 'fixed_per_room', 'fixed_per_person', 'quantity', 'included', 'not_applicable')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("NormalizedSerial")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReplacesMeterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Serial")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Utility")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplacesMeterId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_ReplacesMeterId");
+
+                    b.HasIndex("PropertyId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_PropertyId_NormalizedCode");
+
+                    b.HasIndex("PropertyId", "NormalizedSerial")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_PropertyId_NormalizedSerial_Active")
+                        .HasFilter("\"Status\" = 'active' AND \"NormalizedSerial\" IS NOT NULL");
+
+                    b.HasIndex("RoomId", "Utility")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Meters_RoomId_Utility_Active")
+                        .HasFilter("\"Status\" = 'active'");
+
+                    b.ToTable("Meters", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Meters_Code_NotBlank", "length(btrim(\"Code\")) > 0 AND length(btrim(\"NormalizedCode\")) > 0");
+
+                            t.HasCheckConstraint("CK_Meters_Status", "\"Status\" IN ('active', 'inactive', 'replaced')");
+
+                            t.HasCheckConstraint("CK_Meters_Utility", "\"Utility\" IN ('electricity', 'water')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterReading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BillingPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MeterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ReadingDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("SupersededById")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Value")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillingPeriodId");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("MeterId", "BillingPeriodId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MeterReadings_MeterId_BillingPeriodId_Periodic")
+                        .HasFilter("\"Context\" = 'periodic' AND \"Status\" = 'official'");
+
+                    b.HasIndex("MeterId", "Status", "ReadingDate");
+
+                    b.ToTable("MeterReadings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MeterReadings_Context", "\"Context\" IN ('initial', 'periodic', 'move_in', 'move_out', 'replacement_out', 'replacement_in')");
+
+                            t.HasCheckConstraint("CK_MeterReadings_Status", "\"Status\" IN ('official', 'superseded')");
+
+                            t.HasCheckConstraint("CK_MeterReadings_Value", "\"Value\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServiceDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId", "Category")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Services_PropertyId_Category_Utility")
+                        .HasFilter("\"Category\" <> 'other'");
+
+                    b.HasIndex("PropertyId", "NormalizedCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Services_PropertyId_NormalizedCode");
+
+                    b.ToTable("Services", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Services_Category", "\"Category\" IN ('electricity', 'water', 'other')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicySeries", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Timing")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("ServiceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PolicySeries_ServiceId_Default")
+                        .HasFilter("\"IsDefault\"");
+
+                    b.ToTable("PolicySeries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PolicySeries_Timing", "\"Timing\" IN ('prepaid', 'arrears')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicyVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("FixedAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long?>("UnitPrice")
+                        .HasColumnType("bigint");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("SeriesId", "StartMonth")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PolicyVersions_SeriesId_StartMonth_Active")
+                        .HasFilter("\"Status\" = 'active'");
+
+                    b.ToTable("PolicyVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PolicyVersions_Method", "\"Method\" IN ('metered_room', 'fixed_per_room', 'fixed_per_person', 'quantity', 'included', 'not_applicable')");
+
+                            t.HasCheckConstraint("CK_PolicyVersions_Price", "(\"Method\" IN ('metered_room', 'quantity')) = (\"UnitPrice\" IS NOT NULL) AND (\"Method\" IN ('fixed_per_room', 'fixed_per_person')) = (\"FixedAmount\" IS NOT NULL) AND coalesce(\"UnitPrice\", 0) >= 0 AND coalesce(\"FixedAmount\", 0) >= 0");
+
+                            t.HasCheckConstraint("CK_PolicyVersions_StartMonth", "EXTRACT(DAY FROM \"StartMonth\") = 1");
+
+                            t.HasCheckConstraint("CK_PolicyVersions_Status", "\"Status\" IN ('draft', 'active', 'cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServiceUsage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BillingPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("SupersededById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("BillingPeriodId", "ContractId", "ServiceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ServiceUsages_Period_Contract_Service_Official")
+                        .HasFilter("\"Status\" = 'official'");
+
+                    b.ToTable("ServiceUsages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceUsages_Quantity", "\"Quantity\" >= 0");
+
+                            t.HasCheckConstraint("CK_ServiceUsages_Status", "\"Status\" IN ('official', 'superseded')");
+                        });
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1302,6 +1971,186 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.BillingPeriod", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_BillingPeriods_Properties_PropertyId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractChargeFinalization", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.BillingPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("BillingPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractChargeFinalizations_BillingPeriods_BillingPeriodId");
+
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractChargeFinalizations_Contracts_ContractId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ContractServiceAssignment", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractServiceAssignments_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServicePolicySeries", null)
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ContractServiceAssignments_PolicySeries_SeriesId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServiceDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ContractServiceAssignments_Services_ServiceId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.FinalizedCharge", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.BillingPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("BillingPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_BillingPeriods_BillingPeriodId");
+
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServicePolicyVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_PolicyVersions_PolicyVersionId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServiceDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinalizedCharges_Services_ServiceId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.Meter", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Meters_Properties_PropertyId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesMeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Meters_Meters_ReplacesMeterId");
+
+                    b.HasOne("BHMS_Backend.Domain.Properties.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Meters_Rooms_RoomId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.MeterReading", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.BillingPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("BillingPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_MeterReadings_BillingPeriods_BillingPeriodId");
+
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_MeterReadings_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_MeterReadings_Meters_MeterId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServiceDefinition", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Services_Properties_PropertyId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicySeries", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServiceDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PolicySeries_Services_ServiceId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServicePolicyVersion", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServicePolicySeries", null)
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PolicyVersions_PolicySeries_SeriesId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Billing.ServiceUsage", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Billing.BillingPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("BillingPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ServiceUsages_BillingPeriods_BillingPeriodId");
+
+                    b.HasOne("BHMS_Backend.Domain.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ServiceUsages_Contracts_ContractId");
+
+                    b.HasOne("BHMS_Backend.Domain.Billing.ServiceDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ServiceUsages_Services_ServiceId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Contracts.Contract", b =>

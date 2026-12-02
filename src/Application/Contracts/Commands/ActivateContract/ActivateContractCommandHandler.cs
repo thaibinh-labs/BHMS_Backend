@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
@@ -76,13 +77,13 @@ public sealed class ActivateContractCommandHandler(
         }
 
         var now = timeProvider.GetUtcNow();
-        contract.Activate(
-            request.SignedOn,
-            access.UserId,
-            request.MoveInDate,
-            BusinessCalendar.Today(now),
-            now
-        );
+        var today = BusinessCalendar.Today(now);
+        var handover = await RecordMoveInAsync(request, contract, today, cancellationToken);
+        if (handover.IsFailure)
+        {
+            return Result<ContractUpdatedDto>.Failure(handover.Error);
+        }
+        contract.Activate(request.SignedOn, access.UserId, request.MoveInDate, today, now);
         deposit?.Hold(now);
         var roomOutcome = request.MoveInDate is null ? room.BeginMoveIn() : room.ConfirmOccupied();
         if (roomOutcome != LifecycleTransitionOutcome.Succeeded)
@@ -93,5 +94,35 @@ public sealed class ActivateContractCommandHandler(
         // Saved here so the response carries the new version.
         await context.SaveChangesAsync(cancellationToken);
         return Result<ContractUpdatedDto>.Success(mapper.Map<ContractUpdatedDto>(contract));
+    }
+
+    private Task<Result> RecordMoveInAsync(
+        ActivateContractCommand request,
+        Contract contract,
+        DateOnly today,
+        CancellationToken cancellationToken
+    )
+    {
+        if (request.MoveInDate is not { } moveIn)
+        {
+            return Task.FromResult(
+                request.Readings is { Count: > 0 }
+                    ? Result.Failure(ContractErrors.ReadingsNotExpected())
+                    : Result.Success()
+            );
+        }
+        return moveIn > today
+            ? Task.FromResult(Result.Failure(ContractErrors.MoveInDateInvalid()))
+            : HandoverReadings.RecordAsync(
+                context,
+                contract.PropertyId,
+                contract.Id,
+                contract.RoomId,
+                moveIn: true,
+                moveIn,
+                request.Readings,
+                today,
+                cancellationToken
+            );
     }
 }

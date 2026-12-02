@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicateMeterCode" xml:space="preserve">
+    <value>Mã này đã được dùng cho một đồng hồ khác của Property.</value>
+  </data>
+  <data name="DuplicateMeterSerial" xml:space="preserve">
+    <value>Số serial này đã được dùng cho một đồng hồ đang hoạt động khác của Property.</value>
+  </data>
+  <data name="MeterCoverageInvalid" xml:space="preserve">
+    <value>Hãy chọn một phòng của Property này.</value>
+  </data>
+  <data name="MeterCoverageConflict" xml:space="preserve">
+    <value>Phòng đã có đồng hồ đang hoạt động cho tiện ích này.</value>
+  </data>
+  <data name="MeterLifecycleConflict" xml:space="preserve">
+    <value>Trạng thái hiện tại của đồng hồ không cho phép thay đổi này.</value>
+  </data>
+  <data name="ReadingDateInvalid" xml:space="preserve">
+    <value>Ngày ghi số không được ở tương lai hoặc trước lần ghi trước ({0}).</value>
+  </data>
+  <data name="ReadingValueBelowPrevious" xml:space="preserve">
+    <value>Chỉ số không được nhỏ hơn chỉ số lần trước ({0}).</value>
+  </data>
+  <data name="PeriodStartRequired" xml:space="preserve">
+    <value>Hãy nhập ngày bắt đầu của kỳ đầu tiên.</value>
+  </data>
+  <data name="PeriodStartNotAllowed" xml:space="preserve">
+    <value>Chỉ kỳ đầu tiên mới nhập ngày bắt đầu; kỳ sau nối tiếp kỳ trước.</value>
+  </data>
+  <data name="PeriodNotStarted" xml:space="preserve">
+    <value>Kỳ chỉ được mở khi đã đến ngày đầu tiên của kỳ ({0}).</value>
+  </data>
+  <data name="DuplicatePeriod" xml:space="preserve">
+    <value>Kỳ này đã được mở.</value>
+  </data>
+  <data name="PeriodFinalized" xml:space="preserve">
+    <value>Kỳ đã chốt; không thể thay đổi chỉ số của kỳ.</value>
+  </data>
+  <data name="ReadingOutsideWindow" xml:space="preserve">
+    <value>Chỉ số của kỳ này phải ghi từ ngày {0} đến ngày {1}, và không ở tương lai.</value>
+  </data>
+  <data name="ReadingAlreadyRecorded" xml:space="preserve">
+    <value>Đồng hồ này đã có chỉ số của kỳ. Hãy sửa chỉ số đó.</value>
+  </data>
+  <data name="ReadingDateAfterNext" xml:space="preserve">
+    <value>Ngày ghi số không được sau lần ghi kế tiếp ({0}).</value>
+  </data>
+  <data name="ReadingValueAboveNext" xml:space="preserve">
+    <value>Chỉ số không được lớn hơn chỉ số lần ghi kế tiếp ({0}).</value>
+  </data>
+  <data name="MeterNotFoundInRequest" xml:space="preserve">
+    <value>Không tìm thấy đồng hồ trong Property này.</value>
+  </data>
+  <data name="MeterNotActive" xml:space="preserve">
+    <value>Đồng hồ không đang hoạt động.</value>
+  </data>
+  <data name="MeterNotInPeriod" xml:space="preserve">
+    <value>Đồng hồ được lắp sau khi kỳ này kết thúc.</value>
+  </data>
+  <data name="MeterRepeatedInRequest" xml:space="preserve">
+    <value>Đồng hồ này xuất hiện nhiều lần trong yêu cầu.</value>
+  </data>
+  <data name="ReadingNotCorrectable" xml:space="preserve">
+    <value>Chỉ sửa được chỉ số định kỳ còn hiệu lực của kỳ đang mở.</value>
+  </data>
+  <data name="MeterNeededByOpenPeriod" xml:space="preserve">
+    <value>Đồng hồ vẫn cần chỉ số cho kỳ đang mở {0}.</value>
+  </data>
+  <data name="HandoverReadingsMismatch" xml:space="preserve">
+    <value>Hãy nhập đúng một chỉ số cho mỗi đồng hồ của phòng: {0}.</value>
+  </data>
+  <data name="HandoverReadingProblem" xml:space="preserve">
+    <value>Đồng hồ {0}: {1}</value>
+  </data>
+  <data name="HandoverValueMismatch" xml:space="preserve">
+    <value>Đồng hồ {0}: chỉ số nhận phòng phải bằng chỉ số trả phòng cùng ngày ({1}).</value>
+  </data>
+  <data name="HandoverInFinalizedPeriod" xml:space="preserve">
+    <value>Ngày giao phòng thuộc kỳ đã chốt {0}; hãy điều chỉnh qua hóa đơn.</value>
+  </data>
+  <data name="DuplicateServiceCode" xml:space="preserve">
+    <value>Mã này đã được dùng cho một dịch vụ khác của Property.</value>
+  </data>
+  <data name="DuplicateUtilityService" xml:space="preserve">
+    <value>Property này đã có dịch vụ cho tiện ích này.</value>
+  </data>
+  <data name="ServiceLifecycleConflict" xml:space="preserve">
+    <value>Trạng thái hiện tại của dịch vụ, bảng giá hoặc phiên bản không cho phép thay đổi này.</value>
+  </data>
+  <data name="MethodNotAllowed" xml:space="preserve">
+    <value>Cách tính này không phù hợp với dịch vụ hoặc thời điểm thu của bảng giá.</value>
+  </data>
+  <data name="PriceInvalid" xml:space="preserve">
+    <value>Nhập đơn giá cho cách tính theo chỉ số hoặc số lượng, số tiền cố định cho cách tính cố định, và để trống với các cách tính khác.</value>
+  </data>
+  <data name="VersionStartTaken" xml:space="preserve">
+    <value>Bảng giá này đã có một phiên bản đang hiệu lực bắt đầu cùng tháng.</value>
+  </data>
+  <data name="VersionReasonRequired" xml:space="preserve">
+    <value>Hãy nhập lý do khi sửa phiên bản đang hiệu lực.</value>
+  </data>
+  <data name="MonthInvalid" xml:space="preserve">
+    <value>Nhập tháng theo dạng YYYY-MM.</value>
+  </data>
+  <data name="UsageAlreadyRecorded" xml:space="preserve">
+    <value>Hợp đồng đã có số lượng của dịch vụ này trong kỳ. Hãy sửa bản ghi đó.</value>
+  </data>
+  <data name="UsageServiceInvalid" xml:space="preserve">
+    <value>Chỉ ghi số lượng cho dịch vụ tính theo số lượng.</value>
+  </data>
+  <data name="UsageNotCorrectable" xml:space="preserve">
+    <value>Chỉ sửa được số lượng còn hiệu lực của kỳ đang mở.</value>
+  </data>
+  <data name="PeriodNotEnded" xml:space="preserve">
+    <value>Chỉ chốt kỳ sau ngày cuối kỳ, {0}.</value>
+  </data>
+  <data name="PreviousPeriodOpen" xml:space="preserve">
+    <value>Hãy chốt kỳ {0} trước.</value>
+  </data>
+  <data name="PeriodHasBlockers" xml:space="preserve">
+    <value>Còn {0} khoản thiếu dữ liệu; xem danh sách phí của kỳ.</value>
+  </data>
+  <data name="ContractNotEndedInPeriod" xml:space="preserve">
+    <value>Chỉ chốt riêng Hợp đồng đã kết thúc trong hoặc trước kỳ này.</value>
+  </data>
+  <data name="ContractChargesFinalized" xml:space="preserve">
+    <value>Phí của Hợp đồng trong kỳ này đã được chốt.</value>
+  </data>
+  <data name="VersionUsed" xml:space="preserve">
+    <value>Đã có khoản phí được chốt dùng phiên bản này nên không sửa được nữa.</value>
+  </data>
+  <data name="PriceMonthLocked" xml:space="preserve">
+    <value>Đã có khoản phí được chốt từ {0}; thay đổi chỉ bắt đầu sau tháng đó.</value>
+  </data>
+</root>

@@ -2,6 +2,7 @@ using System.Data;
 using System.Reflection;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
@@ -76,6 +77,28 @@ public class ApplicationDbContext
     public DbSet<ContractAttachment> ContractAttachments => Set<ContractAttachment>();
 
     public DbSet<Occupancy> Occupancies => Set<Occupancy>();
+
+    public DbSet<Meter> Meters => Set<Meter>();
+
+    public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
+
+    public DbSet<BillingPeriod> BillingPeriods => Set<BillingPeriod>();
+
+    public DbSet<ServiceDefinition> Services => Set<ServiceDefinition>();
+
+    public DbSet<ServicePolicySeries> PolicySeries => Set<ServicePolicySeries>();
+
+    public DbSet<ServicePolicyVersion> PolicyVersions => Set<ServicePolicyVersion>();
+
+    public DbSet<ContractServiceAssignment> ContractServiceAssignments =>
+        Set<ContractServiceAssignment>();
+
+    public DbSet<ServiceUsage> ServiceUsages => Set<ServiceUsage>();
+
+    public DbSet<FinalizedCharge> FinalizedCharges => Set<FinalizedCharge>();
+
+    public DbSet<ContractChargeFinalization> ContractChargeFinalizations =>
+        Set<ContractChargeFinalization>();
 
     internal DbSet<PropertySequenceCounter> PropertySequenceCounters =>
         Set<PropertySequenceCounter>();

@@ -5,8 +5,8 @@
 | Type | contract |
 | Status | current |
 | Owner | Binh Vo |
-| Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) section 14; DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
-| Last reviewed | 2026-11-22 (slices A to F, the whole Contract lifecycle, implemented) |
+| Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) sections 14 and 15.1; DEC-086 and DEC-090 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
+| Last reviewed | 2026-11-30 (handover Meter readings added to activation, move-in and closure) |
 
 Covers the Contract draft: create, update, participants, submit, revise, search and detail, and
 the deposit: record, void and the Property list, and the Contract files. Activation, move-in,
@@ -289,6 +289,25 @@ Contract, its deposit, the Occupancies and the Room, or none of them (BR-CONTRAC
   ended (see the [Tenant contract](../tenants/tenant-contract.md)), and a planned stay no longer
   blocks another Contract. The names stay visible in the Contract.
 
+### Handover readings
+
+When the Room has Meters, a move-in and a move-out record Meter readings in the same transaction
+as the Contract (MG-03 section 15.1, DEC-090). The body carries `readings`, one
+`{ "meterId", "value" }` per Meter that the detail lists in `handoverMeters`.
+
+| Step | Meters |
+| --- | --- |
+| Activation with `moveInDate`, or `move-in` | Every active Meter of the Room (`move_in`) |
+| Closure of a Contract whose Occupants moved in | Every active Meter of the Room (`move_out`) |
+| Activation without `moveInDate`, closure of a Contract nobody moved into | None; `readings` must be empty |
+
+The reading is dated on the move-in day or `actualEndDate` and stands for the start of that day.
+A missing, extra or repeated Meter, a value below the Meter's latest reading, a move-in value that
+differs from a move-out of the same Meter on the same day, or a date in a finalized period is
+refused with `400 validation_failed` on `Readings` (the finalized period with
+`409 lifecycle_conflict`), and nothing changes. A Room without Meters takes no readings, so
+Contracts of such Rooms behave as before.
+
 ### Closure
 
 `POST /{contractId}/close` ends an `active` Contract administratively (WF-CONTRACT-004). It needs
@@ -369,7 +388,7 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
 `id`, `propertyId`, `code`, `status`, `version`, `createdAt`, `roomId`, `roomCode`, `startDate`,
 `plannedEndDate`, `roomStatus`, `roomCapacity`, `occupantCount`, `signedOn`, `signedAt`,
 `movedInOn`, `actualEndDate`, `closureReason`, `closedAt`, `cancelReason`, `cancelledAt`,
-`activationBlockers`, `terms`, `termsLocked`, `deposits`,
+`activationBlockers`, `handoverMeters`, `terms`, `termsLocked`, `deposits`,
 `attachments`, `missingTerms`, `primaryHolderPhone` and, with `contract.manage`, `members` and `occupants`.
 
 - `actualEndDate`, `closureReason`, `closedAt`: set once the Contract is `ended`.
@@ -382,6 +401,10 @@ Criteria combine with AND. Scope applies before filters, `totalCount` and paging
   client can show them as a checklist before it offers the action. Every reader sees them, a
   Cashier included.
 - `roomStatus`: the Room's current status, so a screen can show "waiting for move-in".
+- `handoverMeters`: the Meters the next handover asks a reading for, each with `meterId`, `code`,
+  `utility`, `unit`, `latestReadingDate` and `latestValue`: every active Meter of the Room. Empty
+  for an `ended` or `cancelled`
+  Contract and for a Room without Meters.
 - `terms`: `rentAmount`, `currency` (`VND`), `billingCycle` (`monthly`), `billingDay`,
   `chargeStartBasis`, `agreedDepositAmount`, `textTerms`, `note`.
 - `missingTerms` lists what a submit still needs, in the order `BillingDay`, `ChargeStartBasis`,
@@ -419,6 +442,6 @@ separately.
 
 ## Not in this slice
 
-The ServicePolicyReference (Stage 5, DEC-086). The Room's current occupant count and the Contract
+The ServicePolicyReference (service policy slices of Stage 5, DEC-086). The Room's current occupant count and the Contract
 history on the Room and the Tenant are a later slice. Outstanding Debt on the closure screen
 arrives with the Debt stage.

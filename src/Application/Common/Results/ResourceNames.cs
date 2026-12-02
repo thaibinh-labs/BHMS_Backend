@@ -9,6 +9,13 @@ public static class ResourceNames
     public const string Tenant = "Tenant";
     public const string Contract = "Contract";
     public const string Deposit = "Deposit";
+    public const string Meter = "Meter";
+    public const string MeterReading = "MeterReading";
+    public const string BillingPeriod = "BillingPeriod";
+    public const string Service = "Service";
+    public const string ServiceUsage = "ServiceUsage";
+    public const string ServicePolicySeries = "ServicePolicySeries";
+    public const string ServicePolicyVersion = "ServicePolicyVersion";
     public const string ContractAttachment = "ContractAttachment";
     public const string TenantAttachment = "TenantAttachment";
     public const string User = "User";

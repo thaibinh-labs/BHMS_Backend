@@ -59,6 +59,11 @@ Shared and module-specific consumer contracts.
 - [Room API contract](integration/properties/room-contract.md) — scoped CRUD/lifecycle, availability and parent protection.
 - [Tenant API contract](integration/tenants/tenant-contract.md) — checkpoint 3.1 create, search and detail in Property context.
 - [Contract API contract](integration/contracts/contract-contract.md) — Stage 4 slice A: Contract draft create, update, submit, revise, search and detail.
+- [Meter API contract](integration/billing/meter-contract.md) — Meters with initial and replacement readings, coverage and status.
+- [Billing period and reading API contract](integration/billing/billing-period-contract.md) — periods, reading sheet, periodic readings and corrections.
+- [Service and price API contract](integration/billing/service-contract.md) — services, price series and versions.
+- [Contract service API contract](integration/billing/contract-service-contract.md) — the series a Contract uses per service and month.
+- [Charge API contract](integration/billing/charge-contract.md) — service usage, the calculator and the arrears charges of a period.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 
@@ -82,6 +87,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 3 implementation plan](implementation/plans/stage-3-implementation-plan.md) — Tenant checkpoints; 3.1 authorized by DEC-082
 - [Tenant update, linking and attachments plan](implementation/plans/tenant-update-linking-attachments-plan.md) — three PRs authorized by DEC-083 and DEC-084
 - [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
+- [Stage 5 implementation plan](implementation/plans/stage-5-implementation-plan.md) — Meter and Service under DEC-088 and DEC-089; checkpoints 5.1 to 5.3 implemented under DEC-090 to DEC-092
 - [Access simplification plan](implementation/plans/access-simplification-plan.md) — fixed roles and pipeline-owned authorization, transaction and audit; draft
 - [Audit redesign plan](implementation/plans/audit-simplification-plan.md) — one recorder in the pipeline, declarative change capture, reads on the request access; complete
 - [Status change plan](implementation/plans/status-change-plan.md) — one shape for the activate and deactivate commands, routes and audit of six resources; complete

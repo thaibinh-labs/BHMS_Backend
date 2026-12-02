@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
@@ -65,16 +66,38 @@ public sealed class CloseContractCommandHandler(
         }
 
         var now = timeProvider.GetUtcNow();
+        var today = BusinessCalendar.Today(now);
+        // Only a Contract whose Occupants moved in hands the Meters back.
+        var movedIn = room.Status == RoomStatus.Occupied;
+        if (movedIn && request.ActualEndDate > today)
+        {
+            return Result<ContractUpdatedDto>.Failure(ContractErrors.EndDateInvalid());
+        }
+        var handover =
+            movedIn
+                ? await HandoverReadings.RecordAsync(
+                    context,
+                    contract.PropertyId,
+                    contract.Id,
+                    contract.RoomId,
+                    moveIn: false,
+                    request.ActualEndDate,
+                    request.Readings,
+                    today,
+                    cancellationToken
+                )
+            : request.Readings is { Count: > 0 }
+                ? Result.Failure(ContractErrors.ReadingsNotExpected())
+            : Result.Success();
+        if (handover.IsFailure)
+        {
+            return Result<ContractUpdatedDto>.Failure(handover.Error);
+        }
         var roomOutcome = stopRenting ? room.ReleaseAndStopRenting() : room.ReleaseAfterContract();
         if (
             roomOutcome != LifecycleTransitionOutcome.Succeeded
-            || contract.Close(
-                request.ActualEndDate,
-                request.Reason,
-                access.UserId,
-                BusinessCalendar.Today(now),
-                now
-            ) != LifecycleTransitionOutcome.Succeeded
+            || contract.Close(request.ActualEndDate, request.Reason, access.UserId, today, now)
+                != LifecycleTransitionOutcome.Succeeded
         )
         {
             return Result<ContractUpdatedDto>.Failure(ContractErrors.Lifecycle());

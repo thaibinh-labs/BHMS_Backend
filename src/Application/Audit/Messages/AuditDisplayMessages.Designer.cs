@@ -473,5 +473,221 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("SetTenantStatus", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create meter.
+        /// </summary>
+        internal static string CreateMeter {
+            get {
+                return ResourceManager.GetString("CreateMeter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update meter.
+        /// </summary>
+        internal static string UpdateMeter {
+            get {
+                return ResourceManager.GetString("UpdateMeter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change meter status.
+        /// </summary>
+        internal static string SetMeterStatus {
+            get {
+                return ResourceManager.GetString("SetMeterStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replace meter.
+        /// </summary>
+        internal static string ReplaceMeter {
+            get {
+                return ResourceManager.GetString("ReplaceMeter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Meter.
+        /// </summary>
+        internal static string ResourceMeter {
+            get {
+                return ResourceManager.GetString("ResourceMeter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Correct meter reading.
+        /// </summary>
+        internal static string CorrectMeterReading {
+            get {
+                return ResourceManager.GetString("CorrectMeterReading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open billing period.
+        /// </summary>
+        internal static string OpenBillingPeriod {
+            get {
+                return ResourceManager.GetString("OpenBillingPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record periodic readings.
+        /// </summary>
+        internal static string RecordPeriodicReadings {
+            get {
+                return ResourceManager.GetString("RecordPeriodicReadings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Billing period.
+        /// </summary>
+        internal static string ResourceBillingPeriod {
+            get {
+                return ResourceManager.GetString("ResourceBillingPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create service.
+        /// </summary>
+        internal static string CreateService {
+            get {
+                return ResourceManager.GetString("CreateService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update service.
+        /// </summary>
+        internal static string UpdateService {
+            get {
+                return ResourceManager.GetString("UpdateService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create price series.
+        /// </summary>
+        internal static string CreatePolicySeries {
+            get {
+                return ResourceManager.GetString("CreatePolicySeries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update price series.
+        /// </summary>
+        internal static string UpdatePolicySeries {
+            get {
+                return ResourceManager.GetString("UpdatePolicySeries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set default price series.
+        /// </summary>
+        internal static string SetDefaultPolicySeries {
+            get {
+                return ResourceManager.GetString("SetDefaultPolicySeries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create price version.
+        /// </summary>
+        internal static string CreatePolicyVersion {
+            get {
+                return ResourceManager.GetString("CreatePolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update price version.
+        /// </summary>
+        internal static string UpdatePolicyVersion {
+            get {
+                return ResourceManager.GetString("UpdatePolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Publish price version.
+        /// </summary>
+        internal static string PublishPolicyVersion {
+            get {
+                return ResourceManager.GetString("PublishPolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel price version.
+        /// </summary>
+        internal static string CancelPolicyVersion {
+            get {
+                return ResourceManager.GetString("CancelPolicyVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Service.
+        /// </summary>
+        internal static string ResourceService {
+            get {
+                return ResourceManager.GetString("ResourceService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Assign contract service.
+        /// </summary>
+        internal static string AssignContractService {
+            get {
+                return ResourceManager.GetString("AssignContractService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record service usage.
+        /// </summary>
+        internal static string RecordServiceUsage {
+            get {
+                return ResourceManager.GetString("RecordServiceUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Correct service usage.
+        /// </summary>
+        internal static string CorrectServiceUsage {
+            get {
+                return ResourceManager.GetString("CorrectServiceUsage", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Finalize billing period.
+        /// </summary>
+        internal static string FinalizeBillingPeriod {
+            get {
+                return ResourceManager.GetString("FinalizeBillingPeriod", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Finalize contract charges.
+        /// </summary>
+        internal static string FinalizeContractCharges {
+            get {
+                return ResourceManager.GetString("FinalizeContractCharges", resourceCulture);
+            }
+        }
     }
 }

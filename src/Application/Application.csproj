@@ -70,6 +70,16 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>PropertyMessages.resx</DependentUpon>
     </Compile>
+    <EmbeddedResource Update="Billing\Messages\BillingMessages.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>BillingMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Billing.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Billing\Messages\BillingMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>BillingMessages.resx</DependentUpon>
+    </Compile>
     <EmbeddedResource Update="Contracts\Messages\ContractMessages.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>ContractMessages.Designer.cs</LastGenOutput>

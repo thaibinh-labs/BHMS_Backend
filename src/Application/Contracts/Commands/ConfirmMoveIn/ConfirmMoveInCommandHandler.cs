@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
@@ -77,8 +78,28 @@ public sealed class ConfirmMoveInCommandHandler(
         }
 
         var now = timeProvider.GetUtcNow();
+        var today = BusinessCalendar.Today(now);
+        if (request.MoveInDate > today)
+        {
+            return Result<ContractUpdatedDto>.Failure(ContractErrors.MoveInDateInvalid());
+        }
+        var handover = await HandoverReadings.RecordAsync(
+            context,
+            contract.PropertyId,
+            contract.Id,
+            contract.RoomId,
+            moveIn: true,
+            request.MoveInDate,
+            request.Readings,
+            today,
+            cancellationToken
+        );
+        if (handover.IsFailure)
+        {
+            return Result<ContractUpdatedDto>.Failure(handover.Error);
+        }
         if (
-            contract.ConfirmMoveIn(request.MoveInDate, BusinessCalendar.Today(now), now)
+            contract.ConfirmMoveIn(request.MoveInDate, today, now)
                 != LifecycleTransitionOutcome.Succeeded
             || room.ConfirmOccupied() != LifecycleTransitionOutcome.Succeeded
         )

@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Billing.Readings;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -77,6 +78,10 @@ public sealed class GetContractQueryHandler(
         var canReadParticipants = access.Property.EffectiveCapabilities.Contains(
             Capabilities.ContractManage
         );
+        // The Meters the next handover asks for, until the Contract ends.
+        var handoverMeters = contract.Status is ContractStatus.Ended or ContractStatus.Cancelled
+            ? []
+            : await HandoverReadings.RequiredAsync(context, room.Id, cancellationToken);
         var holder = contract.PrimaryHolder is { } primary ? tenants[primary.TenantId] : null;
         var terms = contract.Terms;
         return Result<ContractDto>.Success(
@@ -142,7 +147,8 @@ public sealed class GetContractQueryHandler(
                             occupancy.EndDate
                         ))
                         .ToList()
-                    : null
+                    : null,
+                handoverMeters
             )
         );
     }

@@ -1,3 +1,4 @@
+using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
@@ -31,6 +32,26 @@ public interface IApplicationDbContext
     DbSet<ContractAttachment> ContractAttachments { get; }
 
     DbSet<Occupancy> Occupancies { get; }
+
+    DbSet<Meter> Meters { get; }
+
+    DbSet<MeterReading> MeterReadings { get; }
+
+    DbSet<BillingPeriod> BillingPeriods { get; }
+
+    DbSet<ServiceDefinition> Services { get; }
+
+    DbSet<ServicePolicySeries> PolicySeries { get; }
+
+    DbSet<ServicePolicyVersion> PolicyVersions { get; }
+
+    DbSet<ContractServiceAssignment> ContractServiceAssignments { get; }
+
+    DbSet<ServiceUsage> ServiceUsages { get; }
+
+    DbSet<FinalizedCharge> FinalizedCharges { get; }
+
+    DbSet<ContractChargeFinalization> ContractChargeFinalizations { get; }
 
     /// <summary>Makes the next save compare against the version the client sent.</summary>
     void SetOriginalVersion<TEntity>(TEntity entity, uint version)

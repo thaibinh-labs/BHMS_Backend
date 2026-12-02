@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DuplicateMeterCode" xml:space="preserve">
+    <value>Another Meter of this Property already uses this code.</value>
+  </data>
+  <data name="DuplicateMeterSerial" xml:space="preserve">
+    <value>Another active Meter of this Property already uses this serial.</value>
+  </data>
+  <data name="MeterCoverageInvalid" xml:space="preserve">
+    <value>Choose a Room of this Property.</value>
+  </data>
+  <data name="MeterCoverageConflict" xml:space="preserve">
+    <value>The Room already has an active Meter for this utility.</value>
+  </data>
+  <data name="MeterLifecycleConflict" xml:space="preserve">
+    <value>The Meter is not in a state that allows this change.</value>
+  </data>
+  <data name="ReadingDateInvalid" xml:space="preserve">
+    <value>The reading date cannot be in the future or before the previous reading ({0}).</value>
+  </data>
+  <data name="ReadingValueBelowPrevious" xml:space="preserve">
+    <value>The reading cannot be lower than the previous reading ({0}).</value>
+  </data>
+  <data name="PeriodStartRequired" xml:space="preserve">
+    <value>Give the start date of the first period.</value>
+  </data>
+  <data name="PeriodStartNotAllowed" xml:space="preserve">
+    <value>Only the first period takes a start date; the next one follows the previous period.</value>
+  </data>
+  <data name="PeriodNotStarted" xml:space="preserve">
+    <value>A period opens once its first day ({0}) has arrived.</value>
+  </data>
+  <data name="DuplicatePeriod" xml:space="preserve">
+    <value>This period is already open.</value>
+  </data>
+  <data name="PeriodFinalized" xml:space="preserve">
+    <value>The period is finalized; its readings cannot change.</value>
+  </data>
+  <data name="ReadingOutsideWindow" xml:space="preserve">
+    <value>A reading of this period is dated from {0} to {1}, and not in the future.</value>
+  </data>
+  <data name="ReadingAlreadyRecorded" xml:space="preserve">
+    <value>This Meter already has a reading for this period. Correct it instead.</value>
+  </data>
+  <data name="ReadingDateAfterNext" xml:space="preserve">
+    <value>The reading date cannot be after the next reading ({0}).</value>
+  </data>
+  <data name="ReadingValueAboveNext" xml:space="preserve">
+    <value>The reading cannot be higher than the next reading ({0}).</value>
+  </data>
+  <data name="MeterNotFoundInRequest" xml:space="preserve">
+    <value>The Meter is not found in this Property.</value>
+  </data>
+  <data name="MeterNotActive" xml:space="preserve">
+    <value>The Meter is not active.</value>
+  </data>
+  <data name="MeterNotInPeriod" xml:space="preserve">
+    <value>The Meter was installed after this period ended.</value>
+  </data>
+  <data name="MeterRepeatedInRequest" xml:space="preserve">
+    <value>This Meter appears more than once in the request.</value>
+  </data>
+  <data name="ReadingNotCorrectable" xml:space="preserve">
+    <value>Only an official periodic reading of an open period can be corrected.</value>
+  </data>
+  <data name="MeterNeededByOpenPeriod" xml:space="preserve">
+    <value>The Meter still needs a reading for the open period {0}.</value>
+  </data>
+  <data name="HandoverReadingsMismatch" xml:space="preserve">
+    <value>Give exactly one reading for each Meter of the Room: {0}.</value>
+  </data>
+  <data name="HandoverReadingProblem" xml:space="preserve">
+    <value>Meter {0}: {1}</value>
+  </data>
+  <data name="HandoverValueMismatch" xml:space="preserve">
+    <value>Meter {0}: the move-in reading must equal the move-out reading of the same day ({1}).</value>
+  </data>
+  <data name="HandoverInFinalizedPeriod" xml:space="preserve">
+    <value>The handover date falls in finalized period {0}; correct it through an invoice adjustment.</value>
+  </data>
+  <data name="DuplicateServiceCode" xml:space="preserve">
+    <value>Another service of this Property already uses this code.</value>
+  </data>
+  <data name="DuplicateUtilityService" xml:space="preserve">
+    <value>This Property already has a service for this utility.</value>
+  </data>
+  <data name="ServiceLifecycleConflict" xml:space="preserve">
+    <value>The service, series or version is not in a state that allows this change.</value>
+  </data>
+  <data name="MethodNotAllowed" xml:space="preserve">
+    <value>This method does not fit the service or the series timing.</value>
+  </data>
+  <data name="PriceInvalid" xml:space="preserve">
+    <value>Enter a unit price for metered and quantity methods, a fixed amount for fixed methods, and no price otherwise.</value>
+  </data>
+  <data name="VersionStartTaken" xml:space="preserve">
+    <value>Another active version of this series already starts in the same month.</value>
+  </data>
+  <data name="VersionReasonRequired" xml:space="preserve">
+    <value>Give a reason to change an active version.</value>
+  </data>
+  <data name="MonthInvalid" xml:space="preserve">
+    <value>Enter a month as YYYY-MM.</value>
+  </data>
+  <data name="UsageAlreadyRecorded" xml:space="preserve">
+    <value>This Contract already has a usage of this service for the period. Correct it instead.</value>
+  </data>
+  <data name="UsageServiceInvalid" xml:space="preserve">
+    <value>Usage is recorded only for services charged by quantity.</value>
+  </data>
+  <data name="UsageNotCorrectable" xml:space="preserve">
+    <value>Only an official usage of an open period can be corrected.</value>
+  </data>
+  <data name="PeriodNotEnded" xml:space="preserve">
+    <value>A period is finalized after its last day, {0}.</value>
+  </data>
+  <data name="PreviousPeriodOpen" xml:space="preserve">
+    <value>Finalize period {0} first.</value>
+  </data>
+  <data name="PeriodHasBlockers" xml:space="preserve">
+    <value>{0} charge(s) still miss an input; see the period charges.</value>
+  </data>
+  <data name="ContractNotEndedInPeriod" xml:space="preserve">
+    <value>Only a Contract that ended in or before this period is finalized on its own.</value>
+  </data>
+  <data name="ContractChargesFinalized" xml:space="preserve">
+    <value>The charges of this Contract for the period are already finalized.</value>
+  </data>
+  <data name="VersionUsed" xml:space="preserve">
+    <value>A finalized charge uses this version, so it no longer changes.</value>
+  </data>
+  <data name="PriceMonthLocked" xml:space="preserve">
+    <value>Charges are finalized from {0} on; a change starts after that month.</value>
+  </data>
+</root>

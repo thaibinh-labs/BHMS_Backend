@@ -27,6 +27,29 @@ public static class AuditAction
     public const string CloseContract = "contract.close";
     public const string AddContractAttachment = "contract.attachment_add";
     public const string RemoveContractAttachment = "contract.attachment_remove";
+    public const string AssignContractService = "contract.service_assign";
+
+    public const string CreateMeter = "meter.create";
+    public const string UpdateMeter = "meter.update";
+    public const string SetMeterStatus = "meter.status.set";
+    public const string ReplaceMeter = "meter.replace";
+    public const string CorrectMeterReading = "meter.reading_correct";
+    public const string OpenBillingPeriod = "billing_period.open";
+    public const string RecordPeriodicReadings = "billing_period.readings_record";
+    public const string RecordServiceUsage = "billing_period.usage_record";
+    public const string CorrectServiceUsage = "billing_period.usage_correct";
+    public const string FinalizeBillingPeriod = "billing_period.finalize";
+    public const string FinalizeContractCharges = "billing_period.contract_finalize";
+
+    public const string CreateService = "service.create";
+    public const string UpdateService = "service.update";
+    public const string CreatePolicySeries = "service.series_create";
+    public const string UpdatePolicySeries = "service.series_update";
+    public const string SetDefaultPolicySeries = "service.series_default_set";
+    public const string CreatePolicyVersion = "service.version_create";
+    public const string UpdatePolicyVersion = "service.version_update";
+    public const string PublishPolicyVersion = "service.version_publish";
+    public const string CancelPolicyVersion = "service.version_cancel";
 
     public const string ReplaceUserAccess = "access.user.replace";
 

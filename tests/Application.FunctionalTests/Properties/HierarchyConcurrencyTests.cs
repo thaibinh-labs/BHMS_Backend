@@ -4,6 +4,7 @@ using BHMS_Backend.Application.Properties.Commands.SetPropertyStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.CreateBuilding;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Commands.SetBuildingStatus;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Commands.CreateFloor;
+using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Occupancies;
@@ -158,6 +159,28 @@ public sealed class HierarchyConcurrencyTests : TestBase
         public DbSet<ContractAttachment> ContractAttachments => inner.ContractAttachments;
 
         public DbSet<Occupancy> Occupancies => inner.Occupancies;
+
+        public DbSet<Meter> Meters => inner.Meters;
+
+        public DbSet<MeterReading> MeterReadings => inner.MeterReadings;
+
+        public DbSet<BillingPeriod> BillingPeriods => inner.BillingPeriods;
+
+        public DbSet<ServiceDefinition> Services => inner.Services;
+
+        public DbSet<ServicePolicySeries> PolicySeries => inner.PolicySeries;
+
+        public DbSet<ServicePolicyVersion> PolicyVersions => inner.PolicyVersions;
+
+        public DbSet<ContractServiceAssignment> ContractServiceAssignments =>
+            inner.ContractServiceAssignments;
+
+        public DbSet<ServiceUsage> ServiceUsages => inner.ServiceUsages;
+
+        public DbSet<FinalizedCharge> FinalizedCharges => inner.FinalizedCharges;
+
+        public DbSet<ContractChargeFinalization> ContractChargeFinalizations =>
+            inner.ContractChargeFinalizations;
 
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default

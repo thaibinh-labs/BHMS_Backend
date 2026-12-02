@@ -3,6 +3,9 @@ using System.Reflection;
 using BHMS_Backend.Application.Access.Auditing;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Audit.Visibility;
+using BHMS_Backend.Application.Billing.Meters.Auditing;
+using BHMS_Backend.Application.Billing.Periods.Auditing;
+using BHMS_Backend.Application.Billing.Services.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
@@ -118,7 +121,19 @@ public sealed class AuditVisibilityTests
         catalog
             .Options.ResourceTypes.Select(option => option.Code)
             .ShouldBe(
-                new[] { "Building", "Contract", "Floor", "Property", "Room", "Tenant", "User" }
+                new[]
+                {
+                    "BillingPeriod",
+                    "Building",
+                    "Contract",
+                    "Floor",
+                    "Meter",
+                    "Property",
+                    "Room",
+                    "Service",
+                    "Tenant",
+                    "User",
+                }
             );
         catalog
             .Options.Outcomes.Select(option => option.Code)
@@ -437,6 +452,9 @@ public sealed class AuditVisibilityTests
                 new RoomAuditDefinitions(),
                 new TenantAuditDefinitions(),
                 new ContractAuditDefinitions(),
+                new MeterAuditDefinitions(),
+                new BillingPeriodAuditDefinitions(),
+                new ServiceAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],
