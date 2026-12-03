@@ -6,7 +6,7 @@
 | Status | active |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-16 (checkpoint 3.1 implemented locally) |
+| Last reviewed | 2026-12-03 (stage table refreshed against the code on `main`; no code or tests run) |
 
 This is the maintained roadmap, not an implementation or deployment acceptance certificate.
 The [original strategy](../../archive/history/backend-implementation-strategy.md) preserves the
@@ -19,9 +19,9 @@ template assessment and earlier proposals. Follow approved Specifications, DEC-0
 | --- | --- | --- |
 | 0–1: baseline/platform | Identity, contextual authorization, migrations, audit, safe errors/telemetry, and test boundaries exist | Maintain current contracts; do not repeat historical template cleanup |
 | 2: Property/Room | Property/Building/Floor/Room workflows and local Stage 2-owned acceptance complete | Preserve downstream exclusions; proceed to the next approved module scope |
-| 3: Tenant/Occupancy | Checkpoint 3.1 (Tenant create/search/detail) implemented on its branch with local evidence in the [3.1 traceability](../traceability/stage-3-1-traceability.md); PR and CI pending | Merge 3.1; later checkpoints need their own decisions; no placeholder projections |
-| 4: Contract/Deposit | Future backend implementation | Use accepted MG-03 and its dependencies |
-| 5: Meter/Service | Future backend implementation | Use accepted MG-04 and its state machines |
+| 3: Tenant/Occupancy | Checkpoints 3.1 to 3.5 are on `main`; 3.6 to 3.8 were built inside Stage 4 | Maintain; see the [Stage 3 plan](stage-3-implementation-plan.md) |
+| 4: Contract/Deposit | Slices A to G are on `main`, backend and frontend | Maintain; Debt part of AC-MG03-006 waits for Stage 6; see the [Stage 4 plan](stage-4-implementation-plan.md) |
+| 5: Meter/Service | Checkpoints 5.1 to 5.3 are on `main`, backend and frontend | Maintain; see the [Stage 5 plan](stage-5-implementation-plan.md) |
 | 6: Invoice/Payment/Debt | Future backend implementation | Use accepted MG-05 financial invariants and state machines |
 | 7: remaining MG-06 / MG-07 | Account/access/audit slices already exist; remaining scope must be assessed against specifications | Do not treat all reporting or all MG-06 requirements as delivered |
 | 8: release hardening | Separate future acceptance | Establish deployment, security, recovery, integration, and release evidence |

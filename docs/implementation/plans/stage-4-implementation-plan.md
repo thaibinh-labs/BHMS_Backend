@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | draft |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | MG-03 (`01-domain/contract-deposit-specification.md`, section 14), MG-02 (`01-domain/tenant-occupancy-specification.md`, section 14), DEC-086 (Accepted 2026-11-22), DEC-075–082; [backend strategy](backend-implementation-strategy.md) |
-| Last reviewed | 2026-11-22 (documentation review only; no code or tests run) |
+| Last reviewed | 2026-12-03 (status refreshed against the code on `main`; no code or tests run) |
 
 Covers backend and frontend. DEC-086 authorizes this scope once the spec branch is merged. The plan also
 takes in the Stage 3 checkpoints that waited for a real Contract (3.4, 3.6, 3.7, 3.8) and the
@@ -129,3 +129,12 @@ Settled: signed confirmation, code format, the Stage 5 policy direction, the AC-
 - **Edits to Stage 3 code:** the link guard (slice B) and the Tenant guards (slice G) change shipped handlers; each gets its own commit and test.
 - **Service policy and Stage 5:** DEC-086 sets the direction (default resolved per BillingPeriod, overrides as a separate MG-04 record), so the snapshot stays untouched. Stage 5 must still confirm it in its own plan.
 - **Size:** seven slices and fourteen PRs. Cancel and closure must not slip behind the Deposit work, because a Contract that can't be closed blocks the first end-to-end run.
+
+## Status and evidence
+
+- 2026-12-03: slices A to G are on `main` in the backend (`src/Application/Contracts/Commands`:
+  create, update, submit, revise, participants, deposit record and void, files, activate, confirm
+  move-in, cancel, close; Tenant status change with the Contract guards) and in the frontend
+  (Contract and Deposit screens, Contract and stay history on the Tenant and the Room).
+  The Contract service assignment is built in Stage 5 (`SetContractServiceAssignment`); the Debt part
+  of AC-MG03-006 waits for Stage 6.

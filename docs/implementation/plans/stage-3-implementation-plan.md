@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | draft |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | MG-02 (`01-domain/tenant-occupancy-specification.md`), DEC-075–082, MG-06; [backend strategy](backend-implementation-strategy.md) |
-| Last reviewed | 2026-11-16 |
+| Last reviewed | 2026-12-03 (status refreshed against the code on `main`; no code or tests run) |
 
 Covers backend and frontend. Only checkpoint 3.1 is authorized (DEC-082). Later checkpoints are
 listed so their order and open decisions are visible. Each one needs its own DEC before work starts.
@@ -140,3 +140,10 @@ Follow `docs/architecture/new-module.md` and `docs/architecture/forms.md`.
 - **Accent-insensitive search** depends on our normalizer; names with rare combining marks need tests.
 - **Read access by active link only** means a Tenant becomes invisible to staff when the link ends
   in a later checkpoint. That is intended (DEC-078), but the UI must explain it.
+
+## Status and evidence
+
+- 2026-12-03: checkpoints 3.1 to 3.5 are on `main`: create, search and detail, profile update,
+  Owner linking and unlinking, status change, and identity-document attachments (commands in
+  `src/Application/Tenants/Commands`). Checkpoints 3.6 to 3.8 were built inside Stage 4, as this
+  plan said they would be.
