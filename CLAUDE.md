@@ -58,7 +58,7 @@ dotnet ef migrations has-pending-model-changes --project src/Infrastructure --st
 
 ## How a request flows
 
-Endpoint group (`src/Web/Endpoints`, an `IEndpointGroup`, auto-discovered) → MediatR command or query → pipeline Logging, Authorization, Validation → handler → `MutationExecutor` for writes → `Result` mapped to HTTP in Web.
+Endpoint group (`src/Web/Endpoints`, an `IEndpointGroup`, auto-discovered) → MediatR command or query → pipeline Logging, Authorization, Validation, Transaction → handler → `Result` mapped to HTTP in Web.
 
 Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the reference for a new slice.
 
@@ -66,7 +66,7 @@ Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the r
 
 - Authorization is declared on the request with `[Authorize(capability, scope)]`, not on the endpoint. Every capability lives in `Application/Common/Security/Capabilities.cs` and `CapabilityCatalog.cs`.
 - Handlers return `Result` for expected failures. Domain entities throw only for invariant violations. Map outcomes to the stable `code` values in `docs/integration/api-error-contract.md`; validation errors are 400.
-- Writes go through `MutationExecutor`, so business data and success audit commit together; denial audits are written separately by `AuditDbContext`.
+- Commands are `ITransactionalRequest`s run by `TransactionBehaviour`, so business data and success audit commit together; denial audits are written separately after the rollback.
 - Optimistic concurrency uses a client-supplied `Version`. States travel as canonical lowercase strings, such as `pending_move_in`.
 - User-facing messages go in `.resx` files with en and vi variants.
 - Update `docs/integration/` when a contract changes, and don't edit a shared migration.
@@ -74,4 +74,4 @@ Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the r
 
 ## Status
 
-Stages 0–2 are done (foundation through Room). Next are Stage 3 Tenant/Occupancy, then Contract/Deposit, Meter/Service, Invoice/Payment/Debt, remaining reports and release hardening. See `docs/implementation/plans/backend-implementation-strategy.md`. `.github/workflows/backend-ci.yml` defines CI, but it runs only once the repository has a GitHub remote, so run checks locally too.
+Stages 0–5 are done (foundation through Meter/Service and charges). Next are Invoice/Payment/Debt, remaining reports and release hardening. See `docs/implementation/plans/backend-implementation-strategy.md`. `.github/workflows/backend-ci.yml` defines CI, but it runs only once the repository has a GitHub remote, so run checks locally too.

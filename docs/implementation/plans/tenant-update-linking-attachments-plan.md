@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | draft |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | MG-02 (`01-domain/tenant-occupancy-specification.md`), DEC-075–078, DEC-083, DEC-084; [Stage 3 plan](stage-3-implementation-plan.md) |
-| Last reviewed | 2026-11-20 |
+| Last reviewed | 2026-12-03 (status refreshed against the code on `main`; no code or tests run) |
 
 Covers backend and frontend. The business rules live in the specification repository. This file says
 how to build them, in three pull requests that each ship on their own. Deactivate/reactivate,
@@ -150,3 +150,9 @@ No virus scanning; the contract says so.
 - Each commit: tier 2 from `CLAUDE.md`, chained with `&&`.
 - Each pull request: the full suite once, in the background, and the frontend checks (`check-types`, `lint`, related tests, `check-boundaries`).
 - Evidence: one live run against the real backend per pull request, recorded in the PR body.
+
+## Status and evidence
+
+- 2026-12-03: update, linking and attachments are on `main` in the backend and the frontend
+  (`UpdateTenant`, `LinkTenant`, `EndTenantLink`, `SetTenantAttachment` and the matching Tenant
+  screens). The contract accepts HEIC and TIFF files (`docs/integration/tenants`).
