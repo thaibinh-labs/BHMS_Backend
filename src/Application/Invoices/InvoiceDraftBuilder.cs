@@ -16,7 +16,8 @@ internal sealed record DraftOutcome(
     Guid ContractId,
     string? ContractCode,
     Invoice? Invoice,
-    InvoiceDraftFailureDto? Failure
+    InvoiceDraftFailureDto? Failure,
+    SettlementStats? Stats = null
 );
 
 /// <summary>
@@ -28,6 +29,7 @@ internal static class InvoiceDraftBuilder
 {
     internal const string FailNotFound = "contract_not_found";
     internal const string FailNotActive = "contract_not_active";
+    internal const string FailNotEnded = "contract_not_ended";
     internal const string FailAlreadyInvoiced = "already_invoiced";
     internal const string FailNoChargeableDays = "no_chargeable_days";
     internal const string FailPriceMissing = "price_missing";
@@ -40,7 +42,9 @@ internal static class InvoiceDraftBuilder
         IReadOnlyList<Guid> contractIds,
         DateOnly today,
         DateTimeOffset now,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool settlement = false,
+        Guid? actorId = null
     )
     {
         var contracts = await context
@@ -80,18 +84,26 @@ internal static class InvoiceDraftBuilder
             .ContractServiceAssignments.AsNoTracking()
             .Where(assignment => contractIds.Contains(assignment.ContractId))
             .ToListAsync(cancellationToken);
-        var invoiced = await context
+        var invoicedQuery = context
             .Invoices.AsNoTracking()
             .Where(invoice =>
                 contractIds.Contains(invoice.ContractId)
-                && invoice.Month == month
                 && invoice.Status != InvoiceStatus.Cancelled
-            )
+                && invoice.IsSettlement == settlement
+            );
+        if (!settlement)
+        {
+            invoicedQuery = invoicedQuery.Where(invoice => invoice.Month == month);
+        }
+        var invoiced = await invoicedQuery
             .Select(invoice => invoice.ContractId)
             .ToListAsync(cancellationToken);
         var charges = await context
             .FinalizedCharges.AsNoTracking()
-            .Where(charge => contractIds.Contains(charge.ContractId) && charge.PeriodMonth < month)
+            .Where(charge =>
+                contractIds.Contains(charge.ContractId)
+                && (settlement || charge.PeriodMonth < month)
+            )
             .ToListAsync(cancellationToken);
         var taken = await context
             .InvoiceLines.AsNoTracking()
@@ -117,7 +129,19 @@ internal static class InvoiceDraftBuilder
                 );
                 continue;
             }
-            if (contract.Status != ContractStatus.Active)
+            if (settlement && contract.Status != ContractStatus.Ended)
+            {
+                outcomes.Add(
+                    Fail(
+                        contractId,
+                        contract.Code,
+                        FailNotEnded,
+                        BillingMessages.InvoiceContractNotEnded
+                    )
+                );
+                continue;
+            }
+            if (!settlement && contract.Status != ContractStatus.Active)
             {
                 outcomes.Add(
                     Fail(
@@ -144,15 +168,36 @@ internal static class InvoiceDraftBuilder
             var chargeContract = ChargeInputs.ToChargeContract(contract);
             var lines = new List<InvoiceLine>();
             var missing = new List<string>();
+            // A settlement invoice closes the month the Contract ended in.
+            var last = settlement
+                ? InvoiceValues.FirstOfMonth(contract.ActualEndDate ?? today)
+                : month;
             var first = chargeContract.ChargeStart is { } start
                 ? InvoiceValues.FirstOfMonth(start)
-                : month;
+                : last;
             var ownAssignments = assignments
                 .Where(assignment => assignment.ContractId == contractId)
                 .ToList();
+            SettlementStats? stats = null;
+            if (settlement)
+            {
+                stats = await MoveOutSettlement.PrepareAsync(
+                    context,
+                    contract,
+                    chargeContract,
+                    services,
+                    series,
+                    versions,
+                    ownAssignments,
+                    takenKeys,
+                    actorId,
+                    now,
+                    cancellationToken
+                );
+            }
             for (
-                var current = first > month ? month : first;
-                current <= month;
+                var current = first > last ? last : first;
+                current <= last;
                 current = current.AddMonths(1)
             )
             {
@@ -192,6 +237,7 @@ internal static class InvoiceDraftBuilder
             var arrears = charges
                 .Where(charge =>
                     charge.ContractId == contractId
+                    && charge.PeriodMonth <= last
                     && !takenKeys.Contains(InvoiceLine.ChargeKey(charge.Id))
                 )
                 .OrderBy(charge => charge.PeriodMonth)
@@ -214,7 +260,7 @@ internal static class InvoiceDraftBuilder
                     )
                 );
             lines.AddRange(arrears);
-            if (lines.Count == 0)
+            if (lines.Count == 0 && !settlement)
             {
                 outcomes.Add(
                     Fail(
@@ -228,7 +274,7 @@ internal static class InvoiceDraftBuilder
                 );
                 continue;
             }
-            if (lines.Sum(line => line.Amount) <= 0)
+            if (lines.Sum(line => line.Amount) <= 0 && !settlement)
             {
                 outcomes.Add(
                     Fail(
@@ -238,6 +284,12 @@ internal static class InvoiceDraftBuilder
                         BillingMessages.InvoiceNothingToInvoice
                     )
                 );
+                continue;
+            }
+            if (settlement && lines.Sum(line => line.Amount) <= 0)
+            {
+                // Nothing is owed: the preparation still applies, but no settlement invoice.
+                outcomes.Add(new(contractId, contract.Code, null, null, stats));
                 continue;
             }
             var tenant = contract.PrimaryHolder is { } holder
@@ -261,7 +313,7 @@ internal static class InvoiceDraftBuilder
                 propertyId,
                 contractId,
                 contract.RoomId,
-                month,
+                last,
                 new(
                     contract.Code,
                     rooms.GetValueOrDefault(contract.RoomId, string.Empty),
@@ -273,19 +325,20 @@ internal static class InvoiceDraftBuilder
                 ),
                 due,
                 lines,
-                now
+                now,
+                settlement
             );
             context.Invoices.Add(invoice);
             foreach (var line in lines.Where(line => line.SourceKey is not null))
             {
                 takenKeys.Add(line.SourceKey!);
             }
-            outcomes.Add(new(contractId, contract.Code, invoice, null));
+            outcomes.Add(new(contractId, contract.Code, invoice, null, stats));
         }
         return outcomes;
     }
 
-    private static void AddMonth(
+    internal static void AddMonth(
         List<InvoiceLine> lines,
         List<string> missing,
         DateOnly month,
@@ -332,9 +385,15 @@ internal static class InvoiceDraftBuilder
                 pick.assignment?.Choice == AssignmentChoice.NotApplicable
             ))
             .ToList();
-        var occupants = contract.Occupancies.Count(stay =>
-            stay.Status is OccupancyStatus.Active or OccupancyStatus.Planned
-        );
+        // After closure, the stays that were open when the Contract ended.
+        var occupants =
+            contract.Status == ContractStatus.Ended
+                ? contract.Occupancies.Count(stay =>
+                    stay.Status == OccupancyStatus.Ended && stay.EndDate == contract.ActualEndDate
+                )
+                : contract.Occupancies.Count(stay =>
+                    stay.Status is OccupancyStatus.Active or OccupancyStatus.Planned
+                );
         var fees = PrepaidCalculator.Fees(month, chargeContract, policies, occupants);
         missing.AddRange(
             fees.MissingPrice.Select(id => services.Single(service => service.Id == id).Name)

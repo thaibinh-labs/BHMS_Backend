@@ -680,5 +680,14 @@ namespace BHMS_Backend.Application.Billing.Messages {
                 return ResourceManager.GetString("PaymentRefundExceeds", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The settlement invoice is made for a Contract that has ended..
+        /// </summary>
+        internal static string InvoiceContractNotEnded {
+            get {
+                return ResourceManager.GetString("InvoiceContractNotEnded", resourceCulture);
+            }
+        }
     }
 }

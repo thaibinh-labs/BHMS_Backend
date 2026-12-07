@@ -219,4 +219,7 @@
   <data name="PaymentRefundExceeds" xml:space="preserve">
     <value>Số hoàn trả lớn hơn phần còn lại của khoản thanh toán.</value>
   </data>
+  <data name="InvoiceContractNotEnded" xml:space="preserve">
+    <value>Hóa đơn quyết toán chỉ lập cho hợp đồng đã kết thúc.</value>
+  </data>
 </root>

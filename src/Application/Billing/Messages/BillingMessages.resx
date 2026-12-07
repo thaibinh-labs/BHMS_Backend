@@ -219,4 +219,7 @@
   <data name="PaymentRefundExceeds" xml:space="preserve">
     <value>The refund is more than what is left of the payment.</value>
   </data>
+  <data name="InvoiceContractNotEnded" xml:space="preserve">
+    <value>The settlement invoice is made for a Contract that has ended.</value>
+  </data>
 </root>

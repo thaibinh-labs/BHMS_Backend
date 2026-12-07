@@ -806,5 +806,14 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("RefundPayment", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create settlement invoice.
+        /// </summary>
+        internal static string CreateSettlementInvoice {
+            get {
+                return ResourceManager.GetString("CreateSettlementInvoice", resourceCulture);
+            }
+        }
     }
 }

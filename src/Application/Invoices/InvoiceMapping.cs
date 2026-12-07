@@ -68,6 +68,7 @@ internal static class InvoiceMapping
             InvoiceValues.MonthCode(invoice.Month),
             invoice.Code,
             invoice.Status.ToCanonicalValue(),
+            invoice.IsSettlement,
             invoice.IssueDate,
             invoice.DueDate,
             invoice.Note,

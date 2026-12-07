@@ -76,8 +76,14 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder
             .HasIndex(invoice => new { invoice.ContractId, invoice.Month })
             .IsUnique()
-            .HasFilter("\"Status\" <> 'cancelled'")
+            .HasFilter("\"Status\" <> 'cancelled' AND NOT \"IsSettlement\"")
             .HasDatabaseName(InvoiceConstraintNames.MonthUnique);
+        // One non-cancelled settlement invoice per Contract.
+        builder
+            .HasIndex(invoice => invoice.ContractId)
+            .IsUnique()
+            .HasFilter("\"Status\" <> 'cancelled' AND \"IsSettlement\"")
+            .HasDatabaseName(InvoiceConstraintNames.SettlementUnique);
         builder
             .HasIndex(invoice => new { invoice.PropertyId, invoice.CodeSequence })
             .IsUnique()

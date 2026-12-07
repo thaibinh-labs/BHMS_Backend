@@ -51,6 +51,7 @@ paging follows [pagination](../pagination.md). All routes are under
 | `PUT /{invoiceId}` | `invoice.manage` | Body `{ dueDate, note, lines[], version }`. `lines` is the full list of manual lines (`kind`, `description`, `amount` positive, `reason`) |
 | `POST /{invoiceId}/issue` | `invoice.manage` | Body `{ version }` |
 | `POST /{invoiceId}/cancel` | `invoice.manage` | Body `{ reason, version }`; drafts only |
+| `POST /settlement` | `invoice.manage` | Body `{ contractId }`; `Idempotency-Key` required. Returns `{ invoiceId, version, cancelledDrafts, reducedAmount, reversedAllocations }`; `invoiceId` and `version` are null when nothing is owed |
 | `POST /{invoiceId}/adjustments` | `invoice.correct` | Body `{ amount, description, reason, version }`; Owner only; `amount` is signed and not zero |
 | `POST /{invoiceId}/cancel-issued` | `invoice.correct` | Body `{ reason, version }`; Owner only |
 
@@ -75,6 +76,22 @@ charges are not final; arrears for them may still appear on a later invoice.
   total plus adjustments) may not be negative or below what is allocated to the invoice: 400
   `validation_failed`. Adjustments are listed in `adjustments` and never edited; a wrong one is
   offset by another. Debt, outstanding and settlement status use the adjusted total.
+- **Settlement invoice:** an `ended` Contract has at most one settlement invoice that is not
+  cancelled (`isSettlement` in responses). `POST /settlement` makes its draft with everything owed
+  up to the Contract's `ActualEndDate` that no invoice has yet: prepaid rent and fees prorated to the
+  end date, finalized arrears charges up to the end month, and none of the sources another invoice
+  holds. Manual fee lines are added by saving the draft, and the draft is issued like any other.
+  When nothing is owed the other steps still apply but no settlement invoice is made, and the
+  step may run again later.
+  A Contract that is not `ended`, or already has a settlement invoice, is 409 `lifecycle_conflict`.
+- In the same step the Contract's leftover drafts are cancelled (`cancelledDrafts`) so their
+  sources are free, and each issued invoice's prepaid lines are compared with what they would be
+  for the days up to the end date. The difference is taken off by a system adjustment
+  (`reducedAmount`), marked as a move-out reduction, so Manager and Owner can both do it. If the
+  invoice then has more allocated than its new total, the newest allocations are reversed
+  (`reversedAllocations`) and the part the invoice still needs is allocated again from the same
+  payment, so only the excess returns to the payments' unallocated amount. The system never
+  allocates that excess to another invoice. Running it again takes off only what is still due.
 - Cancelling an issued invoice needs no net allocation and no adjustment (409 `lifecycle_conflict`
   otherwise) and frees its sources for another invoice. Adjusting or cancelling an invoice that is
   not issued is 409 `lifecycle_conflict`.

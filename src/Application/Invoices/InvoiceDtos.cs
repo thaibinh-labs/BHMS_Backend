@@ -40,6 +40,7 @@ public sealed record InvoiceDto(
     string Month,
     string? Code,
     string Status,
+    bool IsSettlement,
     DateOnly? IssueDate,
     DateOnly DueDate,
     string? Note,
@@ -70,6 +71,7 @@ public sealed record InvoiceSummaryDto(
     string Month,
     string Status,
     string RecipientName,
+    bool IsSettlement,
     DateOnly? IssueDate,
     DateOnly DueDate,
     long Total,
@@ -78,6 +80,15 @@ public sealed record InvoiceSummaryDto(
     string? SettlementStatus,
     bool Overdue,
     uint Version
+);
+
+/// <summary>What making a settlement invoice did: the draft and what was settled around it.</summary>
+public sealed record InvoiceSettlementDto(
+    Guid? InvoiceId,
+    uint? Version,
+    int CancelledDrafts,
+    long ReducedAmount,
+    int ReversedAllocations
 );
 
 /// <summary>What a change returns; the client reloads the invoice for the rest.</summary>

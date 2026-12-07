@@ -46,6 +46,16 @@ public sealed record InvoiceAdjustmentResponse(
     DateTimeOffset CreatedAt
 );
 
+public sealed record CreateSettlementInvoiceRequest([property: JsonRequired] Guid ContractId);
+
+public sealed record InvoiceSettlementResponse(
+    Guid? InvoiceId,
+    uint? Version,
+    int CancelledDrafts,
+    long ReducedAmount,
+    int ReversedAllocations
+);
+
 public sealed record SearchInvoicesRequest(
     string? Code = null,
     string? RoomCode = null,
@@ -95,6 +105,7 @@ public sealed record InvoiceResponse(
     string Month,
     string? Code,
     string Status,
+    bool IsSettlement,
     DateOnly? IssueDate,
     DateOnly DueDate,
     string? Note,
@@ -125,6 +136,7 @@ public sealed record InvoiceSummaryResponse(
     string Month,
     string Status,
     string RecipientName,
+    bool IsSettlement,
     DateOnly? IssueDate,
     DateOnly DueDate,
     long Total,

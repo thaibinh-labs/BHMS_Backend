@@ -17,6 +17,7 @@ public sealed class InvoiceResponseMappingProfile : Profile
         CreateMap<InvoiceSummaryDto, InvoiceSummaryResponse>();
         CreateMap<PagedResult<InvoiceSummaryDto>, PageResponse<InvoiceSummaryResponse>>();
         CreateMap<InvoiceChangedDto, InvoiceChangedResponse>();
+        CreateMap<InvoiceSettlementDto, InvoiceSettlementResponse>();
         CreateMap<InvoiceDraftFailureDto, InvoiceDraftFailureResponse>();
         CreateMap<InvoiceDraftResultDto, InvoiceDraftResultResponse>();
         CreateMap<InvoiceDraftsDto, InvoiceDraftsResponse>();

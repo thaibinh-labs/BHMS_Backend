@@ -3,6 +3,7 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Invoices.Commands.AdjustInvoice;
 using BHMS_Backend.Application.Invoices.Commands.CancelInvoiceDraft;
 using BHMS_Backend.Application.Invoices.Commands.CancelIssuedInvoice;
+using BHMS_Backend.Application.Invoices.Commands.CreateSettlementInvoice;
 using BHMS_Backend.Application.Invoices.Commands.GenerateInvoiceDrafts;
 using BHMS_Backend.Application.Invoices.Commands.IssueInvoice;
 using BHMS_Backend.Application.Invoices.Commands.SaveInvoiceDraft;
@@ -22,6 +23,10 @@ public sealed class Invoices : IEndpointGroup
         groupBuilder
             .MapPost(GenerateInvoiceDrafts, "/drafts")
             .Produces<InvoiceDraftsResponse>(StatusCodes.Status200OK)
+            .WithIdempotency(Capabilities.InvoiceManage, propertyScoped: true, required: true);
+        groupBuilder
+            .MapPost(CreateSettlementInvoice, "/settlement")
+            .Produces<InvoiceSettlementResponse>(StatusCodes.Status200OK)
             .WithIdempotency(Capabilities.InvoiceManage, propertyScoped: true, required: true);
         groupBuilder
             .MapPost(SearchInvoices, "/search")
@@ -252,5 +257,26 @@ public sealed class Invoices : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<InvoiceChangedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Create settlement invoice")]
+    [EndpointDescription(
+        "Create the settlement invoice draft of an ended Contract: everything owed up to the end date that is not yet invoiced, including finalized arrears charges. Leftover drafts of the Contract are cancelled, and prepaid days after the end date are taken off the issued invoices by a system adjustment; allocations above an invoice's new total are reversed back to their payments. Requires contextual invoice.manage. The Idempotency-Key header is required. A Contract has at most one settlement invoice that is not cancelled."
+    )]
+    public static async Task<IResult> CreateSettlementInvoice(
+        Guid propertyId,
+        [FromBody] CreateSettlementInvoiceRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new CreateSettlementInvoiceCommand(propertyId, request.ContractId),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<InvoiceSettlementResponse>(result.Value));
     }
 }

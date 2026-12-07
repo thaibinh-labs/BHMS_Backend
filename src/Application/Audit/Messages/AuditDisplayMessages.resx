@@ -261,4 +261,7 @@
   <data name="RefundPayment" xml:space="preserve">
     <value>Refund payment</value>
   </data>
+  <data name="CreateSettlementInvoice" xml:space="preserve">
+    <value>Create settlement invoice</value>
+  </data>
 </root>

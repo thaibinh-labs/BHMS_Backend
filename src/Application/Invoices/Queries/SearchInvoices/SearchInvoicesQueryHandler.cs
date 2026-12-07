@@ -72,6 +72,7 @@ public sealed class SearchInvoicesQueryHandler(
                     invoice.Month,
                     invoice.Status,
                     invoice.RecipientName,
+                    invoice.IsSettlement,
                     invoice.IssueDate,
                     invoice.DueDate,
                     invoice.OriginalTotal != null
@@ -113,6 +114,7 @@ public sealed class SearchInvoicesQueryHandler(
                             InvoiceValues.MonthCode(row.Month),
                             row.Status.ToCanonicalValue(),
                             row.RecipientName,
+                            row.IsSettlement,
                             row.IssueDate,
                             row.DueDate,
                             row.Total,
@@ -141,6 +143,7 @@ public sealed class SearchInvoicesQueryHandler(
         DateOnly Month,
         InvoiceStatus Status,
         string RecipientName,
+        bool IsSettlement,
         DateOnly? IssueDate,
         DateOnly DueDate,
         long Total,

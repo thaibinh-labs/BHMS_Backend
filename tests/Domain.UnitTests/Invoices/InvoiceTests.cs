@@ -154,4 +154,27 @@ public sealed class InvoiceTests
             .CancelIssued("Wrong room", null, s_now)
             .ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
     }
+
+    [Test]
+    public void Settlement_draft_is_flagged_and_a_move_out_reduction_is_marked()
+    {
+        var invoice = Invoice.Draft(
+            Guid.NewGuid(),
+            s_contract,
+            Guid.NewGuid(),
+            s_month,
+            new("HD-1", "101", Guid.NewGuid(), "An", null, null, null),
+            s_today,
+            [],
+            s_now,
+            settlement: true
+        );
+        invoice.IsSettlement.ShouldBeTrue();
+
+        var issued = Draft();
+        issued.IsSettlement.ShouldBeFalse();
+        issued.Issue("P1", 3, s_today, 0, null, s_now);
+        issued.Adjust(-100, "Move-out reduction", "Days", 0, null, s_now, out var adjustment, true);
+        adjustment!.IsMoveOutReduction.ShouldBeTrue();
+    }
 }

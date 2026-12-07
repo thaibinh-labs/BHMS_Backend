@@ -18,6 +18,10 @@ public sealed class InvoiceAdjustment : BaseEntity
 
     public string Description { get; private set; } = string.Empty;
     public string Reason { get; private set; } = string.Empty;
+
+    /// <summary>True for the reduction the system makes for days after the Contract ended.</summary>
+    public bool IsMoveOutReduction { get; private set; }
+
     public Guid? CreatedBy { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -27,7 +31,8 @@ public sealed class InvoiceAdjustment : BaseEntity
         string description,
         string reason,
         Guid? actorId,
-        DateTimeOffset now
+        DateTimeOffset now,
+        bool moveOutReduction = false
     ) =>
         new()
         {
@@ -35,6 +40,7 @@ public sealed class InvoiceAdjustment : BaseEntity
             Amount = amount,
             Description = description.Trim(),
             Reason = reason.Trim(),
+            IsMoveOutReduction = moveOutReduction,
             CreatedBy = actorId,
             CreatedAt = now,
         };

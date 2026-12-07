@@ -55,6 +55,7 @@ internal static class AuditDisplayLabels
             AuditAction.SaveInvoiceDraft => AuditDisplayMessages.SaveInvoiceDraft,
             AuditAction.IssueInvoice => AuditDisplayMessages.IssueInvoice,
             AuditAction.CancelInvoiceDraft => AuditDisplayMessages.CancelInvoiceDraft,
+            AuditAction.CreateSettlementInvoice => AuditDisplayMessages.CreateSettlementInvoice,
             AuditAction.RecordPayment => AuditDisplayMessages.RecordPayment,
             AuditAction.AllocatePayment => AuditDisplayMessages.AllocatePayment,
             AuditAction.AdjustInvoice => AuditDisplayMessages.AdjustInvoice,

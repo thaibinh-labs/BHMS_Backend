@@ -1004,6 +1004,9 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<bool>("IsSettlement")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly?>("IssueDate")
                         .HasColumnType("date");
 
@@ -1072,12 +1075,17 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ContractId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Invoices_ContractId_Settlement_Active")
+                        .HasFilter("\"Status\" <> 'cancelled' AND \"IsSettlement\"");
+
                     b.HasIndex("RoomId");
 
                     b.HasIndex("ContractId", "Month")
                         .IsUnique()
                         .HasDatabaseName("UX_Invoices_ContractId_Month_Active")
-                        .HasFilter("\"Status\" <> 'cancelled'");
+                        .HasFilter("\"Status\" <> 'cancelled' AND NOT \"IsSettlement\"");
 
                     b.HasIndex("PropertyId", "CodeSequence")
                         .IsUnique()
@@ -1118,6 +1126,9 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.Property<Guid>("InvoiceId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsMoveOutReduction")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Reason")
                         .IsRequired()

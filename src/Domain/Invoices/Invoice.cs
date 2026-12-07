@@ -53,6 +53,9 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
     /// <summary>The total when issued; null while a draft.</summary>
     public long? OriginalTotal { get; private set; }
 
+    /// <summary>The one invoice that closes a Contract after it ended, not a month's invoice.</summary>
+    public bool IsSettlement { get; private set; }
+
     /// <summary>The sum of the invoice's adjustments, kept in step by <see cref="Adjust"/> only.</summary>
     public long AdjustmentTotal { get; private set; }
 
@@ -88,7 +91,8 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
         InvoiceSnapshot snapshot,
         DateOnly dueDate,
         IEnumerable<InvoiceLine> lines,
-        DateTimeOffset now
+        DateTimeOffset now,
+        bool settlement = false
     )
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -108,6 +112,7 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
             RoomId = roomId,
             Month = month,
             Status = InvoiceStatus.Draft,
+            IsSettlement = settlement,
             DueDate = dueDate,
             ContractCode = snapshot.ContractCode,
             RoomCode = snapshot.RoomCode,
@@ -233,7 +238,8 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
         long allocated,
         Guid? actorId,
         DateTimeOffset now,
-        out InvoiceAdjustment? adjustment
+        out InvoiceAdjustment? adjustment,
+        bool moveOutReduction = false
     )
     {
         adjustment = null;
@@ -255,7 +261,15 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
                 "An adjustment cannot take the total below zero or below what is allocated."
             );
         }
-        adjustment = InvoiceAdjustment.Create(Id, amount, description, reason, actorId, now);
+        adjustment = InvoiceAdjustment.Create(
+            Id,
+            amount,
+            description,
+            reason,
+            actorId,
+            now,
+            moveOutReduction
+        );
         AdjustmentTotal += amount;
         AdjustmentCount++;
         LastModified = now;
