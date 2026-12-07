@@ -38,6 +38,10 @@ public sealed record InvoiceDto(
     InvoiceRecipientDto Recipient,
     int? BillingDay,
     long Total,
+    long Paid,
+    long Outstanding,
+    string? SettlementStatus,
+    bool Overdue,
     long PriorOutstanding,
     string? CancelReason,
     IReadOnlyList<InvoiceLineDto> Lines,
@@ -60,6 +64,10 @@ public sealed record InvoiceSummaryDto(
     DateOnly? IssueDate,
     DateOnly DueDate,
     long Total,
+    long Paid,
+    long Outstanding,
+    string? SettlementStatus,
+    bool Overdue,
     uint Version
 );
 

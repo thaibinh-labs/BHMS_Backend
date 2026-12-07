@@ -55,6 +55,8 @@ internal static class AuditDisplayLabels
             AuditAction.SaveInvoiceDraft => AuditDisplayMessages.SaveInvoiceDraft,
             AuditAction.IssueInvoice => AuditDisplayMessages.IssueInvoice,
             AuditAction.CancelInvoiceDraft => AuditDisplayMessages.CancelInvoiceDraft,
+            AuditAction.RecordPayment => AuditDisplayMessages.RecordPayment,
+            AuditAction.AllocatePayment => AuditDisplayMessages.AllocatePayment,
             AuditAction.ReplaceUserAccess => AuditDisplayMessages.ReplaceUserAccess,
             AuditAction.CreateUser => AuditDisplayMessages.CreateUser,
             AuditAction.UpdateUserProfile => AuditDisplayMessages.UpdateUserProfile,
@@ -88,6 +90,7 @@ internal static class AuditDisplayLabels
             AuditResourceType.BillingPeriod => AuditDisplayMessages.ResourceBillingPeriod,
             AuditResourceType.Service => AuditDisplayMessages.ResourceService,
             AuditResourceType.Invoice => AuditDisplayMessages.ResourceInvoice,
+            AuditResourceType.Payment => AuditDisplayMessages.ResourcePayment,
             _ => code,
         };
 }

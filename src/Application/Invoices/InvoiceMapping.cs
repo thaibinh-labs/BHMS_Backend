@@ -27,11 +27,38 @@ internal static class InvoiceMapping
         );
     }
 
+    /// <summary>Paid, outstanding, settlement and overdue are derived for an issued invoice only.</summary>
+    internal static (long Paid, long Outstanding, string? Status, bool Overdue) Settle(
+        InvoiceStatus status,
+        long total,
+        long paid,
+        DateOnly dueDate,
+        DateOnly today
+    )
+    {
+        if (status != InvoiceStatus.Issued)
+        {
+            return (0, 0, null, false);
+        }
+        var outstanding = InvoiceSettlement.Outstanding(total, paid);
+        return (
+            paid,
+            outstanding,
+            InvoiceSettlement.StatusOf(total, paid).ToCanonicalValue(),
+            InvoiceSettlement.IsOverdue(outstanding, dueDate, today)
+        );
+    }
+
     internal static InvoiceDto ToDto(
         this Invoice invoice,
-        IReadOnlyList<InvoiceWarningDto> warnings
-    ) =>
-        new(
+        IReadOnlyList<InvoiceWarningDto> warnings,
+        long paid,
+        DateOnly today
+    )
+    {
+        var total = invoice.OriginalTotal ?? invoice.Total;
+        var settled = Settle(invoice.Status, total, paid, invoice.DueDate, today);
+        return new(
             invoice.Id,
             invoice.ContractId,
             invoice.ContractCode,
@@ -50,7 +77,11 @@ internal static class InvoiceMapping
                 invoice.RecipientEmail
             ),
             invoice.BillingDay,
-            invoice.OriginalTotal ?? invoice.Total,
+            total,
+            settled.Paid,
+            settled.Outstanding,
+            settled.Status,
+            settled.Overdue,
             invoice.PriorOutstanding ?? 0,
             invoice.CancelReason,
             [.. invoice.Lines.OrderBy(line => line.SortOrder).Select(line => line.ToDto())],
@@ -59,6 +90,7 @@ internal static class InvoiceMapping
             invoice.LastModified,
             invoice.Version
         );
+    }
 
     /// <summary>Generated lines carry their days as JSON; a charge breakdown has other fields.</summary>
     private static InvoiceLineBreakdown? TryBreakdown(string json)

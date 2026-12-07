@@ -13,6 +13,7 @@ using BHMS_Backend.Application.Common.Persistence;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Auditing;
 using BHMS_Backend.Application.Invoices.Auditing;
+using BHMS_Backend.Application.Payments.Auditing;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
@@ -81,6 +82,7 @@ public static class DependencyInjection
                 new BillingPeriodAuditDefinitions(),
                 new ServiceAuditDefinitions(),
                 new InvoiceAuditDefinitions(),
+                new PaymentAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],

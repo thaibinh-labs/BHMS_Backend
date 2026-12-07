@@ -563,5 +563,68 @@ namespace BHMS_Backend.Application.Billing.Messages {
                 return ResourceManager.GetString("InvoiceContractNotFound", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A payment cannot be dated in the future..
+        /// </summary>
+        internal static string PaymentDateInFuture {
+            get {
+                return ResourceManager.GetString("PaymentDateInFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A bank transfer needs a transaction reference..
+        /// </summary>
+        internal static string PaymentReferenceRequired {
+            get {
+                return ResourceManager.GetString("PaymentReferenceRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The allocations are more than the payment amount..
+        /// </summary>
+        internal static string PaymentAllocationExceedsPayment {
+            get {
+                return ResourceManager.GetString("PaymentAllocationExceedsPayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An allocation is more than the invoice still owes..
+        /// </summary>
+        internal static string PaymentAllocationExceedsOutstanding {
+            get {
+                return ResourceManager.GetString("PaymentAllocationExceedsOutstanding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an issued invoice of this property can receive a payment..
+        /// </summary>
+        internal static string PaymentInvoiceNotAllocatable {
+            get {
+                return ResourceManager.GetString("PaymentInvoiceNotAllocatable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An invoice appears twice in the allocations..
+        /// </summary>
+        internal static string PaymentDuplicateInvoice {
+            get {
+                return ResourceManager.GetString("PaymentDuplicateInvoice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The contract is not in this property..
+        /// </summary>
+        internal static string PaymentContractNotFound {
+            get {
+                return ResourceManager.GetString("PaymentContractNotFound", resourceCulture);
+            }
+        }
     }
 }

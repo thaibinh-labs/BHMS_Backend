@@ -1,12 +1,15 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Pagination;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Invoices;
 
 namespace BHMS_Backend.Application.Invoices.Queries.SearchInvoices;
 
-public sealed class SearchInvoicesQueryHandler(IApplicationDbContext context)
-    : IRequestHandler<SearchInvoicesQuery, Result<PagedResult<InvoiceSummaryDto>>>
+public sealed class SearchInvoicesQueryHandler(
+    IApplicationDbContext context,
+    TimeProvider timeProvider
+) : IRequestHandler<SearchInvoicesQuery, Result<PagedResult<InvoiceSummaryDto>>>
 {
     public async Task<Result<PagedResult<InvoiceSummaryDto>>> Handle(
         SearchInvoicesQuery request,
@@ -72,6 +75,10 @@ public sealed class SearchInvoicesQueryHandler(IApplicationDbContext context)
                     invoice.IssueDate,
                     invoice.DueDate,
                     invoice.OriginalTotal ?? invoice.Lines.Sum(line => line.Amount),
+                    context
+                        .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoice.Id)
+                        .Sum(allocation => (long?)allocation.Amount)
+                        ?? 0,
                     invoice.Version
                 ),
                 cancellationToken
@@ -81,24 +88,39 @@ public sealed class SearchInvoicesQueryHandler(IApplicationDbContext context)
             return Result<PagedResult<InvoiceSummaryDto>>.Failure(page.Error);
         }
         var value = page.Value;
+        var today = BusinessCalendar.Today(timeProvider.GetUtcNow());
         return Result<PagedResult<InvoiceSummaryDto>>.Success(
             new(
                 [
-                    .. value.Items.Select(row => new InvoiceSummaryDto(
-                        row.Id,
-                        row.Code,
-                        row.ContractId,
-                        row.ContractCode,
-                        row.RoomId,
-                        row.RoomCode,
-                        InvoiceValues.MonthCode(row.Month),
-                        row.Status.ToCanonicalValue(),
-                        row.RecipientName,
-                        row.IssueDate,
-                        row.DueDate,
-                        row.Total,
-                        row.Version
-                    )),
+                    .. value.Items.Select(row =>
+                    {
+                        var settled = InvoiceMapping.Settle(
+                            row.Status,
+                            row.Total,
+                            row.Paid,
+                            row.DueDate,
+                            today
+                        );
+                        return new InvoiceSummaryDto(
+                            row.Id,
+                            row.Code,
+                            row.ContractId,
+                            row.ContractCode,
+                            row.RoomId,
+                            row.RoomCode,
+                            InvoiceValues.MonthCode(row.Month),
+                            row.Status.ToCanonicalValue(),
+                            row.RecipientName,
+                            row.IssueDate,
+                            row.DueDate,
+                            row.Total,
+                            settled.Paid,
+                            settled.Outstanding,
+                            settled.Status,
+                            settled.Overdue,
+                            row.Version
+                        );
+                    }),
                 ],
                 value.TotalCount,
                 value.Page,
@@ -120,6 +142,7 @@ public sealed class SearchInvoicesQueryHandler(IApplicationDbContext context)
         DateOnly? IssueDate,
         DateOnly DueDate,
         long Total,
+        long Paid,
         uint Version
     );
 }

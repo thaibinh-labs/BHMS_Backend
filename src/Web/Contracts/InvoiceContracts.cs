@@ -81,6 +81,10 @@ public sealed record InvoiceResponse(
     InvoiceRecipientResponse Recipient,
     int? BillingDay,
     long Total,
+    long Paid,
+    long Outstanding,
+    string? SettlementStatus,
+    bool Overdue,
     long PriorOutstanding,
     string? CancelReason,
     IReadOnlyList<InvoiceLineResponse> Lines,
@@ -103,6 +107,10 @@ public sealed record InvoiceSummaryResponse(
     DateOnly? IssueDate,
     DateOnly DueDate,
     long Total,
+    long Paid,
+    long Outstanding,
+    string? SettlementStatus,
+    bool Overdue,
     uint Version
 );
 

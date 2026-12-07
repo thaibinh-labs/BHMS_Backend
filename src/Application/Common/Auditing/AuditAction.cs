@@ -55,6 +55,8 @@ public static class AuditAction
     public const string SaveInvoiceDraft = "invoice.draft_save";
     public const string IssueInvoice = "invoice.issue";
     public const string CancelInvoiceDraft = "invoice.draft_cancel";
+    public const string RecordPayment = "payment.record";
+    public const string AllocatePayment = "payment.allocate";
 
     public const string ReplaceUserAccess = "access.user.replace";
 

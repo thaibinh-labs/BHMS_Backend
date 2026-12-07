@@ -1,10 +1,11 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Invoices;
 
 namespace BHMS_Backend.Application.Invoices.Queries.GetInvoice;
 
-public sealed class GetInvoiceQueryHandler(IApplicationDbContext context)
+public sealed class GetInvoiceQueryHandler(IApplicationDbContext context, TimeProvider timeProvider)
     : IRequestHandler<GetInvoiceQuery, Result<InvoiceDto>>
 {
     public async Task<Result<InvoiceDto>> Handle(
@@ -28,7 +29,15 @@ public sealed class GetInvoiceQueryHandler(IApplicationDbContext context)
             invoice.Status == InvoiceStatus.Draft
                 ? await UnfinalizedMonthsAsync(invoice, cancellationToken)
                 : [];
-        return Result<InvoiceDto>.Success(invoice.ToDto(warnings));
+        var paid =
+            invoice.Status == InvoiceStatus.Issued
+                ? (
+                    await InvoiceBalances.AllocatedAsync(context, [invoice.Id], cancellationToken)
+                ).GetValueOrDefault(invoice.Id)
+                : 0;
+        return Result<InvoiceDto>.Success(
+            invoice.ToDto(warnings, paid, BusinessCalendar.Today(timeProvider.GetUtcNow()))
+        );
     }
 
     /// <summary>

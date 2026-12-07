@@ -214,6 +214,13 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
         return LifecycleTransitionOutcome.Succeeded;
     }
 
+    /// <summary>
+    /// Marks the invoice as touched by a settlement. Allocations live on payments, so this
+    /// makes two payments that allocate to the same invoice at once conflict instead of both
+    /// passing the outstanding check.
+    /// </summary>
+    public void NoteSettlement(DateTimeOffset now) => LastModified = now;
+
     private void Renumber()
     {
         for (var index = 0; index < _lines.Count; index++)

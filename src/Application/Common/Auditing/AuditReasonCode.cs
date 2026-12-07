@@ -37,6 +37,7 @@ public static class AuditReasonCode
     public const string InvoiceConcurrencyConflict = "invoice.concurrency_conflict";
     public const string InvoiceLifecycleConflict = "invoice.lifecycle_conflict";
     public const string InvoiceDuplicateSource = "invoice.duplicate_source";
+    public const string PaymentConcurrencyConflict = "payment.concurrency_conflict";
     public const string TenantInUse = "tenant.in_use";
     public const string TenantHasActiveRole = "tenant.has_active_role";
     public const string TenantPrimaryContact = "tenant.primary_contact";

@@ -180,4 +180,25 @@
   <data name="InvoiceContractNotFound" xml:space="preserve">
     <value>Hợp đồng không thuộc khu trọ này.</value>
   </data>
+  <data name="PaymentDateInFuture" xml:space="preserve">
+    <value>Ngày thanh toán không được ở tương lai.</value>
+  </data>
+  <data name="PaymentReferenceRequired" xml:space="preserve">
+    <value>Chuyển khoản cần mã giao dịch.</value>
+  </data>
+  <data name="PaymentAllocationExceedsPayment" xml:space="preserve">
+    <value>Tổng phân bổ lớn hơn số tiền của khoản thanh toán.</value>
+  </data>
+  <data name="PaymentAllocationExceedsOutstanding" xml:space="preserve">
+    <value>Một khoản phân bổ lớn hơn số hóa đơn còn nợ.</value>
+  </data>
+  <data name="PaymentInvoiceNotAllocatable" xml:space="preserve">
+    <value>Chỉ hóa đơn đã phát hành của khu trọ này mới nhận được thanh toán.</value>
+  </data>
+  <data name="PaymentDuplicateInvoice" xml:space="preserve">
+    <value>Một hóa đơn xuất hiện hai lần trong phân bổ.</value>
+  </data>
+  <data name="PaymentContractNotFound" xml:space="preserve">
+    <value>Hợp đồng không thuộc khu trọ này.</value>
+  </data>
 </root>

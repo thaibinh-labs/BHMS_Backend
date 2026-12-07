@@ -180,4 +180,25 @@
   <data name="InvoiceContractNotFound" xml:space="preserve">
     <value>The Contract is not in this Property.</value>
   </data>
+  <data name="PaymentDateInFuture" xml:space="preserve">
+    <value>A payment cannot be dated in the future.</value>
+  </data>
+  <data name="PaymentReferenceRequired" xml:space="preserve">
+    <value>A bank transfer needs a transaction reference.</value>
+  </data>
+  <data name="PaymentAllocationExceedsPayment" xml:space="preserve">
+    <value>The allocations are more than the payment amount.</value>
+  </data>
+  <data name="PaymentAllocationExceedsOutstanding" xml:space="preserve">
+    <value>An allocation is more than the invoice still owes.</value>
+  </data>
+  <data name="PaymentInvoiceNotAllocatable" xml:space="preserve">
+    <value>Only an issued invoice of this property can receive a payment.</value>
+  </data>
+  <data name="PaymentDuplicateInvoice" xml:space="preserve">
+    <value>An invoice appears twice in the allocations.</value>
+  </data>
+  <data name="PaymentContractNotFound" xml:space="preserve">
+    <value>The contract is not in this property.</value>
+  </data>
 </root>

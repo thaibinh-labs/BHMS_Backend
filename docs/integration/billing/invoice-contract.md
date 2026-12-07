@@ -36,8 +36,8 @@ paging follows [pagination](../pagination.md). All routes are under
 - **Month limit:** a month may be invoiced up to the calendar month after today.
 - **Code:** `INV-<Property code>-<number>`, given at issue, per Property, without gaps among issued
   invoices.
-- **Prior outstanding:** the total of the Contract's other issued invoices, fixed at issue.
-  Payments do not exist yet, so nothing is paid off.
+- **Prior outstanding:** what the Contract still owes on its other issued invoices at issue, after
+  payments (see the [payment contract](payment-contract.md)); fixed at issue.
 - **Locks:** a price version or assignment billed on an issued prepaid line cannot change, as for
   finalized charges.
 

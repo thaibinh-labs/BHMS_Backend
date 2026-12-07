@@ -734,5 +734,32 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("ResourceInvoice", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record payment.
+        /// </summary>
+        internal static string RecordPayment {
+            get {
+                return ResourceManager.GetString("RecordPayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allocate payment.
+        /// </summary>
+        internal static string AllocatePayment {
+            get {
+                return ResourceManager.GetString("AllocatePayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Payment.
+        /// </summary>
+        internal static string ResourcePayment {
+            get {
+                return ResourceManager.GetString("ResourcePayment", resourceCulture);
+            }
+        }
     }
 }

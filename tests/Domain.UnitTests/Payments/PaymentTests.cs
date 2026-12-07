@@ -1,0 +1,87 @@
+using BHMS_Backend.Domain.Invoices;
+using BHMS_Backend.Domain.Payments;
+using NUnit.Framework;
+using Shouldly;
+
+namespace BHMS_Backend.Domain.UnitTests.Payments;
+
+public sealed class PaymentTests
+{
+    private static readonly DateOnly s_today = new(2026, 12, 4);
+    private static readonly DateTimeOffset s_now = new(2026, 12, 4, 3, 0, 0, TimeSpan.Zero);
+
+    private static Payment Record(
+        long amount = 1_000_000,
+        DateOnly? date = null,
+        PaymentMethod method = PaymentMethod.Cash,
+        string? reference = null
+    ) =>
+        Payment.Record(
+            Guid.NewGuid(),
+            null,
+            "P1",
+            7,
+            amount,
+            date ?? s_today,
+            s_today,
+            method,
+            reference,
+            null,
+            null,
+            s_now
+        );
+
+    [Test]
+    public void Record_builds_code_and_has_all_money_unallocated()
+    {
+        var payment = Record();
+
+        payment.Code.ShouldBe("PAY-P1-0007");
+        payment.Unallocated.ShouldBe(1_000_000);
+    }
+
+    [Test]
+    public void Record_accepts_a_past_date_but_not_a_future_one()
+    {
+        Should.NotThrow(() => Record(date: s_today.AddDays(-30)));
+        Should.Throw<ArgumentException>(() => Record(date: s_today.AddDays(1)));
+    }
+
+    [Test]
+    public void Record_requires_a_reference_for_a_bank_transfer()
+    {
+        Should.Throw<ArgumentException>(() => Record(method: PaymentMethod.BankTransfer));
+        Should.NotThrow(() => Record(method: PaymentMethod.BankTransfer, reference: "FT123"));
+    }
+
+    [TestCase(0)]
+    [TestCase(-5)]
+    public void Record_rejects_a_non_positive_amount(long amount) =>
+        Should.Throw<ArgumentOutOfRangeException>(() => Record(amount));
+
+    [Test]
+    public void Allocate_reduces_the_unallocated_amount_and_never_exceeds_it()
+    {
+        var payment = Record(1_000_000);
+
+        payment.Allocate(Guid.NewGuid(), 600_000, s_now);
+
+        payment.Allocated.ShouldBe(600_000);
+        payment.Unallocated.ShouldBe(400_000);
+        Should.Throw<InvalidOperationException>(() =>
+            payment.Allocate(Guid.NewGuid(), 400_001, s_now)
+        );
+    }
+
+    [Test]
+    public void Settlement_is_derived_from_total_and_allocated()
+    {
+        InvoiceSettlement.StatusOf(100, 0).ShouldBe(SettlementStatus.Unpaid);
+        InvoiceSettlement.StatusOf(100, 40).ShouldBe(SettlementStatus.PartiallyPaid);
+        InvoiceSettlement.StatusOf(100, 100).ShouldBe(SettlementStatus.Paid);
+        InvoiceSettlement.Outstanding(100, 40).ShouldBe(60);
+        InvoiceSettlement.IsOverdue(60, s_today.AddDays(-1), s_today).ShouldBeTrue();
+        InvoiceSettlement.IsOverdue(0, s_today.AddDays(-1), s_today).ShouldBeFalse();
+        InvoiceSettlement.IsOverdue(60, s_today, s_today).ShouldBeFalse();
+    }
+}

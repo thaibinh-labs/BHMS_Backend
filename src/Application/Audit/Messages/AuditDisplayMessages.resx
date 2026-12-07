@@ -237,4 +237,13 @@
   <data name="ResourceInvoice" xml:space="preserve">
     <value>Invoice</value>
   </data>
+  <data name="RecordPayment" xml:space="preserve">
+    <value>Record payment</value>
+  </data>
+  <data name="AllocatePayment" xml:space="preserve">
+    <value>Allocate payment</value>
+  </data>
+  <data name="ResourcePayment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
 </root>
