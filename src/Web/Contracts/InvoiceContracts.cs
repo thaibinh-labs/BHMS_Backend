@@ -46,6 +46,17 @@ public sealed record InvoiceAdjustmentResponse(
     DateTimeOffset CreatedAt
 );
 
+public sealed record InvoiceAllocationResponse(
+    Guid Id,
+    Guid PaymentId,
+    string PaymentCode,
+    long Amount,
+    Guid? ReversesAllocationId,
+    bool Reversed,
+    string? Reason,
+    DateTimeOffset CreatedAt
+);
+
 public sealed record CreateSettlementInvoiceRequest([property: JsonRequired] Guid ContractId);
 
 public sealed record InvoiceSettlementResponse(
@@ -120,6 +131,7 @@ public sealed record InvoiceResponse(
     string? CancelReason,
     IReadOnlyList<InvoiceLineResponse> Lines,
     IReadOnlyList<InvoiceAdjustmentResponse> Adjustments,
+    IReadOnlyList<InvoiceAllocationResponse> Allocations,
     IReadOnlyList<InvoiceWarningResponse> Warnings,
     DateTimeOffset Created,
     DateTimeOffset LastModified,

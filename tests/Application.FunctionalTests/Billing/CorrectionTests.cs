@@ -101,10 +101,17 @@ public sealed class CorrectionTests : TestBase
             $"{Base(setup)}/payments/{paymentId:D}/allocations/{allocationId:D}/reverse",
             new { reason = "Phân bổ nhầm", version = payment.GetProperty("version").GetUInt32() }
         );
-        (await InvoiceAsync(setup, issued.InvoiceId))
-            .GetProperty("outstanding")
-            .GetInt64()
-            .ShouldBe(issued.Total);
+        var reversedInvoice = await InvoiceAsync(setup, issued.InvoiceId);
+        reversedInvoice.GetProperty("outstanding").GetInt64().ShouldBe(issued.Total);
+        var history = reversedInvoice.GetProperty("allocations");
+        history.GetArrayLength().ShouldBe(2);
+        history[0].GetProperty("reversed").GetBoolean().ShouldBeTrue();
+        history[0]
+            .GetProperty("paymentCode")
+            .GetString()
+            .ShouldBe(payment.GetProperty("code").GetString());
+        history[1].GetProperty("amount").GetInt64().ShouldBe(-issued.Total);
+        history[1].GetProperty("reversesAllocationId").GetGuid().ShouldBe(allocationId);
         payment = await PaymentAsync(setup, paymentId);
         payment.GetProperty("unallocated").GetInt64().ShouldBe(issued.Total + 50);
 

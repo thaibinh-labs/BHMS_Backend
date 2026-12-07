@@ -47,7 +47,7 @@ paging follows [pagination](../pagination.md). All routes are under
 | --- | --- | --- |
 | `POST /drafts` | `invoice.manage` | Body `{ month, contractIds[1..100] }`. `Idempotency-Key` required. Returns one result per Contract |
 | `POST /search` | `invoice.read` | Filters: `code`, `roomCode`, `contractId`, `recipient`, `month`, `status`, `dueFrom`, `dueTo`; `page`, `pageSize` |
-| `GET /{invoiceId}` | `invoice.read` | Detail with lines; a draft also has `warnings` |
+| `GET /{invoiceId}` | `invoice.read` | Detail with lines, `adjustments` and `allocations`; a draft also has `warnings` |
 | `PUT /{invoiceId}` | `invoice.manage` | Body `{ dueDate, note, lines[], version }`. `lines` is the full list of manual lines (`kind`, `description`, `amount` positive, `reason`) |
 | `POST /{invoiceId}/issue` | `invoice.manage` | Body `{ version }` |
 | `POST /{invoiceId}/cancel` | `invoice.manage` | Body `{ reason, version }`; drafts only |
@@ -76,6 +76,10 @@ charges are not final; arrears for them may still appear on a later invoice.
   total plus adjustments) may not be negative or below what is allocated to the invoice: 400
   `validation_failed`. Adjustments are listed in `adjustments` and never edited; a wrong one is
   offset by another. Debt, outstanding and settlement status use the adjusted total.
+- **Allocations:** the detail lists every allocation to the invoice and every reversal of one,
+  oldest first, with the payment's `paymentId` and `paymentCode`. A reversal has a negative
+  `amount` and names the allocation in `reversesAllocationId`; the reversed allocation has
+  `reversed` set. The amounts add up to `paid`.
 - **Settlement invoice:** an `ended` Contract has at most one settlement invoice that is not
   cancelled (`isSettlement` in responses). `POST /settlement` makes its draft with everything owed
   up to the Contract's `ActualEndDate` that no invoice has yet: prepaid rent and fees prorated to the

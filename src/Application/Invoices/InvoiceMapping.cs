@@ -53,6 +53,7 @@ internal static class InvoiceMapping
         this Invoice invoice,
         IReadOnlyList<InvoiceWarningDto> warnings,
         IReadOnlyList<InvoiceAdjustmentDto> adjustments,
+        IReadOnlyList<InvoiceAllocationDto> allocations,
         long paid,
         DateOnly today
     )
@@ -88,6 +89,7 @@ internal static class InvoiceMapping
             invoice.CancelReason,
             [.. invoice.Lines.OrderBy(line => line.SortOrder).Select(line => line.ToDto())],
             adjustments,
+            allocations,
             warnings,
             invoice.Created,
             invoice.LastModified,

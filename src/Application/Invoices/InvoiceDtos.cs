@@ -31,6 +31,21 @@ public sealed record InvoiceAdjustmentDto(
 /// <summary>A month before the invoice in which the Contract was charged but its charges are not final.</summary>
 public sealed record InvoiceWarningDto(string Code, string Month);
 
+/// <summary>
+/// A payment's allocation to the invoice, or the reversal of one; the amounts add up to what is
+/// paid.
+/// </summary>
+public sealed record InvoiceAllocationDto(
+    Guid Id,
+    Guid PaymentId,
+    string PaymentCode,
+    long Amount,
+    Guid? ReversesAllocationId,
+    bool Reversed,
+    string? Reason,
+    DateTimeOffset CreatedAt
+);
+
 public sealed record InvoiceDto(
     Guid Id,
     Guid ContractId,
@@ -55,6 +70,7 @@ public sealed record InvoiceDto(
     string? CancelReason,
     IReadOnlyList<InvoiceLineDto> Lines,
     IReadOnlyList<InvoiceAdjustmentDto> Adjustments,
+    IReadOnlyList<InvoiceAllocationDto> Allocations,
     IReadOnlyList<InvoiceWarningDto> Warnings,
     DateTimeOffset Created,
     DateTimeOffset LastModified,
