@@ -51,8 +51,7 @@ allocation reversal.
 
 Module folders: `src/Domain/Invoices`, `src/Domain/Payments`, `src/Application/Invoices`,
 `src/Application/Payments`; endpoints `Invoices.cs`, `Payments.cs`, `Debt.cs` under
-`/api/v1/properties/{propertyId}/...`; contract docs in `docs/integration/invoices/` and
-`docs/integration/payments/`.
+`/api/v1/properties/{propertyId}/...`; contract docs in `docs/integration/billing/`.
 
 ### 3.1. Invoices
 

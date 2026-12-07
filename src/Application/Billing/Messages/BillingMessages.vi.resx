@@ -144,4 +144,40 @@
   <data name="PriceMonthLocked" xml:space="preserve">
     <value>Đã có khoản phí được chốt từ {0}; thay đổi chỉ bắt đầu sau tháng đó.</value>
   </data>
+  <data name="InvoiceMonthTooFar" xml:space="preserve">
+    <value>Chỉ lập hóa đơn đến tháng liền sau tháng hiện tại.</value>
+  </data>
+  <data name="InvoiceContractNotActive" xml:space="preserve">
+    <value>Chỉ hợp đồng đang hiệu lực mới được lập hóa đơn.</value>
+  </data>
+  <data name="InvoiceNoChargeableDays" xml:space="preserve">
+    <value>Hợp đồng không có ngày tính tiền trong tháng này.</value>
+  </data>
+  <data name="InvoiceNothingToInvoice" xml:space="preserve">
+    <value>Mọi khoản đến tháng này đã nằm trên hóa đơn khác.</value>
+  </data>
+  <data name="InvoicePriceMissing" xml:space="preserve">
+    <value>Các dịch vụ thu trước chưa có giá hiệu lực cho tháng này: {0}.</value>
+  </data>
+  <data name="InvoiceNotDraft" xml:space="preserve">
+    <value>Chỉ hóa đơn nháp mới được thay đổi.</value>
+  </data>
+  <data name="InvoiceTotalNegative" xml:space="preserve">
+    <value>Khoản giảm trừ lớn hơn khoản phải thu.</value>
+  </data>
+  <data name="InvoiceTotalNotPositive" xml:space="preserve">
+    <value>Hóa đơn cần tổng tiền lớn hơn 0 mới phát hành được.</value>
+  </data>
+  <data name="InvoiceDueDateInvalid" xml:space="preserve">
+    <value>Hạn thanh toán không được trước hôm nay.</value>
+  </data>
+  <data name="InvoiceSourceTaken" xml:space="preserve">
+    <value>Một khoản của hóa đơn này đã nằm trên hóa đơn khác.</value>
+  </data>
+  <data name="InvoicePricesChanged" xml:space="preserve">
+    <value>Giá đã thay đổi sau khi lập bản nháp. Hãy hủy bản nháp và lập lại.</value>
+  </data>
+  <data name="InvoiceContractNotFound" xml:space="preserve">
+    <value>Hợp đồng không thuộc khu trọ này.</value>
+  </data>
 </root>

@@ -16,6 +16,7 @@ public static class ResourceNames
     public const string ServiceUsage = "ServiceUsage";
     public const string ServicePolicySeries = "ServicePolicySeries";
     public const string ServicePolicyVersion = "ServicePolicyVersion";
+    public const string Invoice = "Invoice";
     public const string ContractAttachment = "ContractAttachment";
     public const string TenantAttachment = "TenantAttachment";
     public const string User = "User";

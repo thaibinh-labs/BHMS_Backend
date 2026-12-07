@@ -199,7 +199,7 @@ public sealed class ChargeInputs
         return new ChargeInputs(period, subjects, meters, readings, periods);
     }
 
-    private static ChargeContract ToChargeContract(Contract contract)
+    internal static ChargeContract ToChargeContract(Contract contract)
     {
         var stays = contract
             .Occupancies.Where(stay =>

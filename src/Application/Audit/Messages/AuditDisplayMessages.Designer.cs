@@ -689,5 +689,50 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("FinalizeContractCharges", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Generate invoice drafts.
+        /// </summary>
+        internal static string GenerateInvoiceDrafts {
+            get {
+                return ResourceManager.GetString("GenerateInvoiceDrafts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save invoice draft.
+        /// </summary>
+        internal static string SaveInvoiceDraft {
+            get {
+                return ResourceManager.GetString("SaveInvoiceDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Issue invoice.
+        /// </summary>
+        internal static string IssueInvoice {
+            get {
+                return ResourceManager.GetString("IssueInvoice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel invoice draft.
+        /// </summary>
+        internal static string CancelInvoiceDraft {
+            get {
+                return ResourceManager.GetString("CancelInvoiceDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invoice.
+        /// </summary>
+        internal static string ResourceInvoice {
+            get {
+                return ResourceManager.GetString("ResourceInvoice", resourceCulture);
+            }
+        }
     }
 }

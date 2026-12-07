@@ -455,5 +455,113 @@ namespace BHMS_Backend.Application.Billing.Messages {
                 return ResourceManager.GetString("VersionUsed", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An invoice can be drafted only up to the month after this one..
+        /// </summary>
+        internal static string InvoiceMonthTooFar {
+            get {
+                return ResourceManager.GetString("InvoiceMonthTooFar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an active Contract can be invoiced..
+        /// </summary>
+        internal static string InvoiceContractNotActive {
+            get {
+                return ResourceManager.GetString("InvoiceContractNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Contract has no chargeable day in this month..
+        /// </summary>
+        internal static string InvoiceNoChargeableDays {
+            get {
+                return ResourceManager.GetString("InvoiceNoChargeableDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Everything up to this month is already on another invoice..
+        /// </summary>
+        internal static string InvoiceNothingToInvoice {
+            get {
+                return ResourceManager.GetString("InvoiceNothingToInvoice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These prepaid services have no active price for the month: {0}..
+        /// </summary>
+        internal static string InvoicePriceMissing {
+            get {
+                return ResourceManager.GetString("InvoicePriceMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a draft invoice can be changed..
+        /// </summary>
+        internal static string InvoiceNotDraft {
+            get {
+                return ResourceManager.GetString("InvoiceNotDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The discounts are larger than the charges..
+        /// </summary>
+        internal static string InvoiceTotalNegative {
+            get {
+                return ResourceManager.GetString("InvoiceTotalNegative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An invoice needs a total above zero to be issued..
+        /// </summary>
+        internal static string InvoiceTotalNotPositive {
+            get {
+                return ResourceManager.GetString("InvoiceTotalNotPositive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The due date may not be before today..
+        /// </summary>
+        internal static string InvoiceDueDateInvalid {
+            get {
+                return ResourceManager.GetString("InvoiceDueDateInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An amount of this invoice is already on another invoice..
+        /// </summary>
+        internal static string InvoiceSourceTaken {
+            get {
+                return ResourceManager.GetString("InvoiceSourceTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A price changed after the draft was made. Cancel the draft and generate it again..
+        /// </summary>
+        internal static string InvoicePricesChanged {
+            get {
+                return ResourceManager.GetString("InvoicePricesChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Contract is not in this Property..
+        /// </summary>
+        internal static string InvoiceContractNotFound {
+            get {
+                return ResourceManager.GetString("InvoiceContractNotFound", resourceCulture);
+            }
+        }
     }
 }

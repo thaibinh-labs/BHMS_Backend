@@ -144,4 +144,40 @@
   <data name="PriceMonthLocked" xml:space="preserve">
     <value>Charges are finalized from {0} on; a change starts after that month.</value>
   </data>
+  <data name="InvoiceMonthTooFar" xml:space="preserve">
+    <value>An invoice can be drafted only up to the month after this one.</value>
+  </data>
+  <data name="InvoiceContractNotActive" xml:space="preserve">
+    <value>Only an active Contract can be invoiced.</value>
+  </data>
+  <data name="InvoiceNoChargeableDays" xml:space="preserve">
+    <value>The Contract has no chargeable day in this month.</value>
+  </data>
+  <data name="InvoiceNothingToInvoice" xml:space="preserve">
+    <value>Everything up to this month is already on another invoice.</value>
+  </data>
+  <data name="InvoicePriceMissing" xml:space="preserve">
+    <value>These prepaid services have no active price for the month: {0}.</value>
+  </data>
+  <data name="InvoiceNotDraft" xml:space="preserve">
+    <value>Only a draft invoice can be changed.</value>
+  </data>
+  <data name="InvoiceTotalNegative" xml:space="preserve">
+    <value>The discounts are larger than the charges.</value>
+  </data>
+  <data name="InvoiceTotalNotPositive" xml:space="preserve">
+    <value>An invoice needs a total above zero to be issued.</value>
+  </data>
+  <data name="InvoiceDueDateInvalid" xml:space="preserve">
+    <value>The due date may not be before today.</value>
+  </data>
+  <data name="InvoiceSourceTaken" xml:space="preserve">
+    <value>An amount of this invoice is already on another invoice.</value>
+  </data>
+  <data name="InvoicePricesChanged" xml:space="preserve">
+    <value>A price changed after the draft was made. Cancel the draft and generate it again.</value>
+  </data>
+  <data name="InvoiceContractNotFound" xml:space="preserve">
+    <value>The Contract is not in this Property.</value>
+  </data>
 </root>

@@ -24,6 +24,7 @@ public static class AuditResourceType
     public const string Meter = "Meter";
     public const string BillingPeriod = "BillingPeriod";
     public const string Service = "Service";
+    public const string Invoice = "Invoice";
 }
 
 public sealed record AuditActorRole(string Name);

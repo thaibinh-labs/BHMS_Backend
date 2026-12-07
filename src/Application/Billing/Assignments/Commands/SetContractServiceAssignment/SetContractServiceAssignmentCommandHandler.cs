@@ -4,6 +4,7 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Contracts;
+using BHMS_Backend.Application.Invoices;
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Contracts;
 
@@ -71,6 +72,14 @@ public sealed class SetContractServiceAssignmentCommandHandler(
                 mark.ContractId == contract.Id && mark.PeriodMonth >= month
             )
             .MaxAsync(mark => (DateOnly?)mark.PeriodMonth, cancellationToken);
+        var billedFrom = await InvoiceLocks.ContractLockedFromAsync(
+            context,
+            contract.Id,
+            month,
+            cancellationToken
+        );
+        lockedFrom =
+            lockedFrom is { } a && billedFrom is { } b ? (a > b ? a : b) : lockedFrom ?? billedFrom;
         if (lockedFrom is { } locked)
         {
             return Result<ServiceAssignmentDto>.Failure(ServiceErrors.MonthLocked(locked));

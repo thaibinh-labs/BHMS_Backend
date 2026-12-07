@@ -51,6 +51,11 @@ public static class AuditAction
     public const string PublishPolicyVersion = "service.version_publish";
     public const string CancelPolicyVersion = "service.version_cancel";
 
+    public const string GenerateInvoiceDrafts = "invoice.drafts_generate";
+    public const string SaveInvoiceDraft = "invoice.draft_save";
+    public const string IssueInvoice = "invoice.issue";
+    public const string CancelInvoiceDraft = "invoice.draft_cancel";
+
     public const string ReplaceUserAccess = "access.user.replace";
 
     public const string CreateUser = "identity.user.create";

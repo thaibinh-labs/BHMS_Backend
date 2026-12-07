@@ -215,14 +215,28 @@ public static class ChargeCalculator
     public static (DateOnly Start, DateOnly End)? ChargeableWindow(
         BillingPeriod period,
         ChargeContract contract
+    ) => ChargeableWindow(period.StartDate, period.EndDate.AddDays(1), contract);
+
+    /// <summary>
+    /// The chargeable days in any span <c>[from, endExclusive)</c>, such as a calendar month:
+    /// from the later of the span start and the charge start, to the earlier of the span end
+    /// and the actual end. Null when there is none.
+    /// </summary>
+    public static (DateOnly Start, DateOnly End)? ChargeableWindow(
+        DateOnly from,
+        DateOnly endExclusive,
+        ChargeContract contract
     )
     {
         if (contract.ChargeStart is not { } chargeStart)
         {
             return null;
         }
-        var start = Max(period.StartDate, chargeStart);
-        var end = EndInPeriod(period, contract);
+        var start = Max(from, chargeStart);
+        var end =
+            contract.ActualEndDate is { } actualEnd && actualEnd < endExclusive
+                ? actualEnd
+                : endExclusive;
         return end > start ? (start, end) : null;
     }
 

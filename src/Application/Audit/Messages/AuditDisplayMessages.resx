@@ -222,4 +222,19 @@
   <data name="FinalizeContractCharges" xml:space="preserve">
     <value>Finalize contract charges</value>
   </data>
+  <data name="GenerateInvoiceDrafts" xml:space="preserve">
+    <value>Generate invoice drafts</value>
+  </data>
+  <data name="SaveInvoiceDraft" xml:space="preserve">
+    <value>Save invoice draft</value>
+  </data>
+  <data name="IssueInvoice" xml:space="preserve">
+    <value>Issue invoice</value>
+  </data>
+  <data name="CancelInvoiceDraft" xml:space="preserve">
+    <value>Cancel invoice draft</value>
+  </data>
+  <data name="ResourceInvoice" xml:space="preserve">
+    <value>Invoice</value>
+  </data>
 </root>

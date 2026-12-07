@@ -2,6 +2,7 @@ using BHMS_Backend.Application.Billing.Services.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Invoices;
 using BHMS_Backend.Domain.Billing;
 
 namespace BHMS_Backend.Application.Billing.Services.Commands.UpdatePolicyVersion;
@@ -42,7 +43,7 @@ public sealed class UpdatePolicyVersionCommandHandler(
             await context.FinalizedCharges.AnyAsync(
                 charge => charge.PolicyVersionId == version.Id,
                 cancellationToken
-            )
+            ) || await InvoiceLocks.VersionIssuedAsync(context, version.Id, cancellationToken)
         )
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.VersionUsed());
@@ -69,6 +70,14 @@ public sealed class UpdatePolicyVersionCommandHandler(
                 charge.SeriesId == series.Id && charge.PeriodMonth >= month
             )
             .MaxAsync(charge => (DateOnly?)charge.PeriodMonth, cancellationToken);
+        var billedFrom = await InvoiceLocks.SeriesLockedFromAsync(
+            context,
+            series.Id,
+            month,
+            cancellationToken
+        );
+        lockedFrom =
+            lockedFrom is { } a && billedFrom is { } b ? (a > b ? a : b) : lockedFrom ?? billedFrom;
         if (lockedFrom is { } locked)
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.MonthLocked(locked));
