@@ -88,6 +88,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Tenant update, linking and attachments plan](implementation/plans/tenant-update-linking-attachments-plan.md) — three PRs authorized by DEC-083 and DEC-084
 - [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
 - [Stage 5 implementation plan](implementation/plans/stage-5-implementation-plan.md) — Meter and Service under DEC-088 and DEC-089; checkpoints 5.1 to 5.3 implemented under DEC-090 to DEC-092
+- [Stage 6 implementation plan](implementation/plans/stage-6-implementation-plan.md) — Invoice, Payment and Debt under DEC-094 and DEC-095: invoices, payments and Debt, owner corrections, checkout settlement
 - [Access simplification plan](implementation/plans/access-simplification-plan.md) — fixed roles and pipeline-owned authorization, transaction and audit; draft
 - [Audit redesign plan](implementation/plans/audit-simplification-plan.md) — one recorder in the pipeline, declarative change capture, reads on the request access; complete
 - [Status change plan](implementation/plans/status-change-plan.md) — one shape for the activate and deactivate commands, routes and audit of six resources; complete
