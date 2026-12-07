@@ -14,6 +14,7 @@ internal static class PaymentQueries
     {
         var payment = await payments
             .Include(candidate => candidate.Allocations)
+            .Include(candidate => candidate.Refunds)
             .SingleOrDefaultAsync(
                 candidate => candidate.Id == paymentId && candidate.PropertyId == propertyId,
                 cancellationToken

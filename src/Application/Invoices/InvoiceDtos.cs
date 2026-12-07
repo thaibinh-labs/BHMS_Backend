@@ -20,6 +20,14 @@ public sealed record InvoiceLineDto(
     Guid? FinalizedChargeId
 );
 
+public sealed record InvoiceAdjustmentDto(
+    Guid Id,
+    long Amount,
+    string Description,
+    string Reason,
+    DateTimeOffset CreatedAt
+);
+
 /// <summary>A month before the invoice in which the Contract was charged but its charges are not final.</summary>
 public sealed record InvoiceWarningDto(string Code, string Month);
 
@@ -45,6 +53,7 @@ public sealed record InvoiceDto(
     long PriorOutstanding,
     string? CancelReason,
     IReadOnlyList<InvoiceLineDto> Lines,
+    IReadOnlyList<InvoiceAdjustmentDto> Adjustments,
     IReadOnlyList<InvoiceWarningDto> Warnings,
     DateTimeOffset Created,
     DateTimeOffset LastModified,

@@ -1,5 +1,6 @@
 using BHMS_Backend.Domain.Invoices;
 using BHMS_Backend.Domain.Payments;
+using BHMS_Backend.Domain.Properties;
 using NUnit.Framework;
 using Shouldly;
 
@@ -84,4 +85,87 @@ public sealed class PaymentTests
         InvoiceSettlement.IsOverdue(0, s_today.AddDays(-1), s_today).ShouldBeFalse();
         InvoiceSettlement.IsOverdue(60, s_today, s_today).ShouldBeFalse();
     }
+
+    [Test]
+    public void Reverse_allocation_adds_a_negative_row_and_frees_the_money_once()
+    {
+        var payment = Record(1_000_000);
+        var allocation = payment.Allocate(Guid.NewGuid(), 600_000, s_now);
+
+        payment
+            .ReverseAllocation(allocation.Id, "Wrong invoice", s_now, out var reversal)
+            .ShouldBe(LifecycleTransitionOutcome.Succeeded);
+
+        reversal!.Amount.ShouldBe(-600_000);
+        payment.Allocated.ShouldBe(0);
+        payment.Unallocated.ShouldBe(1_000_000);
+        payment
+            .ReverseAllocation(allocation.Id, "Again", s_now, out _)
+            .ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+    }
+
+    [Test]
+    public void Void_reverses_every_active_allocation_and_blocks_further_use()
+    {
+        var payment = Record(1_000_000);
+        payment.Allocate(Guid.NewGuid(), 300_000, s_now);
+        payment.Allocate(Guid.NewGuid(), 200_000, s_now);
+
+        payment
+            .Void("Typed twice", null, s_now, out var reversals)
+            .ShouldBe(LifecycleTransitionOutcome.Succeeded);
+
+        reversals.Count.ShouldBe(2);
+        payment.Allocated.ShouldBe(0);
+        payment.Unallocated.ShouldBe(0);
+        Should.Throw<InvalidOperationException>(() => payment.Allocate(Guid.NewGuid(), 1, s_now));
+        payment
+            .Void("Again", null, s_now, out _)
+            .ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+    }
+
+    [Test]
+    public void Refund_comes_out_of_the_unallocated_amount_and_blocks_a_void()
+    {
+        var payment = Record(1_000_000);
+        payment.Allocate(Guid.NewGuid(), 700_000, s_now);
+
+        payment.Refund(
+            200_000,
+            s_today,
+            s_today,
+            PaymentMethod.Cash,
+            null,
+            "Overpaid",
+            null,
+            s_now
+        );
+
+        payment.Unallocated.ShouldBe(100_000);
+        Should.Throw<InvalidOperationException>(() =>
+            payment.Refund(
+                100_001,
+                s_today,
+                s_today,
+                PaymentMethod.Cash,
+                null,
+                "Too much",
+                null,
+                s_now
+            )
+        );
+        payment
+            .Void("Wrong", null, s_now, out _)
+            .ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+    }
+
+    [TestCase(false, 0, PaymentStatus.Recorded)]
+    [TestCase(false, 40, PaymentStatus.PartiallyRefunded)]
+    [TestCase(false, 100, PaymentStatus.Refunded)]
+    [TestCase(true, 0, PaymentStatus.Voided)]
+    public void Status_is_derived_from_the_void_and_the_refunds(
+        bool voided,
+        long refunded,
+        PaymentStatus expected
+    ) => PaymentValues.StatusOf(voided, 100, refunded).ShouldBe(expected);
 }

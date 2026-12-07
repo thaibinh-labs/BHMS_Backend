@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -200,5 +200,23 @@
   </data>
   <data name="PaymentContractNotFound" xml:space="preserve">
     <value>Hợp đồng không thuộc khu trọ này.</value>
+  </data>
+  <data name="InvoiceNotIssued" xml:space="preserve">
+    <value>Chỉ hóa đơn đã phát hành mới được chỉnh sửa.</value>
+  </data>
+  <data name="InvoiceAdjustmentTooLow" xml:space="preserve">
+    <value>Điều chỉnh không được làm hóa đơn thấp hơn 0 hoặc thấp hơn số đã phân bổ.</value>
+  </data>
+  <data name="InvoiceCancelBlocked" xml:space="preserve">
+    <value>Hóa đơn đã phát hành chỉ được hủy khi chưa có khoản thanh toán nào phân bổ và chưa có điều chỉnh.</value>
+  </data>
+  <data name="PaymentNotCorrectable" xml:space="preserve">
+    <value>Thanh toán này đã bị hủy hoặc đã hoàn tiền nên không thể thực hiện thao tác này.</value>
+  </data>
+  <data name="PaymentAllocationNotActive" xml:space="preserve">
+    <value>Phân bổ này không tồn tại hoặc đã được hoàn tác.</value>
+  </data>
+  <data name="PaymentRefundExceeds" xml:space="preserve">
+    <value>Số hoàn trả lớn hơn phần còn lại của khoản thanh toán.</value>
   </data>
 </root>

@@ -49,7 +49,7 @@ internal static class PaymentAllocator
         {
             var invoice = invoices.Single(candidate => candidate.Id == input.InvoiceId);
             var paid = allocated.GetValueOrDefault(invoice.Id);
-            if (input.Amount > InvoiceSettlement.Outstanding(invoice.OriginalTotal ?? 0, paid))
+            if (input.Amount > InvoiceSettlement.Outstanding(invoice.AdjustedTotal, paid))
             {
                 return Result.Failure(PaymentErrors.ExceedsOutstanding());
             }
@@ -57,5 +57,26 @@ internal static class PaymentAllocator
             invoice.NoteSettlement(now);
         }
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Touches the invoices a correction changed the balance of, so a concurrent writer to
+    /// any of them conflicts.
+    /// </summary>
+    internal static async Task TouchInvoicesAsync(
+        IApplicationDbContext context,
+        IEnumerable<PaymentAllocation> allocations,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = allocations.Select(allocation => allocation.InvoiceId).Distinct().ToArray();
+        var invoices = await context
+            .Invoices.Where(invoice => ids.Contains(invoice.Id))
+            .ToListAsync(cancellationToken);
+        foreach (var invoice in invoices)
+        {
+            invoice.NoteSettlement(now);
+        }
     }
 }

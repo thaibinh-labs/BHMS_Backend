@@ -57,6 +57,11 @@ public static class AuditAction
     public const string CancelInvoiceDraft = "invoice.draft_cancel";
     public const string RecordPayment = "payment.record";
     public const string AllocatePayment = "payment.allocate";
+    public const string AdjustInvoice = "invoice.adjust";
+    public const string CancelIssuedInvoice = "invoice.cancel";
+    public const string ReversePaymentAllocation = "payment.allocation_reverse";
+    public const string VoidPayment = "payment.void";
+    public const string RefundPayment = "payment.refund";
 
     public const string ReplaceUserAccess = "access.user.replace";
 

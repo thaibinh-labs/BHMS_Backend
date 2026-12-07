@@ -22,6 +22,7 @@ internal static class InvoiceBalances
             .SumAsync(
                 invoice =>
                     (invoice.OriginalTotal ?? 0)
+                    + invoice.AdjustmentTotal
                     - (
                         context
                             .PaymentAllocations.Where(allocation =>

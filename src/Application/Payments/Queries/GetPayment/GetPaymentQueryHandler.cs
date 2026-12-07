@@ -15,6 +15,7 @@ public sealed class GetPaymentQueryHandler(IApplicationDbContext context)
         var payment = await context
             .Payments.AsNoTracking()
             .Include(candidate => candidate.Allocations)
+            .Include(candidate => candidate.Refunds)
             .SingleOrDefaultAsync(
                 candidate =>
                     candidate.Id == request.PaymentId && candidate.PropertyId == request.PropertyId,
@@ -42,6 +43,15 @@ public sealed class GetPaymentQueryHandler(IApplicationDbContext context)
                 .Select(contract => contract.Code)
                 .SingleAsync(cancellationToken)
             : null;
+        var replacedBy = await context
+            .Payments.AsNoTracking()
+            .Where(candidate => candidate.ReplacesPaymentId == payment.Id)
+            .Select(candidate => (Guid?)candidate.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        var reversed = payment
+            .Allocations.Where(allocation => allocation.ReversesAllocationId is not null)
+            .Select(allocation => allocation.ReversesAllocationId!.Value)
+            .ToHashSet();
         return Result<PaymentDto>.Success(
             new(
                 payment.Id,
@@ -50,20 +60,43 @@ public sealed class GetPaymentQueryHandler(IApplicationDbContext context)
                 contractCode,
                 payment.Amount,
                 payment.Allocated,
+                payment.Refunded,
                 payment.Unallocated,
                 payment.PaymentDate,
                 payment.Method.ToCanonicalValue(),
                 payment.Reference,
                 payment.Note,
+                payment.Status.ToCanonicalValue(),
+                payment.VoidedAt,
+                payment.VoidReason,
+                payment.ReplacesPaymentId,
+                replacedBy,
                 [
                     .. payment
                         .Allocations.OrderBy(allocation => allocation.CreatedAt)
                         .Select(allocation => new PaymentAllocationDto(
+                            allocation.Id,
                             allocation.InvoiceId,
                             invoices[allocation.InvoiceId].Code,
                             invoices[allocation.InvoiceId].RoomCode,
                             allocation.Amount,
+                            allocation.ReversesAllocationId,
+                            reversed.Contains(allocation.Id),
+                            allocation.Reason,
                             allocation.CreatedAt
+                        )),
+                ],
+                [
+                    .. payment
+                        .Refunds.OrderBy(refund => refund.CreatedAt)
+                        .Select(refund => new PaymentRefundDto(
+                            refund.Id,
+                            refund.Amount,
+                            refund.RefundDate,
+                            refund.Method.ToCanonicalValue(),
+                            refund.Reference,
+                            refund.Reason,
+                            refund.CreatedAt
                         )),
                 ],
                 payment.Created,

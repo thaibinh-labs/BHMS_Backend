@@ -3,6 +3,9 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Payments;
 using BHMS_Backend.Application.Payments.Commands.AllocatePayment;
 using BHMS_Backend.Application.Payments.Commands.RecordPayment;
+using BHMS_Backend.Application.Payments.Commands.RefundPayment;
+using BHMS_Backend.Application.Payments.Commands.ReversePaymentAllocation;
+using BHMS_Backend.Application.Payments.Commands.VoidPayment;
 using BHMS_Backend.Application.Payments.Queries.GetPayment;
 using BHMS_Backend.Application.Payments.Queries.GetPaymentTotals;
 using BHMS_Backend.Application.Payments.Queries.SearchPayments;
@@ -32,6 +35,18 @@ public sealed class Payments : IEndpointGroup
             .Produces<PaymentResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(AllocatePayment, "/{paymentId:guid}/allocations")
+            .Produces<PaymentChangedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(
+                ReversePaymentAllocation,
+                "/{paymentId:guid}/allocations/{allocationId:guid}/reverse"
+            )
+            .Produces<PaymentChangedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(VoidPayment, "/{paymentId:guid}/void")
+            .Produces<PaymentChangedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(RefundPayment, "/{paymentId:guid}/refunds")
             .Produces<PaymentChangedResponse>(StatusCodes.Status200OK);
     }
 
@@ -93,7 +108,8 @@ public sealed class Payments : IEndpointGroup
                 request.From,
                 request.To,
                 request.Method,
-                request.UnallocatedOnly
+                request.UnallocatedOnly,
+                request.Status
             )
             {
                 Page = request.Page,
@@ -126,7 +142,8 @@ public sealed class Payments : IEndpointGroup
                 request.From,
                 request.To,
                 request.Method,
-                request.UnallocatedOnly
+                request.UnallocatedOnly,
+                request.Status
             ),
             cancellationToken
         );
@@ -179,6 +196,108 @@ public sealed class Payments : IEndpointGroup
                         allocation.Amount
                     )),
                 ],
+                request.Version
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PaymentChangedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Reverse payment allocation")]
+    [EndpointDescription(
+        "Undo one allocation of a payment with a reason; its money becomes unallocated again and the invoice owes it again. Owner only: requires contextual payment.correct and the current version."
+    )]
+    public static async Task<IResult> ReversePaymentAllocation(
+        Guid propertyId,
+        Guid paymentId,
+        Guid allocationId,
+        [FromBody] ReversePaymentAllocationRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new ReversePaymentAllocationCommand(
+                propertyId,
+                paymentId,
+                allocationId,
+                request.Reason,
+                request.Version
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PaymentChangedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Void payment")]
+    [EndpointDescription(
+        "Void a wrongly recorded payment with a reason: all its allocations are reversed and it no longer counts. An optional replacement payment (same Contract) is recorded in the same step and returned. Owner only: requires contextual payment.correct and the current version. A refunded payment cannot be voided."
+    )]
+    public static async Task<IResult> VoidPayment(
+        Guid propertyId,
+        Guid paymentId,
+        [FromBody] VoidPaymentRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new VoidPaymentCommand(
+                propertyId,
+                paymentId,
+                request.Reason,
+                request.Version,
+                request.Replacement is { } replacement
+                    ? new ReplacementPayment(
+                        replacement.Amount,
+                        replacement.PaymentDate,
+                        replacement.Method,
+                        replacement.Reference,
+                        replacement.Note,
+                        [
+                            .. replacement.Allocations.Select(allocation => new AllocationInput(
+                                allocation.InvoiceId,
+                                allocation.Amount
+                            )),
+                        ]
+                    )
+                    : null
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<PaymentChangedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Refund payment")]
+    [EndpointDescription(
+        "Pay back part of the money a payment still holds unallocated, with a reason. Owner only: requires contextual payment.correct and the current version. The date is not in the future and a bank transfer needs a reference."
+    )]
+    public static async Task<IResult> RefundPayment(
+        Guid propertyId,
+        Guid paymentId,
+        [FromBody] RefundPaymentRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new RefundPaymentCommand(
+                propertyId,
+                paymentId,
+                request.Amount,
+                request.RefundDate,
+                request.Method,
+                request.Reference,
+                request.Reason,
                 request.Version
             ),
             cancellationToken

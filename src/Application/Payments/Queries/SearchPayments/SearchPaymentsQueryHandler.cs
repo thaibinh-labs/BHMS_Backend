@@ -25,10 +25,16 @@ public sealed class SearchPaymentsQueryHandler(IApplicationDbContext context)
                     payment.Code,
                     payment.ContractId,
                     payment.Amount,
-                    payment.Amount - payment.Allocations.Sum(allocation => allocation.Amount),
+                    payment.VoidedAt != null
+                        ? 0
+                        : payment.Amount
+                            - payment.Allocations.Sum(allocation => allocation.Amount)
+                            - payment.Refunds.Sum(refund => refund.Amount),
                     payment.PaymentDate,
                     payment.Method,
-                    payment.Reference
+                    payment.Reference,
+                    payment.VoidedAt != null,
+                    payment.Refunds.Sum(refund => refund.Amount)
                 ),
                 cancellationToken
             );
@@ -62,7 +68,10 @@ public sealed class SearchPaymentsQueryHandler(IApplicationDbContext context)
                         row.Unallocated,
                         row.PaymentDate,
                         row.Method.ToCanonicalValue(),
-                        row.Reference
+                        row.Reference,
+                        PaymentValues
+                            .StatusOf(row.Voided, row.Amount, row.Refunded)
+                            .ToCanonicalValue()
                     )),
                 ],
                 value.TotalCount,
@@ -80,6 +89,8 @@ public sealed class SearchPaymentsQueryHandler(IApplicationDbContext context)
         long Unallocated,
         DateOnly PaymentDate,
         PaymentMethod Method,
-        string? Reference
+        string? Reference,
+        bool Voided,
+        long Refunded
     );
 }

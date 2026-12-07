@@ -74,7 +74,9 @@ public sealed class SearchInvoicesQueryHandler(
                     invoice.RecipientName,
                     invoice.IssueDate,
                     invoice.DueDate,
-                    invoice.OriginalTotal ?? invoice.Lines.Sum(line => line.Amount),
+                    invoice.OriginalTotal != null
+                        ? invoice.OriginalTotal.Value + invoice.AdjustmentTotal
+                        : invoice.Lines.Sum(line => line.Amount),
                     context
                         .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoice.Id)
                         .Sum(allocation => (long?)allocation.Amount)

@@ -10,6 +10,7 @@ public sealed class PaymentResponseMappingProfile : Profile
     public PaymentResponseMappingProfile()
     {
         CreateMap<PaymentAllocationDto, PaymentAllocationResponse>();
+        CreateMap<PaymentRefundDto, PaymentRefundResponse>();
         CreateMap<PaymentDto, PaymentResponse>();
         CreateMap<PaymentSummaryRowDto, PaymentSummaryResponse>();
         CreateMap<PagedResult<PaymentSummaryRowDto>, PageResponse<PaymentSummaryResponse>>();

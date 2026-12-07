@@ -117,4 +117,41 @@ public sealed class InvoiceTests
             .NextBillingDay(new DateOnly(2027, 2, 10), 31)
             .ShouldBe(new DateOnly(2027, 2, 28));
     }
+
+    [Test]
+    public void Adjust_changes_the_effective_total_but_not_below_what_is_allocated()
+    {
+        var invoice = Draft();
+        invoice.Issue("P1", 1, s_today, 0, null, s_now);
+
+        invoice
+            .Adjust(-500_000, "Discount", "Goodwill", 2_000_000, null, s_now, out var adjustment)
+            .ShouldBe(LifecycleTransitionOutcome.Succeeded);
+
+        adjustment!.Amount.ShouldBe(-500_000);
+        invoice.OriginalTotal.ShouldBe(3_000_000);
+        invoice.AdjustedTotal.ShouldBe(2_500_000);
+        Should.Throw<InvalidOperationException>(() =>
+            invoice.Adjust(-600_000, "More", "Goodwill", 2_000_000, null, s_now, out _)
+        );
+    }
+
+    [Test]
+    public void Cancel_issued_frees_the_sources_unless_the_invoice_was_adjusted()
+    {
+        var plain = Draft();
+        plain.Issue("P1", 1, s_today, 0, null, s_now);
+        plain
+            .CancelIssued("Wrong room", null, s_now)
+            .ShouldBe(LifecycleTransitionOutcome.Succeeded);
+        plain.Status.ShouldBe(InvoiceStatus.Cancelled);
+        plain.Lines.ShouldAllBe(line => !line.IsSourceActive);
+
+        var adjusted = Draft();
+        adjusted.Issue("P1", 2, s_today, 0, null, s_now);
+        adjusted.Adjust(100, "Fee", "Late", 0, null, s_now, out _);
+        adjusted
+            .CancelIssued("Wrong room", null, s_now)
+            .ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
+    }
 }

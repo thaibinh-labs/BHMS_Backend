@@ -46,6 +46,27 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder
             .Navigation(payment => payment.Allocations)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder
+            .HasMany(payment => payment.Refunds)
+            .WithOne()
+            .HasForeignKey(refund => refund.PaymentId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_PaymentRefunds_Payments_PaymentId");
+        builder
+            .Navigation(payment => payment.Refunds)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder
+            .HasOne<Payment>()
+            .WithMany()
+            .HasForeignKey(payment => payment.ReplacesPaymentId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_Payments_Payments_ReplacesPaymentId");
+        builder
+            .Property(payment => payment.VoidReason)
+            .HasMaxLength(PaymentAllocation.ReasonMaxLength);
+        builder.Ignore(payment => payment.IsVoided);
+        builder.Ignore(payment => payment.ActiveAllocations);
+        builder.Ignore(payment => payment.Refunded);
         builder.Ignore(payment => payment.Allocated);
         builder.Ignore(payment => payment.Unallocated);
         builder.Property(payment => payment.Code).HasMaxLength(64).IsRequired();
@@ -66,6 +87,7 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .HasDatabaseName(PaymentConstraintNames.CodeUnique);
         builder.HasIndex(payment => new { payment.PropertyId, payment.PaymentDate });
         builder.HasIndex(payment => payment.ContractId);
+        builder.HasIndex(payment => payment.ReplacesPaymentId);
     }
 }
 
@@ -75,7 +97,7 @@ internal sealed class PaymentAllocationConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable(
             "PaymentAllocations",
-            table => table.HasCheckConstraint("CK_PaymentAllocations_Amount", "\"Amount\" > 0")
+            table => table.HasCheckConstraint("CK_PaymentAllocations_Amount", "\"Amount\" <> 0")
         );
         builder.HasKey(allocation => allocation.Id);
         builder
@@ -84,7 +106,54 @@ internal sealed class PaymentAllocationConfiguration : IEntityTypeConfiguration<
             .HasForeignKey(allocation => allocation.InvoiceId)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_PaymentAllocations_Invoices_InvoiceId");
+        builder
+            .HasOne<PaymentAllocation>()
+            .WithMany()
+            .HasForeignKey(allocation => allocation.ReversesAllocationId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_PaymentAllocations_PaymentAllocations_ReversesAllocationId");
+        builder
+            .Property(allocation => allocation.Reason)
+            .HasMaxLength(PaymentAllocation.ReasonMaxLength);
+        // An allocation is reversed at most once.
+        builder
+            .HasIndex(allocation => allocation.ReversesAllocationId)
+            .IsUnique()
+            .HasFilter("\"ReversesAllocationId\" IS NOT NULL");
         builder.HasIndex(allocation => allocation.InvoiceId);
         builder.HasIndex(allocation => allocation.PaymentId);
+    }
+}
+
+internal sealed class PaymentRefundConfiguration : IEntityTypeConfiguration<PaymentRefund>
+{
+    public void Configure(EntityTypeBuilder<PaymentRefund> builder)
+    {
+        builder.ToTable(
+            "PaymentRefunds",
+            table =>
+            {
+                table.HasCheckConstraint("CK_PaymentRefunds_Amount", "\"Amount\" > 0");
+                table.HasCheckConstraint(
+                    "CK_PaymentRefunds_Method",
+                    $"\"Method\" IN ({Values.Of(PaymentValues.Methods)})"
+                );
+            }
+        );
+        builder.HasKey(refund => refund.Id);
+        builder
+            .Property(refund => refund.Method)
+            .HasConversion(
+                method => method.ToCanonicalValue(),
+                value => PaymentValues.ParseMethod(value)
+            )
+            .HasMaxLength(16)
+            .IsRequired();
+        builder.Property(refund => refund.Reference).HasMaxLength(Payment.ReferenceMaxLength);
+        builder
+            .Property(refund => refund.Reason)
+            .HasMaxLength(PaymentRefund.ReasonMaxLength)
+            .IsRequired();
+        builder.HasIndex(refund => refund.PaymentId);
     }
 }

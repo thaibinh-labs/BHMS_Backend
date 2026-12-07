@@ -71,6 +71,7 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(invoice => invoice.RecipientEmail).HasMaxLength(320);
         builder.Property(invoice => invoice.Version).IsRowVersion();
         builder.Ignore(invoice => invoice.Total);
+        builder.Ignore(invoice => invoice.AdjustedTotal);
         // One non-cancelled base invoice per Contract and month.
         builder
             .HasIndex(invoice => new { invoice.ContractId, invoice.Month })
@@ -124,5 +125,32 @@ internal sealed class InvoiceLineConfiguration : IEntityTypeConfiguration<Invoic
         builder.HasIndex(line => line.InvoiceId);
         builder.HasIndex(line => line.PolicyVersionId);
         builder.HasIndex(line => new { line.SeriesId, line.Month });
+    }
+}
+
+internal sealed class InvoiceAdjustmentConfiguration : IEntityTypeConfiguration<InvoiceAdjustment>
+{
+    public void Configure(EntityTypeBuilder<InvoiceAdjustment> builder)
+    {
+        builder.ToTable(
+            "InvoiceAdjustments",
+            table => table.HasCheckConstraint("CK_InvoiceAdjustments_Amount", "\"Amount\" <> 0")
+        );
+        builder.HasKey(adjustment => adjustment.Id);
+        builder
+            .HasOne<Invoice>()
+            .WithMany()
+            .HasForeignKey(adjustment => adjustment.InvoiceId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_InvoiceAdjustments_Invoices_InvoiceId");
+        builder
+            .Property(adjustment => adjustment.Description)
+            .HasMaxLength(InvoiceAdjustment.DescriptionMaxLength)
+            .IsRequired();
+        builder
+            .Property(adjustment => adjustment.Reason)
+            .HasMaxLength(InvoiceAdjustment.ReasonMaxLength)
+            .IsRequired();
+        builder.HasIndex(adjustment => adjustment.InvoiceId);
     }
 }

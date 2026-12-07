@@ -192,6 +192,10 @@ public sealed class HierarchyConcurrencyTests : TestBase
 
         public DbSet<PaymentAllocation> PaymentAllocations => inner.PaymentAllocations;
 
+        public DbSet<PaymentRefund> PaymentRefunds => inner.PaymentRefunds;
+
+        public DbSet<InvoiceAdjustment> InvoiceAdjustments => inner.InvoiceAdjustments;
+
         public Task<IApplicationTransaction> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);

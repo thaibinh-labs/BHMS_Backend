@@ -52,11 +52,12 @@ internal static class InvoiceMapping
     internal static InvoiceDto ToDto(
         this Invoice invoice,
         IReadOnlyList<InvoiceWarningDto> warnings,
+        IReadOnlyList<InvoiceAdjustmentDto> adjustments,
         long paid,
         DateOnly today
     )
     {
-        var total = invoice.OriginalTotal ?? invoice.Total;
+        var total = invoice.OriginalTotal is null ? invoice.Total : invoice.AdjustedTotal;
         var settled = Settle(invoice.Status, total, paid, invoice.DueDate, today);
         return new(
             invoice.Id,
@@ -85,6 +86,7 @@ internal static class InvoiceMapping
             invoice.PriorOutstanding ?? 0,
             invoice.CancelReason,
             [.. invoice.Lines.OrderBy(line => line.SortOrder).Select(line => line.ToDto())],
+            adjustments,
             warnings,
             invoice.Created,
             invoice.LastModified,

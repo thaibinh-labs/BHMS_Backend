@@ -51,6 +51,8 @@ paging follows [pagination](../pagination.md). All routes are under
 | `PUT /{invoiceId}` | `invoice.manage` | Body `{ dueDate, note, lines[], version }`. `lines` is the full list of manual lines (`kind`, `description`, `amount` positive, `reason`) |
 | `POST /{invoiceId}/issue` | `invoice.manage` | Body `{ version }` |
 | `POST /{invoiceId}/cancel` | `invoice.manage` | Body `{ reason, version }`; drafts only |
+| `POST /{invoiceId}/adjustments` | `invoice.correct` | Body `{ amount, description, reason, version }`; Owner only; `amount` is signed and not zero |
+| `POST /{invoiceId}/cancel-issued` | `invoice.correct` | Body `{ reason, version }`; Owner only |
 
 ### Draft results
 
@@ -69,6 +71,13 @@ charges are not final; arrears for them may still appear on a later invoice.
 
 - Issue needs a total above zero and a due date not before today (400 `validation_failed`), and
   the prepaid prices must still be those used by the draft (409 `lifecycle_conflict`).
+- An adjustment raises or lowers an issued invoice. The adjusted total (`total` in responses, issued
+  total plus adjustments) may not be negative or below what is allocated to the invoice: 400
+  `validation_failed`. Adjustments are listed in `adjustments` and never edited; a wrong one is
+  offset by another. Debt, outstanding and settlement status use the adjusted total.
+- Cancelling an issued invoice needs no net allocation and no adjustment (409 `lifecycle_conflict`
+  otherwise) and frees its sources for another invoice. Adjusting or cancelling an invoice that is
+  not issued is 409 `lifecycle_conflict`.
 - Saving, issuing or cancelling a non-draft is 409 `lifecycle_conflict`. A stale `version` is 409
   `concurrency_conflict`. A second non-cancelled invoice for the same Contract and month, or a
   source already on another invoice, is 409 `duplicate_resource`.
@@ -78,5 +87,5 @@ charges are not final; arrears for them may still appear on a later invoice.
 ## Audit
 
 `invoice.drafts_generate` (Property, month and count), `invoice.draft_save`, `invoice.issue` (code
-and total) and `invoice.draft_cancel` (reason required). Descriptions and recipients stay out of
+and total) `invoice.draft_cancel` (reason required) and the corrections `invoice.adjust` (total, reason required) and `invoice.cancel` (reason required). Descriptions and recipients stay out of
 audit.

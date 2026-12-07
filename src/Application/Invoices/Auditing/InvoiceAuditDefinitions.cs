@@ -31,6 +31,20 @@ public sealed class InvoiceAuditDefinitions : IAuditDefinitionProvider
         new(AuditAction.SaveInvoiceDraft, AuditResourceType.Invoice, [Total], reference: true),
         new(AuditAction.IssueInvoice, AuditResourceType.Invoice, [Code, Total], reference: true),
         new(
+            AuditAction.AdjustInvoice,
+            AuditResourceType.Invoice,
+            [Total],
+            reason: AuditReason.Required(s_read),
+            reference: true
+        ),
+        new(
+            AuditAction.CancelIssuedInvoice,
+            AuditResourceType.Invoice,
+            [],
+            reason: AuditReason.Required(s_read),
+            reference: true
+        ),
+        new(
             AuditAction.CancelInvoiceDraft,
             AuditResourceType.Invoice,
             [],

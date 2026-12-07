@@ -88,7 +88,7 @@ internal static class DebtFilter
                 RecipientName = invoice.RecipientName,
                 Month = invoice.Month,
                 DueDate = invoice.DueDate,
-                Total = invoice.OriginalTotal ?? 0,
+                Total = (invoice.OriginalTotal ?? 0) + invoice.AdjustmentTotal,
                 Paid =
                     context
                         .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoice.Id)

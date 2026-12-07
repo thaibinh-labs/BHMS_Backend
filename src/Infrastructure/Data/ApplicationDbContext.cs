@@ -106,7 +106,11 @@ public class ApplicationDbContext
 
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
 
+    public DbSet<InvoiceAdjustment> InvoiceAdjustments => Set<InvoiceAdjustment>();
+
     public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<PaymentRefund> PaymentRefunds => Set<PaymentRefund>();
 
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
 

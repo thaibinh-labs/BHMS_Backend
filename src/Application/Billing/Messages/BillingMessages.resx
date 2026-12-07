@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -200,5 +200,23 @@
   </data>
   <data name="PaymentContractNotFound" xml:space="preserve">
     <value>The contract is not in this property.</value>
+  </data>
+  <data name="InvoiceNotIssued" xml:space="preserve">
+    <value>Only an issued invoice can be corrected.</value>
+  </data>
+  <data name="InvoiceAdjustmentTooLow" xml:space="preserve">
+    <value>An adjustment cannot take the invoice below zero or below what is already allocated to it.</value>
+  </data>
+  <data name="InvoiceCancelBlocked" xml:space="preserve">
+    <value>An issued invoice can be cancelled only when no payment is allocated to it and it has no adjustments.</value>
+  </data>
+  <data name="PaymentNotCorrectable" xml:space="preserve">
+    <value>This payment is voided or was refunded, so this correction does not apply.</value>
+  </data>
+  <data name="PaymentAllocationNotActive" xml:space="preserve">
+    <value>That allocation does not exist or was already reversed.</value>
+  </data>
+  <data name="PaymentRefundExceeds" xml:space="preserve">
+    <value>The refund is more than what is left of the payment.</value>
   </data>
 </root>

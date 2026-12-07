@@ -34,10 +34,13 @@ need the Property context.
 | Method and route | Capability | Notes |
 | --- | --- | --- |
 | `POST /payments` | `payment.record` | Body `{ contractId?, amount, paymentDate, method, reference?, note?, allocations[] }`. `Idempotency-Key` required. Returns `201` with `{ id, version }` and a `Location` header |
-| `POST /payments/search` | `payment.record` | Filters: `contractId`, `code`, `from`, `to`, `method`, `unallocatedOnly`; `page`, `pageSize` |
+| `POST /payments/search` | `payment.record` | Filters: `contractId`, `code`, `from`, `to`, `method`, `unallocatedOnly`, `status` (`recorded`, `partially_refunded`, `refunded`, `voided`, derived from the void and refunds); `page`, `pageSize` |
 | `POST /payments/totals` | `payment.record` | Same filters; returns `{ count, total, cash, bankTransfer }` |
 | `GET /payments/{paymentId}` | `payment.record` | Detail with allocations, `allocated`, `unallocated`, `version` |
 | `POST /payments/{paymentId}/allocations` | `payment.record` | Body `{ allocations[1..100] { invoiceId, amount }, version }` |
+| `POST /payments/{paymentId}/allocations/{allocationId}/reverse` | `payment.correct` | Body `{ reason, version }`; Owner only |
+| `POST /payments/{paymentId}/void` | `payment.correct` | Body `{ reason, version, replacement? { amount, paymentDate, method, reference?, note?, allocations[] } }`; Owner only; returns the replacement's `{ id, version }` when one is given |
+| `POST /payments/{paymentId}/refunds` | `payment.correct` | Body `{ amount, refundDate, method, reference?, reason, version }`; Owner only |
 | `POST /debt/search` | `invoice.read` | Filters: `contractId`, `roomCode`, `recipient`, `overdueOnly`, `dueFrom`, `dueTo`, `minOutstanding`, `maxOutstanding`; oldest due date first |
 | `POST /debt/totals` | `invoice.read` | Same filters; returns `{ invoiceCount, outstanding, overdue }` |
 
@@ -53,7 +56,26 @@ these are zero, zero, null and false for a draft or cancelled invoice.
   `lifecycle_conflict`.
 - A stale `version` is 409 `concurrency_conflict`.
 
+## Corrections
+
+Payments and allocations are never edited or deleted; the Owner corrects them with new records.
+
+- **Reverse an allocation:** adds a negative allocation row pointing at the original
+  (`reversesAllocationId`), so every sum over allocations is already net. The money becomes
+  unallocated and the invoice owes it again. An allocation is reversed at most once.
+- **Void a payment:** reverses every active allocation and marks the payment voided with its reason.
+  A voided payment cannot be allocated or refunded, shows `unallocated` 0 and is left out of
+  totals. A refunded payment cannot be voided. An optional `replacement` records a new payment of the
+  same Contract in the same step; the two link through `replacesPaymentId` and
+  `replacedByPaymentId`.
+- **Refund:** pays part of the unallocated amount back to the tenant. It lowers `unallocated` and
+  the payment totals, and cannot exceed what is left. The date is not in the future and a bank
+  transfer needs a reference.
+- Not correctable (voided payment, refunded payment for a void, unknown or already reversed
+  allocation): 409 `lifecycle_conflict` or 400 `validation_failed` as above.
+
 ## Audit
 
-`payment.record` (code, amount, method) and `payment.allocate` (amount). References and notes stay
+`payment.record` (code, amount, method), `payment.allocate` (amount) and the corrections
+`payment.allocation_reverse`, `payment.void` and `payment.refund` (amount, reason required). References and notes stay
 out of audit.

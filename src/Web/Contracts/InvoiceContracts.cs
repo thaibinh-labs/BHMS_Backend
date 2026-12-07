@@ -26,6 +26,26 @@ public sealed record CancelInvoiceDraftRequest(
     [property: JsonRequired] uint Version
 );
 
+public sealed record AdjustInvoiceRequest(
+    [property: JsonRequired] long Amount,
+    [property: JsonRequired] string Description,
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
+
+public sealed record CancelIssuedInvoiceRequest(
+    [property: JsonRequired] string Reason,
+    [property: JsonRequired] uint Version
+);
+
+public sealed record InvoiceAdjustmentResponse(
+    Guid Id,
+    long Amount,
+    string Description,
+    string Reason,
+    DateTimeOffset CreatedAt
+);
+
 public sealed record SearchInvoicesRequest(
     string? Code = null,
     string? RoomCode = null,
@@ -88,6 +108,7 @@ public sealed record InvoiceResponse(
     long PriorOutstanding,
     string? CancelReason,
     IReadOnlyList<InvoiceLineResponse> Lines,
+    IReadOnlyList<InvoiceAdjustmentResponse> Adjustments,
     IReadOnlyList<InvoiceWarningResponse> Warnings,
     DateTimeOffset Created,
     DateTimeOffset LastModified,

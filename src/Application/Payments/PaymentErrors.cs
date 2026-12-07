@@ -48,6 +48,21 @@ internal static class PaymentErrors
             AuditReasonCode.PaymentConcurrencyConflict
         );
 
+    internal static ApplicationError NotCorrectable() =>
+        ApplicationErrors.Lifecycle(
+            BillingMessages.PaymentNotCorrectable,
+            AuditReasonCode.PaymentConcurrencyConflict
+        );
+
+    internal static ApplicationError AllocationNotActive() =>
+        ApplicationErrors.Validation(
+            PaymentFields.AllocationId,
+            BillingMessages.PaymentAllocationNotActive
+        );
+
+    internal static ApplicationError RefundExceeds() =>
+        ApplicationErrors.Validation(PaymentFields.Amount, BillingMessages.PaymentRefundExceeds);
+
     internal static ApplicationError ContractNotFound() =>
         ApplicationErrors.Validation(
             PaymentFields.ContractId,

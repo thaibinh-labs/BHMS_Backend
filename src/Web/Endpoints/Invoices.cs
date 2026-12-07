@@ -1,6 +1,8 @@
 using AutoMapper;
 using BHMS_Backend.Application.Common.Security;
+using BHMS_Backend.Application.Invoices.Commands.AdjustInvoice;
 using BHMS_Backend.Application.Invoices.Commands.CancelInvoiceDraft;
+using BHMS_Backend.Application.Invoices.Commands.CancelIssuedInvoice;
 using BHMS_Backend.Application.Invoices.Commands.GenerateInvoiceDrafts;
 using BHMS_Backend.Application.Invoices.Commands.IssueInvoice;
 using BHMS_Backend.Application.Invoices.Commands.SaveInvoiceDraft;
@@ -35,6 +37,12 @@ public sealed class Invoices : IEndpointGroup
             .Produces<InvoiceChangedResponse>(StatusCodes.Status200OK);
         groupBuilder
             .MapPost(CancelInvoiceDraft, "/{invoiceId:guid}/cancel")
+            .Produces<InvoiceChangedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(AdjustInvoice, "/{invoiceId:guid}/adjustments")
+            .Produces<InvoiceChangedResponse>(StatusCodes.Status200OK);
+        groupBuilder
+            .MapPost(CancelIssuedInvoice, "/{invoiceId:guid}/cancel-issued")
             .Produces<InvoiceChangedResponse>(StatusCodes.Status200OK);
     }
 
@@ -188,6 +196,57 @@ public sealed class Invoices : IEndpointGroup
     {
         var result = await sender.Send(
             new CancelInvoiceDraftCommand(propertyId, invoiceId, request.Reason, request.Version),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<InvoiceChangedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Adjust issued invoice")]
+    [EndpointDescription(
+        "Raise (positive) or lower (negative) what an issued invoice charges, with a description and a reason. Owner only: requires contextual invoice.correct and the current version. The adjusted total may not be negative or below what is allocated to the invoice."
+    )]
+    public static async Task<IResult> AdjustInvoice(
+        Guid propertyId,
+        Guid invoiceId,
+        [FromBody] AdjustInvoiceRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new AdjustInvoiceCommand(
+                propertyId,
+                invoiceId,
+                request.Amount,
+                request.Description,
+                request.Reason,
+                request.Version
+            ),
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<InvoiceChangedResponse>(result.Value));
+    }
+
+    [EndpointSummary("Cancel issued invoice")]
+    [EndpointDescription(
+        "Cancel an issued invoice with a reason; its sources become available to another invoice. Owner only: requires contextual invoice.correct and the current version. Refused while a payment is allocated to the invoice or it has adjustments."
+    )]
+    public static async Task<IResult> CancelIssuedInvoice(
+        Guid propertyId,
+        Guid invoiceId,
+        [FromBody] CancelIssuedInvoiceRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new CancelIssuedInvoiceCommand(propertyId, invoiceId, request.Reason, request.Version),
             cancellationToken
         );
         return result.IsFailure

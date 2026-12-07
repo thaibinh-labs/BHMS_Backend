@@ -53,6 +53,11 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
     /// <summary>The total when issued; null while a draft.</summary>
     public long? OriginalTotal { get; private set; }
 
+    /// <summary>The sum of the invoice's adjustments, kept in step by <see cref="Adjust"/> only.</summary>
+    public long AdjustmentTotal { get; private set; }
+
+    public int AdjustmentCount { get; private set; }
+
     /// <summary>Other invoices of the Contract still owed when this one was issued.</summary>
     public long? PriorOutstanding { get; private set; }
 
@@ -65,6 +70,9 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
     public IReadOnlyList<InvoiceLine> Lines => _lines.AsReadOnly();
 
     public long Total => _lines.Sum(line => line.Amount);
+
+    /// <summary>What the invoice charges now: the issued total plus its adjustments.</summary>
+    public long AdjustedTotal => (OriginalTotal ?? 0) + AdjustmentTotal;
 
     public static string FormatCode(string propertyCode, int sequence) =>
         $"INV-{propertyCode}-{sequence:0000}";
@@ -195,6 +203,72 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
     public LifecycleTransitionOutcome CancelDraft(string reason, Guid? actorId, DateTimeOffset now)
     {
         if (Status != InvoiceStatus.Draft)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        if (!TextRules.IsRequired(reason, CancelReasonMaxLength, allowNewlines: true))
+        {
+            throw new ArgumentException("A reason is required.", nameof(reason));
+        }
+        Status = InvoiceStatus.Cancelled;
+        CancelReason = reason.Trim();
+        CancelledAt = now;
+        CancelledBy = actorId;
+        LastModified = now;
+        foreach (var line in _lines)
+        {
+            line.IsSourceActive = false;
+        }
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>
+    /// Changes what an issued invoice charges. The new total may not be negative or below
+    /// what is already allocated to it.
+    /// </summary>
+    public LifecycleTransitionOutcome Adjust(
+        long amount,
+        string description,
+        string reason,
+        long allocated,
+        Guid? actorId,
+        DateTimeOffset now,
+        out InvoiceAdjustment? adjustment
+    )
+    {
+        adjustment = null;
+        if (Status != InvoiceStatus.Issued)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        ArgumentOutOfRangeException.ThrowIfZero(amount);
+        if (
+            !TextRules.IsRequired(description, InvoiceAdjustment.DescriptionMaxLength)
+            || !TextRules.IsRequired(reason, InvoiceAdjustment.ReasonMaxLength, allowNewlines: true)
+        )
+        {
+            throw new ArgumentException("A description and a reason are required.");
+        }
+        if (AdjustedTotal + amount < Math.Max(0, allocated))
+        {
+            throw new InvalidOperationException(
+                "An adjustment cannot take the total below zero or below what is allocated."
+            );
+        }
+        adjustment = InvoiceAdjustment.Create(Id, amount, description, reason, actorId, now);
+        AdjustmentTotal += amount;
+        AdjustmentCount++;
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>
+    /// Cancels an issued invoice and frees its sources. The caller has checked that nothing is
+    /// allocated to it and that it has no adjustments.
+    /// </summary>
+    public LifecycleTransitionOutcome CancelIssued(string reason, Guid? actorId, DateTimeOffset now)
+    {
+        if (Status != InvoiceStatus.Issued || AdjustmentCount > 0)
         {
             return LifecycleTransitionOutcome.InvalidCurrentState;
         }

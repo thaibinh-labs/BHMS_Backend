@@ -11,5 +11,6 @@ public sealed record SearchPaymentsQuery(
     DateOnly? From = null,
     DateOnly? To = null,
     string? Method = null,
-    bool? UnallocatedOnly = null
+    bool? UnallocatedOnly = null,
+    string? Status = null
 ) : PagedQuery<PaymentSummaryRowDto>, IPropertyRequest, IPaymentFilter;

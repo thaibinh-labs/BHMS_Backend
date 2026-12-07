@@ -1,3 +1,5 @@
+using BHMS_Backend.Domain.Properties;
+
 namespace BHMS_Backend.Domain.Payments;
 
 /// <summary>
@@ -11,6 +13,7 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
     public const int NoteMaxLength = 500;
 
     private readonly List<PaymentAllocation> _allocations = [];
+    private readonly List<PaymentRefund> _refunds = [];
 
     private Payment() { }
 
@@ -34,11 +37,25 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
     public Guid? RecordedBy { get; private set; }
     public uint Version { get; private set; }
     public IReadOnlyList<PaymentAllocation> Allocations => _allocations.AsReadOnly();
+    public IReadOnlyList<PaymentRefund> Refunds => _refunds.AsReadOnly();
 
+    /// <summary>The payment this one replaces after a void.</summary>
+    public Guid? ReplacesPaymentId { get; private set; }
+
+    public DateTimeOffset? VoidedAt { get; private set; }
+    public Guid? VoidedBy { get; private set; }
+    public string? VoidReason { get; private set; }
+    public bool IsVoided => VoidedAt is not null;
+
+    /// <summary>What is set against invoices now; reversals are already taken off.</summary>
     public long Allocated => _allocations.Sum(allocation => allocation.Amount);
 
-    /// <summary>The part of the payment not yet allocated to any invoice.</summary>
-    public long Unallocated => Amount - Allocated;
+    public long Refunded => _refunds.Sum(refund => refund.Amount);
+
+    public PaymentStatus Status => PaymentValues.StatusOf(IsVoided, Amount, Refunded);
+
+    /// <summary>The part of the payment neither allocated to an invoice nor paid back.</summary>
+    public long Unallocated => IsVoided ? 0 : Amount - Allocated - Refunded;
 
     public static string FormatCode(string propertyCode, int sequence) =>
         $"PAY-{propertyCode}-{sequence:0000}";
@@ -63,7 +80,8 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
         string? reference,
         string? note,
         Guid? actorId,
-        DateTimeOffset now
+        DateTimeOffset now,
+        Guid? replacesPaymentId = null
     )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(propertyCode);
@@ -100,6 +118,7 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
             Reference = TextRules.Optional(reference),
             Note = TextRules.Optional(note),
             RecordedBy = actorId,
+            ReplacesPaymentId = replacesPaymentId,
             LastModified = now,
         };
     }
@@ -112,7 +131,7 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
             throw new ArgumentException("An invoice is required.", nameof(invoiceId));
         }
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(amount, 0);
-        if (amount > Unallocated)
+        if (IsVoided || amount > Unallocated)
         {
             throw new InvalidOperationException(
                 "An allocation exceeds what is left of the payment."
@@ -122,5 +141,110 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
         _allocations.Add(allocation);
         LastModified = now;
         return allocation;
+    }
+
+    /// <summary>The allocations not yet reversed.</summary>
+    public IEnumerable<PaymentAllocation> ActiveAllocations =>
+        _allocations.Where(allocation =>
+            allocation.Amount > 0
+            && _allocations.All(other => other.ReversesAllocationId != allocation.Id)
+        );
+
+    /// <summary>Undoes one active allocation by adding its negative row.</summary>
+    public LifecycleTransitionOutcome ReverseAllocation(
+        Guid allocationId,
+        string reason,
+        DateTimeOffset now,
+        out PaymentAllocation? reversal
+    )
+    {
+        reversal = null;
+        var original = ActiveAllocations.SingleOrDefault(allocation =>
+            allocation.Id == allocationId
+        );
+        if (IsVoided || original is null)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        RequireReason(reason, PaymentAllocation.ReasonMaxLength);
+        reversal = PaymentAllocation.Reversal(original, reason, now);
+        _allocations.Add(reversal);
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>
+    /// Voids the payment: every active allocation is reversed and it counts for nothing from
+    /// then on. A payment that was refunded cannot be voided.
+    /// </summary>
+    public LifecycleTransitionOutcome Void(
+        string reason,
+        Guid? actorId,
+        DateTimeOffset now,
+        out IReadOnlyList<PaymentAllocation> reversals
+    )
+    {
+        reversals = [];
+        if (IsVoided || _refunds.Count > 0)
+        {
+            return LifecycleTransitionOutcome.InvalidCurrentState;
+        }
+        RequireReason(reason, PaymentAllocation.ReasonMaxLength);
+        var created = ActiveAllocations
+            .ToList()
+            .Select(original => PaymentAllocation.Reversal(original, reason, now))
+            .ToList();
+        _allocations.AddRange(created);
+        reversals = created;
+        VoidedAt = now;
+        VoidedBy = actorId;
+        VoidReason = reason.Trim();
+        LastModified = now;
+        return LifecycleTransitionOutcome.Succeeded;
+    }
+
+    /// <summary>Pays back part of the unallocated amount.</summary>
+    public PaymentRefund Refund(
+        long amount,
+        DateOnly refundDate,
+        DateOnly today,
+        PaymentMethod method,
+        string? reference,
+        string reason,
+        Guid? actorId,
+        DateTimeOffset now
+    )
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(amount, 0);
+        if (IsVoided || amount > Unallocated)
+        {
+            throw new InvalidOperationException("A refund exceeds what is left of the payment.");
+        }
+        if (refundDate > today || !IsValidReference(method, reference))
+        {
+            throw new ArgumentException("The refund date or reference is not valid.");
+        }
+        RequireReason(reason, PaymentRefund.ReasonMaxLength);
+        var refund = PaymentRefund.Create(
+            Id,
+            amount,
+            refundDate,
+            method,
+            reference,
+            reason,
+            actorId,
+            now
+        );
+        _refunds.Add(refund);
+        LastModified = now;
+        return refund;
+    }
+
+    private static void RequireReason(string reason, int maxLength)
+    {
+        if (!TextRules.IsRequired(reason, maxLength, allowNewlines: true))
+        {
+            throw new ArgumentException("A reason is required.", nameof(reason));
+        }
     }
 }

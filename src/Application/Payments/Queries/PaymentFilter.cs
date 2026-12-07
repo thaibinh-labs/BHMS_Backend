@@ -14,6 +14,7 @@ public interface IPaymentFilter
     DateOnly? To { get; }
     string? Method { get; }
     bool? UnallocatedOnly { get; }
+    string? Status { get; }
 }
 
 internal static class PaymentFilter
@@ -46,9 +47,29 @@ internal static class PaymentFilter
             var parsed = PaymentValues.ParseMethod(method);
             payments = payments.Where(payment => payment.Method == parsed);
         }
+        payments = filter.Status switch
+        {
+            "voided" => payments.Where(payment => payment.VoidedAt != null),
+            "recorded" => payments.Where(payment =>
+                payment.VoidedAt == null && !payment.Refunds.Any()
+            ),
+            "partially_refunded" => payments.Where(payment =>
+                payment.VoidedAt == null
+                && payment.Refunds.Any()
+                && payment.Refunds.Sum(refund => refund.Amount) < payment.Amount
+            ),
+            "refunded" => payments.Where(payment =>
+                payment.VoidedAt == null
+                && payment.Refunds.Sum(refund => refund.Amount) >= payment.Amount
+            ),
+            _ => payments,
+        };
         return filter.UnallocatedOnly == true
             ? payments.Where(payment =>
-                payment.Amount > payment.Allocations.Sum(allocation => allocation.Amount)
+                payment.VoidedAt == null
+                && payment.Amount
+                    > payment.Allocations.Sum(allocation => allocation.Amount)
+                        + payment.Refunds.Sum(refund => refund.Amount)
             )
             : payments;
     }
@@ -70,6 +91,9 @@ internal sealed class PaymentFilterValidator<T> : AbstractValidator<T>
             .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(query => query.Method)
             .Must(value => value is null || PaymentValues.Methods.Contains(value))
+            .WithMessage(_ => CommonMessages.ValueInvalid);
+        RuleFor(query => query.Status)
+            .Must(value => value is null || PaymentValues.Statuses.Contains(value))
             .WithMessage(_ => CommonMessages.ValueInvalid);
         RuleFor(query => query)
             .Must(query => query.From is null || query.To is null || query.From <= query.To)

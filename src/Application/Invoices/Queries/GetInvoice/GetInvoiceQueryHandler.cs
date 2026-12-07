@@ -35,8 +35,25 @@ public sealed class GetInvoiceQueryHandler(IApplicationDbContext context, TimePr
                     await InvoiceBalances.AllocatedAsync(context, [invoice.Id], cancellationToken)
                 ).GetValueOrDefault(invoice.Id)
                 : 0;
+        var adjustments = await context
+            .InvoiceAdjustments.AsNoTracking()
+            .Where(adjustment => adjustment.InvoiceId == invoice.Id)
+            .OrderBy(adjustment => adjustment.CreatedAt)
+            .Select(adjustment => new InvoiceAdjustmentDto(
+                adjustment.Id,
+                adjustment.Amount,
+                adjustment.Description,
+                adjustment.Reason,
+                adjustment.CreatedAt
+            ))
+            .ToListAsync(cancellationToken);
         return Result<InvoiceDto>.Success(
-            invoice.ToDto(warnings, paid, BusinessCalendar.Today(timeProvider.GetUtcNow()))
+            invoice.ToDto(
+                warnings,
+                adjustments,
+                paid,
+                BusinessCalendar.Today(timeProvider.GetUtcNow())
+            )
         );
     }
 

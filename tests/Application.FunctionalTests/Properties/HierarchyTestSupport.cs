@@ -280,6 +280,24 @@ internal static class HierarchyTestSupport
             }
         }
 
+        public DbSet<PaymentRefund> PaymentRefunds
+        {
+            get
+            {
+                CheckRead();
+                return inner.PaymentRefunds;
+            }
+        }
+
+        public DbSet<InvoiceAdjustment> InvoiceAdjustments
+        {
+            get
+            {
+                CheckRead();
+                return inner.InvoiceAdjustments;
+            }
+        }
+
         public DbSet<ContractServiceAssignment> ContractServiceAssignments
         {
             get

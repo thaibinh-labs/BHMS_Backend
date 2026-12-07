@@ -12,5 +12,6 @@ public sealed record GetPaymentTotalsQuery(
     DateOnly? From = null,
     DateOnly? To = null,
     string? Method = null,
-    bool? UnallocatedOnly = null
+    bool? UnallocatedOnly = null,
+    string? Status = null
 ) : IRequest<Result<PaymentTotalsDto>>, IPropertyRequest, IPaymentFilter;

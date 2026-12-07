@@ -15,12 +15,15 @@ public sealed class GetPaymentTotalsQueryHandler(IApplicationDbContext context)
         var rows = await context
             .Payments.AsNoTracking()
             .Apply(request)
+            .Where(payment => payment.VoidedAt == null)
             .GroupBy(payment => payment.Method)
             .Select(group => new
             {
                 group.Key,
                 Count = group.Count(),
-                Sum = group.Sum(payment => payment.Amount),
+                Sum = group.Sum(payment =>
+                    payment.Amount - payment.Refunds.Sum(refund => refund.Amount)
+                ),
             })
             .ToListAsync(cancellationToken);
         long Of(PaymentMethod method) => rows.Where(row => row.Key == method).Sum(row => row.Sum);

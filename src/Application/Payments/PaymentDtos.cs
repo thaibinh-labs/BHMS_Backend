@@ -3,10 +3,24 @@ namespace BHMS_Backend.Application.Payments;
 public sealed record AllocationInput(Guid InvoiceId, long Amount);
 
 public sealed record PaymentAllocationDto(
+    Guid Id,
     Guid InvoiceId,
     string? InvoiceCode,
     string RoomCode,
     long Amount,
+    Guid? ReversesAllocationId,
+    bool Reversed,
+    string? Reason,
+    DateTimeOffset CreatedAt
+);
+
+public sealed record PaymentRefundDto(
+    Guid Id,
+    long Amount,
+    DateOnly RefundDate,
+    string Method,
+    string? Reference,
+    string Reason,
     DateTimeOffset CreatedAt
 );
 
@@ -17,12 +31,19 @@ public sealed record PaymentDto(
     string? ContractCode,
     long Amount,
     long Allocated,
+    long Refunded,
     long Unallocated,
     DateOnly PaymentDate,
     string Method,
     string? Reference,
     string? Note,
+    string Status,
+    DateTimeOffset? VoidedAt,
+    string? VoidReason,
+    Guid? ReplacesPaymentId,
+    Guid? ReplacedByPaymentId,
     IReadOnlyList<PaymentAllocationDto> Allocations,
+    IReadOnlyList<PaymentRefundDto> Refunds,
     DateTimeOffset Created,
     uint Version
 );
@@ -36,7 +57,8 @@ public sealed record PaymentSummaryRowDto(
     long Unallocated,
     DateOnly PaymentDate,
     string Method,
-    string? Reference
+    string? Reference,
+    string Status
 );
 
 /// <summary>What a change returns; the client reloads the payment for the rest.</summary>

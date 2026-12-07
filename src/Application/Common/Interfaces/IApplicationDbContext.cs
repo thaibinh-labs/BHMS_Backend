@@ -59,7 +59,11 @@ public interface IApplicationDbContext
 
     DbSet<InvoiceLine> InvoiceLines { get; }
 
+    DbSet<InvoiceAdjustment> InvoiceAdjustments { get; }
+
     DbSet<Payment> Payments { get; }
+
+    DbSet<PaymentRefund> PaymentRefunds { get; }
 
     DbSet<PaymentAllocation> PaymentAllocations { get; }
 

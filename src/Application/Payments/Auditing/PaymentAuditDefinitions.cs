@@ -26,5 +26,26 @@ public sealed class PaymentAuditDefinitions : IAuditDefinitionProvider
             reference: true
         ),
         new(AuditAction.AllocatePayment, AuditResourceType.Payment, [Amount], reference: true),
+        new(
+            AuditAction.ReversePaymentAllocation,
+            AuditResourceType.Payment,
+            [Amount],
+            reason: AuditReason.Required(s_read),
+            reference: true
+        ),
+        new(
+            AuditAction.VoidPayment,
+            AuditResourceType.Payment,
+            [Amount],
+            reason: AuditReason.Required(s_read),
+            reference: true
+        ),
+        new(
+            AuditAction.RefundPayment,
+            AuditResourceType.Payment,
+            [Amount],
+            reason: AuditReason.Required(s_read),
+            reference: true
+        ),
     ];
 }

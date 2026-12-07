@@ -961,6 +961,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AdjustmentCount")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("AdjustmentTotal")
+                        .HasColumnType("bigint");
+
                     b.Property<int?>("BillingDay")
                         .HasColumnType("integer");
 
@@ -1087,6 +1093,44 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                             t.HasCheckConstraint("CK_Invoices_Issued", "\"Status\" <> 'issued' OR (\"Code\" IS NOT NULL AND \"IssueDate\" IS NOT NULL AND \"OriginalTotal\" > 0)");
 
                             t.HasCheckConstraint("CK_Invoices_Status", "\"Status\" IN ('draft', 'issued', 'cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Invoices.InvoiceAdjustment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.ToTable("InvoiceAdjustments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InvoiceAdjustments_Amount", "\"Amount\" <> 0");
                         });
                 });
 
@@ -1271,15 +1315,30 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("ReplacesPaymentId")
+                        .HasColumnType("uuid");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VoidedBy")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ContractId");
+
+                    b.HasIndex("ReplacesPaymentId");
 
                     b.HasIndex("PropertyId", "CodeSequence")
                         .IsUnique()
@@ -1313,15 +1372,73 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<Guid>("PaymentId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ReversesAllocationId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("InvoiceId");
 
                     b.HasIndex("PaymentId");
 
+                    b.HasIndex("ReversesAllocationId")
+                        .IsUnique()
+                        .HasFilter("\"ReversesAllocationId\" IS NOT NULL");
+
                     b.ToTable("PaymentAllocations", null, t =>
                         {
-                            t.HasCheckConstraint("CK_PaymentAllocations_Amount", "\"Amount\" > 0");
+                            t.HasCheckConstraint("CK_PaymentAllocations_Amount", "\"Amount\" <> 0");
+                        });
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Payments.PaymentRefund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("RecordedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("RefundDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId");
+
+                    b.ToTable("PaymentRefunds", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentRefunds_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_PaymentRefunds_Method", "\"Method\" IN ('cash', 'bank_transfer')");
                         });
                 });
 
@@ -2596,6 +2713,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .HasConstraintName("FK_Invoices_Properties_PropertyId");
                 });
 
+            modelBuilder.Entity("BHMS_Backend.Domain.Invoices.InvoiceAdjustment", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Invoices.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_InvoiceAdjustments_Invoices_InvoiceId");
+                });
+
             modelBuilder.Entity("BHMS_Backend.Domain.Invoices.InvoiceLine", b =>
                 {
                     b.HasOne("BHMS_Backend.Domain.Invoices.Invoice", null)
@@ -2637,6 +2764,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_Payments_Properties_PropertyId");
+
+                    b.HasOne("BHMS_Backend.Domain.Payments.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Payments_Payments_ReplacesPaymentId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Payments.PaymentAllocation", b =>
@@ -2654,6 +2787,22 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_PaymentAllocations_Payments_PaymentId");
+
+                    b.HasOne("BHMS_Backend.Domain.Payments.PaymentAllocation", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesAllocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_PaymentAllocations_PaymentAllocations_ReversesAllocationId");
+                });
+
+            modelBuilder.Entity("BHMS_Backend.Domain.Payments.PaymentRefund", b =>
+                {
+                    b.HasOne("BHMS_Backend.Domain.Payments.Payment", null)
+                        .WithMany("Refunds")
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PaymentRefunds_Payments_PaymentId");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Properties.Building", b =>
@@ -2955,6 +3104,8 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
             modelBuilder.Entity("BHMS_Backend.Domain.Payments.Payment", b =>
                 {
                     b.Navigation("Allocations");
+
+                    b.Navigation("Refunds");
                 });
 
             modelBuilder.Entity("BHMS_Backend.Domain.Tenants.Tenant", b =>
