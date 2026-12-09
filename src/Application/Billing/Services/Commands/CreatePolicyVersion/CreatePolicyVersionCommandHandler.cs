@@ -45,8 +45,7 @@ public sealed class CreatePolicyVersionCommandHandler(
             month,
             cancellationToken
         );
-        lockedFrom =
-            lockedFrom is { } a && billedFrom is { } b ? (a > b ? a : b) : lockedFrom ?? billedFrom;
+        lockedFrom = InvoiceLocks.Later(lockedFrom, billedFrom);
         if (lockedFrom is { } locked)
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.MonthLocked(locked));

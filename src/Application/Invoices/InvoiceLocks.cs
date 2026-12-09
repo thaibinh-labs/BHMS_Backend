@@ -44,6 +44,10 @@ internal static class InvoiceLocks
             )
             .MaxAsync(line => (DateOnly?)line.Month, cancellationToken);
 
+    /// <summary>The later of two optional lock months.</summary>
+    internal static DateOnly? Later(DateOnly? first, DateOnly? second) =>
+        first is { } a && second is { } b ? (a > b ? a : b) : first ?? second;
+
     internal static Task<bool> VersionIssuedAsync(
         IApplicationDbContext context,
         Guid versionId,
