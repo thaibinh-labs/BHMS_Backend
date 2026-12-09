@@ -103,7 +103,7 @@ public sealed class VoidPaymentCommandHandler(
             context.Payments.Add(result);
         }
         audit.Resource(payment.Id, payment.Code);
-        audit.Change([PaymentAuditDefinitions.Amount.Change(null, payment.Amount.ToString())]);
+        audit.Change([PaymentAuditDefinitions.Amount.Change(payment.Amount.ToString(), "0")]);
         await context.SaveChangesAsync(cancellationToken);
         return Result<PaymentChangedDto>.Success(new(result.Id, result.Version));
     }
