@@ -1,5 +1,6 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Messages;
+using BHMS_Backend.Application.Invoices;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Invoices;
 
@@ -77,23 +78,20 @@ internal static class DebtFilter
         {
             invoices = invoices.Where(invoice => invoice.DueDate <= dueTo);
         }
-        var items = invoices
-            .Select(invoice => new DebtItem
+        var items = InvoiceBalances
+            .Of(context, invoices)
+            .Select(balance => new DebtItem
             {
-                InvoiceId = invoice.Id,
-                Code = invoice.Code!,
-                ContractId = invoice.ContractId,
-                ContractCode = invoice.ContractCode,
-                RoomCode = invoice.RoomCode,
-                RecipientName = invoice.RecipientName,
-                Month = invoice.Month,
-                DueDate = invoice.DueDate,
-                Total = (invoice.OriginalTotal ?? 0) + invoice.AdjustmentTotal,
-                Paid =
-                    context
-                        .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoice.Id)
-                        .Sum(allocation => (long?)allocation.Amount)
-                    ?? 0,
+                InvoiceId = balance.Invoice.Id,
+                Code = balance.Invoice.Code!,
+                ContractId = balance.Invoice.ContractId,
+                ContractCode = balance.Invoice.ContractCode,
+                RoomCode = balance.Invoice.RoomCode,
+                RecipientName = balance.Invoice.RecipientName,
+                Month = balance.Invoice.Month,
+                DueDate = balance.Invoice.DueDate,
+                Total = balance.Total,
+                Paid = balance.Paid,
             })
             .Where(item => item.Total > item.Paid);
         if (filter.MinOutstanding is { } min)

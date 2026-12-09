@@ -55,34 +55,30 @@ public sealed class SearchInvoicesQueryHandler(
         {
             invoices = invoices.Where(invoice => invoice.DueDate <= to);
         }
-        var page = await invoices
-            .OrderByDescending(invoice => invoice.Month)
-            .ThenByDescending(invoice => invoice.CodeSequence)
-            .ThenBy(invoice => invoice.RoomCode)
-            .ThenBy(invoice => invoice.Id)
+        var page = await InvoiceBalances
+            .Of(context, invoices)
+            .OrderByDescending(balance => balance.Invoice.Month)
+            .ThenByDescending(balance => balance.Invoice.CodeSequence)
+            .ThenBy(balance => balance.Invoice.RoomCode)
+            .ThenBy(balance => balance.Invoice.Id)
             .ToPagedResultAsync(
                 request,
-                invoice => new Row(
-                    invoice.Id,
-                    invoice.Code,
-                    invoice.ContractId,
-                    invoice.ContractCode,
-                    invoice.RoomId,
-                    invoice.RoomCode,
-                    invoice.Month,
-                    invoice.Status,
-                    invoice.RecipientName,
-                    invoice.IsSettlement,
-                    invoice.IssueDate,
-                    invoice.DueDate,
-                    invoice.OriginalTotal != null
-                        ? invoice.OriginalTotal.Value + invoice.AdjustmentTotal
-                        : invoice.Lines.Sum(line => line.Amount),
-                    context
-                        .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoice.Id)
-                        .Sum(allocation => (long?)allocation.Amount)
-                        ?? 0,
-                    invoice.Version
+                balance => new Row(
+                    balance.Invoice.Id,
+                    balance.Invoice.Code,
+                    balance.Invoice.ContractId,
+                    balance.Invoice.ContractCode,
+                    balance.Invoice.RoomId,
+                    balance.Invoice.RoomCode,
+                    balance.Invoice.Month,
+                    balance.Invoice.Status,
+                    balance.Invoice.RecipientName,
+                    balance.Invoice.IsSettlement,
+                    balance.Invoice.IssueDate,
+                    balance.Invoice.DueDate,
+                    balance.Total,
+                    balance.Paid,
+                    balance.Invoice.Version
                 ),
                 cancellationToken
             );

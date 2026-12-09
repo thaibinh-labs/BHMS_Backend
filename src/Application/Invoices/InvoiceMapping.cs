@@ -62,7 +62,7 @@ internal static class InvoiceMapping
         DateOnly today
     )
     {
-        var total = invoice.OriginalTotal is null ? invoice.Total : invoice.AdjustedTotal;
+        var total = invoice.CurrentTotal;
         var settled = Settle(invoice.Status, total, paid, invoice.DueDate, today);
         return new(
             invoice.Id,

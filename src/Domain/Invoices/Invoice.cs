@@ -77,6 +77,9 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
     /// <summary>What the invoice charges now: the issued total plus its adjustments.</summary>
     public long AdjustedTotal => (OriginalTotal ?? 0) + AdjustmentTotal;
 
+    /// <summary>What the invoice charges now: the lines of a draft, the adjusted total once issued.</summary>
+    public long CurrentTotal => OriginalTotal is null ? Total : AdjustedTotal;
+
     public static string FormatCode(string propertyCode, int sequence) =>
         $"INV-{propertyCode}-{sequence:0000}";
 

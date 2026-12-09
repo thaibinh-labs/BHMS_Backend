@@ -119,6 +119,15 @@ public sealed class InvoiceTests
     }
 
     [Test]
+    public void Current_total_follows_the_lines_of_a_draft()
+    {
+        var invoice = Draft();
+
+        invoice.AdjustedTotal.ShouldBe(0);
+        invoice.CurrentTotal.ShouldBe(3_000_000);
+    }
+
+    [Test]
     public void Adjust_changes_the_effective_total_but_not_below_what_is_allocated()
     {
         var invoice = Draft();
