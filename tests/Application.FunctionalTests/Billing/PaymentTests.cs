@@ -111,4 +111,32 @@ public sealed class PaymentTests : TestBase
         );
         contract.RootElement.GetProperty("status").GetString().ShouldBe("ended");
     }
+
+    [Test]
+    public async Task DebtShouldBeFilteredByRoomAndByMinimumOutstanding()
+    {
+        var setup = await ContractFlow.ArrangeAsync("PAY-FILTER");
+        var first = await IssuedAsync(setup, setup.RoomId, "Nguyễn Văn An", "Trần Thị Bình");
+        var second = await IssuedAsync(
+            setup,
+            await ContractFlow.AddRoomAsync(setup.Property.Id, "P-303"),
+            "Lê Văn Cường",
+            "Phạm Thị Dung"
+        );
+
+        var byRoom = await DebtAsync(setup, new { roomCode = "p-303" });
+        byRoom.GetArrayLength().ShouldBe(1);
+        byRoom[0].GetProperty("invoiceId").GetGuid().ShouldBe(second.InvoiceId);
+
+        var big = Math.Max(first.Total, second.Total);
+        (await DebtAsync(setup, new { minOutstanding = big + 1 })).GetArrayLength().ShouldBe(0);
+        (await DebtAsync(setup, new { minOutstanding = 1 })).GetArrayLength().ShouldBe(2);
+        var totals = await SendAsync(
+            setup.Cashier,
+            HttpMethod.Post,
+            $"{Base(setup)}/debt/totals",
+            new { }
+        );
+        totals.GetProperty("outstanding").GetInt64().ShouldBe(first.Total + second.Total);
+    }
 }

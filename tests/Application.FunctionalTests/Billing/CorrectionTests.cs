@@ -169,4 +169,60 @@ public sealed class CorrectionTests : TestBase
             .GetInt64()
             .ShouldBe(10);
     }
+
+    [Test]
+    public async Task AnAdjustmentBelowWhatIsAllocatedShouldBeRefusedAndLeaveTheInvoiceAlone()
+    {
+        var setup = await ContractFlow.ArrangeAsync("COR-LOW");
+        var owner = await HierarchyTestSupport.TokenAsync(setup.Owner);
+        var issued = await IssuedAsync(setup, setup.RoomId, "Nguyễn Văn An", "Trần Thị Bình");
+        await PaidAsync(setup, issued.Total, issued.InvoiceId, issued.Total / 2);
+        var invoice = await InvoiceAsync(setup, issued.InvoiceId);
+
+        await SendAsync(
+            owner,
+            HttpMethod.Post,
+            $"{Base(setup)}/invoices/{issued.InvoiceId:D}/adjustments",
+            new
+            {
+                amount = -(issued.Total - issued.Total / 2 + 1),
+                description = "Giảm quá mức",
+                reason = "Thử",
+                version = invoice.GetProperty("version").GetUInt32(),
+            },
+            HttpStatusCode.BadRequest
+        );
+
+        var after = await InvoiceAsync(setup, issued.InvoiceId);
+        after.GetProperty("total").GetInt64().ShouldBe(issued.Total);
+        after.GetProperty("adjustments").GetArrayLength().ShouldBe(0);
+    }
+
+    [Test]
+    public async Task AnIssuedInvoiceWithoutPaymentsOrAdjustmentsShouldBeCancelledAndLeaveDebt()
+    {
+        var setup = await ContractFlow.ArrangeAsync("COR-CANCEL");
+        var owner = await HierarchyTestSupport.TokenAsync(setup.Owner);
+        var issued = await IssuedAsync(setup, setup.RoomId, "Nguyễn Văn An", "Trần Thị Bình");
+        var invoice = await InvoiceAsync(setup, issued.InvoiceId);
+
+        await SendAsync(
+            owner,
+            HttpMethod.Post,
+            $"{Base(setup)}/invoices/{issued.InvoiceId:D}/cancel-issued",
+            new { reason = "Lập sai", version = invoice.GetProperty("version").GetUInt32() }
+        );
+
+        (await InvoiceAsync(setup, issued.InvoiceId))
+            .GetProperty("status")
+            .GetString()
+            .ShouldBe("cancelled");
+        var debt = await SendAsync(
+            setup.Cashier,
+            HttpMethod.Post,
+            $"{Base(setup)}/debt/search",
+            new { }
+        );
+        debt.GetProperty("items").GetArrayLength().ShouldBe(0);
+    }
 }
