@@ -71,12 +71,7 @@ public sealed class Payments : IEndpointGroup
                 request.Method,
                 request.Reference,
                 request.Note,
-                [
-                    .. request.Allocations.Select(allocation => new AllocationInput(
-                        allocation.InvoiceId,
-                        allocation.Amount
-                    )),
-                ]
+                ToInputs(request.Allocations)
             ),
             cancellationToken
         );
@@ -190,12 +185,7 @@ public sealed class Payments : IEndpointGroup
             new AllocatePaymentCommand(
                 propertyId,
                 paymentId,
-                [
-                    .. request.Allocations.Select(allocation => new AllocationInput(
-                        allocation.InvoiceId,
-                        allocation.Amount
-                    )),
-                ],
+                ToInputs(request.Allocations),
                 request.Version
             ),
             cancellationToken
@@ -260,12 +250,7 @@ public sealed class Payments : IEndpointGroup
                         replacement.Method,
                         replacement.Reference,
                         replacement.Note,
-                        [
-                            .. replacement.Allocations.Select(allocation => new AllocationInput(
-                                allocation.InvoiceId,
-                                allocation.Amount
-                            )),
-                        ]
+                        ToInputs(replacement.Allocations)
                     )
                     : null
             ),
@@ -306,4 +291,14 @@ public sealed class Payments : IEndpointGroup
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<PaymentChangedResponse>(result.Value));
     }
+
+    private static IReadOnlyList<AllocationInput> ToInputs(
+        IEnumerable<AllocationRequest> allocations
+    ) =>
+        [
+            .. allocations.Select(allocation => new AllocationInput(
+                allocation.InvoiceId,
+                allocation.Amount
+            )),
+        ];
 }

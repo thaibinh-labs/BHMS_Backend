@@ -23,14 +23,15 @@ public sealed class RecordPaymentCommandHandler(
     {
         var now = timeProvider.GetUtcNow();
         var today = BusinessCalendar.Today(now);
-        var method = PaymentValues.ParseMethod(request.Method);
-        if (request.PaymentDate > today)
+        var invalid = PaymentRules.CheckDateAndReference(
+            request.PaymentDate,
+            today,
+            PaymentValues.ParseMethod(request.Method),
+            request.Reference
+        );
+        if (invalid is not null)
         {
-            return Result<PaymentChangedDto>.Failure(PaymentErrors.DateInFuture());
-        }
-        if (!Payment.IsValidReference(method, request.Reference))
-        {
-            return Result<PaymentChangedDto>.Failure(PaymentErrors.ReferenceRequired());
+            return Result<PaymentChangedDto>.Failure(invalid);
         }
         if (
             request.ContractId is { } contractId
@@ -42,41 +43,23 @@ public sealed class RecordPaymentCommandHandler(
         {
             return Result<PaymentChangedDto>.Failure(PaymentErrors.ContractNotFound());
         }
-        var propertyCode = await context
-            .Properties.Where(property => property.Id == request.PropertyId)
-            .Select(property => property.Code.Value)
-            .SingleAsync(cancellationToken);
-        var sequence = await sequences.NextAsync(
-            PaymentSequences.Payment,
-            request.PropertyId,
-            cancellationToken
-        );
-        var payment = Payment.Record(
+        var recorded = await PaymentRecorder.RecordAsync(
+            context,
+            sequences,
             request.PropertyId,
             request.ContractId,
-            propertyCode,
-            sequence,
-            request.Amount,
-            request.PaymentDate,
-            today,
-            method,
-            request.Reference,
-            request.Note,
+            request,
+            replacesPaymentId: null,
             access.UserId,
-            now
-        );
-        var allocated = await PaymentAllocator.ApplyAsync(
-            context,
-            payment,
-            request.Allocations,
             now,
+            today,
             cancellationToken
         );
-        if (allocated.IsFailure)
+        if (recorded.IsFailure)
         {
-            return Result<PaymentChangedDto>.Failure(allocated.Error);
+            return Result<PaymentChangedDto>.Failure(recorded.Error);
         }
-        context.Payments.Add(payment);
+        var payment = recorded.Value;
         audit.Resource(payment.Id, payment.Code);
         audit.Change([
             PaymentAuditDefinitions.Code.Change(null, payment.Code),

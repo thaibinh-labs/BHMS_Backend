@@ -20,7 +20,7 @@ public sealed record RecordPaymentCommand(
     string? Reference,
     string? Note,
     IReadOnlyList<AllocationInput> Allocations
-) : IRequest<Result<PaymentChangedDto>>, IPropertyRequest, ITransactionalRequest
+) : IRequest<Result<PaymentChangedDto>>, IPropertyRequest, ITransactionalRequest, IPaymentDetails
 {
     public IReadOnlyDictionary<string, Func<ApplicationError>> UniqueConstraints =>
         PaymentConstraintNames.Errors;

@@ -13,7 +13,7 @@ public sealed record ReplacementPayment(
     string? Reference,
     string? Note,
     IReadOnlyList<AllocationInput> Allocations
-);
+) : IPaymentDetails;
 
 /// <summary>
 /// Voids a wrongly recorded payment: its allocations are reversed and it counts for nothing.

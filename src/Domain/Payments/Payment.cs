@@ -123,6 +123,9 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
         };
     }
 
+    /// <summary>Whether this much of the payment can still be allocated or refunded.</summary>
+    public bool CanTake(long amount) => !IsVoided && amount <= Unallocated;
+
     /// <summary>Adds an allocation; the caller has checked the invoice and its outstanding.</summary>
     public PaymentAllocation Allocate(Guid invoiceId, long amount, DateTimeOffset now)
     {
@@ -131,7 +134,7 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
             throw new ArgumentException("An invoice is required.", nameof(invoiceId));
         }
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(amount, 0);
-        if (IsVoided || amount > Unallocated)
+        if (!CanTake(amount))
         {
             throw new InvalidOperationException(
                 "An allocation exceeds what is left of the payment."
@@ -224,7 +227,7 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
     )
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(amount, 0);
-        if (IsVoided || amount > Unallocated)
+        if (!CanTake(amount))
         {
             throw new InvalidOperationException("A refund exceeds what is left of the payment.");
         }

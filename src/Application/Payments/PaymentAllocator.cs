@@ -29,7 +29,7 @@ internal static class PaymentAllocator
         {
             return Result.Failure(PaymentErrors.DuplicateInvoice());
         }
-        if (inputs.Sum(input => input.Amount) > payment.Unallocated)
+        if (!payment.CanTake(inputs.Sum(input => input.Amount)))
         {
             return Result.Failure(PaymentErrors.ExceedsPayment());
         }
@@ -45,9 +45,10 @@ internal static class PaymentAllocator
             return Result.Failure(PaymentErrors.NotAllocatable());
         }
         var allocated = await InvoiceBalances.AllocatedAsync(context, ids, cancellationToken);
+        var byId = invoices.ToDictionary(invoice => invoice.Id);
         foreach (var input in inputs)
         {
-            var invoice = invoices.Single(candidate => candidate.Id == input.InvoiceId);
+            var invoice = byId[input.InvoiceId];
             var paid = allocated.GetValueOrDefault(invoice.Id);
             if (input.Amount > InvoiceSettlement.Outstanding(invoice.AdjustedTotal, paid))
             {

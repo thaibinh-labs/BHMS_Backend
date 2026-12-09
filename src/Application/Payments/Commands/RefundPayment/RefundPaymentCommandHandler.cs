@@ -41,15 +41,17 @@ public sealed class RefundPaymentCommandHandler(
         {
             return Result<PaymentChangedDto>.Failure(PaymentErrors.NotCorrectable());
         }
-        if (request.RefundDate > today)
+        var invalid = PaymentRules.CheckDateAndReference(
+            request.RefundDate,
+            today,
+            method,
+            request.Reference
+        );
+        if (invalid is not null)
         {
-            return Result<PaymentChangedDto>.Failure(PaymentErrors.DateInFuture());
+            return Result<PaymentChangedDto>.Failure(invalid);
         }
-        if (!Payment.IsValidReference(method, request.Reference))
-        {
-            return Result<PaymentChangedDto>.Failure(PaymentErrors.ReferenceRequired());
-        }
-        if (request.Amount > payment.Unallocated)
+        if (!payment.CanTake(request.Amount))
         {
             return Result<PaymentChangedDto>.Failure(PaymentErrors.RefundExceeds());
         }

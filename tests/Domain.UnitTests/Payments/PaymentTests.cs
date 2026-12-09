@@ -75,6 +75,18 @@ public sealed class PaymentTests
     }
 
     [Test]
+    public void CanTake_follows_the_unallocated_amount_and_refuses_a_voided_payment()
+    {
+        var payment = Record(1_000_000);
+        payment.Allocate(Guid.NewGuid(), 600_000, s_now);
+
+        payment.CanTake(400_000).ShouldBeTrue();
+        payment.CanTake(400_001).ShouldBeFalse();
+        payment.Void("Wrong", null, s_now, out _);
+        payment.CanTake(1).ShouldBeFalse();
+    }
+
+    [Test]
     public void Settlement_is_derived_from_total_and_allocated()
     {
         InvoiceSettlement.StatusOf(100, 0).ShouldBe(SettlementStatus.Unpaid);
