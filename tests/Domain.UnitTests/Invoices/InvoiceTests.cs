@@ -119,6 +119,25 @@ public sealed class InvoiceTests
     }
 
     [Test]
+    public void Adjust_changes_the_effective_total_but_not_below_what_is_allocated()
+    {
+        var invoice = Draft();
+        invoice.Issue("P1", 1, s_today, 0, null, s_now);
+
+        invoice.CanAdjustBy(-500_000, 2_000_000).ShouldBeTrue();
+        invoice.CanAdjustBy(-1_100_000, 2_000_000).ShouldBeFalse();
+        var adjustment = invoice.Adjust(-500_000, "Discount", "Goodwill", 2_000_000, null, s_now);
+
+        adjustment.Amount.ShouldBe(-500_000);
+        invoice.OriginalTotal.ShouldBe(3_000_000);
+        invoice.AdjustedTotal.ShouldBe(2_500_000);
+        invoice.CurrentTotal.ShouldBe(2_500_000);
+        Should.Throw<InvalidOperationException>(() =>
+            invoice.Adjust(-600_000, "More", "Goodwill", 2_000_000, null, s_now)
+        );
+    }
+
+    [Test]
     public void Current_total_follows_the_lines_of_a_draft()
     {
         var invoice = Draft();
@@ -128,20 +147,10 @@ public sealed class InvoiceTests
     }
 
     [Test]
-    public void Adjust_changes_the_effective_total_but_not_below_what_is_allocated()
+    public void Adjust_refuses_a_draft()
     {
-        var invoice = Draft();
-        invoice.Issue("P1", 1, s_today, 0, null, s_now);
-
-        invoice
-            .Adjust(-500_000, "Discount", "Goodwill", 2_000_000, null, s_now, out var adjustment)
-            .ShouldBe(LifecycleTransitionOutcome.Succeeded);
-
-        adjustment!.Amount.ShouldBe(-500_000);
-        invoice.OriginalTotal.ShouldBe(3_000_000);
-        invoice.AdjustedTotal.ShouldBe(2_500_000);
         Should.Throw<InvalidOperationException>(() =>
-            invoice.Adjust(-600_000, "More", "Goodwill", 2_000_000, null, s_now, out _)
+            Draft().Adjust(100, "Fee", "Late", 0, null, s_now)
         );
     }
 
@@ -158,7 +167,7 @@ public sealed class InvoiceTests
 
         var adjusted = Draft();
         adjusted.Issue("P1", 2, s_today, 0, null, s_now);
-        adjusted.Adjust(100, "Fee", "Late", 0, null, s_now, out _);
+        adjusted.Adjust(100, "Fee", "Late", 0, null, s_now);
         adjusted
             .CancelIssued("Wrong room", null, s_now)
             .ShouldBe(LifecycleTransitionOutcome.InvalidCurrentState);
@@ -167,7 +176,7 @@ public sealed class InvoiceTests
     [Test]
     public void Settlement_draft_is_flagged_and_a_move_out_reduction_is_marked()
     {
-        var invoice = Invoice.Draft(
+        var invoice = Invoice.DraftSettlement(
             Guid.NewGuid(),
             s_contract,
             Guid.NewGuid(),
@@ -175,15 +184,17 @@ public sealed class InvoiceTests
             new("HD-1", "101", Guid.NewGuid(), "An", null, null, null),
             s_today,
             [],
-            s_now,
-            settlement: true
+            s_now
         );
         invoice.IsSettlement.ShouldBeTrue();
 
         var issued = Draft();
         issued.IsSettlement.ShouldBeFalse();
         issued.Issue("P1", 3, s_today, 0, null, s_now);
-        issued.Adjust(-100, "Move-out reduction", "Days", 0, null, s_now, out var adjustment, true);
-        adjustment!.IsMoveOutReduction.ShouldBeTrue();
+        var reduction = issued.ReduceForMoveOut(-100, "Move-out reduction", "Days", 0, null, s_now);
+        reduction.IsMoveOutReduction.ShouldBeTrue();
+        issued
+            .Adjust(-100, "Discount", "Goodwill", 0, null, s_now)
+            .IsMoveOutReduction.ShouldBeFalse();
     }
 }

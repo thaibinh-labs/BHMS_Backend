@@ -30,10 +30,7 @@ internal static class MoveOutSettlement
         IApplicationDbContext context,
         Contract contract,
         ChargeContract chargeContract,
-        IReadOnlyList<ServiceDefinition> services,
-        IReadOnlyList<ServicePolicySeries> series,
-        IReadOnlyList<ServicePolicyVersion> versions,
-        IReadOnlyList<ContractServiceAssignment> assignments,
+        BillingPolicies policies,
         HashSet<string> takenKeys,
         Guid? actorId,
         DateTimeOffset now,
@@ -59,68 +56,68 @@ internal static class MoveOutSettlement
             cancelled++;
         }
 
+        var issued = invoices.Where(invoice => invoice.Status == InvoiceStatus.Issued).ToList();
+        if (issued.Count == 0)
+        {
+            return new(cancelled, 0, 0);
+        }
+        var ids = issued.Select(invoice => invoice.Id).ToArray();
+        var allocatedBy = await InvoiceBalances.AllocatedAsync(context, ids, cancellationToken);
+        var reducedBefore = await context
+            .InvoiceAdjustments.Where(adjustment =>
+                ids.Contains(adjustment.InvoiceId) && adjustment.IsMoveOutReduction
+            )
+            .GroupBy(adjustment => adjustment.InvoiceId)
+            .Select(group => new { group.Key, Sum = group.Sum(adjustment => adjustment.Amount) })
+            .ToDictionaryAsync(row => row.Key, row => row.Sum, cancellationToken);
+
         long reduced = 0;
         var reversed = 0;
-        foreach (var invoice in invoices.Where(invoice => invoice.Status == InvoiceStatus.Issued))
+        foreach (var invoice in issued)
         {
-            var due = await ReductionAsync(
-                context,
-                invoice,
-                contract,
-                chargeContract,
-                services,
-                series,
-                versions,
-                assignments,
-                cancellationToken
+            // The total never goes below zero, so what is left to take off is capped by it.
+            var due = Math.Min(
+                Reduction(invoice, contract, chargeContract, policies)
+                    + reducedBefore.GetValueOrDefault(invoice.Id),
+                invoice.AdjustedTotal
             );
             if (due <= 0)
             {
                 continue;
             }
-            var allocated = (
-                await InvoiceBalances.AllocatedAsync(context, [invoice.Id], cancellationToken)
-            ).GetValueOrDefault(invoice.Id);
-            var target = invoice.AdjustedTotal - due;
-            (allocated, var undone) = await ReverseExcessAsync(
+            var (allocated, undone) = await ReverseExcessAsync(
                 context,
                 invoice.Id,
-                allocated,
-                target,
+                allocatedBy.GetValueOrDefault(invoice.Id),
+                invoice.AdjustedTotal - due,
                 now,
                 cancellationToken
             );
             reversed += undone;
-            invoice.Adjust(
-                -due,
-                ReductionDescription,
-                ReductionReason,
-                allocated,
-                actorId,
-                now,
-                out var adjustment,
-                moveOutReduction: true
+            context.InvoiceAdjustments.Add(
+                invoice.ReduceForMoveOut(
+                    -due,
+                    ReductionDescription,
+                    ReductionReason,
+                    allocated,
+                    actorId,
+                    now
+                )
             );
-            context.InvoiceAdjustments.Add(adjustment!);
             reduced += due;
         }
         return new(cancelled, reduced, reversed);
     }
 
     /// <summary>
-    /// What is still to be taken off the invoice: its prepaid lines less what they would be for
-    /// the days up to the end of the Contract, less what an earlier run already took off.
+    /// What the invoice's prepaid lines are worth beyond the days up to the end of the
+    /// Contract. An earlier run's reduction is taken off by the caller.
     /// </summary>
-    private static async Task<long> ReductionAsync(
-        IApplicationDbContext context,
+    private static long Reduction(
         Invoice invoice,
         Contract contract,
         ChargeContract chargeContract,
-        IReadOnlyList<ServiceDefinition> services,
-        IReadOnlyList<ServicePolicySeries> series,
-        IReadOnlyList<ServicePolicyVersion> versions,
-        IReadOnlyList<ContractServiceAssignment> assignments,
-        CancellationToken cancellationToken
+        BillingPolicies policies
     )
     {
         long reduction = 0;
@@ -131,18 +128,15 @@ internal static class MoveOutSettlement
             .ToList();
         foreach (var month in prepaid.Select(line => line.Month).Distinct())
         {
-            var again = new List<InvoiceLine>();
+            var recomputed = new List<InvoiceLine>();
             var missing = new List<string>();
             InvoiceDraftBuilder.AddMonth(
-                again,
+                recomputed,
                 missing,
                 month,
                 contract,
                 chargeContract,
-                services,
-                series,
-                versions,
-                assignments,
+                policies,
                 []
             );
             if (missing.Count > 0)
@@ -151,16 +145,13 @@ internal static class MoveOutSettlement
             }
             foreach (var line in prepaid.Where(line => line.Month == month))
             {
-                var now = again.SingleOrDefault(other => other.SourceKey == line.SourceKey);
-                reduction += Math.Max(0, line.Amount - (now?.Amount ?? 0));
+                var shortened = recomputed.SingleOrDefault(other =>
+                    other.SourceKey == line.SourceKey
+                );
+                reduction += Math.Max(0, line.Amount - (shortened?.Amount ?? 0));
             }
         }
-        var already = await context
-            .InvoiceAdjustments.Where(adjustment =>
-                adjustment.InvoiceId == invoice.Id && adjustment.IsMoveOutReduction
-            )
-            .SumAsync(adjustment => (long?)adjustment.Amount, cancellationToken);
-        return reduction + (already ?? 0);
+        return reduction;
     }
 
     /// <summary>
@@ -182,39 +173,46 @@ internal static class MoveOutSettlement
         {
             return (allocated, reversed);
         }
-        var rows = await context
+        var paymentIds = await context
             .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoiceId)
+            .Select(allocation => allocation.PaymentId)
+            .Distinct()
             .ToListAsync(cancellationToken);
-        var active = rows.Where(row =>
-                row.Amount > 0 && rows.All(other => other.ReversesAllocationId != row.Id)
+        var payments = await context
+            .Payments.Include(payment => payment.Allocations)
+            .Include(payment => payment.Refunds)
+            .Where(payment => paymentIds.Contains(payment.Id))
+            .ToListAsync(cancellationToken);
+        var active = payments
+            .SelectMany(payment =>
+                payment
+                    .ActiveAllocations.Where(allocation => allocation.InvoiceId == invoiceId)
+                    .Select(allocation => (Payment: payment, Allocation: allocation))
             )
-            .OrderByDescending(row => row.CreatedAt)
+            .OrderByDescending(row => row.Allocation.CreatedAt)
             .ToList();
-        foreach (var row in active)
+        foreach (var (payment, row) in active)
         {
             if (allocated <= target)
             {
                 break;
             }
-            var payment = await context
-                .Payments.Include(candidate => candidate.Allocations)
-                .Include(candidate => candidate.Refunds)
-                .SingleAsync(candidate => candidate.Id == row.PaymentId, cancellationToken);
             if (
                 payment.ReverseAllocation(row.Id, ReverseReason, now, out var reversal)
-                == LifecycleTransitionOutcome.Succeeded
+                != LifecycleTransitionOutcome.Succeeded
             )
             {
-                context.PaymentAllocations.Add(reversal!);
-                allocated -= row.Amount;
-                reversed++;
-                // Only the excess goes back to the payment; the rest stays on the invoice.
-                var kept = Math.Min(target - allocated, row.Amount);
-                if (kept > 0)
-                {
-                    context.PaymentAllocations.Add(payment.Allocate(invoiceId, kept, now));
-                    allocated += kept;
-                }
+                continue;
+            }
+            context.PaymentAllocations.Add(reversal!);
+            allocated -= row.Amount;
+            reversed++;
+            // Only the excess goes back to the payment; the rest stays on the invoice.
+            var kept = Math.Min(target - allocated, row.Amount);
+            if (kept > 0)
+            {
+                context.PaymentAllocations.Add(payment.Allocate(invoiceId, kept, now));
+                allocated += kept;
             }
         }
         return (allocated, reversed);

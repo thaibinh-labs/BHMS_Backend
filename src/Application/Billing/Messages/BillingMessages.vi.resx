@@ -150,6 +150,9 @@
   <data name="InvoiceContractNotActive" xml:space="preserve">
     <value>Chỉ hợp đồng đang hiệu lực mới được lập hóa đơn.</value>
   </data>
+  <data name="InvoiceNoPrimaryHolder" xml:space="preserve">
+    <value>Hợp đồng chưa có người đại diện để đứng tên hóa đơn.</value>
+  </data>
   <data name="InvoiceNoChargeableDays" xml:space="preserve">
     <value>Hợp đồng không có ngày tính tiền trong tháng này.</value>
   </data>

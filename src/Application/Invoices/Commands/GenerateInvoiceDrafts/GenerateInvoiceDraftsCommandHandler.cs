@@ -1,6 +1,7 @@
 using BHMS_Backend.Application.Billing.Messages;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Invoices.Auditing;
 using BHMS_Backend.Domain.Common;
@@ -19,7 +20,12 @@ public sealed class GenerateInvoiceDraftsCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        InvoiceValues.TryParseMonth(request.Month, out var month);
+        if (!InvoiceValues.TryParseMonth(request.Month, out var month))
+        {
+            return Result<InvoiceDraftsDto>.Failure(
+                ApplicationErrors.Validation(InvoiceFields.Month, CommonMessages.ValueInvalid)
+            );
+        }
         var now = timeProvider.GetUtcNow();
         var today = BusinessCalendar.Today(now);
         // An invoice may be raised up to the calendar month after today.
@@ -32,7 +38,7 @@ public sealed class GenerateInvoiceDraftsCommandHandler(
                 )
             );
         }
-        var outcomes = await InvoiceDraftBuilder.BuildAsync(
+        var outcomes = await InvoiceDraftBuilder.BuildMonthlyAsync(
             context,
             request.PropertyId,
             month,

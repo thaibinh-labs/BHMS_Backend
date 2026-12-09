@@ -41,20 +41,19 @@ public sealed class AdjustInvoiceCommandHandler(
             await InvoiceBalances.AllocatedAsync(context, [invoice.Id], cancellationToken)
         ).GetValueOrDefault(invoice.Id);
         var before = invoice.AdjustedTotal;
-        if (before + request.Amount < Math.Max(0, allocated))
+        if (!invoice.CanAdjustBy(request.Amount, allocated))
         {
             return Result<InvoiceChangedDto>.Failure(InvoiceErrors.AdjustmentTooLow());
         }
-        invoice.Adjust(
+        var adjustment = invoice.Adjust(
             request.Amount,
             request.Description,
             request.Reason,
             allocated,
             access.UserId,
-            timeProvider.GetUtcNow(),
-            out var adjustment
+            timeProvider.GetUtcNow()
         );
-        context.InvoiceAdjustments.Add(adjustment!);
+        context.InvoiceAdjustments.Add(adjustment);
         context.SetOriginalVersion(invoice, request.Version);
         audit.Resource(invoice.Id, invoice.Code);
         audit.Change([

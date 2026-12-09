@@ -150,6 +150,9 @@
   <data name="InvoiceContractNotActive" xml:space="preserve">
     <value>Only an active Contract can be invoiced.</value>
   </data>
+  <data name="InvoiceNoPrimaryHolder" xml:space="preserve">
+    <value>The Contract has no primary holder to address the invoice to.</value>
+  </data>
   <data name="InvoiceNoChargeableDays" xml:space="preserve">
     <value>The Contract has no chargeable day in this month.</value>
   </data>

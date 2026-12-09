@@ -44,11 +44,11 @@ public sealed class IssueInvoiceCommandHandler(
         }
         var now = timeProvider.GetUtcNow();
         var today = BusinessCalendar.Today(now);
-        if (invoice.Total <= 0)
+        if (!invoice.HasIssuableTotal)
         {
             return Result<InvoiceChangedDto>.Failure(InvoiceErrors.TotalNotPositive());
         }
-        if (invoice.DueDate < today)
+        if (!invoice.IsDueOnOrAfter(today))
         {
             return Result<InvoiceChangedDto>.Failure(InvoiceErrors.DueDateInvalid());
         }

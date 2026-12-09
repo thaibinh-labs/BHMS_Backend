@@ -19,23 +19,19 @@ public sealed class CreateSettlementInvoiceCommandHandler(
     )
     {
         var now = timeProvider.GetUtcNow();
-        var outcome = (
-            await InvoiceDraftBuilder.BuildAsync(
-                context,
-                request.PropertyId,
-                default,
-                [request.ContractId],
-                BusinessCalendar.Today(now),
-                now,
-                cancellationToken,
-                settlement: true,
-                actorId: access.UserId
-            )
-        ).Single();
+        var outcome = await InvoiceDraftBuilder.BuildSettlementAsync(
+            context,
+            request.PropertyId,
+            request.ContractId,
+            BusinessCalendar.Today(now),
+            now,
+            access.UserId,
+            cancellationToken
+        );
         if (outcome.Failure is { } failure)
         {
             return Result<InvoiceSettlementDto>.Failure(
-                failure.Code == InvoiceDraftBuilder.FailNotFound
+                outcome.ContractNotFound
                     ? ApplicationErrors.NotFound(
                         ResourceNames.Contract,
                         request.ContractId,

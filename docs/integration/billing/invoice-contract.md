@@ -29,7 +29,7 @@ paging follows [pagination](../pagination.md). All routes are under
   invoice. The first invoice of a Contract includes every earlier month from its charge start that
   has no invoice line yet.
 - **Eligible Contracts:** only `active` ones. After closure a Contract gets no base invoice; its
-  remaining amounts go on the settlement invoice of a later checkpoint (DEC-094).
+  remaining amounts go on its settlement invoice (below).
 - **Prepaid amounts:** rent and prepaid fixed fees are prorated by the chargeable days of the
   month over its days. A per-person fee counts the `active` and `planned` Occupants at generation
   for every chargeable day (DEC-094).
@@ -60,7 +60,8 @@ paging follows [pagination](../pagination.md). All routes are under
 Each entry has `contractId`, `contractCode`, and either `invoiceId` and `version`, or `failure`
 (`code`, `message`, `services`). Failure codes: `contract_not_found`, `contract_not_active`,
 `already_invoiced`, `no_chargeable_days`, `price_missing` (`services` names them),
-`nothing_to_invoice`. One failing Contract does not stop the others. The request fails as a whole
+`nothing_to_invoice`, `no_primary_holder` (the Contract has no primary holder to address the
+invoice to). One failing Contract does not stop the others. The request fails as a whole
 with 400 when the month is more than one month ahead.
 
 ### Warnings
