@@ -5,6 +5,10 @@ namespace BHMS_Backend.Application.Invoices;
 
 internal static class InvoiceMapping
 {
+    // A line's breakdown is written in two casings: PascalCase for rent and prepaid lines, and
+    // camelCase for the finalized charge an arrears line copies. Reading ignores case.
+    private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
+
     internal static InvoiceLineDto ToDto(this InvoiceLine line)
     {
         var breakdown = string.IsNullOrEmpty(line.Breakdown) ? null : TryBreakdown(line.Breakdown);
@@ -102,7 +106,7 @@ internal static class InvoiceMapping
     {
         try
         {
-            return JsonSerializer.Deserialize<InvoiceLineBreakdown>(json);
+            return JsonSerializer.Deserialize<InvoiceLineBreakdown>(json, s_json);
         }
         catch (JsonException)
         {
