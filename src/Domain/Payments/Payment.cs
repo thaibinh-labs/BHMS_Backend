@@ -4,8 +4,8 @@ namespace BHMS_Backend.Domain.Payments;
 
 /// <summary>
 /// Money received from a tenant, recorded by hand. It is never edited: what is still free to
-/// allocate is its amount less its allocations, and a wrong one is corrected by a later
-/// checkpoint's void, not by an edit.
+/// allocate is its amount less its allocations, and a wrong one is corrected by a void, not by
+/// an edit.
 /// </summary>
 public sealed class Payment : BaseAuditableEntity, IVersioned
 {
