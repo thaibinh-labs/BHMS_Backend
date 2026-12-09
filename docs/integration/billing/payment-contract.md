@@ -31,6 +31,10 @@ need the Property context.
 
 ## Endpoints
 
+There is no separate payment read capability: whoever may record payments (`payment.record`) may
+also search and read them, and the corrections need `payment.correct`. Debt reads use
+`invoice.read`.
+
 | Method and route | Capability | Notes |
 | --- | --- | --- |
 | `POST /payments` | `payment.record` | Body `{ contractId?, amount, paymentDate, method, reference?, note?, allocations[] }`. `Idempotency-Key` required. Returns `201` with `{ id, version }` and a `Location` header |
