@@ -144,11 +144,19 @@ public sealed class Payment : BaseAuditableEntity, IVersioned
     }
 
     /// <summary>The allocations not yet reversed.</summary>
-    public IEnumerable<PaymentAllocation> ActiveAllocations =>
-        _allocations.Where(allocation =>
-            allocation.Amount > 0
-            && _allocations.All(other => other.ReversesAllocationId != allocation.Id)
-        );
+    public IEnumerable<PaymentAllocation> ActiveAllocations
+    {
+        get
+        {
+            var reversed = _allocations
+                .Select(allocation => allocation.ReversesAllocationId)
+                .OfType<Guid>()
+                .ToHashSet();
+            return _allocations.Where(allocation =>
+                allocation.Amount > 0 && !reversed.Contains(allocation.Id)
+            );
+        }
+    }
 
     /// <summary>Undoes one active allocation by adding its negative row.</summary>
     public LifecycleTransitionOutcome ReverseAllocation(
