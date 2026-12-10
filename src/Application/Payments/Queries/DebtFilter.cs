@@ -1,15 +1,15 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Invoices;
+using BHMS_Backend.Application.Reports.Common;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Invoices;
 
 namespace BHMS_Backend.Application.Payments.Queries;
 
-/// <summary>The filters the debt list and its totals share.</summary>
-public interface IDebtFilter
+/// <summary>The filters the debt list and its totals share, whatever Properties they span.</summary>
+public interface IDebtCriteria
 {
-    Guid PropertyId { get; }
     Guid? ContractId { get; }
     string? RoomCode { get; }
     bool? OverdueOnly { get; }
@@ -18,6 +18,12 @@ public interface IDebtFilter
     DateOnly? DueTo { get; }
     long? MinOutstanding { get; }
     long? MaxOutstanding { get; }
+}
+
+/// <summary>The debt filters of the single-Property routes.</summary>
+public interface IDebtFilter : IDebtCriteria
+{
+    Guid PropertyId { get; }
 }
 
 /// <summary>
@@ -40,18 +46,23 @@ internal sealed record DebtItem
 
 internal static class DebtFilter
 {
-    /// <summary>Issued invoices that still owe money, narrowed by the filter.</summary>
     internal static IQueryable<DebtItem> Open(
         IApplicationDbContext context,
         IDebtFilter filter,
         DateOnly today
+    ) => Open(context, ReportScope.Of(filter.PropertyId), filter, today);
+
+    /// <summary>Issued invoices of the Properties in scope that still owe money.</summary>
+    internal static IQueryable<DebtItem> Open(
+        IApplicationDbContext context,
+        ReportScope scope,
+        IDebtCriteria filter,
+        DateOnly today
     )
     {
-        var invoices = context
-            .Invoices.AsNoTracking()
-            .Where(invoice =>
-                invoice.PropertyId == filter.PropertyId && invoice.Status == InvoiceStatus.Issued
-            );
+        var invoices = scope
+            .Apply(context.Invoices.AsNoTracking(), invoice => invoice.PropertyId)
+            .Where(invoice => invoice.Status == InvoiceStatus.Issued);
         if (filter.ContractId is { } contractId)
         {
             invoices = invoices.Where(invoice => invoice.ContractId == contractId);
@@ -114,6 +125,15 @@ internal sealed class DebtFilterValidator<T> : AbstractValidator<T>
         RuleFor(query => query.PropertyId)
             .NotEmpty()
             .WithMessage(_ => CommonMessages.IdentifierInvalid);
+        Include(new DebtCriteriaValidator<T>());
+    }
+}
+
+internal sealed class DebtCriteriaValidator<T> : AbstractValidator<T>
+    where T : IDebtCriteria
+{
+    public DebtCriteriaValidator()
+    {
         RuleFor(query => query.ContractId)
             .Must(value => value != Guid.Empty)
             .WithMessage(_ => CommonMessages.IdentifierInvalid);

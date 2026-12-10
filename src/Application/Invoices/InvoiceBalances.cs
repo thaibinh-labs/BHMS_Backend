@@ -21,20 +21,28 @@ internal static class InvoiceBalances
     internal static IQueryable<InvoiceBalance> Of(
         IApplicationDbContext context,
         IQueryable<Invoice> invoices
-    ) =>
-        invoices.Select(invoice => new InvoiceBalance
-        {
-            Invoice = invoice,
-            Total =
-                invoice.OriginalTotal != null
-                    ? invoice.OriginalTotal.Value + invoice.AdjustmentTotal
-                    : invoice.Lines.Sum(line => line.Amount),
-            Paid =
-                context
-                    .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoice.Id)
-                    .Sum(allocation => (long?)allocation.Amount)
-                ?? 0,
-        });
+    )
+    {
+        // Grouped once and joined, so a scan of many invoices is not a sum per invoice.
+        var allocated = context
+            .PaymentAllocations.Where(allocation =>
+                invoices.Select(invoice => invoice.Id).Contains(allocation.InvoiceId)
+            )
+            .GroupBy(allocation => allocation.InvoiceId)
+            .Select(group => new { InvoiceId = group.Key, Sum = group.Sum(item => item.Amount) });
+        return from invoice in invoices
+            join allocation in allocated on invoice.Id equals allocation.InvoiceId into joined
+            from paid in joined.DefaultIfEmpty()
+            select new InvoiceBalance
+            {
+                Invoice = invoice,
+                Total =
+                    invoice.OriginalTotal != null
+                        ? invoice.OriginalTotal.Value + invoice.AdjustmentTotal
+                        : invoice.Lines.Sum(line => line.Amount),
+                Paid = (long?)paid.Sum ?? 0,
+            };
+    }
 
     /// <summary>What the Contract still owes on its other issued invoices.</summary>
     internal static async Task<long> OutstandingOfAsync(

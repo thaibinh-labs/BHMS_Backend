@@ -15,15 +15,11 @@ public sealed class GetDebtTotalsQueryHandler(
     )
     {
         var today = BusinessCalendar.Today(timeProvider.GetUtcNow());
-        var rows = await DebtFilter
-            .Open(context, request, today)
-            .Select(item => new { item.DueDate, Outstanding = item.Total - item.Paid })
-            .ToListAsync(cancellationToken);
         return Result<DebtTotalsDto>.Success(
-            new(
-                rows.Count,
-                rows.Sum(row => row.Outstanding),
-                rows.Where(row => row.DueDate < today).Sum(row => row.Outstanding)
+            await DebtTotals.OfAsync(
+                DebtFilter.Open(context, request, today),
+                today,
+                cancellationToken
             )
         );
     }

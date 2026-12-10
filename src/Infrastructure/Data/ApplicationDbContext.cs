@@ -158,6 +158,18 @@ public class ApplicationDbContext
         );
     }
 
+    public async Task<IApplicationTransaction> BeginReadSnapshotAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var transaction = await Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken
+        );
+        await Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", cancellationToken);
+        return new ApplicationTransaction(transaction);
+    }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ValidateAuditAppendOnly();

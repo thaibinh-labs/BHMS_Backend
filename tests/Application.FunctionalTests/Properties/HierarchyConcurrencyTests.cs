@@ -200,6 +200,10 @@ public sealed class HierarchyConcurrencyTests : TestBase
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);
 
+        public Task<IApplicationTransaction> BeginReadSnapshotAsync(
+            CancellationToken cancellationToken = default
+        ) => inner.BeginReadSnapshotAsync(cancellationToken);
+
         public async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
         {
             // Both real transactions finish their authoritative reads before either writes.

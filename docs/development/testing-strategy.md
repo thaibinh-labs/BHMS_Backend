@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-03 (localization coverage; execution results in localization evidence) |
+| Last reviewed | 2026-12-10 (report benchmark and query budget helper) |
 
 Use the smallest test boundary that proves the behavior. Unit tests require no external
 infrastructure; PostgreSQL suites exercise real adapters and database behavior through Aspire.
@@ -73,4 +73,5 @@ cursors. Publish inspection must confirm both Application and Web Vietnamese sat
 - Verify transaction rollback, audit atomicity, authorization scope, and concurrency at the real database boundary.
 - Follow [database migration checks](../operations/database-migrations.md) for model changes.
 - Run large-volume benchmarks separately; record their environment and measurement limits.
+- The report benchmark is an `[Explicit]` test in `Infrastructure.IntegrationTests` (category `Benchmark`), so the default run skips it. It seeds 30 Properties, 1,500 Rooms, 60,000 Invoices, 120,000 Payments and 150,000 allocations into a disposable database, checks the Debt aggregate against plain SQL, holds it to one SQL command through `QueryBudget`, and writes timings and plans to `artifacts/report-benchmark/`. Run it with `dotnet test tests/Infrastructure.IntegrationTests -c Release --filter "FullyQualifiedName~ReportDebtTotalsBenchmark"`.
 - Report commands, results, and environment limitations separately from product behavior.
