@@ -52,6 +52,7 @@ public sealed class RateLimitCoverageTests
                     $"POST /api/v1/reports/operational/rooms/search => {RateLimitPolicies.ReportRead}",
                     $"POST /api/v1/reports/operational/contracts/search => {RateLimitPolicies.ReportRead}",
                     $"POST /api/v1/reports/operational/occupants/search => {RateLimitPolicies.ReportRead}",
+                    $"POST /api/v1/search/ => {RateLimitPolicies.SensitiveSearch}",
                 ],
                 ignoreOrder: true
             );

@@ -67,6 +67,7 @@ Shared and module-specific consumer contracts.
 - [Invoice API contract](integration/billing/invoice-contract.md) — base invoice drafts, edit, issue, cancel, search and detail.
 - [Payment and debt API contract](integration/billing/payment-contract.md) — manual payments, allocation, search, totals and derived debt.
 - [Report API contract](integration/reports/report-contract.md) — operational summary and drilldown lists.
+- [Search API contract](integration/reports/search-contract.md) — cross-module search by Room, Tenant, Contract, Invoice and Debt state.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 
