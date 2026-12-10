@@ -215,7 +215,13 @@ internal static class SearchSources
                     )
                 )
             );
-        var open = InvoiceBalances.Of(context, invoices).Where(row => row.Total > row.Paid);
+        // The text filter is costly to repeat, so a wide scope groups every allocation once and
+        // joins; a single Property narrows the allocations to its matching invoices.
+        var balances =
+            scope.IsGlobal || scope.PropertyIds.Count > 1
+                ? InvoiceBalances.OfScan(context, invoices)
+                : InvoiceBalances.Of(context, invoices);
+        var open = balances.Where(row => row.Total > row.Paid);
         open = state switch
         {
             SearchDebtStates.Overdue => open.Where(row => row.Invoice.DueDate < today),

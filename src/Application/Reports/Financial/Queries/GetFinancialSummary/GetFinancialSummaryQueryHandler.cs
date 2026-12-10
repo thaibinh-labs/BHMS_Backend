@@ -151,7 +151,6 @@ public sealed class GetFinancialSummaryQueryHandler(
         return new(read.GeneratedAt, properties, facts, debt, deposits, unallocated);
     }
 
-    // Allocations and refunds are grouped once per Payment and joined, not summed per row.
     private async Task<List<HeldRow>> UnallocatedAsync(
         ReportScope scope,
         CancellationToken cancellationToken
@@ -160,29 +159,9 @@ public sealed class GetFinancialSummaryQueryHandler(
         var payments = scope
             .Apply(context.Payments.AsNoTracking(), payment => payment.PropertyId)
             .Where(payment => payment.VoidedAt == null);
-        var allocated = context
-            .PaymentAllocations.Where(allocation =>
-                payments.Select(payment => payment.Id).Contains(allocation.PaymentId)
-            )
-            .GroupBy(allocation => allocation.PaymentId)
-            .Select(group => new { PaymentId = group.Key, Sum = group.Sum(item => item.Amount) });
-        var refunded = context
-            .PaymentRefunds.Where(refund =>
-                payments.Select(payment => payment.Id).Contains(refund.PaymentId)
-            )
-            .GroupBy(refund => refund.PaymentId)
-            .Select(group => new { PaymentId = group.Key, Sum = group.Sum(item => item.Amount) });
         return await (
-            from payment in payments
-            join allocation in allocated on payment.Id equals allocation.PaymentId into allocations
-            from allocation in allocations.DefaultIfEmpty()
-            join refund in refunded on payment.Id equals refund.PaymentId into refunds
-            from refund in refunds.DefaultIfEmpty()
-            select new Open
-            {
-                PropertyId = payment.PropertyId,
-                Net = payment.Amount - ((long?)allocation.Sum ?? 0) - ((long?)refund.Sum ?? 0),
-            }
+            from balance in PaymentBalances.Of(context, scope, payments)
+            select new Open { PropertyId = balance.Payment.PropertyId, Net = balance.Net }
         )
             .Where(open => open.Net > 0)
             .GroupBy(open => open.PropertyId)

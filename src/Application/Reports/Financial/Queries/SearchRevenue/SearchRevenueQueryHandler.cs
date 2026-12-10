@@ -22,6 +22,21 @@ public sealed class SearchRevenueQueryHandler(
         Unallocated = 3,
     }
 
+    private sealed class Shown
+    {
+        public required Kind Kind { get; init; }
+        public required Guid Id { get; init; }
+        public required Guid PropertyId { get; init; }
+        public required string PropertyCode { get; init; }
+        public required DateOnly Date { get; init; }
+        public required string Code { get; init; }
+        public required PaymentMethod? Method { get; init; }
+        public required string? Reference { get; init; }
+        public required string? Counterparty { get; init; }
+        public required string? RoomCode { get; init; }
+        public required long Amount { get; init; }
+    }
+
     private sealed class Source
     {
         public required Kind Kind { get; init; }
@@ -32,6 +47,7 @@ public sealed class SearchRevenueQueryHandler(
         public required string Code { get; init; }
         public required PaymentMethod? Method { get; init; }
         public required string? Reference { get; init; }
+        public required Guid? PayerContractId { get; init; }
         public required string? Counterparty { get; init; }
         public required string? RoomCode { get; init; }
         public required long Amount { get; init; }
@@ -84,7 +100,31 @@ public sealed class SearchRevenueQueryHandler(
                     .ThenBy(row => row.Code)
                     .ThenBy(row => row.Id);
             },
-            row => row,
+            // The payer is looked up for the rows of the page only, after the sort and the limit.
+            row => new Shown
+            {
+                Kind = row.Kind,
+                Id = row.Id,
+                PropertyId = row.PropertyId,
+                PropertyCode = row.PropertyCode,
+                Date = row.Date,
+                Code = row.Code,
+                Method = row.Method,
+                Reference = row.Reference,
+                Counterparty =
+                    row.PayerContractId == null
+                        ? row.Counterparty
+                        : (
+                            from member in context.ContractMembers
+                            where
+                                member.ContractId == row.PayerContractId
+                                && member.Role == ContractMemberRole.PrimaryContractHolder
+                            join tenant in context.Tenants on member.TenantId equals tenant.Id
+                            select tenant.FullName
+                        ).FirstOrDefault(),
+                RoomCode = row.RoomCode,
+                Amount = row.Amount,
+            },
             row => new RevenueRowDto(
                 KindName(row.Kind),
                 row.Id,
@@ -164,14 +204,8 @@ public sealed class SearchRevenueQueryHandler(
                 Code = payment.Code,
                 Method = payment.Method,
                 Reference = payment.Reference,
-                Counterparty = (
-                    from member in context.ContractMembers
-                    where
-                        member.ContractId == payment.ContractId
-                        && member.Role == ContractMemberRole.PrimaryContractHolder
-                    join tenant in context.Tenants on member.TenantId equals tenant.Id
-                    select tenant.FullName
-                ).FirstOrDefault(),
+                PayerContractId = payment.ContractId,
+                Counterparty = null,
                 RoomCode = null,
                 Amount = payment.Amount,
             };
@@ -205,14 +239,8 @@ public sealed class SearchRevenueQueryHandler(
                 Code = payment.Code,
                 Method = refund.Method,
                 Reference = refund.Reference,
-                Counterparty = (
-                    from member in context.ContractMembers
-                    where
-                        member.ContractId == payment.ContractId
-                        && member.Role == ContractMemberRole.PrimaryContractHolder
-                    join tenant in context.Tenants on member.TenantId equals tenant.Id
-                    select tenant.FullName
-                ).FirstOrDefault(),
+                PayerContractId = payment.ContractId,
+                Counterparty = null,
                 RoomCode = null,
                 Amount = refund.Amount,
             };
@@ -237,6 +265,7 @@ public sealed class SearchRevenueQueryHandler(
             Code = invoice.Code!,
             Method = null,
             Reference = null,
+            PayerContractId = null,
             Counterparty = invoice.RecipientName,
             RoomCode = invoice.RoomCode,
             Amount = (invoice.OriginalTotal ?? 0) + invoice.AdjustmentTotal,
@@ -252,46 +281,24 @@ public sealed class SearchRevenueQueryHandler(
         {
             payments = payments.Where(payment => payment.Method == only);
         }
-        var allocated = context
-            .PaymentAllocations.Where(allocation =>
-                payments.Select(payment => payment.Id).Contains(allocation.PaymentId)
-            )
-            .GroupBy(allocation => allocation.PaymentId)
-            .Select(group => new { PaymentId = group.Key, Sum = group.Sum(item => item.Amount) });
-        var refunded = context
-            .PaymentRefunds.Where(refund =>
-                payments.Select(payment => payment.Id).Contains(refund.PaymentId)
-            )
-            .GroupBy(refund => refund.PaymentId)
-            .Select(group => new { PaymentId = group.Key, Sum = group.Sum(item => item.Amount) });
         return (
-            from payment in payments
-            join allocation in allocated on payment.Id equals allocation.PaymentId into allocations
-            from allocation in allocations.DefaultIfEmpty()
-            join refund in refunded on payment.Id equals refund.PaymentId into refunds
-            from refund in refunds.DefaultIfEmpty()
+            from balance in PaymentBalances.Of(context, scope, payments)
             join property in context.Properties.AsNoTracking()
-                on payment.PropertyId equals property.Id
+                on balance.Payment.PropertyId equals property.Id
             select new Source
             {
                 Kind = Kind.Unallocated,
-                Id = payment.Id,
-                PropertyId = payment.PropertyId,
+                Id = balance.Payment.Id,
+                PropertyId = balance.Payment.PropertyId,
                 PropertyCode = property.Code.Value,
-                Date = payment.PaymentDate,
-                Code = payment.Code,
-                Method = payment.Method,
-                Reference = payment.Reference,
-                Counterparty = (
-                    from member in context.ContractMembers
-                    where
-                        member.ContractId == payment.ContractId
-                        && member.Role == ContractMemberRole.PrimaryContractHolder
-                    join tenant in context.Tenants on member.TenantId equals tenant.Id
-                    select tenant.FullName
-                ).FirstOrDefault(),
+                Date = balance.Payment.PaymentDate,
+                Code = balance.Payment.Code,
+                Method = balance.Payment.Method,
+                Reference = balance.Payment.Reference,
+                PayerContractId = balance.Payment.ContractId,
+                Counterparty = null,
                 RoomCode = null,
-                Amount = payment.Amount - ((long?)allocation.Sum ?? 0) - ((long?)refund.Sum ?? 0),
+                Amount = balance.Net,
             }
         ).Where(row => row.Amount > 0);
     }

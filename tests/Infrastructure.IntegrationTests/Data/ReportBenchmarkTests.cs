@@ -224,6 +224,16 @@ public partial class DatabaseConnectivityTests
 
         var seedWatch = Stopwatch.StartNew();
         await ReportBenchmarkSeed.SeedAsync(connection, scale);
+        // The vacuum autovacuum would have run, so index-only scans can skip the heap.
+        await using (var vacuum = new NpgsqlConnection(connection))
+        {
+            await vacuum.OpenAsync();
+            await using var command = new NpgsqlCommand("VACUUM (ANALYZE)", vacuum)
+            {
+                CommandTimeout = 600,
+            };
+            await command.ExecuteNonQueryAsync();
+        }
         seedWatch.Stop();
         return seedWatch;
     }

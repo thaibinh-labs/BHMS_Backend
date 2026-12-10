@@ -120,8 +120,12 @@ internal sealed class PaymentAllocationConfiguration : IEntityTypeConfiguration<
             .HasIndex(allocation => allocation.ReversesAllocationId)
             .IsUnique()
             .HasFilter("\"ReversesAllocationId\" IS NOT NULL");
-        builder.HasIndex(allocation => allocation.InvoiceId);
-        builder.HasIndex(allocation => allocation.PaymentId);
+        builder
+            .HasIndex(allocation => allocation.InvoiceId)
+            .IncludeProperties(allocation => allocation.Amount);
+        builder
+            .HasIndex(allocation => allocation.PaymentId)
+            .IncludeProperties(allocation => allocation.Amount);
     }
 }
 

@@ -13,13 +13,50 @@ namespace BHMS_Backend.Infrastructure.IntegrationTests.Data;
 internal sealed class QueryBudget : DbCommandInterceptor
 {
     private readonly List<string> _sql = [];
+    private readonly List<NpgsqlParameter[]> _parameters = [];
     private NpgsqlParameter[] _lastParameters = [];
 
     public int Commands => _sql.Count;
 
     public IReadOnlyList<string> Sql => _sql;
 
-    public void Reset() => _sql.Clear();
+    public void Reset()
+    {
+        _sql.Clear();
+        _parameters.Clear();
+    }
+
+    /// <summary>The execution plan of every query counted since the last reset.</summary>
+    public async Task<IReadOnlyList<string>> ExplainAllAsync(string connectionString)
+    {
+        var plans = new List<string>();
+        for (var index = 0; index < _sql.Count; index++)
+        {
+            if (_sql[index].StartsWith("SET ", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            await using var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand(
+                "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + _sql[index],
+                connection
+            );
+            command.Parameters.AddRange(
+                _parameters[index]
+                    .Select(parameter => new NpgsqlParameter(
+                        parameter.ParameterName,
+                        parameter.NpgsqlDbType
+                    )
+                    {
+                        Value = parameter.Value,
+                    })
+                    .ToArray()
+            );
+            plans.Add((string)(await command.ExecuteScalarAsync())!);
+        }
+        return plans;
+    }
 
     /// <summary>The execution plan of the last query counted, run again with its parameters.</summary>
     public async Task<string> ExplainLastAsync(string connectionString)
@@ -120,5 +157,6 @@ internal sealed class QueryBudget : DbCommandInterceptor
                     Value = parameter.Value,
                 }),
         ];
+        _parameters.Add(_lastParameters);
     }
 }

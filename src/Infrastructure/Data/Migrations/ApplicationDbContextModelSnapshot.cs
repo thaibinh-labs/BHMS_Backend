@@ -787,6 +787,8 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Contracts_PropertyId_CodeSequence");
 
+                    b.HasIndex("RoomId", "Status");
+
                     b.HasIndex("PropertyId", "Status", "StartDate");
 
                     b.ToTable("Contracts", null, t =>
@@ -1394,7 +1396,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.HasIndex("InvoiceId");
 
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("InvoiceId"), new[] { "Amount" });
+
                     b.HasIndex("PaymentId");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("PaymentId"), new[] { "Amount" });
 
                     b.HasIndex("ReversesAllocationId")
                         .IsUnique()

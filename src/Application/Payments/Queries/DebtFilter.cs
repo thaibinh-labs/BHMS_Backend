@@ -114,8 +114,11 @@ internal static class DebtFilter
         {
             invoices = invoices.Where(invoice => invoice.DueDate <= dueTo);
         }
-        var items = InvoiceBalances
-            .Of(context, invoices)
+        var items = (
+            scope.IsGlobal
+                ? InvoiceBalances.OfScan(context, invoices)
+                : InvoiceBalances.Of(context, invoices)
+        )
             .Select(balance => new DebtItem
             {
                 InvoiceId = balance.Invoice.Id,
