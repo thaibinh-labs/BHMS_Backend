@@ -4,6 +4,8 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Payments.Queries;
 using BHMS_Backend.Application.Payments.Queries.GetDebtTotals;
 using BHMS_Backend.Application.Reports.Common;
+using BHMS_Backend.Application.Reports.Operational;
+using BHMS_Backend.Application.Reports.Operational.Queries.GetOperationalSummary;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +20,37 @@ public partial class DatabaseConnectivityTests
     [Explicit(
         "Opt-in report benchmark; seeds and drops its own disposable Aspire database. Run with --filter TestCategory=Benchmark."
     )]
-    public async Task ReportDebtTotalsBenchmark()
+    public Task ReportDebtTotalsBenchmark() =>
+        WithBenchmarkDatabaseAsync(connection =>
+            RunDebtTotalsBenchmarkAsync(connection, new ReportBenchmarkScale())
+        );
+
+    [Test]
+    [Category("Benchmark")]
+    [Explicit(
+        "Opt-in report benchmark; seeds and drops its own disposable Aspire database. Run with --filter TestCategory=Benchmark."
+    )]
+    public Task ReportOperationalSummaryBenchmark() =>
+        WithBenchmarkDatabaseAsync(connection =>
+            RunOperationalSummaryBenchmarkAsync(connection, new ReportBenchmarkScale())
+        );
+
+    [Test]
+    public Task OperationalSummaryShouldStayWithinItsQueryBudget() =>
+        WithBenchmarkDatabaseAsync(connection =>
+            RunOperationalSummaryBenchmarkAsync(
+                connection,
+                new ReportBenchmarkScale(
+                    Properties: 3,
+                    RoomsPerProperty: 10,
+                    ContractsPerRoom: 2,
+                    Tenants: 50
+                ),
+                samples: 0
+            )
+        );
+
+    private async Task WithBenchmarkDatabaseAsync(Func<string, Task> run)
     {
         var database = "bhms_report_benchmark_" + Guid.NewGuid().ToString("N");
         await using var admin = new NpgsqlConnection(_connectionString);
@@ -30,12 +62,13 @@ public partial class DatabaseConnectivityTests
 
         try
         {
-            var connection = new NpgsqlConnectionStringBuilder(_connectionString)
-            {
-                Database = database,
-                CommandTimeout = 600,
-            }.ConnectionString;
-            await RunDebtTotalsBenchmarkAsync(connection, new ReportBenchmarkScale());
+            await run(
+                new NpgsqlConnectionStringBuilder(_connectionString)
+                {
+                    Database = database,
+                    CommandTimeout = 600,
+                }.ConnectionString
+            );
         }
         finally
         {
@@ -52,18 +85,7 @@ public partial class DatabaseConnectivityTests
         ReportBenchmarkScale scale
     )
     {
-        await using (
-            var migrator = new ApplicationDbContext(
-                new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connection).Options
-            )
-        )
-        {
-            await migrator.Database.MigrateAsync();
-        }
-
-        var seedWatch = Stopwatch.StartNew();
-        await ReportBenchmarkSeed.SeedAsync(connection, scale);
-        seedWatch.Stop();
+        var seedWatch = await MigrateAndSeedAsync(connection, scale);
 
         var today = BusinessCalendar.Today(DateTimeOffset.UtcNow);
         var everything = new PropertyScope(true, new HashSet<Guid>());
@@ -152,6 +174,167 @@ public partial class DatabaseConnectivityTests
             JsonSerializer.Serialize(plans, json)
         );
         TestContext.Progress.WriteLine($"Report benchmark evidence: {output}");
+    }
+
+    private static async Task<Stopwatch> MigrateAndSeedAsync(
+        string connection,
+        ReportBenchmarkScale scale
+    )
+    {
+        await using (
+            var migrator = new ApplicationDbContext(
+                new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connection).Options
+            )
+        )
+        {
+            await migrator.Database.MigrateAsync();
+        }
+
+        var seedWatch = Stopwatch.StartNew();
+        await ReportBenchmarkSeed.SeedAsync(connection, scale);
+        seedWatch.Stop();
+        return seedWatch;
+    }
+
+    private static async Task RunOperationalSummaryBenchmarkAsync(
+        string connection,
+        ReportBenchmarkScale scale,
+        int samples = 20
+    )
+    {
+        var seedWatch = await MigrateAndSeedAsync(connection, scale);
+        var everything = new PropertyScope(true, new HashSet<Guid>());
+        var propertyIds = Enumerable
+            .Range(1, scale.Properties)
+            .Select(number => StableId("bench:property:" + number))
+            .ToArray();
+        var selections = new (string Name, Guid[]? Ids)[]
+        {
+            ("all-properties", null),
+            ("ten-properties", propertyIds.Take(10).ToArray()),
+            ("one-property", propertyIds.Take(1).ToArray()),
+        };
+        var budget = new QueryBudget();
+        await using var context = budget.CreateContext(connection);
+        var access = new CurrentAccess();
+        access.SetScope(everything);
+        var handler = new GetOperationalSummaryQueryHandler(context, access, TimeProvider.System);
+        var results = new List<object>();
+
+        foreach (var (name, ids) in selections)
+        {
+            async Task<OperationalSummaryDto> RunAsync()
+            {
+                var result = await handler.Handle(
+                    new GetOperationalSummaryQuery(ids),
+                    CancellationToken.None
+                );
+                return result.Value;
+            }
+
+            budget.Reset();
+            var summary = await RunAsync();
+            var commands = DataQueries(budget);
+            commands.ShouldBeLessThanOrEqualTo(4, $"{name} must stay within four SQL queries");
+            await AssertOperationalSummaryAsync(connection, ids, summary);
+
+            if (samples == 0)
+            {
+                continue;
+            }
+
+            for (var warm = 0; warm < 3; warm++)
+            {
+                await RunAsync();
+            }
+
+            var times = new List<double>();
+            for (var sample = 0; sample < samples; sample++)
+            {
+                var watch = Stopwatch.StartNew();
+                await RunAsync();
+                watch.Stop();
+                times.Add(watch.Elapsed.TotalMilliseconds);
+            }
+            times.Sort();
+            results.Add(
+                new
+                {
+                    Scope = name,
+                    summary.Totals,
+                    Queries = commands,
+                    P50Ms = times[times.Count / 2],
+                    P95Ms = times[(int)Math.Ceiling(times.Count * 0.95) - 1],
+                }
+            );
+        }
+
+        if (samples == 0)
+        {
+            return;
+        }
+
+        var output = Path.Combine(RepositoryRoot(), "artifacts", "report-benchmark");
+        Directory.CreateDirectory(output);
+        await File.WriteAllTextAsync(
+            Path.Combine(output, "operational-summary.json"),
+            JsonSerializer.Serialize(
+                new
+                {
+                    GeneratedAtUtc = DateTimeOffset.UtcNow,
+                    SeedSeconds = seedWatch.Elapsed.TotalSeconds,
+                    Rows = await RowCountsAsync(connection),
+                    Results = results,
+                },
+                new JsonSerializerOptions { WriteIndented = true }
+            )
+        );
+        TestContext.Progress.WriteLine($"Report benchmark evidence: {output}");
+    }
+
+    // The read-only statement that opens the snapshot is setup, not a report query.
+    private static int DataQueries(QueryBudget budget) =>
+        budget.Sql.Count(sql => sql != "SET TRANSACTION READ ONLY");
+
+    // The same figures from plain SQL, so the benchmark also proves the summary at volume.
+    private static async Task AssertOperationalSummaryAsync(
+        string connection,
+        Guid[]? propertyIds,
+        OperationalSummaryDto summary
+    )
+    {
+        await using var db = new NpgsqlConnection(connection);
+        await db.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT
+              (SELECT count(*) FROM "Rooms" r WHERE @ids IS NULL OR r."PropertyId" = ANY(@ids)),
+              (SELECT count(*) FROM "Rooms" r WHERE r."Status" = 'occupied' AND (@ids IS NULL OR r."PropertyId" = ANY(@ids))),
+              (SELECT count(*) FROM "Contracts" c WHERE c."Status" = 'active' AND (@ids IS NULL OR c."PropertyId" = ANY(@ids))),
+              (SELECT count(*) FROM "Contracts" c WHERE c."Status" = 'active' AND c."PlannedEndDate" BETWEEN @today AND @last
+                  AND (@ids IS NULL OR c."PropertyId" = ANY(@ids))),
+              (SELECT count(*) FROM "Occupancies" o JOIN "Contracts" c ON c."Id" = o."ContractId"
+                  WHERE o."Status" = 'active' AND (@ids IS NULL OR c."PropertyId" = ANY(@ids)))
+            """,
+            db
+        );
+        var today = BusinessCalendar.Today(summary.GeneratedAt);
+        command.Parameters.AddWithValue(
+            "ids",
+            NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid,
+            (object?)propertyIds ?? DBNull.Value
+        );
+        command.Parameters.AddWithValue("today", today);
+        command.Parameters.AddWithValue("last", OperationalRules.LastEndingSoonDate(today));
+        await using var reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
+        var totals = summary.Totals;
+        totals.TotalRooms.ShouldBe((int)reader.GetInt64(0));
+        totals.OccupiedRooms.ShouldBe((int)reader.GetInt64(1));
+        totals.ActiveContracts.ShouldBe((int)reader.GetInt64(2));
+        totals.ContractsEndingSoon.ShouldBe((int)reader.GetInt64(3));
+        totals.CurrentOccupants.ShouldBe((int)reader.GetInt64(4));
+        summary.Properties.Sum(property => property.Figures.TotalRooms).ShouldBe(totals.TotalRooms);
     }
 
     // The same figures from plain SQL, so the benchmark also proves the aggregate at volume.

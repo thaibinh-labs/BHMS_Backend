@@ -1,4 +1,5 @@
 using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Reports.Common;
 using BHMS_Backend.Domain.Occupancies;
 using BHMS_Backend.Domain.Properties;
 
@@ -20,9 +21,14 @@ internal static class RoomReadQuery
     internal static IQueryable<RoomReadRow> InProperty(
         IApplicationDbContext context,
         Guid propertyId
+    ) => InScope(context, ReportScope.Of(propertyId));
+
+    internal static IQueryable<RoomReadRow> InScope(
+        IApplicationDbContext context,
+        ReportScope scope
     )
     {
-        var rooms = context.Rooms.AsNoTracking().Where(room => room.PropertyId == propertyId);
+        var rooms = scope.Apply(context.Rooms.AsNoTracking(), room => room.PropertyId);
         return from room in rooms
             join property in context.Properties.AsNoTracking() on room.PropertyId equals property.Id
             join building in context.Buildings.AsNoTracking()

@@ -21,6 +21,9 @@ public static class RateLimitPolicies
     /// <summary>Uploading a file, per signed-in user.</summary>
     public const string Upload = "upload";
 
+    /// <summary>Running reports and their drilldowns, per signed-in user.</summary>
+    public const string ReportRead = "report-read";
+
     /// <summary>Requests per window when configuration sets no value.</summary>
     internal static readonly IReadOnlyDictionary<string, int> DefaultPermitLimits = new Dictionary<
         string,
@@ -33,5 +36,6 @@ public static class RateLimitPolicies
         [SensitiveCreate] = 20,
         [SensitiveSearch] = 120,
         [Upload] = 20,
+        [ReportRead] = 60,
     };
 }

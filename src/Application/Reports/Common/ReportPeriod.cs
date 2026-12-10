@@ -30,22 +30,25 @@ public sealed record ReportPeriod
         var errors = new Dictionary<string, string[]>();
         if (from is null)
         {
-            errors["from"] = [CommonMessages.ValueRequired];
+            errors[ReportFields.From] = [CommonMessages.ValueRequired];
         }
         if (to is null)
         {
-            errors["to"] = [CommonMessages.ValueRequired];
+            errors[ReportFields.To] = [CommonMessages.ValueRequired];
         }
         if (errors.Count == 0)
         {
             var period = new ReportPeriod(from!.Value, to!.Value);
             if (period.To < period.From)
             {
-                errors["to"] = [ReportMessages.PeriodOrder];
+                errors[ReportFields.To] = [ReportMessages.PeriodOrder];
             }
             else if (period.Days > MaxDays)
             {
-                errors["to"] = [MessageText.Format(ReportMessages.PeriodTooLong, MaxDays)];
+                errors[ReportFields.To] =
+                [
+                    MessageText.Format(ReportMessages.PeriodTooLong, MaxDays),
+                ];
             }
             else
             {
@@ -62,7 +65,7 @@ public sealed record ReportPeriod
         {
             return Result<ReportPeriod>.Failure(
                 ApplicationErrors.Validation(
-                    "months",
+                    ReportFields.Months,
                     MessageText.Format(CommonMessages.InclusiveRange, 1, MaxSeriesMonths)
                 )
             );

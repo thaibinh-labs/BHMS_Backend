@@ -52,7 +52,7 @@ The [Stage 6 rules](stage-6-implementation-plan.md#1-working-rules) apply. In ad
 | One formula, one place | A summary and its drilldown build their rows from the same filter object, so the totals reconcile (`BR-REPORT-004`, `REQ-REPORT-007`) |
 | Whole VND as `long` | Sums stay `long` in SQL; no `double`, no `decimal` rounding in the report layer |
 | Business date | "Today" is `BusinessCalendar.Today(timeProvider.GetUtcNow())`; period bounds are inclusive dates |
-| Reuse | Capabilities `report.operational.read` and `report.financial.read` already exist with the MG-06 grants. No catalog change. Pagination, `Result`, `.resx` messages, AutoMapper profiles and `NoStoreFilter` are reused |
+| Reuse | Capabilities `report.operational.read` and `report.financial.read` already exist with the MG-06 grants. No catalog change. Pagination, `Result`, `.resx` messages, AutoMapper profiles and `NoStoreFilter` are reused. No read rate-limit policy existed, so the reports add one, `report-read` (60 per minute per user) |
 | Commits | One commit per checkpoint on a branch `feat/dashboard-reports`, same name in the three repositories. No push and no PR until the owner asks |
 
 ## 2. Problems to solve
@@ -143,7 +143,7 @@ in `src/Web/Endpoints`; contract docs in `docs/integration/reports/`.
 | Route | Capability | Body (all optional unless noted) |
 | --- | --- | --- |
 | `POST /api/v1/reports/operational/summary` | `report.operational.read` | `propertyIds` |
-| `POST /api/v1/reports/operational/{rooms,contracts,occupants}/search` | same | `propertyIds`, filters, `page`, `pageSize`, `generatedAt` |
+| `POST /api/v1/reports/operational/{rooms,contracts,occupants}/search` | same | `propertyIds`, filters, `page`, `pageSize` |
 | `POST /api/v1/reports/financial/summary` | `report.financial.read` | `propertyIds`, `from`, `to` (required), `compare` |
 | `POST /api/v1/reports/financial/revenue-series` | same | `propertyIds`, `months` (1–12, default 6) |
 | `POST /api/v1/reports/financial/debt-breakdown` | same | `propertyIds` |

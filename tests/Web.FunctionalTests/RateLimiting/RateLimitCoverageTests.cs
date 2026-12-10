@@ -48,6 +48,10 @@ public sealed class RateLimitCoverageTests
                     $"POST /api/v1/tenants/search => {RateLimitPolicies.SensitiveSearch}",
                     $"PUT {Tenants}/{{tenantId:guid}}/attachments/{{side}} => {RateLimitPolicies.Upload}",
                     $"POST /api/v1/properties/{{propertyId:guid}}/contracts/{{contractId:guid}}/attachments => {RateLimitPolicies.Upload}",
+                    $"POST /api/v1/reports/operational/summary => {RateLimitPolicies.ReportRead}",
+                    $"POST /api/v1/reports/operational/rooms/search => {RateLimitPolicies.ReportRead}",
+                    $"POST /api/v1/reports/operational/contracts/search => {RateLimitPolicies.ReportRead}",
+                    $"POST /api/v1/reports/operational/occupants/search => {RateLimitPolicies.ReportRead}",
                 ],
                 ignoreOrder: true
             );

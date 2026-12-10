@@ -38,6 +38,13 @@ public sealed class ReportScope
             : new(false, [.. chosen.Where(access.PropertyIds.Contains)]);
     }
 
+    /// <summary>
+    /// False when the caller holds the report capability at no Property at all, which is a denial
+    /// rather than an empty report.
+    /// </summary>
+    public static bool Reaches(PropertyScope access) =>
+        access.HasGlobalAccess || access.PropertyIds.Count > 0;
+
     public static ReportScope Of(Guid propertyId) => new(false, [propertyId]);
 
     public IQueryable<T> Apply<T>(IQueryable<T> source, Expression<Func<T, Guid>> propertyId)
