@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | active |
+| Status | complete |
 | Owner | Binh Vo |
 | Authority | MG-07 (`02-reports/dashboard-reports-nfr-specification.md`), MG-05 section 13, MG-06 section 4.2, DEC-059–DEC-066, DEC-018; DEC-096 (views, Accepted 2026-12-10), DEC-097 (Stage 7 authorized 2026-12-10); [backend strategy](backend-implementation-strategy.md); [Stage 6 plan](stage-6-implementation-plan.md) |
-| Last reviewed | 2026-12-10 (documentation and source review only; no code or tests run) |
+| Last reviewed | 2026-12-10 (all checkpoints built and run; see the [performance evidence](../../evidence/stage-7/report-performance.md)) |
 
 Backend only. The [frontend plan](../../../../BHMS_Frontend/docs/implementation/plans/dashboard-reports-plan.md)
 starts after checkpoint 2 of this plan. Everything here is read-only: no command, no stored
@@ -120,14 +120,14 @@ a silent fallback.
 
 ## 4. Checkpoints
 
-| Order | Checkpoint | Scope | Acceptance |
-| --- | --- | --- | --- |
-| 1 | Read foundation | `ReportScope`, `ReportPeriod`, `ReportReadScope`, `OccupancyRate`, the seeded benchmark dataset, the query-budget test helper, SQL Debt aggregate replacing the in-memory totals | Unit tests for P7 and P8; existing Debt tests still pass |
-| 2 | Operational reports | Summary (Rooms by status, rate, active Contracts, ending soon, current Occupants) and drilldown lists | `AC-MG07-001`, `004` (operational part), `005` |
-| 3 | Financial reports | Summary with previous period (revenue, invoiced, Debt, held Deposit, unallocated), revenue by month, Debt breakdown (buckets, top Rooms), by Property and by method | `AC-MG07-002`, `003`, `004` (Deposit), `005` |
-| 4 | Financial drilldown | Revenue and refund rows, multi-Property Debt list built on `DebtFilter`, Deposit list, `outOfDate` flag | Reconciliation test: the sum of all pages equals the summary |
-| 5 | Cross-module search | `POST /api/v1/search`, grouped by Room, Tenant, Contract, Invoice and Debt state; masking and `SensitiveSearch` rate limit reused | `AC-MG07-006` |
-| 6 | Performance gate | Run the benchmark, read the plans, add only the indexes that are needed, write the evidence | Every budget of section 3 met, or the owner informed |
+| Order | Checkpoint | Scope | Acceptance | State |
+| --- | --- | --- | --- | --- |
+| 1 | Read foundation | `ReportScope`, `ReportPeriod`, `ReportReadScope`, `OccupancyRate`, the seeded benchmark dataset, the query-budget test helper, SQL Debt aggregate replacing the in-memory totals | Unit tests for P7 and P8; existing Debt tests still pass | Done |
+| 2 | Operational reports | Summary (Rooms by status, rate, active Contracts, ending soon, current Occupants) and drilldown lists | `AC-MG07-001`, `004` (operational part), `005` | Done |
+| 3 | Financial reports | Summary with previous period (revenue, invoiced, Debt, held Deposit, unallocated), revenue by month, Debt breakdown (buckets, top Rooms), by Property and by method | `AC-MG07-002`, `003`, `004` (Deposit), `005` | Done |
+| 4 | Financial drilldown | Revenue and refund rows, multi-Property Debt list built on `DebtFilter`, Deposit list, `outOfDate` flag | Reconciliation test: the sum of all pages equals the summary | Done |
+| 5 | Cross-module search | `POST /api/v1/search`, grouped by Room, Tenant, Contract, Invoice and Debt state; masking and `SensitiveSearch` rate limit reused | `AC-MG07-006` | Done |
+| 6 | Performance gate | Run the benchmark, read the plans, add only the indexes that are needed, write the evidence | Every budget of section 3 met, or the owner informed | Done; four budgets at 30 Properties reported to the owner |
 
 Checkpoints 2 and 3 can ship to the frontend as soon as each is done; the contract file is written
 with the checkpoint.

@@ -93,7 +93,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Stage 4 implementation plan](implementation/plans/stage-4-implementation-plan.md) — Contract and Deposit; authorized by DEC-086
 - [Stage 5 implementation plan](implementation/plans/stage-5-implementation-plan.md) — Meter and Service under DEC-088 and DEC-089; checkpoints 5.1 to 5.3 implemented under DEC-090 to DEC-092
 - [Stage 6 implementation plan](implementation/plans/stage-6-implementation-plan.md) — Invoice, Payment and Debt under DEC-094 and DEC-095: invoices, payments and Debt, owner corrections, checkout settlement
-- [Stage 7 implementation plan](implementation/plans/stage-7-implementation-plan.md) — Dashboard, Reports and Search: cross-Property read queries, query-time budgets, indexes and checkpoints (draft)
+- [Stage 7 implementation plan](implementation/plans/stage-7-implementation-plan.md) — Dashboard, Reports and Search: cross-Property read queries, query-time budgets, indexes and checkpoints (complete)
 - [Access simplification plan](implementation/plans/access-simplification-plan.md) — fixed roles and pipeline-owned authorization, transaction and audit; draft
 - [Audit redesign plan](implementation/plans/audit-simplification-plan.md) — one recorder in the pipeline, declarative change capture, reads on the request access; complete
 - [Status change plan](implementation/plans/status-change-plan.md) — one shape for the activate and deactivate commands, routes and audit of six resources; complete
@@ -108,6 +108,7 @@ Dated observations; past passes do not certify current deployment.
 
 - [Backend localization verification](evidence/localization/backend-localization-verification.md) — resource, HTTP, Identity, PostgreSQL, and publish checks with acceptance limits.
 
+- [Stage 7 report performance evidence](evidence/stage-7/report-performance.md) — seed, timings before and after the indexes, plans, budgets not met.
 - [Audit nested v1 evidence](evidence/audit/audit-nested-v1-evidence.md) — coordinated contract replacement, identity enrichment, local verification and release limits.
 - [Audit read refactoring evidence](evidence/audit/audit-read-refactoring-evidence.md) — use-case organization, access/search separation, cursor compatibility and local verification limits.
 - [Neutral Audit reference evidence](evidence/audit/audit-neutral-reference-evidence.md) — unchanged raw values, authorized contextual references, frontend language ownership and executed checks.
