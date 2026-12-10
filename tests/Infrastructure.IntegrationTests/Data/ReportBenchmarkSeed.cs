@@ -21,8 +21,9 @@ internal sealed record ReportBenchmarkScale(
 /// <summary>
 /// Fills a migrated database with a deterministic dataset through set-based SQL. Every Room has a
 /// history of ended Contracts and, for four Rooms in five, one active Contract. Each Contract has
-/// two Invoices (issued, cancelled or draft), four Payments and their allocations, a held Deposit for active and some ended Contracts and a few refunds; an invoice may
-/// be unpaid, partly paid or fully paid, and due dates run up to today.
+/// a primary holder, two Invoices (issued, cancelled or draft), four Payments and their allocations, a held Deposit for active and some ended Contracts and a few refunds; an invoice may
+/// be unpaid, partly paid or fully paid, and due dates run up to today. Every Tenant has a phone,
+/// a document number and an active link to each Property of their Contracts.
 /// </summary>
 internal static class ReportBenchmarkSeed
 {
@@ -47,8 +48,11 @@ internal static class ReportBenchmarkSeed
             CASE WHEN r % 5 = 0 THEN 'available' ELSE 'occupied' END, now(), now()
         FROM generate_series(1, @properties * @rpp) r;
 
-        INSERT INTO "Tenants" ("Id", "FullName", "NormalizedFullName", "Status", "Created", "LastModified")
-        SELECT md5('bench:tenant:' || t)::uuid, 'Benchmark tenant ' || t, 'BENCHMARK TENANT ' || t, 'active', now(), now()
+        INSERT INTO "Tenants" ("Id", "FullName", "NormalizedFullName", "Phone", "NormalizedPhone",
+            "IdentityDocumentType", "IdentityDocumentNumber", "IdentityDocumentNormalizedNumber", "Status", "Created", "LastModified")
+        SELECT md5('bench:tenant:' || t)::uuid, 'Benchmark tenant ' || t, 'BENCHMARK TENANT ' || t,
+            '09' || lpad(t::text, 8, '0'), '09' || lpad(t::text, 8, '0'),
+            'CCCD', '0790' || lpad(t::text, 8, '0'), '0790' || lpad(t::text, 8, '0'), 'active', now(), now()
         FROM generate_series(1, @tenants) t;
 
         INSERT INTO "Contracts" ("Id", "Code", "CodeSequence", "PropertyId", "RoomId", "StartDate", "PlannedEndDate", "Status",
@@ -69,6 +73,16 @@ internal static class ReportBenchmarkSeed
         SELECT md5('bench:occupancy:' || n)::uuid, md5('bench:contract:' || n)::uuid, md5('bench:tenant:' || ((n - 1) % @tenants + 1))::uuid,
             start_date, CASE WHEN is_active THEN NULL ELSE start_date + 39 END,
             CASE WHEN is_active THEN 'active' ELSE 'ended' END
+        FROM seed_contract;
+
+        INSERT INTO "TenantPropertyLinks" ("Id", "TenantId", "PropertyId", "StartedAt", "EndedAt")
+        SELECT md5('bench:link:' || tenant_no || ':' || property_no)::uuid, md5('bench:tenant:' || tenant_no)::uuid,
+            md5('bench:property:' || property_no)::uuid, now(), NULL
+        FROM (SELECT DISTINCT (n - 1) % @tenants + 1 AS tenant_no, property_no FROM seed_contract) links;
+
+        INSERT INTO "ContractMembers" ("Id", "ContractId", "TenantId", "Role")
+        SELECT md5('bench:member:' || n)::uuid, md5('bench:contract:' || n)::uuid,
+            md5('bench:tenant:' || ((n - 1) % @tenants + 1))::uuid, 'primary_contract_holder'
         FROM seed_contract;
 
         INSERT INTO "Invoices" ("Id", "PropertyId", "ContractId", "ContractCode", "RoomId", "RoomCode",
