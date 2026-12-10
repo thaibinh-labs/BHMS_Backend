@@ -97,3 +97,100 @@ public sealed record DebtBreakdownResponse(
     DebtBucketsResponse Overdue,
     IReadOnlyList<DebtRoomResponse> TopRooms
 );
+
+public sealed record SearchRevenueRequest(
+    IReadOnlyList<Guid>? PropertyIds = null,
+    DateOnly? From = null,
+    DateOnly? To = null,
+    string? Kind = null,
+    string? Method = null,
+    DateTimeOffset? GeneratedAt = null,
+    int Page = 1,
+    int PageSize = 20
+);
+
+public sealed record SearchFinancialDebtRequest(
+    IReadOnlyList<Guid>? PropertyIds = null,
+    Guid? ContractId = null,
+    Guid? RoomId = null,
+    string? RoomCode = null,
+    bool? OverdueOnly = null,
+    string? Bucket = null,
+    string? Recipient = null,
+    DateOnly? DueFrom = null,
+    DateOnly? DueTo = null,
+    long? MinOutstanding = null,
+    long? MaxOutstanding = null,
+    DateTimeOffset? GeneratedAt = null,
+    int Page = 1,
+    int PageSize = 20
+);
+
+public sealed record SearchHeldDepositsRequest(
+    IReadOnlyList<Guid>? PropertyIds = null,
+    Guid? ContractId = null,
+    Guid? RoomId = null,
+    DateTimeOffset? GeneratedAt = null,
+    int Page = 1,
+    int PageSize = 20
+);
+
+/// <summary>A drilldown page; <c>OutOfDate</c> is true when its records changed after the requested <c>generatedAt</c>.</summary>
+public sealed record FinancialPageResponse<T>(
+    DateTimeOffset GeneratedAt,
+    IReadOnlyList<Guid> PropertyIds,
+    IReadOnlyList<T> Items,
+    int TotalCount,
+    int Page,
+    int PageSize,
+    bool OutOfDate
+);
+
+public sealed record RevenueRowResponse(
+    string Kind,
+    Guid Id,
+    Guid PropertyId,
+    string PropertyCode,
+    DateOnly Date,
+    string Code,
+    string? Method,
+    string? Reference,
+    string? Counterparty,
+    string? RoomCode,
+    long Amount
+);
+
+public sealed record FinancialDebtRowResponse(
+    Guid InvoiceId,
+    string Code,
+    Guid PropertyId,
+    string PropertyCode,
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    string? RecipientName,
+    string Month,
+    DateOnly DueDate,
+    long Total,
+    long Paid,
+    long Outstanding,
+    string SettlementStatus,
+    bool Overdue,
+    int OverdueDays
+);
+
+public sealed record DepositRowResponse(
+    Guid Id,
+    Guid PropertyId,
+    string PropertyCode,
+    Guid ContractId,
+    string ContractCode,
+    string ContractStatus,
+    Guid RoomId,
+    string RoomCode,
+    DateOnly CollectedOn,
+    string Method,
+    long Amount,
+    string Status
+);

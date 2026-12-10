@@ -55,6 +55,9 @@ public sealed class RateLimitCoverageTests
                     $"POST /api/v1/reports/financial/summary => {RateLimitPolicies.ReportRead}",
                     $"POST /api/v1/reports/financial/revenue-series => {RateLimitPolicies.ReportRead}",
                     $"POST /api/v1/reports/financial/debt-breakdown => {RateLimitPolicies.ReportRead}",
+                    $"POST /api/v1/reports/financial/revenue/search => {RateLimitPolicies.ReportRead}",
+                    $"POST /api/v1/reports/financial/debt/search => {RateLimitPolicies.ReportRead}",
+                    $"POST /api/v1/reports/financial/deposits/search => {RateLimitPolicies.ReportRead}",
                 ],
                 ignoreOrder: true
             );

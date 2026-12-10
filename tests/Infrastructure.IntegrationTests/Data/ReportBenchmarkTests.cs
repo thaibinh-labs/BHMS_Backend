@@ -8,6 +8,9 @@ using BHMS_Backend.Application.Reports.Financial;
 using BHMS_Backend.Application.Reports.Financial.Queries.GetDebtBreakdown;
 using BHMS_Backend.Application.Reports.Financial.Queries.GetFinancialSummary;
 using BHMS_Backend.Application.Reports.Financial.Queries.GetRevenueSeries;
+using BHMS_Backend.Application.Reports.Financial.Queries.SearchDeposits;
+using BHMS_Backend.Application.Reports.Financial.Queries.SearchFinancialDebt;
+using BHMS_Backend.Application.Reports.Financial.Queries.SearchRevenue;
 using BHMS_Backend.Application.Reports.Operational;
 using BHMS_Backend.Application.Reports.Operational.Queries.GetOperationalSummary;
 using BHMS_Backend.Domain.Common;
@@ -424,6 +427,7 @@ public partial class DatabaseConnectivityTests
             await summary.Handle(new(null, from, today, true), CancellationToken.None)
         ).Value;
         await AssertFinancialSummaryAsync(connection, from, today, all);
+        await AssertDrilldownBudgetsAsync(connection, propertyIds.Take(1).ToArray(), from, today);
         if (samples == 0)
         {
             return;
@@ -510,6 +514,69 @@ public partial class DatabaseConnectivityTests
     }
 
     // The read-only statement that opens the snapshot is setup, not a report query.
+    /// <summary>A drilldown page is its rows plus one count; a scoped caller needs nothing else.</summary>
+    private static async Task AssertDrilldownBudgetsAsync(
+        string connection,
+        Guid[] propertyIds,
+        DateOnly from,
+        DateOnly to
+    )
+    {
+        var budget = new QueryBudget();
+        await using var context = budget.CreateContext(connection);
+        var access = new CurrentAccess();
+        access.SetScope(new PropertyScope(false, propertyIds.ToHashSet()));
+        var revenue = new SearchRevenueQueryHandler(context, access, TimeProvider.System);
+        var debt = new SearchFinancialDebtQueryHandler(context, access, TimeProvider.System);
+        var deposits = new SearchDepositsQueryHandler(context, access, TimeProvider.System);
+        var runs = new (string Name, Func<Task<bool>> Run)[]
+        {
+            (
+                "revenue",
+                async () =>
+                    (
+                        await revenue.Handle(
+                            new(from, to) { PageSize = 100 },
+                            CancellationToken.None
+                        )
+                    ).IsSuccess
+            ),
+            (
+                "unallocated",
+                async () =>
+                    (
+                        await revenue.Handle(
+                            new(Kind: RevenueKinds.Unallocated) { PageSize = 100 },
+                            CancellationToken.None
+                        )
+                    ).IsSuccess
+            ),
+            (
+                "debt",
+                async () =>
+                    (
+                        await debt.Handle(
+                            new(Bucket: DebtBucketNames.Days8To30) { PageSize = 100 },
+                            CancellationToken.None
+                        )
+                    ).IsSuccess
+            ),
+            (
+                "deposits",
+                async () =>
+                    (
+                        await deposits.Handle(new() { PageSize = 100 }, CancellationToken.None)
+                    ).IsSuccess
+            ),
+        };
+        foreach (var (name, run) in runs)
+        {
+            budget.Reset();
+            (await run()).ShouldBeTrue(name);
+            DataQueries(budget).ShouldBeLessThanOrEqualTo(2, $"{name} drilldown query budget");
+        }
+    }
+
     private static int DataQueries(QueryBudget budget) =>
         budget.Sql.Count(sql => sql != "SET TRANSACTION READ ONLY");
 

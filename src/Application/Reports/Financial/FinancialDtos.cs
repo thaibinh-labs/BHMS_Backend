@@ -129,3 +129,72 @@ internal static class FinancialSum
         );
     }
 }
+
+public static class RevenueKinds
+{
+    public const string Collected = "collected";
+    public const string Refunded = "refunded";
+    public const string Invoiced = "invoiced";
+    public const string Unallocated = "unallocated";
+
+    public static IReadOnlyList<string> All { get; } = [Collected, Refunded, Invoiced, Unallocated];
+}
+
+public static class DebtBucketNames
+{
+    public const string Days1To7 = "days_1_7";
+    public const string Days8To30 = "days_8_30";
+    public const string Over30Days = "over_30";
+
+    public static IReadOnlyList<string> All { get; } = [Days1To7, Days8To30, Over30Days];
+}
+
+/// <summary>One money record behind a revenue figure: a Payment, a refund, an Invoice or an unallocated Payment.</summary>
+public sealed record RevenueRowDto(
+    string Kind,
+    Guid Id,
+    Guid PropertyId,
+    string PropertyCode,
+    DateOnly Date,
+    string Code,
+    string? Method,
+    string? Reference,
+    string? Counterparty,
+    string? RoomCode,
+    long Amount
+);
+
+public sealed record FinancialDebtRowDto(
+    Guid InvoiceId,
+    string Code,
+    Guid PropertyId,
+    string PropertyCode,
+    Guid ContractId,
+    string ContractCode,
+    Guid RoomId,
+    string RoomCode,
+    string? RecipientName,
+    string Month,
+    DateOnly DueDate,
+    long Total,
+    long Paid,
+    long Outstanding,
+    string SettlementStatus,
+    bool Overdue,
+    int OverdueDays
+);
+
+public sealed record DepositRowDto(
+    Guid Id,
+    Guid PropertyId,
+    string PropertyCode,
+    Guid ContractId,
+    string ContractCode,
+    string ContractStatus,
+    Guid RoomId,
+    string RoomCode,
+    DateOnly CollectedOn,
+    string Method,
+    long Amount,
+    string Status
+);

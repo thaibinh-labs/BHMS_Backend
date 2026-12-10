@@ -517,4 +517,302 @@ public sealed class FinancialReportTests : TestBase
             denied.StatusCode.ShouldBe(HttpStatusCode.Forbidden, route);
         }
     }
+
+    private const string RevenueSearch = "/api/v1/reports/financial/revenue/search";
+    private const string DebtSearch = "/api/v1/reports/financial/debt/search";
+    private const string DepositSearch = "/api/v1/reports/financial/deposits/search";
+
+    /// <summary>Reads every page of a drilldown, two rows at a time, and returns the rows.</summary>
+    private static async Task<(List<JsonElement> Rows, int Total, bool OutOfDate)> AllPagesAsync(
+        string token,
+        string route,
+        Func<int, object> body
+    )
+    {
+        var rows = new List<JsonElement>();
+        var total = 0;
+        var outOfDate = false;
+        for (var page = 1; ; page++)
+        {
+            using var json = await PostAsync(token, route, body(page));
+            total = json.RootElement.GetProperty("totalCount").GetInt32();
+            outOfDate |= json.RootElement.GetProperty("outOfDate").GetBoolean();
+            var items = json
+                .RootElement.GetProperty("items")
+                .EnumerateArray()
+                .Select(i => i.Clone())
+                .ToList();
+            rows.AddRange(items);
+            if (items.Count == 0 || rows.Count >= total)
+            {
+                return (rows, total, outOfDate);
+            }
+        }
+    }
+
+    [Test]
+    public async Task DrilldownPagesShouldAddUpToTheSummaryFigures()
+    {
+        var setup = await ArrangeAsync("FIN-DRILL");
+        var invoice = await InvoiceAsync(
+            setup,
+            "R101",
+            900_000,
+            Today.AddDays(-10),
+            new(2026, 9, 3)
+        );
+        await InvoiceAsync(setup, "R102", 400_000, Today.AddDays(-2), new(2026, 9, 4));
+        await InvoiceAsync(setup, "R103", 100_000, Today.AddDays(6));
+        var allocatedAt = DateTimeOffset.UtcNow;
+        await AddPaymentAsync(
+            setup,
+            700_000,
+            new(2026, 9, 2),
+            change: payment =>
+            {
+                payment.Allocate(invoice.InvoiceId, 300_000, allocatedAt);
+                Refund(payment, 100_000, new(2026, 9, 9));
+            }
+        );
+        await AddPaymentAsync(setup, 250_000, new(2026, 9, 12), PaymentMethod.BankTransfer);
+        await AddPaymentAsync(setup, 80_000, new(2026, 9, 14));
+        var owner = await HierarchyTestSupport.TokenAsync(setup.Owner);
+        var scoped = new[] { setup.Property.Id };
+
+        using var summary = await PostAsync(owner, Summary, Period(propertyIds: scoped));
+        var generatedAt = summary.RootElement.GetProperty("generatedAt").GetString();
+        object Body(int page, string? kind = null) =>
+            new
+            {
+                propertyIds = scoped,
+                from = s_from,
+                to = s_to,
+                kind,
+                generatedAt,
+                page,
+                pageSize = 2,
+            };
+
+        var collected = await AllPagesAsync(owner, RevenueSearch, page => Body(page));
+        collected
+            .Rows.Where(row => row.GetProperty("kind").GetString() == "collected")
+            .Sum(row => row.GetProperty("amount").GetInt64())
+            .ShouldBe(Long(Totals(summary), "revenue", "gross"));
+        collected
+            .Rows.Where(row => row.GetProperty("kind").GetString() == "refunded")
+            .Sum(row => row.GetProperty("amount").GetInt64())
+            .ShouldBe(Long(Totals(summary), "revenue", "refunded"));
+        collected
+            .Rows.Select(row => row.GetProperty("id").GetGuid())
+            .Distinct()
+            .Count()
+            .ShouldBe(collected.Total);
+        collected.OutOfDate.ShouldBeFalse();
+
+        var invoiced = await AllPagesAsync(owner, RevenueSearch, page => Body(page, "invoiced"));
+        invoiced
+            .Rows.Sum(row => row.GetProperty("amount").GetInt64())
+            .ShouldBe(Long(Totals(summary), "invoiced"));
+
+        var unallocated = await AllPagesAsync(
+            owner,
+            RevenueSearch,
+            page => Body(page, "unallocated")
+        );
+        unallocated.Total.ShouldBe((int)Long(Totals(summary), "unallocated", "paymentCount"));
+        unallocated
+            .Rows.Sum(row => row.GetProperty("amount").GetInt64())
+            .ShouldBe(Long(Totals(summary), "unallocated", "amount"));
+
+        var debt = await AllPagesAsync(
+            owner,
+            DebtSearch,
+            page => new
+            {
+                propertyIds = scoped,
+                generatedAt,
+                page,
+                pageSize = 2,
+            }
+        );
+        debt.Rows.Sum(row => row.GetProperty("outstanding").GetInt64())
+            .ShouldBe(Long(Totals(summary), "debt", "outstanding"));
+        debt.Rows.Where(row => row.GetProperty("overdue").GetBoolean())
+            .Sum(row => row.GetProperty("outstanding").GetInt64())
+            .ShouldBe(Long(Totals(summary), "debt", "overdue"));
+        debt.Rows.Select(row => row.GetProperty("dueDate").GetString())
+            .ShouldBe(debt.Rows.Select(row => row.GetProperty("dueDate").GetString()).Order());
+
+        var deposits = await AllPagesAsync(
+            owner,
+            DepositSearch,
+            page => new
+            {
+                propertyIds = scoped,
+                generatedAt,
+                page,
+                pageSize = 2,
+            }
+        );
+        deposits.Total.ShouldBe((int)Long(Totals(summary), "deposits", "heldCount"));
+        deposits
+            .Rows.Sum(row => row.GetProperty("amount").GetInt64())
+            .ShouldBe(Long(Totals(summary), "deposits", "heldTotal"));
+    }
+
+    [Test]
+    public async Task DebtDrilldownShouldFilterOneBucketAndOneRoomLikeTheBreakdown()
+    {
+        var setup = await ArrangeAsync("FIN-BKT");
+        await InvoiceAsync(setup, "R101", 300_000, Today.AddDays(-7));
+        await InvoiceAsync(setup, "R102", 500_000, Today.AddDays(-8));
+        await InvoiceAsync(setup, "R103", 200_000, Today.AddDays(-30));
+        await InvoiceAsync(setup, "R104", 100_000, Today.AddDays(-31));
+        var owner = await HierarchyTestSupport.TokenAsync(setup.Owner);
+        using var breakdown = await PostAsync(owner, Breakdown, new { });
+
+        foreach (
+            var (bucket, name) in new[]
+            {
+                ("days_1_7", "days1To7"),
+                ("days_8_30", "days8To30"),
+                ("over_30", "over30Days"),
+            }
+        )
+        {
+            var rows = await AllPagesAsync(
+                owner,
+                DebtSearch,
+                page => new
+                {
+                    bucket,
+                    page,
+                    pageSize = 2,
+                }
+            );
+            rows.Rows.Sum(row => row.GetProperty("outstanding").GetInt64())
+                .ShouldBe(Long(breakdown.RootElement, "overdue", name));
+        }
+
+        var top = breakdown.RootElement.GetProperty("topRooms")[0];
+        var room = await AllPagesAsync(
+            owner,
+            DebtSearch,
+            page => new
+            {
+                roomId = top.GetProperty("roomId").GetGuid(),
+                page,
+                pageSize = 2,
+            }
+        );
+        room.Rows.Sum(row => row.GetProperty("outstanding").GetInt64())
+            .ShouldBe(top.GetProperty("outstanding").GetInt64());
+    }
+
+    [Test]
+    public async Task DrilldownsShouldStayInScopeAllowTheCashierAndFlagChangedData()
+    {
+        var own = await ArrangeAsync("FIN-DS-A");
+        var other = await ArrangeAsync("FIN-DS-B", own.Owner);
+        await AddPaymentAsync(own, 300_000, new(2026, 9, 5));
+        await AddPaymentAsync(other, 9_000_000, new(2026, 9, 5));
+        await InvoiceAsync(other, "R101", 777_000, Today.AddDays(-3));
+
+        foreach (var token in new[] { own.Manager, own.Cashier })
+        {
+            using var revenue = await PostAsync(
+                token,
+                RevenueSearch,
+                new { from = s_from, to = s_to }
+            );
+            using var outside = await PostAsync(
+                token,
+                DebtSearch,
+                new { propertyIds = new[] { other.Property.Id } }
+            );
+            using var deposits = await PostAsync(token, DepositSearch, new { });
+
+            revenue.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(1);
+            revenue
+                .RootElement.GetProperty("items")[0]
+                .GetProperty("amount")
+                .GetInt64()
+                .ShouldBe(300_000);
+            outside.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+            deposits
+                .RootElement.GetProperty("items")
+                .EnumerateArray()
+                .All(row => row.GetProperty("propertyId").GetGuid() == own.Property.Id)
+                .ShouldBeTrue();
+        }
+
+        var owner = await HierarchyTestSupport.TokenAsync(own.Owner);
+        var before = DateTimeOffset.UtcNow.AddMinutes(-5);
+        using var stale = await PostAsync(
+            owner,
+            RevenueSearch,
+            new
+            {
+                from = s_from,
+                to = s_to,
+                generatedAt = before,
+            }
+        );
+        stale.RootElement.GetProperty("outOfDate").GetBoolean().ShouldBeTrue();
+        using var fresh = await PostAsync(
+            owner,
+            RevenueSearch,
+            new
+            {
+                from = s_from,
+                to = s_to,
+                generatedAt = DateTimeOffset.UtcNow.AddMinutes(5),
+            }
+        );
+        fresh.RootElement.GetProperty("outOfDate").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task DrilldownsShouldRejectBadFiltersAndOversizedPages()
+    {
+        var setup = await ArrangeAsync("FIN-DV");
+        var owner = await HierarchyTestSupport.TokenAsync(setup.Owner);
+
+        foreach (
+            var (route, body) in new (string, object)[]
+            {
+                (
+                    RevenueSearch,
+                    new
+                    {
+                        kind = "bogus",
+                        from = s_from,
+                        to = s_to,
+                    }
+                ),
+                (RevenueSearch, new { from = s_from }),
+                (
+                    RevenueSearch,
+                    new
+                    {
+                        from = s_from,
+                        to = s_to,
+                        pageSize = 101,
+                    }
+                ),
+                (DebtSearch, new { bucket = "bogus" }),
+                (DebtSearch, new { pageSize = 101 }),
+                (DepositSearch, new { pageSize = 0 }),
+            }
+        )
+        {
+            using var response = await HierarchyTestSupport.SendAsync(
+                owner,
+                HttpMethod.Post,
+                route,
+                body
+            );
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
+    }
 }

@@ -1,4 +1,5 @@
 using AutoMapper;
+using BHMS_Backend.Application.Reports.Common;
 using BHMS_Backend.Application.Reports.Financial;
 using BHMS_Backend.Web.Contracts;
 
@@ -24,5 +25,14 @@ public sealed class FinancialReportMappingProfile : Profile
         CreateMap<DebtBucketsDto, DebtBucketsResponse>();
         CreateMap<DebtRoomDto, DebtRoomResponse>();
         CreateMap<DebtBreakdownDto, DebtBreakdownResponse>();
+        CreateMap<RevenueRowDto, RevenueRowResponse>();
+        CreateMap<FinancialDebtRowDto, FinancialDebtRowResponse>();
+        CreateMap<DepositRowDto, DepositRowResponse>();
+        CreateMap<ReportPage<RevenueRowDto>, FinancialPageResponse<RevenueRowResponse>>();
+        CreateMap<
+            ReportPage<FinancialDebtRowDto>,
+            FinancialPageResponse<FinancialDebtRowResponse>
+        >();
+        CreateMap<ReportPage<DepositRowDto>, FinancialPageResponse<DepositRowResponse>>();
     }
 }

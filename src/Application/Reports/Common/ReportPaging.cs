@@ -25,7 +25,8 @@ public sealed record ReportPage<T>(
     IReadOnlyList<T> Items,
     int TotalCount,
     int Page,
-    int PageSize
+    int PageSize,
+    bool OutOfDate = false
 );
 
 public abstract record ReportPagedQuery<TItem>

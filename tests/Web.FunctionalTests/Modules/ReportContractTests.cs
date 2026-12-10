@@ -26,6 +26,9 @@ public sealed class ReportContractTests
                 "/api/v1/reports/financial/summary",
                 "/api/v1/reports/financial/revenue-series",
                 "/api/v1/reports/financial/debt-breakdown",
+                "/api/v1/reports/financial/revenue/search",
+                "/api/v1/reports/financial/debt/search",
+                "/api/v1/reports/financial/deposits/search",
             ],
             ignoreOrder: true
         );

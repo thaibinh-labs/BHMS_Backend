@@ -12,6 +12,9 @@ public interface IDebtCriteria
 {
     Guid? ContractId { get; }
 
+    /// <summary>An exact Room; the single-Property routes do not filter by it.</summary>
+    Guid? RoomId => null;
+
     string? RoomCode { get; }
     bool? OverdueOnly { get; }
     string? Recipient { get; }
@@ -84,6 +87,10 @@ internal static class DebtFilter
         if (filter.ContractId is { } contractId)
         {
             invoices = invoices.Where(invoice => invoice.ContractId == contractId);
+        }
+        if (filter.RoomId is { } roomId)
+        {
+            invoices = invoices.Where(invoice => invoice.RoomId == roomId);
         }
         if (filter.RoomCode?.Trim() is { Length: > 0 } roomCode)
         {

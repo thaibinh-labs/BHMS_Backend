@@ -2,6 +2,9 @@ using AutoMapper;
 using BHMS_Backend.Application.Reports.Financial.Queries.GetDebtBreakdown;
 using BHMS_Backend.Application.Reports.Financial.Queries.GetFinancialSummary;
 using BHMS_Backend.Application.Reports.Financial.Queries.GetRevenueSeries;
+using BHMS_Backend.Application.Reports.Financial.Queries.SearchDeposits;
+using BHMS_Backend.Application.Reports.Financial.Queries.SearchFinancialDebt;
+using BHMS_Backend.Application.Reports.Financial.Queries.SearchRevenue;
 using BHMS_Backend.Web.Contracts;
 using BHMS_Backend.Web.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +30,18 @@ public sealed class FinancialReports : IEndpointGroup
         groupBuilder
             .MapPost(GetDebtBreakdown, "/debt-breakdown")
             .Produces<DebtBreakdownResponse>(StatusCodes.Status200OK)
+            .WithRateLimit(RateLimitPolicies.ReportRead);
+        groupBuilder
+            .MapPost(SearchFinancialRevenue, "/revenue/search")
+            .Produces<FinancialPageResponse<RevenueRowResponse>>(StatusCodes.Status200OK)
+            .WithRateLimit(RateLimitPolicies.ReportRead);
+        groupBuilder
+            .MapPost(SearchFinancialDebt, "/debt/search")
+            .Produces<FinancialPageResponse<FinancialDebtRowResponse>>(StatusCodes.Status200OK)
+            .WithRateLimit(RateLimitPolicies.ReportRead);
+        groupBuilder
+            .MapPost(SearchHeldDeposits, "/deposits/search")
+            .Produces<FinancialPageResponse<DepositRowResponse>>(StatusCodes.Status200OK)
             .WithRateLimit(RateLimitPolicies.ReportRead);
     }
 
@@ -93,5 +108,100 @@ public sealed class FinancialReports : IEndpointGroup
         return result.IsFailure
             ? result.Error.ToHttpResult()
             : TypedResults.Ok(mapper.Map<DebtBreakdownResponse>(result.Value));
+    }
+
+    [EndpointSummary("Search revenue records")]
+    [EndpointDescription(
+        "The records behind the revenue figures, newest first: collected Payments and refunds by default, or one kind: collected, refunded, invoiced (issued Invoices) or unallocated (Payments with money left). from and to are required except for unallocated, which is a current snapshot. method keeps one payment method. Pass the generatedAt of the summary being explained to learn through outOfDate whether its records changed since. Payer and recipient names are returned only where the caller may read them. Requires report.financial.read; pageSize is at most 100."
+    )]
+    public static async Task<IResult> SearchFinancialRevenue(
+        [FromBody] SearchRevenueRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new SearchRevenueQuery(
+                request.From,
+                request.To,
+                request.Kind,
+                request.Method,
+                request.GeneratedAt
+            )
+            {
+                PropertyIds = request.PropertyIds,
+                Page = request.Page,
+                PageSize = request.PageSize,
+            },
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<FinancialPageResponse<RevenueRowResponse>>(result.Value));
+    }
+
+    [EndpointSummary("Search outstanding Debt")]
+    [EndpointDescription(
+        "The issued Invoices that still owe money across the selected Properties, oldest due date first. Filters combine with AND: the ones of the Property Debt list, plus roomId and bucket (days_1_7, days_8_30, over_30) to explain one row of the Debt breakdown. Requires report.financial.read; pageSize is at most 100."
+    )]
+    public static async Task<IResult> SearchFinancialDebt(
+        [FromBody] SearchFinancialDebtRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new SearchFinancialDebtQuery(
+                request.ContractId,
+                request.RoomId,
+                request.RoomCode,
+                request.OverdueOnly,
+                request.Bucket,
+                request.Recipient,
+                request.DueFrom,
+                request.DueTo,
+                request.MinOutstanding,
+                request.MaxOutstanding,
+                request.GeneratedAt
+            )
+            {
+                PropertyIds = request.PropertyIds,
+                Page = request.Page,
+                PageSize = request.PageSize,
+            },
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(
+                mapper.Map<FinancialPageResponse<FinancialDebtRowResponse>>(result.Value)
+            );
+    }
+
+    [EndpointSummary("Search held Deposits")]
+    [EndpointDescription(
+        "The held Deposits behind the Deposit figure, ended Contracts included, newest collection first. Requires report.financial.read; pageSize is at most 100."
+    )]
+    public static async Task<IResult> SearchHeldDeposits(
+        [FromBody] SearchHeldDepositsRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new SearchDepositsQuery(request.ContractId, request.RoomId, request.GeneratedAt)
+            {
+                PropertyIds = request.PropertyIds,
+                Page = request.Page,
+                PageSize = request.PageSize,
+            },
+            cancellationToken
+        );
+        return result.IsFailure
+            ? result.Error.ToHttpResult()
+            : TypedResults.Ok(mapper.Map<FinancialPageResponse<DepositRowResponse>>(result.Value));
     }
 }

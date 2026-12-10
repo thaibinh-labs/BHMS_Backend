@@ -9,7 +9,7 @@
 | Last reviewed | 2026-12-10 (operational and financial reports implemented; unit, PostgreSQL and web tests run for this contract) |
 
 Covers the operational reports (a summary and three drilldown lists) and the financial reports
-(a summary, a monthly series and a Debt breakdown). Errors follow the [Problem Details contract](../api-error-contract.md);
+(a summary, a monthly series, a Debt breakdown and drilldown lists). Errors follow the [Problem Details contract](../api-error-contract.md);
 paging follows [pagination](../pagination.md). Every report is read-only, derives its figures on
 each request and sends `Cache-Control: no-store`.
 
@@ -156,3 +156,38 @@ counted and a month without data is 0.
 - `401` without a session; `403` without `report.financial.read`; `429` over the rate limit.
 - Data queries per request: summary at most 5, revenue series 1, Debt breakdown at most 2, not
   counting the statement that opens the read-only snapshot.
+
+### Financial drilldown lists
+
+`POST /api/v1/reports/financial/revenue/search`, `/debt/search` and `/deposits/search` list the
+records behind a figure. They share the report rules: `propertyIds` is intersected with the caller's
+scope before any filter, count or paging; `page` starts at 1 and `pageSize` is at most 100; rows are
+sorted stably with the record id as the last key, so pages never overlap. Each page is read in one
+snapshot and returns `{ generatedAt, propertyIds, items[], totalCount, page, pageSize, outOfDate }`.
+`generatedAt` in the body is optional: send the one of the summary being explained and `outOfDate`
+is `true` when any of those records changed after it (a change that moved a record out of the filter
+counts too), so the client can offer a refresh; the list itself always shows current data. A page
+costs two data queries, rows and count.
+
+| Route | Body | Rows |
+| --- | --- | --- |
+| `/revenue/search` | `propertyIds`, `from`, `to`, `kind`, `method`, `generatedAt`, paging | `kind` (`collected`, `refunded`, `invoiced`, `unallocated`), `id`, `propertyId`, `propertyCode`, `date`, `code`, `method`, `reference`, `counterparty`, `roomCode`, `amount` |
+| `/debt/search` | `propertyIds`, `contractId`, `roomId`, `roomCode`, `overdueOnly`, `bucket`, `recipient`, `dueFrom`, `dueTo`, `minOutstanding`, `maxOutstanding`, `generatedAt`, paging | `invoiceId`, `code`, Property, Contract and Room, `recipientName`, `month`, `dueDate`, `total`, `paid`, `outstanding`, `settlementStatus`, `overdue`, `overdueDays` |
+| `/deposits/search` | `propertyIds`, `contractId`, `roomId`, `generatedAt`, paging | `id`, Property, Contract (`contractStatus`), Room, `collectedOn`, `method`, `amount`, `status` |
+
+- `/revenue/search` without `kind` lists collected Payments and refunds, newest first; `from` and
+  `to` are then required, as for `invoiced`, `collected` and `refunded`. `unallocated` is a current
+  snapshot, ignores the period, and lists each Payment's remaining amount. `method` keeps one payment
+  method and cannot be combined with `invoiced`. For the same filters, the sum of `amount` over all
+  pages equals the summary's gross, refunded, invoiced or unallocated figure.
+- `counterparty` is the primary contract holder of a Payment, or the recipient of an Invoice, and is
+  `null` where the caller lacks `tenant.read` (Payments) or `invoice.read` (Invoices) at that
+  Property. `recipientName` of the Debt list follows `invoice.read` the same way.
+- `/debt/search` lists issued Invoices with `outstanding > 0`, oldest due date first. `bucket`
+  (`days_1_7`, `days_8_30`, `over_30`) keeps the overdue Invoices of that bucket, and `roomId` one
+  Room, so the lists explain the Debt breakdown. Unfiltered, the sum of `outstanding` equals
+  `debt.outstanding`, and of the rows with `overdue` equals `debt.overdue`.
+- `/deposits/search` lists Deposits with status `held`, ended Contracts included, newest collection
+  first; the sum of `amount` equals `deposits.heldTotal`.
+- Errors: `400 validation_failed` for an unknown `kind`, `method` or `bucket`, a missing `from` or
+  `to` where required, a page size above 100, or a non-positive page; `401`, `403` and `429` as above.
