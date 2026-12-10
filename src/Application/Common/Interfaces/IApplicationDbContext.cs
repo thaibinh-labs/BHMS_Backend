@@ -1,7 +1,9 @@
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Invoices;
 using BHMS_Backend.Domain.Occupancies;
+using BHMS_Backend.Domain.Payments;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 
@@ -52,6 +54,18 @@ public interface IApplicationDbContext
     DbSet<FinalizedCharge> FinalizedCharges { get; }
 
     DbSet<ContractChargeFinalization> ContractChargeFinalizations { get; }
+
+    DbSet<Invoice> Invoices { get; }
+
+    DbSet<InvoiceLine> InvoiceLines { get; }
+
+    DbSet<InvoiceAdjustment> InvoiceAdjustments { get; }
+
+    DbSet<Payment> Payments { get; }
+
+    DbSet<PaymentRefund> PaymentRefunds { get; }
+
+    DbSet<PaymentAllocation> PaymentAllocations { get; }
 
     /// <summary>Makes the next save compare against the version the client sent.</summary>
     void SetOriginalVersion<TEntity>(TEntity entity, uint version)

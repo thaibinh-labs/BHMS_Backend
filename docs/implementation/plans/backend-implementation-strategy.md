@@ -22,7 +22,7 @@ template assessment and earlier proposals. Follow approved Specifications, DEC-0
 | 3: Tenant/Occupancy | Checkpoints 3.1 to 3.5 are on `main`; 3.6 to 3.8 were built inside Stage 4 | Maintain; see the [Stage 3 plan](stage-3-implementation-plan.md) |
 | 4: Contract/Deposit | Slices A to G are on `main`, backend and frontend | Maintain; Debt part of AC-MG03-006 waits for Stage 6; see the [Stage 4 plan](stage-4-implementation-plan.md) |
 | 5: Meter/Service | Checkpoints 5.1 to 5.3 are on `main`, backend and frontend | Maintain; see the [Stage 5 plan](stage-5-implementation-plan.md) |
-| 6: Invoice/Payment/Debt | Future backend implementation | Use accepted MG-05 financial invariants and state machines |
+| 6: Invoice/Payment/Debt | Authorized by DEC-095; not started | Follow the [Stage 6 plan](stage-6-implementation-plan.md) |
 | 7: remaining MG-06 / MG-07 | Account/access/audit slices already exist; remaining scope must be assessed against specifications | Do not treat all reporting or all MG-06 requirements as delivered |
 | 8: release hardening | Separate future acceptance | Establish deployment, security, recovery, integration, and release evidence |
 

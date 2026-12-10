@@ -51,6 +51,19 @@ public static class AuditAction
     public const string PublishPolicyVersion = "service.version_publish";
     public const string CancelPolicyVersion = "service.version_cancel";
 
+    public const string GenerateInvoiceDrafts = "invoice.drafts_generate";
+    public const string SaveInvoiceDraft = "invoice.draft_save";
+    public const string IssueInvoice = "invoice.issue";
+    public const string CancelInvoiceDraft = "invoice.draft_cancel";
+    public const string CreateSettlementInvoice = "invoice.settlement_create";
+    public const string RecordPayment = "payment.record";
+    public const string AllocatePayment = "payment.allocate";
+    public const string AdjustInvoice = "invoice.adjust";
+    public const string CancelIssuedInvoice = "invoice.cancel";
+    public const string ReversePaymentAllocation = "payment.allocation_reverse";
+    public const string VoidPayment = "payment.void";
+    public const string RefundPayment = "payment.refund";
+
     public const string ReplaceUserAccess = "access.user.replace";
 
     public const string CreateUser = "identity.user.create";

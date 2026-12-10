@@ -10,6 +10,8 @@ using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Contracts.Auditing;
+using BHMS_Backend.Application.Invoices.Auditing;
+using BHMS_Backend.Application.Payments.Auditing;
 using BHMS_Backend.Application.Properties.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Buildings.Auditing;
 using BHMS_Backend.Application.Properties.Hierarchy.Floors.Auditing;
@@ -127,7 +129,9 @@ public sealed class AuditVisibilityTests
                     "Building",
                     "Contract",
                     "Floor",
+                    "Invoice",
                     "Meter",
+                    "Payment",
                     "Property",
                     "Room",
                     "Service",
@@ -455,6 +459,8 @@ public sealed class AuditVisibilityTests
                 new MeterAuditDefinitions(),
                 new BillingPeriodAuditDefinitions(),
                 new ServiceAuditDefinitions(),
+                new InvoiceAuditDefinitions(),
+                new PaymentAuditDefinitions(),
                 new UserAuditDefinitions(),
                 new AccessAuditDefinitions(),
             ],

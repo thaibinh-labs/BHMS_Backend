@@ -689,5 +689,131 @@ namespace BHMS_Backend.Application.Audit.Messages {
                 return ResourceManager.GetString("FinalizeContractCharges", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Generate invoice drafts.
+        /// </summary>
+        internal static string GenerateInvoiceDrafts {
+            get {
+                return ResourceManager.GetString("GenerateInvoiceDrafts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save invoice draft.
+        /// </summary>
+        internal static string SaveInvoiceDraft {
+            get {
+                return ResourceManager.GetString("SaveInvoiceDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Issue invoice.
+        /// </summary>
+        internal static string IssueInvoice {
+            get {
+                return ResourceManager.GetString("IssueInvoice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel invoice draft.
+        /// </summary>
+        internal static string CancelInvoiceDraft {
+            get {
+                return ResourceManager.GetString("CancelInvoiceDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invoice.
+        /// </summary>
+        internal static string ResourceInvoice {
+            get {
+                return ResourceManager.GetString("ResourceInvoice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record payment.
+        /// </summary>
+        internal static string RecordPayment {
+            get {
+                return ResourceManager.GetString("RecordPayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allocate payment.
+        /// </summary>
+        internal static string AllocatePayment {
+            get {
+                return ResourceManager.GetString("AllocatePayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Payment.
+        /// </summary>
+        internal static string ResourcePayment {
+            get {
+                return ResourceManager.GetString("ResourcePayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Adjust invoice.
+        /// </summary>
+        internal static string AdjustInvoice {
+            get {
+                return ResourceManager.GetString("AdjustInvoice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel issued invoice.
+        /// </summary>
+        internal static string CancelIssuedInvoice {
+            get {
+                return ResourceManager.GetString("CancelIssuedInvoice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reverse payment allocation.
+        /// </summary>
+        internal static string ReversePaymentAllocation {
+            get {
+                return ResourceManager.GetString("ReversePaymentAllocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Void payment.
+        /// </summary>
+        internal static string VoidPayment {
+            get {
+                return ResourceManager.GetString("VoidPayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refund payment.
+        /// </summary>
+        internal static string RefundPayment {
+            get {
+                return ResourceManager.GetString("RefundPayment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create settlement invoice.
+        /// </summary>
+        internal static string CreateSettlementInvoice {
+            get {
+                return ResourceManager.GetString("CreateSettlementInvoice", resourceCulture);
+            }
+        }
     }
 }

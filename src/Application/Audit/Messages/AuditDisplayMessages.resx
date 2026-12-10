@@ -222,4 +222,46 @@
   <data name="FinalizeContractCharges" xml:space="preserve">
     <value>Finalize contract charges</value>
   </data>
+  <data name="GenerateInvoiceDrafts" xml:space="preserve">
+    <value>Generate invoice drafts</value>
+  </data>
+  <data name="SaveInvoiceDraft" xml:space="preserve">
+    <value>Save invoice draft</value>
+  </data>
+  <data name="IssueInvoice" xml:space="preserve">
+    <value>Issue invoice</value>
+  </data>
+  <data name="CancelInvoiceDraft" xml:space="preserve">
+    <value>Cancel invoice draft</value>
+  </data>
+  <data name="ResourceInvoice" xml:space="preserve">
+    <value>Invoice</value>
+  </data>
+  <data name="RecordPayment" xml:space="preserve">
+    <value>Record payment</value>
+  </data>
+  <data name="AllocatePayment" xml:space="preserve">
+    <value>Allocate payment</value>
+  </data>
+  <data name="ResourcePayment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="AdjustInvoice" xml:space="preserve">
+    <value>Adjust invoice</value>
+  </data>
+  <data name="CancelIssuedInvoice" xml:space="preserve">
+    <value>Cancel issued invoice</value>
+  </data>
+  <data name="ReversePaymentAllocation" xml:space="preserve">
+    <value>Reverse payment allocation</value>
+  </data>
+  <data name="VoidPayment" xml:space="preserve">
+    <value>Void payment</value>
+  </data>
+  <data name="RefundPayment" xml:space="preserve">
+    <value>Refund payment</value>
+  </data>
+  <data name="CreateSettlementInvoice" xml:space="preserve">
+    <value>Create settlement invoice</value>
+  </data>
 </root>

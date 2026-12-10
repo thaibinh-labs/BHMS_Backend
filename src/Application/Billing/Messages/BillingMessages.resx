@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -143,5 +143,86 @@
   </data>
   <data name="PriceMonthLocked" xml:space="preserve">
     <value>Charges are finalized from {0} on; a change starts after that month.</value>
+  </data>
+  <data name="InvoiceMonthTooFar" xml:space="preserve">
+    <value>An invoice can be drafted only up to the month after this one.</value>
+  </data>
+  <data name="InvoiceContractNotActive" xml:space="preserve">
+    <value>Only an active Contract can be invoiced.</value>
+  </data>
+  <data name="InvoiceNoPrimaryHolder" xml:space="preserve">
+    <value>The Contract has no primary holder to address the invoice to.</value>
+  </data>
+  <data name="InvoiceNoChargeableDays" xml:space="preserve">
+    <value>The Contract has no chargeable day in this month.</value>
+  </data>
+  <data name="InvoiceNothingToInvoice" xml:space="preserve">
+    <value>Everything up to this month is already on another invoice.</value>
+  </data>
+  <data name="InvoicePriceMissing" xml:space="preserve">
+    <value>These prepaid services have no active price for the month: {0}.</value>
+  </data>
+  <data name="InvoiceNotDraft" xml:space="preserve">
+    <value>Only a draft invoice can be changed.</value>
+  </data>
+  <data name="InvoiceTotalNegative" xml:space="preserve">
+    <value>The discounts are larger than the charges.</value>
+  </data>
+  <data name="InvoiceTotalNotPositive" xml:space="preserve">
+    <value>An invoice needs a total above zero to be issued.</value>
+  </data>
+  <data name="InvoiceDueDateInvalid" xml:space="preserve">
+    <value>The due date may not be before today.</value>
+  </data>
+  <data name="InvoiceSourceTaken" xml:space="preserve">
+    <value>An amount of this invoice is already on another invoice.</value>
+  </data>
+  <data name="InvoicePricesChanged" xml:space="preserve">
+    <value>A price changed after the draft was made. Cancel the draft and generate it again.</value>
+  </data>
+  <data name="InvoiceContractNotFound" xml:space="preserve">
+    <value>The Contract is not in this Property.</value>
+  </data>
+  <data name="PaymentDateInFuture" xml:space="preserve">
+    <value>A payment cannot be dated in the future.</value>
+  </data>
+  <data name="PaymentReferenceRequired" xml:space="preserve">
+    <value>A bank transfer needs a transaction reference.</value>
+  </data>
+  <data name="PaymentAllocationExceedsPayment" xml:space="preserve">
+    <value>The allocations are more than the payment amount.</value>
+  </data>
+  <data name="PaymentAllocationExceedsOutstanding" xml:space="preserve">
+    <value>An allocation is more than the invoice still owes.</value>
+  </data>
+  <data name="PaymentInvoiceNotAllocatable" xml:space="preserve">
+    <value>Only an issued invoice of this property can receive a payment.</value>
+  </data>
+  <data name="PaymentDuplicateInvoice" xml:space="preserve">
+    <value>An invoice appears twice in the allocations.</value>
+  </data>
+  <data name="PaymentContractNotFound" xml:space="preserve">
+    <value>The contract is not in this property.</value>
+  </data>
+  <data name="InvoiceNotIssued" xml:space="preserve">
+    <value>Only an issued invoice can be corrected.</value>
+  </data>
+  <data name="InvoiceAdjustmentTooLow" xml:space="preserve">
+    <value>An adjustment cannot take the invoice below zero or below what is already allocated to it.</value>
+  </data>
+  <data name="InvoiceCancelBlocked" xml:space="preserve">
+    <value>An issued invoice can be cancelled only when no payment is allocated to it and it has no adjustments.</value>
+  </data>
+  <data name="PaymentNotCorrectable" xml:space="preserve">
+    <value>This payment is voided or was refunded, so this correction does not apply.</value>
+  </data>
+  <data name="PaymentAllocationNotActive" xml:space="preserve">
+    <value>That allocation does not exist or was already reversed.</value>
+  </data>
+  <data name="PaymentRefundExceeds" xml:space="preserve">
+    <value>The refund is more than what is left of the payment.</value>
+  </data>
+  <data name="InvoiceContractNotEnded" xml:space="preserve">
+    <value>The settlement invoice is made for a Contract that has ended.</value>
   </data>
 </root>

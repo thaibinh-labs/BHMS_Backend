@@ -85,4 +85,90 @@ internal static class BillingTestSupport
         await ReadAsync(published, HttpStatusCode.OK);
         return serviceId;
     }
+
+    internal sealed record Issued(
+        Guid ContractId,
+        uint ContractVersion,
+        Guid InvoiceId,
+        long Total
+    );
+
+    internal static string Base(ContractFlow.Setup setup) =>
+        $"/api/v1/properties/{setup.Property.Id:D}";
+
+    internal static async Task<JsonElement> SendAsync(
+        string token,
+        HttpMethod method,
+        string route,
+        object? body,
+        HttpStatusCode expected = HttpStatusCode.OK
+    )
+    {
+        using var response = await HierarchyTestSupport.SendAsync(token, method, route, body);
+        return await ReadAsync(response, expected);
+    }
+
+    /// <summary>An active Contract on its own Room with its issued invoice of the current month.</summary>
+    internal static async Task<Issued> IssuedAsync(
+        ContractFlow.Setup setup,
+        Guid roomId,
+        string holder,
+        string roommate
+    )
+    {
+        var pending = await ContractFlow.PendingAsync(setup, roomId, holder, roommate);
+        var active = await ContractFlow.ActiveAsync(setup, pending, ContractFlow.Start);
+        using var generated = await CreateAsync(
+            setup.Manager,
+            setup.Property.Id,
+            new
+            {
+                month = ContractFlow.Today.ToString("yyyy-MM"),
+                contractIds = new[] { active.ContractId },
+            },
+            route: $"{Base(setup)}/invoices/drafts"
+        );
+        var result = (await ReadAsync(generated, HttpStatusCode.OK)).GetProperty("results")[0];
+        var invoiceId = result.GetProperty("invoiceId").GetGuid();
+        await SendAsync(
+            setup.Manager,
+            HttpMethod.Post,
+            $"{Base(setup)}/invoices/{invoiceId:D}/issue",
+            new { version = result.GetProperty("version").GetUInt32() }
+        );
+        var detail = await SendAsync(
+            setup.Manager,
+            HttpMethod.Get,
+            $"{Base(setup)}/invoices/{invoiceId:D}",
+            null
+        );
+        return new(
+            active.ContractId,
+            active.Version,
+            invoiceId,
+            detail.GetProperty("total").GetInt64()
+        );
+    }
+
+    internal static Task<HttpResponseMessage> RecordAsync(
+        string token,
+        ContractFlow.Setup setup,
+        Guid? contractId,
+        long amount,
+        params object[] allocations
+    ) =>
+        CreateAsync(
+            token,
+            setup.Property.Id,
+            new
+            {
+                contractId,
+                amount,
+                paymentDate = ContractFlow.Today,
+                method = "bank_transfer",
+                reference = "FT-001",
+                allocations,
+            },
+            route: $"{Base(setup)}/payments"
+        );
 }

@@ -6,7 +6,9 @@ using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Domain.Billing;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
+using BHMS_Backend.Domain.Invoices;
 using BHMS_Backend.Domain.Occupancies;
+using BHMS_Backend.Domain.Payments;
 using BHMS_Backend.Domain.Properties;
 using BHMS_Backend.Domain.Tenants;
 using BHMS_Backend.Infrastructure.Identity;
@@ -239,6 +241,60 @@ internal static class HierarchyTestSupport
             {
                 CheckRead();
                 return inner.ContractChargeFinalizations;
+            }
+        }
+
+        public DbSet<Invoice> Invoices
+        {
+            get
+            {
+                CheckRead();
+                return inner.Invoices;
+            }
+        }
+
+        public DbSet<InvoiceLine> InvoiceLines
+        {
+            get
+            {
+                CheckRead();
+                return inner.InvoiceLines;
+            }
+        }
+
+        public DbSet<Payment> Payments
+        {
+            get
+            {
+                CheckRead();
+                return inner.Payments;
+            }
+        }
+
+        public DbSet<PaymentAllocation> PaymentAllocations
+        {
+            get
+            {
+                CheckRead();
+                return inner.PaymentAllocations;
+            }
+        }
+
+        public DbSet<PaymentRefund> PaymentRefunds
+        {
+            get
+            {
+                CheckRead();
+                return inner.PaymentRefunds;
+            }
+        }
+
+        public DbSet<InvoiceAdjustment> InvoiceAdjustments
+        {
+            get
+            {
+                CheckRead();
+                return inner.InvoiceAdjustments;
             }
         }
 

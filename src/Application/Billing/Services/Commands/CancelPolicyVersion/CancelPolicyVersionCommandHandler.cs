@@ -2,6 +2,7 @@ using BHMS_Backend.Application.Billing.Services.Auditing;
 using BHMS_Backend.Application.Common.Auditing;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Results;
+using BHMS_Backend.Application.Invoices;
 using BHMS_Backend.Domain.Properties;
 
 namespace BHMS_Backend.Application.Billing.Services.Commands.CancelPolicyVersion;
@@ -42,7 +43,7 @@ public sealed class CancelPolicyVersionCommandHandler(
             await context.FinalizedCharges.AnyAsync(
                 charge => charge.PolicyVersionId == version.Id,
                 cancellationToken
-            )
+            ) || await InvoiceLocks.VersionIssuedAsync(context, version.Id, cancellationToken)
         )
         {
             return Result<ServiceChangedDto>.Failure(ServiceErrors.VersionUsed());
