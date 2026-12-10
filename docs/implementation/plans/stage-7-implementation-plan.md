@@ -145,7 +145,7 @@ in `src/Web/Endpoints`; contract docs in `docs/integration/reports/`.
 | `POST /api/v1/reports/operational/summary` | `report.operational.read` | `propertyIds` |
 | `POST /api/v1/reports/operational/{rooms,contracts,occupants}/search` | same | `propertyIds`, filters, `page`, `pageSize` |
 | `POST /api/v1/reports/financial/summary` | `report.financial.read` | `propertyIds`, `from`, `to` (required), `compare` |
-| `POST /api/v1/reports/financial/revenue-series` | same | `propertyIds`, `months` (1–12, default 6) |
+| `POST /api/v1/reports/financial/revenue-series` | same | `propertyIds`, `months` (1–12, default 6), `to` (default today) |
 | `POST /api/v1/reports/financial/debt-breakdown` | same | `propertyIds` |
 | `POST /api/v1/reports/financial/{revenue,debt,deposits}/search` | same | `propertyIds`, filters, `page`, `pageSize`, `generatedAt` |
 | `POST /api/v1/search` | any domain read capability | `term`, `kinds` |

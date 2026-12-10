@@ -66,7 +66,7 @@ Shared and module-specific consumer contracts.
 - [Charge API contract](integration/billing/charge-contract.md) — service usage, the calculator and the arrears charges of a period.
 - [Invoice API contract](integration/billing/invoice-contract.md) — base invoice drafts, edit, issue, cancel, search and detail.
 - [Payment and debt API contract](integration/billing/payment-contract.md) — manual payments, allocation, search, totals and derived debt.
-- [Report API contract](integration/reports/report-contract.md) — operational summary and drilldown lists.
+- [Report API contract](integration/reports/report-contract.md) — operational summary and drilldown lists, financial summary, revenue series and Debt breakdown.
 - [Authentication and current-user contract](integration/users/identity.md) — `integration/users`
 - [User account management APIs](integration/users/user-account-management.md) — `integration/users`
 

@@ -21,7 +21,7 @@ internal sealed record ReportBenchmarkScale(
 /// <summary>
 /// Fills a migrated database with a deterministic dataset through set-based SQL. Every Room has a
 /// history of ended Contracts and, for four Rooms in five, one active Contract. Each Contract has
-/// two Invoices (issued, cancelled or draft), four Payments and their allocations; an invoice may
+/// two Invoices (issued, cancelled or draft), four Payments and their allocations, a held Deposit for active and some ended Contracts and a few refunds; an invoice may
 /// be unpaid, partly paid or fully paid, and due dates run up to today.
 /// </summary>
 internal static class ReportBenchmarkSeed
@@ -115,6 +115,19 @@ internal static class ReportBenchmarkSeed
         CROSS JOIN generate_series(1, 4) p
         CROSS JOIN generate_series(1, 2) j
         WHERE j = 1 OR p = 4;
+
+        INSERT INTO "ContractDeposits" ("Id", "ContractId", "Amount", "CollectedOn", "Method", "Reference", "Status",
+            "Created", "LastModified")
+        SELECT md5('bench:deposit:' || n)::uuid, md5('bench:contract:' || n)::uuid, 3000000, start_date, 'cash', NULL,
+            'held', now(), now()
+        FROM seed_contract
+        WHERE is_active OR n % 20 = 0;
+
+        INSERT INTO "PaymentRefunds" ("Id", "PaymentId", "Amount", "RefundDate", "Method", "Reason", "CreatedAt")
+        SELECT md5('bench:refund:' || n)::uuid, md5('bench:payment:' || n || ':1')::uuid, 50000, start_date + 21, 'cash',
+            'Benchmark refund', now()
+        FROM seed_contract
+        WHERE n % 25 = 0 AND (n + 1) % 50 <> 0;
 
         ANALYZE;
         """;

@@ -23,6 +23,9 @@ public sealed class ReportContractTests
                 "/api/v1/reports/operational/rooms/search",
                 "/api/v1/reports/operational/contracts/search",
                 "/api/v1/reports/operational/occupants/search",
+                "/api/v1/reports/financial/summary",
+                "/api/v1/reports/financial/revenue-series",
+                "/api/v1/reports/financial/debt-breakdown",
             ],
             ignoreOrder: true
         );

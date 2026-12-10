@@ -11,6 +11,7 @@ namespace BHMS_Backend.Application.Payments.Queries;
 public interface IDebtCriteria
 {
     Guid? ContractId { get; }
+
     string? RoomCode { get; }
     bool? OverdueOnly { get; }
     string? Recipient { get; }
@@ -33,6 +34,8 @@ public interface IDebtFilter : IDebtCriteria
 internal sealed record DebtItem
 {
     public required Guid InvoiceId { get; init; }
+    public required Guid PropertyId { get; init; }
+    public required Guid RoomId { get; init; }
     public required string Code { get; init; }
     public required Guid ContractId { get; init; }
     public required string ContractCode { get; init; }
@@ -42,6 +45,21 @@ internal sealed record DebtItem
     public required DateOnly DueDate { get; init; }
     public required long Total { get; init; }
     public required long Paid { get; init; }
+}
+
+/// <summary>No filter beyond the Properties in scope.</summary>
+internal sealed class NoDebtCriteria : IDebtCriteria
+{
+    internal static NoDebtCriteria Instance { get; } = new();
+
+    public Guid? ContractId => null;
+    public string? RoomCode => null;
+    public bool? OverdueOnly => null;
+    public string? Recipient => null;
+    public DateOnly? DueFrom => null;
+    public DateOnly? DueTo => null;
+    public long? MinOutstanding => null;
+    public long? MaxOutstanding => null;
 }
 
 internal static class DebtFilter
@@ -94,6 +112,8 @@ internal static class DebtFilter
             .Select(balance => new DebtItem
             {
                 InvoiceId = balance.Invoice.Id,
+                PropertyId = balance.Invoice.PropertyId,
+                RoomId = balance.Invoice.RoomId,
                 Code = balance.Invoice.Code!,
                 ContractId = balance.Invoice.ContractId,
                 ContractCode = balance.Invoice.ContractCode,
