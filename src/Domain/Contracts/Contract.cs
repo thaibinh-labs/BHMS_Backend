@@ -22,6 +22,9 @@ public sealed class Contract : BaseAuditableEntity, IVersioned
     /// <summary>System-generated per Property, never edited, never reused.</summary>
     public string Code { get; private set; } = string.Empty;
 
+    /// <summary>The code in upper case, computed by the database for case-blind search.</summary>
+    public string NormalizedCode { get; private set; } = string.Empty;
+
     public int CodeSequence { get; private set; }
     public ContractStatus Status { get; private set; }
     public DateOnly StartDate { get; private set; }

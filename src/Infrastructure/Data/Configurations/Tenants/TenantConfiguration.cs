@@ -145,6 +145,14 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             .HasConstraintName("FK_TenantAttachments_Tenants_TenantId");
         builder.HasIndex(tenant => new { tenant.NormalizedFullName, tenant.Id });
         builder.HasIndex(tenant => tenant.NormalizedPhone);
+        builder
+            .HasIndex(tenant => tenant.NormalizedFullName, "IX_Tenants_NormalizedFullName_Trigram")
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
+        builder
+            .HasIndex(tenant => tenant.NormalizedPhone, "IX_Tenants_NormalizedPhone_Trigram")
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
     }
 
     private static string Quoted(IEnumerable<string> values) =>

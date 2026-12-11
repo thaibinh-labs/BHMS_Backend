@@ -66,6 +66,21 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .HasMaxLength(Contract.CodeMaxLength)
             .IsRequired();
         builder.Property(invoice => invoice.RoomCode).HasMaxLength(64).IsRequired();
+        builder
+            .Property(invoice => invoice.NormalizedCode)
+            .HasComputedColumnSql("upper(\"Code\")", stored: true);
+        builder
+            .Property(invoice => invoice.NormalizedContractCode)
+            .HasComputedColumnSql("upper(\"ContractCode\")", stored: true);
+        builder
+            .Property(invoice => invoice.NormalizedRoomCode)
+            .HasComputedColumnSql("upper(\"RoomCode\")", stored: true);
+        foreach (
+            var code in new[] { "NormalizedCode", "NormalizedContractCode", "NormalizedRoomCode" }
+        )
+        {
+            builder.HasIndex(code).HasMethod("gin").HasOperators("gin_trgm_ops");
+        }
         builder.Property(invoice => invoice.RecipientName).HasMaxLength(200).IsRequired();
         builder.Property(invoice => invoice.RecipientPhone).HasMaxLength(64);
         builder.Property(invoice => invoice.RecipientEmail).HasMaxLength(320);

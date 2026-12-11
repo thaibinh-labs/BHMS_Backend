@@ -20,6 +20,7 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("BHMS_Backend.Domain.Billing.BillingPeriod", b =>
@@ -740,6 +741,12 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<Guid?>("LastModifiedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("upper(\"Code\")", true);
+
                     b.Property<DateOnly?>("PlannedEndDate")
                         .HasColumnType("date");
 
@@ -777,6 +784,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("UX_Contracts_Code");
+
+                    b.HasIndex("NormalizedCode");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("NormalizedCode"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("NormalizedCode"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("RoomId")
                         .IsUnique()
@@ -1027,6 +1039,23 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.Property<DateOnly>("Month")
                         .HasColumnType("date");
 
+                    b.Property<string>("NormalizedCode")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("upper(\"Code\")", true);
+
+                    b.Property<string>("NormalizedContractCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("upper(\"ContractCode\")", true);
+
+                    b.Property<string>("NormalizedRoomCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("upper(\"RoomCode\")", true);
+
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -1081,6 +1110,21 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Invoices_ContractId_Settlement_Active")
                         .HasFilter("\"Status\" <> 'cancelled' AND \"IsSettlement\"");
+
+                    b.HasIndex("NormalizedCode");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("NormalizedCode"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("NormalizedCode"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("NormalizedContractCode");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("NormalizedContractCode"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("NormalizedContractCode"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("NormalizedRoomCode");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("NormalizedRoomCode"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("NormalizedRoomCode"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("RoomId");
 
@@ -1729,6 +1773,11 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
 
                     b.HasIndex("PropertyId", "Status", "NormalizedCode", "Id");
 
+                    b.HasIndex(new[] { "NormalizedCode" }, "IX_Rooms_NormalizedCode_Trigram");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "NormalizedCode" }, "IX_Rooms_NormalizedCode_Trigram"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "NormalizedCode" }, "IX_Rooms_NormalizedCode_Trigram"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("Rooms", null, t =>
                         {
                             t.HasCheckConstraint("CK_Rooms_Area", "\"Area\" IS NULL OR \"Area\" > 0");
@@ -1825,6 +1874,16 @@ namespace BHMS_Backend.Infrastructure.Data.Migrations
                     b.HasIndex("NormalizedPhone");
 
                     b.HasIndex("NormalizedFullName", "Id");
+
+                    b.HasIndex(new[] { "NormalizedFullName" }, "IX_Tenants_NormalizedFullName_Trigram");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "NormalizedFullName" }, "IX_Tenants_NormalizedFullName_Trigram"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "NormalizedFullName" }, "IX_Tenants_NormalizedFullName_Trigram"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex(new[] { "NormalizedPhone" }, "IX_Tenants_NormalizedPhone_Trigram");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "NormalizedPhone" }, "IX_Tenants_NormalizedPhone_Trigram"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "NormalizedPhone" }, "IX_Tenants_NormalizedPhone_Trigram"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Tenants", null, t =>
                         {

@@ -33,6 +33,13 @@ internal sealed record SearchTerm(string Code, string Name, string? Phone, strin
         );
     }
 
+    /// <summary>
+    /// A LIKE pattern for "contains <paramref name="value"/>", with the pattern characters of the
+    /// value escaped. A trigram index serves LIKE; the translation of Contains does not use it.
+    /// </summary>
+    internal static string Contains(string value) =>
+        "%" + value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+
     // Stored codes are never altered; only the term is brought to their comparison form.
     private static string CollapseWhitespace(string value)
     {

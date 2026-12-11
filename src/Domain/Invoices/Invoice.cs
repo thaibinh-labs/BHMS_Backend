@@ -36,6 +36,9 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
     /// <summary>System-generated at issue, per Property, never reused; null while a draft.</summary>
     public string? Code { get; private set; }
 
+    /// <summary>The codes below in upper case, computed by the database for case-blind search.</summary>
+    public string? NormalizedCode { get; private set; }
+
     public int? CodeSequence { get; private set; }
     public InvoiceStatus Status { get; private set; }
     public DateOnly? IssueDate { get; private set; }
@@ -44,6 +47,8 @@ public sealed class Invoice : BaseAuditableEntity, IVersioned
 
     public string ContractCode { get; private set; } = string.Empty;
     public string RoomCode { get; private set; } = string.Empty;
+    public string NormalizedContractCode { get; private set; } = string.Empty;
+    public string NormalizedRoomCode { get; private set; } = string.Empty;
     public Guid RecipientTenantId { get; private set; }
     public string RecipientName { get; private set; } = string.Empty;
     public string? RecipientPhone { get; private set; }

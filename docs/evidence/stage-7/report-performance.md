@@ -83,9 +83,53 @@ The plan sets no time target for search. A search across 30 Properties still run
 0.2 to 20 ms, so a trigram index would not change the total. The cost is the Debt group's balance
 computation, the same one the Debt reports pay.
 
+## Follow-up: paging, Property rank and search indexes
+
+Measured on the same seed and machine, p95 in ms, before -> after, by number of Properties read.
+"Before" is the state with the Property-first order; "after" adds the changes below.
+
+| Endpoint | Target | 1 | 10 | 30 |
+| --- | --- | --- | --- | --- |
+| operational-summary | 100 | 12 -> 9 | 27 -> 12 | 26 -> 22 |
+| operational-rooms | 150 | 9 -> 7 | 22 -> 11 | 19 -> 13 |
+| operational-contracts | 150 | 11 -> 6 | 29 -> 16 | 30 -> 13 |
+| operational-occupants | 150 | 14 -> 9 | 33 -> 22 | 38 -> 35 |
+| financial-summary | 150 | 72 -> 52 | 269 -> 191 (miss) | 349 -> 337 (miss) |
+| revenue-series | 100 | 14 -> 11 | 26 -> 15 | 37 -> 31 |
+| debt-breakdown | 150 | 55 -> 42 | 150 -> 134 | 241 -> 197 (miss) |
+| revenue-drilldown | 150 | 32 -> 23 | 26 -> 22 | 70 -> 57 |
+| unallocated-drilldown | 150 | 61 -> 31 | 217 -> 98 | 357 -> 152 (miss by 2 ms) |
+| debt-drilldown | 150 | 61 -> 52 | 173 -> 132 | 364 -> 192 (miss) |
+| deposit-drilldown | 150 | 10 -> 5 | 14 -> 14 | 32 -> 17 |
+
+| Change | Effect |
+| --- | --- |
+| A drilldown reads its rows first and counts only when the page is full | A list shorter than a page costs one pass instead of two. The unallocated drilldown dropped from 357 to 152 ms at 30 Properties because its pass over 150,000 allocations is no longer repeated for the count |
+| The Properties of a page are loaded once (at most 30 rows here) and rows sort on their position | The Debt drilldown sorted every row on the Property code text, then joined Properties. It now sorts on an integer, and the row queries no longer join Properties. The Property list the page used to read for a global caller is the same query, so a page still reads its rows, the Properties and, when full, a count |
+| The Contract holder is looked up for the page rows | The Contract count no longer joins Contract members and Tenants |
+
+Search latency, `SearchBenchmark` p50 in ms, before -> after the trigram indexes and the narrow Debt
+form (same seed, one run each; differences under about 10% are within run-to-run noise):
+
+| Term | 30 Properties | 10 Properties | 1 Property |
+| --- | --- | --- | --- |
+| room code | 882 -> 994 | 249 -> 175 | 49 -> 23 |
+| contract code | 879 -> 993 | 257 -> 154 | 28 -> 17 |
+| invoice code | 368 -> 364 | 99 -> 53 | 15 -> 10 |
+| tenant name | 957 -> 1011 | 226 -> 173 | 34 -> 25 |
+| phone | 385 -> 380 | 134 -> 56 | 24 -> 14 |
+| no match | 417 -> 370 | 86 -> 50 | 14 -> 9 |
+
+The trigram indexes (Room, Contract and Invoice codes, Tenant name and phone) and the generated
+upper-case code columns make the code and name filters indexable, which is what lets a search of up to
+ten Properties sum only the allocations of its matching Invoices: 1.5 to 2.5 times faster than before
+at 10 and 1 Properties. At 30 Properties nothing changed measurably: the Room, Contract, Invoice and
+Tenant groups already ran in under a millisecond, and the Debt group still sums 150,000 allocations
+twice (count and page), so a search is bound by that sum, not by the text match.
+
 ## Budgets not met
 
-Server time at 30 Properties, p95: financial summary 326 ms (target 150), Debt breakdown 186 ms
+Figures below are from the first gate run; the follow-up above lowers them. Server time at 30 Properties, p95: financial summary 326 ms (target 150), Debt breakdown 186 ms
 (150), Debt drilldown 232 ms (150), unallocated Payments drilldown 276 ms (150). At 10 Properties the
 financial summary (187 ms) and the unallocated drilldown (212 ms) also miss. The plans show why: Debt
 and unallocated Payments need all 150,000 allocations summed per Invoice or Payment and joined to

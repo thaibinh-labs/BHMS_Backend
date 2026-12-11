@@ -14,6 +14,8 @@ namespace BHMS_Backend.Application.Reports.Search;
 /// </summary>
 internal static class SearchSources
 {
+    private const int MaxNarrowDebtProperties = 10;
+
     internal const string MatchCode = "code";
     internal const string MatchName = "name";
     internal const string MatchPhone = "phone";
@@ -28,9 +30,10 @@ internal static class SearchSources
         CancellationToken cancellationToken
     )
     {
+        var code = SearchTerm.Contains(term.Code);
         var rooms =
             from room in scope.Apply(context.Rooms.AsNoTracking(), room => room.PropertyId)
-            where room.NormalizedCode.Contains(term.Code)
+            where EF.Functions.Like(room.NormalizedCode, code)
             join property in context.Properties.AsNoTracking() on room.PropertyId equals property.Id
             select new
             {
@@ -78,12 +81,13 @@ internal static class SearchSources
         CancellationToken cancellationToken
     )
     {
+        var code = SearchTerm.Contains(term.Code);
         var contracts =
             from contract in scope.Apply(
                 context.Contracts.AsNoTracking(),
                 contract => contract.PropertyId
             )
-            where contract.Code.ToUpper().Contains(term.Code)
+            where EF.Functions.Like(contract.NormalizedCode, code)
             join property in context.Properties.AsNoTracking()
                 on contract.PropertyId equals property.Id
             join room in context.Rooms.AsNoTracking() on contract.RoomId equals room.Id
@@ -96,7 +100,7 @@ internal static class SearchSources
                 PropertyCode = property.Code.Value,
                 PropertyOrder = property.Code.NormalizedValue,
                 RoomCode = room.Code.Value,
-                IsExact = contract.Code.ToUpper() == term.Code,
+                IsExact = contract.NormalizedCode == term.Code,
             };
         var total = await contracts.CountAsync(cancellationToken);
         var page =
@@ -137,12 +141,13 @@ internal static class SearchSources
         CancellationToken cancellationToken
     )
     {
+        var code = SearchTerm.Contains(term.Code);
         var invoices =
             from invoice in scope.Apply(
                 context.Invoices.AsNoTracking(),
                 invoice => invoice.PropertyId
             )
-            where invoice.Code != null && invoice.Code.ToUpper().Contains(term.Code)
+            where EF.Functions.Like(invoice.NormalizedCode, code)
             join property in context.Properties.AsNoTracking()
                 on invoice.PropertyId equals property.Id
             select new
@@ -154,7 +159,7 @@ internal static class SearchSources
                 invoice.Status,
                 PropertyCode = property.Code.Value,
                 PropertyOrder = property.Code.NormalizedValue,
-                IsExact = invoice.Code!.ToUpper() == term.Code,
+                IsExact = invoice.NormalizedCode == term.Code,
             };
         var total = await invoices.CountAsync(cancellationToken);
         var page =
@@ -201,24 +206,27 @@ internal static class SearchSources
         CancellationToken cancellationToken
     )
     {
+        var code = SearchTerm.Contains(term.Code);
+        var name = SearchTerm.Contains(term.Name);
         var invoices = scope
             .Apply(context.Invoices.AsNoTracking(), invoice => invoice.PropertyId)
             .Where(invoice =>
                 invoice.Status == InvoiceStatus.Issued
                 && (
-                    invoice.Code!.ToUpper().Contains(term.Code)
-                    || invoice.ContractCode.ToUpper().Contains(term.Code)
-                    || invoice.RoomCode.ToUpper().Contains(term.Code)
+                    EF.Functions.Like(invoice.NormalizedCode, code)
+                    || EF.Functions.Like(invoice.NormalizedContractCode, code)
+                    || EF.Functions.Like(invoice.NormalizedRoomCode, code)
                     || context.Tenants.Any(tenant =>
                         tenant.Id == invoice.RecipientTenantId
-                        && tenant.NormalizedFullName.Contains(term.Name)
+                        && EF.Functions.Like(tenant.NormalizedFullName, name)
                     )
                 )
             );
-        // The text filter is costly to repeat, so a wide scope groups every allocation once and
-        // joins; a single Property narrows the allocations to its matching invoices.
+        // The trigram indexes make the text filter cheap, so a narrow scope sums only the
+        // allocations of its matching invoices; a wide one groups every allocation once instead.
+        // shortcut: ten Properties is where the benchmark crosses over, revisit with real volumes.
         var balances =
-            scope.IsGlobal || scope.PropertyIds.Count > 1
+            scope.IsGlobal || scope.PropertyIds.Count > MaxNarrowDebtProperties
                 ? InvoiceBalances.OfScan(context, invoices)
                 : InvoiceBalances.Of(context, invoices);
         var open = balances.Where(row => row.Total > row.Paid);
@@ -249,10 +257,10 @@ internal static class SearchSources
                         row.Total,
                         row.Paid,
                         PropertyCode = property.Code.Value,
-                        IsExact = row.Invoice.Code!.ToUpper() == term.Code,
-                        CodeMatch = row.Invoice.Code!.ToUpper().Contains(term.Code)
-                            || row.Invoice.ContractCode.ToUpper().Contains(term.Code)
-                            || row.Invoice.RoomCode.ToUpper().Contains(term.Code),
+                        IsExact = row.Invoice.NormalizedCode == term.Code,
+                        CodeMatch = EF.Functions.Like(row.Invoice.NormalizedCode, code)
+                            || EF.Functions.Like(row.Invoice.NormalizedContractCode, code)
+                            || EF.Functions.Like(row.Invoice.NormalizedRoomCode, code),
                     }
                 )
                     .Take(size)
@@ -313,7 +321,9 @@ internal static class SearchSources
                 || contract.Status == ContractStatus.PendingSignature
             );
         var name = term.Name;
+        var nameLike = SearchTerm.Contains(name);
         var phone = term.Phone;
+        var phoneLike = phone is null ? null : SearchTerm.Contains(phone);
         var number = term.DocumentNumber;
         var canMatchNumber = !sensitive.IsEmpty;
 
@@ -321,12 +331,8 @@ internal static class SearchSources
             .Tenants.AsNoTracking()
             .Where(tenant => links.Any(link => link.TenantId == tenant.Id))
             .Where(tenant =>
-                tenant.NormalizedFullName.Contains(name)
-                || (
-                    phone != null
-                    && tenant.NormalizedPhone != null
-                    && tenant.NormalizedPhone.Contains(phone)
-                )
+                EF.Functions.Like(tenant.NormalizedFullName, nameLike)
+                || (phoneLike != null && EF.Functions.Like(tenant.NormalizedPhone, phoneLike))
                 || (
                     canMatchNumber
                     && tenant.IdentityDocument != null
@@ -355,10 +361,9 @@ internal static class SearchSources
                             .OrderBy(link => link.PropertyId)
                             .Select(link => link.PropertyId)
                             .First(),
-                        NameMatch = tenant.NormalizedFullName.Contains(name),
-                        PhoneMatch = phone != null
-                            && tenant.NormalizedPhone != null
-                            && tenant.NormalizedPhone.Contains(phone),
+                        NameMatch = EF.Functions.Like(tenant.NormalizedFullName, nameLike),
+                        PhoneMatch = phoneLike != null
+                            && EF.Functions.Like(tenant.NormalizedPhone, phoneLike),
                         HoldsSensitive = canMatchNumber
                             && sensitiveLinks.Any(link => link.TenantId == tenant.Id),
                         IsCurrentPrimary = context.ContractMembers.Any(member =>

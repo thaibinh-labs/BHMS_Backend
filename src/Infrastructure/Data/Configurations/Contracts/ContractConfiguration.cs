@@ -77,6 +77,13 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             .HasMaxLength(Contract.CodeMaxLength)
             .IsRequired();
         builder
+            .Property(contract => contract.NormalizedCode)
+            .HasComputedColumnSql("upper(\"Code\")", stored: true);
+        builder
+            .HasIndex(contract => contract.NormalizedCode)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
+        builder
             .Property(contract => contract.Status)
             .HasConversion(
                 status => status.ToCanonicalValue(),
