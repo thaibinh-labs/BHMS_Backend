@@ -1,6 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using BHMS_Backend.Application.Common.Interfaces;
+using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.FunctionalTests.Properties;
+using BHMS_Backend.Application.Reports.Financial.Queries.SearchFinancialDebt;
+using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Contracts;
 using BHMS_Backend.Domain.Invoices;
 using BHMS_Backend.Domain.Payments;
@@ -824,6 +828,13 @@ public sealed class FinancialReportTests : TestBase
             .Where((id, index) => index == 0 || id != order[index - 1])
             .Count()
             .ShouldBe(order.Distinct().Count(), $"{name} rows of one Property must be adjacent");
+        // Every row carries the name of its Property, the same for all rows of one code.
+        rows.GroupBy(row => row.GetProperty("propertyCode").GetString())
+            .ShouldAllBe(group =>
+                group.Select(row => row.GetProperty("propertyName").GetString()).Distinct().Count()
+                    == 1
+                && !string.IsNullOrWhiteSpace(group.First().GetProperty("propertyName").GetString())
+            );
     }
 
     [Test]
@@ -936,5 +947,43 @@ public sealed class FinancialReportTests : TestBase
         invoiced.Rows.ShouldAllBe(row =>
             row.GetProperty("paymentId").ValueKind == JsonValueKind.Null
         );
+    }
+
+    /// <summary>Returns each time in turn, then the last one, as a clock crossing midnight.</summary>
+    private sealed class SteppingClock(params DateTimeOffset[] times) : TimeProvider
+    {
+        private int _next;
+
+        public override DateTimeOffset GetUtcNow() => times[Math.Min(_next++, times.Length - 1)];
+    }
+
+    [Test]
+    public async Task DebtDrilldownShouldUseTheBusinessDateOfItsOwnSnapshotAcrossMidnight()
+    {
+        var setup = await ArrangeAsync("FIN-MID");
+        await InvoiceAsync(setup, "R101", 300_000, Today);
+        // The first reading of the clock is one second before local midnight and any later one after.
+        var midnight = new DateTimeOffset(
+            Today.AddDays(1).ToDateTime(TimeOnly.MinValue),
+            TimeSpan.FromHours(7)
+        );
+        var clock = new SteppingClock(midnight.AddSeconds(-1), midnight.AddSeconds(1));
+        var access = new CurrentAccess();
+        access.SetScope(new PropertyScope(true, new HashSet<Guid>()));
+        using var services = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var handler = new SearchFinancialDebtQueryHandler(
+            services.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
+            access,
+            clock
+        );
+
+        var page = await handler.Handle(
+            new SearchFinancialDebtQuery { PropertyIds = [setup.Property.Id] },
+            CancellationToken.None
+        );
+
+        var row = page.Value.Items.Single();
+        BusinessCalendar.Today(page.Value.GeneratedAt).ShouldBe(Today);
+        row.Overdue.ShouldBe(BusinessCalendar.Today(page.Value.GeneratedAt) > row.DueDate);
     }
 }

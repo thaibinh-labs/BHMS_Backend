@@ -524,7 +524,7 @@ public partial class DatabaseConnectivityTests
     }
 
     // The read-only statement that opens the snapshot is setup, not a report query.
-    /// <summary>A drilldown page is its rows plus one count; a scoped caller needs nothing else.</summary>
+    /// <summary>A drilldown page is its rows and the Properties it reads, plus one count when the page is full.</summary>
     private static async Task AssertDrilldownBudgetsAsync(
         string connection,
         Guid[] propertyIds,

@@ -27,7 +27,6 @@ public sealed class SearchRevenueQueryHandler(
         public required Kind Kind { get; init; }
         public required Guid Id { get; init; }
         public required Guid PropertyId { get; init; }
-        public required string PropertyCode { get; init; }
         public required Guid? PaymentId { get; init; }
         public required DateOnly Date { get; init; }
         public required string Code { get; init; }
@@ -43,8 +42,6 @@ public sealed class SearchRevenueQueryHandler(
         public required Kind Kind { get; init; }
         public required Guid Id { get; init; }
         public required Guid PropertyId { get; init; }
-        public required string PropertyCode { get; init; }
-        public required string PropertyOrder { get; init; }
         public required Guid? PaymentId { get; init; }
         public required DateOnly Date { get; init; }
         public required string Code { get; init; }
@@ -85,7 +82,7 @@ public sealed class SearchRevenueQueryHandler(
             timeProvider,
             access,
             request,
-            scope =>
+            (scope, frame) =>
             {
                 var branches = kinds.Select(kind =>
                     kind switch
@@ -98,8 +95,7 @@ public sealed class SearchRevenueQueryHandler(
                 );
                 return branches
                     .Aggregate((all, next) => all.Concat(next))
-                    .OrderBy(row => row.PropertyOrder)
-                    .ThenBy(row => row.PropertyId)
+                    .OrderBy(row => Array.IndexOf(frame.Order, row.PropertyId))
                     .ThenByDescending(row => row.Date)
                     .ThenBy(row => row.Kind)
                     .ThenBy(row => row.Code)
@@ -112,7 +108,6 @@ public sealed class SearchRevenueQueryHandler(
                 Id = row.Id,
                 PaymentId = row.PaymentId,
                 PropertyId = row.PropertyId,
-                PropertyCode = row.PropertyCode,
                 Date = row.Date,
                 Code = row.Code,
                 Method = row.Method,
@@ -131,22 +126,24 @@ public sealed class SearchRevenueQueryHandler(
                 RoomCode = row.RoomCode,
                 Amount = row.Amount,
             },
-            row => new RevenueRowDto(
-                KindName(row.Kind),
-                row.Id,
-                row.PaymentId,
-                row.PropertyId,
-                row.PropertyCode,
-                row.Date,
-                row.Code,
-                row.Method?.ToCanonicalValue(),
-                row.Reference,
-                (row.Kind == Kind.Invoiced ? canSeeRecipient : canSeePayer)(row.PropertyId)
-                    ? row.Counterparty
-                    : null,
-                row.RoomCode,
-                row.Amount
-            ),
+            (row, frame) =>
+                new RevenueRowDto(
+                    KindName(row.Kind),
+                    row.Id,
+                    row.PaymentId,
+                    row.PropertyId,
+                    frame.Property(row.PropertyId).Code,
+                    frame.Property(row.PropertyId).Name,
+                    row.Date,
+                    row.Code,
+                    row.Method?.ToCanonicalValue(),
+                    row.Reference,
+                    (row.Kind == Kind.Invoiced ? canSeeRecipient : canSeePayer)(row.PropertyId)
+                        ? row.Counterparty
+                        : null,
+                    row.RoomCode,
+                    row.Amount
+                ),
             cancellationToken
         );
         if (page.IsFailure || request.GeneratedAt is not { } since)
@@ -198,26 +195,21 @@ public sealed class SearchRevenueQueryHandler(
         {
             payments = payments.Where(payment => payment.Method == only);
         }
-        return from payment in payments
-            join property in context.Properties.AsNoTracking()
-                on payment.PropertyId equals property.Id
-            select new Source
-            {
-                Kind = Kind.Collected,
-                Id = payment.Id,
-                PaymentId = payment.Id,
-                PropertyId = payment.PropertyId,
-                PropertyCode = property.Code.Value,
-                PropertyOrder = property.Code.NormalizedValue,
-                Date = payment.PaymentDate,
-                Code = payment.Code,
-                Method = payment.Method,
-                Reference = payment.Reference,
-                PayerContractId = payment.ContractId,
-                Counterparty = null,
-                RoomCode = null,
-                Amount = payment.Amount,
-            };
+        return payments.Select(payment => new Source
+        {
+            Kind = Kind.Collected,
+            Id = payment.Id,
+            PaymentId = payment.Id,
+            PropertyId = payment.PropertyId,
+            Date = payment.PaymentDate,
+            Code = payment.Code,
+            Method = payment.Method,
+            Reference = payment.Reference,
+            PayerContractId = payment.ContractId,
+            Counterparty = null,
+            RoomCode = null,
+            Amount = payment.Amount,
+        });
     }
 
     private IQueryable<Source> Refunded(
@@ -236,16 +228,12 @@ public sealed class SearchRevenueQueryHandler(
         }
         return from refund in refunds
             join payment in payments on refund.PaymentId equals payment.Id
-            join property in context.Properties.AsNoTracking()
-                on payment.PropertyId equals property.Id
             select new Source
             {
                 Kind = Kind.Refunded,
                 Id = refund.Id,
                 PaymentId = payment.Id,
                 PropertyId = payment.PropertyId,
-                PropertyCode = property.Code.Value,
-                PropertyOrder = property.Code.NormalizedValue,
                 Date = refund.RefundDate,
                 Code = payment.Code,
                 Method = refund.Method,
@@ -265,15 +253,12 @@ public sealed class SearchRevenueQueryHandler(
                 && invoice.IssueDate >= period.From
                 && invoice.IssueDate <= period.To
             )
-        join property in context.Properties.AsNoTracking() on invoice.PropertyId equals property.Id
         select new Source
         {
             Kind = Kind.Invoiced,
             Id = invoice.Id,
             PaymentId = null,
             PropertyId = invoice.PropertyId,
-            PropertyCode = property.Code.Value,
-            PropertyOrder = property.Code.NormalizedValue,
             Date = invoice.IssueDate!.Value,
             Code = invoice.Code!,
             Method = null,
@@ -296,16 +281,12 @@ public sealed class SearchRevenueQueryHandler(
         }
         return (
             from balance in PaymentBalances.Of(context, scope, payments)
-            join property in context.Properties.AsNoTracking()
-                on balance.Payment.PropertyId equals property.Id
             select new Source
             {
                 Kind = Kind.Unallocated,
                 Id = balance.Payment.Id,
                 PaymentId = balance.Payment.Id,
                 PropertyId = balance.Payment.PropertyId,
-                PropertyCode = property.Code.Value,
-                PropertyOrder = property.Code.NormalizedValue,
                 Date = balance.Payment.PaymentDate,
                 Code = balance.Payment.Code,
                 Method = balance.Payment.Method,

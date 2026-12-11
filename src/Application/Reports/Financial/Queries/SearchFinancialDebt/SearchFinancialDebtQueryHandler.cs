@@ -3,7 +3,6 @@ using BHMS_Backend.Application.Common.Results;
 using BHMS_Backend.Application.Common.Security;
 using BHMS_Backend.Application.Payments.Queries;
 using BHMS_Backend.Application.Reports.Common;
-using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Invoices;
 
 namespace BHMS_Backend.Application.Reports.Financial.Queries.SearchFinancialDebt;
@@ -19,8 +18,6 @@ public sealed class SearchFinancialDebtQueryHandler(
         public required Guid InvoiceId { get; init; }
         public required string Code { get; init; }
         public required Guid PropertyId { get; init; }
-        public required string PropertyCode { get; init; }
-        public required string PropertyOrder { get; init; }
         public required Guid ContractId { get; init; }
         public required string ContractCode { get; init; }
         public required Guid RoomId { get; init; }
@@ -88,26 +85,25 @@ public sealed class SearchFinancialDebtQueryHandler(
         CancellationToken cancellationToken
     )
     {
-        var today = BusinessCalendar.Today(timeProvider.GetUtcNow());
-        var criteria = new Criteria(request, today);
         var canSeeRecipient = ReportVisibility.Holds(access.Scope, Capabilities.InvoiceRead);
         var page = await ReportPaging.ReadAsync(
             context,
             timeProvider,
             access,
             request,
-            scope =>
+            (scope, frame) =>
                 (
-                    from item in DebtFilter.Open(context, scope, criteria, today)
-                    join property in context.Properties.AsNoTracking()
-                        on item.PropertyId equals property.Id
+                    from item in DebtFilter.Open(
+                        context,
+                        scope,
+                        new Criteria(request, frame.Today),
+                        frame.Today
+                    )
                     select new Source
                     {
                         InvoiceId = item.InvoiceId,
                         Code = item.Code,
                         PropertyId = item.PropertyId,
-                        PropertyCode = property.Code.Value,
-                        PropertyOrder = property.Code.NormalizedValue,
                         ContractId = item.ContractId,
                         ContractCode = item.ContractCode,
                         RoomId = item.RoomId,
@@ -119,21 +115,22 @@ public sealed class SearchFinancialDebtQueryHandler(
                         Paid = item.Paid,
                     }
                 )
-                    .OrderBy(row => row.PropertyOrder)
-                    .ThenBy(row => row.PropertyId)
+                    .OrderBy(row => Array.IndexOf(frame.Order, row.PropertyId))
                     .ThenBy(row => row.DueDate)
                     .ThenBy(row => row.Code)
                     .ThenBy(row => row.InvoiceId),
             row => row,
-            row =>
+            (row, frame) =>
             {
+                var today = frame.Today;
                 var outstanding = InvoiceSettlement.Outstanding(row.Total, row.Paid);
                 var overdue = InvoiceSettlement.IsOverdue(outstanding, row.DueDate, today);
                 return new FinancialDebtRowDto(
                     row.InvoiceId,
                     row.Code,
                     row.PropertyId,
-                    row.PropertyCode,
+                    frame.Property(row.PropertyId).Code,
+                    frame.Property(row.PropertyId).Name,
                     row.ContractId,
                     row.ContractCode,
                     row.RoomId,

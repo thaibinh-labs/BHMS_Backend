@@ -21,14 +21,28 @@ public sealed class GetFinancialSummaryQueryHandler(
 
     private sealed record HeldRow(Guid PropertyId, int Count, long Total);
 
-    private sealed record Loaded(
-        DateTimeOffset GeneratedAt,
-        List<PropertyRow> Properties,
-        List<FactRow> Facts,
-        List<DebtPropertyTotals> Debt,
-        List<HeldRow> Deposits,
-        List<HeldRow> Unallocated
-    );
+    /// <summary>The loaded figures, keyed by Property so a row never scans the others.</summary>
+    private sealed class Loaded(
+        DateTimeOffset generatedAt,
+        List<PropertyRow> properties,
+        List<FactRow> facts,
+        List<DebtPropertyTotals> debt,
+        List<HeldRow> deposits,
+        List<HeldRow> unallocated
+    )
+    {
+        public DateTimeOffset GeneratedAt { get; } = generatedAt;
+        public List<PropertyRow> Properties { get; } = properties;
+        public List<FactRow> Facts { get; } = facts;
+        public ILookup<Guid, FactRow> FactsByProperty { get; } =
+            facts.ToLookup(fact => fact.PropertyId);
+        public Dictionary<Guid, DebtPropertyTotals> Debt { get; } =
+            debt.ToDictionary(row => row.PropertyId);
+        public Dictionary<Guid, HeldRow> Deposits { get; } =
+            deposits.ToDictionary(row => row.PropertyId);
+        public Dictionary<Guid, HeldRow> Unallocated { get; } =
+            unallocated.ToDictionary(row => row.PropertyId);
+    }
 
     private sealed class Open
     {
@@ -175,12 +189,8 @@ public sealed class GetFinancialSummaryQueryHandler(
         Func<FactKind, bool> kind,
         bool previous
     ) =>
-        loaded
-            .Facts.Where(fact =>
-                kind(fact.Kind)
-                && fact.Prior == (previous ? 1 : 0)
-                && (propertyId is null || fact.PropertyId == propertyId)
-            )
+        (propertyId is { } id ? loaded.FactsByProperty[id] : loaded.Facts)
+            .Where(fact => kind(fact.Kind) && fact.Prior == (previous ? 1 : 0))
             .Sum(fact => fact.Sum);
 
     private static RevenueFiguresDto RevenueOf(
@@ -212,9 +222,9 @@ public sealed class GetFinancialSummaryQueryHandler(
 
     private static FinancialFiguresDto FiguresOf(Loaded loaded, Guid propertyId, bool previous)
     {
-        var debt = loaded.Debt.FirstOrDefault(row => row.PropertyId == propertyId);
-        var deposits = loaded.Deposits.FirstOrDefault(row => row.PropertyId == propertyId);
-        var unallocated = loaded.Unallocated.FirstOrDefault(row => row.PropertyId == propertyId);
+        loaded.Debt.TryGetValue(propertyId, out var debt);
+        loaded.Deposits.TryGetValue(propertyId, out var deposits);
+        loaded.Unallocated.TryGetValue(propertyId, out var unallocated);
         return new(
             RevenueOf(loaded, propertyId, null, previous),
             InvoicedOf(loaded, propertyId, previous),

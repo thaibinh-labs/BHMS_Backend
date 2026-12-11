@@ -337,9 +337,9 @@ public sealed class OperationalReportTests : TestBase
         for (var page = 1; page <= 2; page++)
         {
             using var json = await PostAsync(owner, ContractsRoute, new { page, pageSize = 1 });
-            codes.Add(
-                json.RootElement.GetProperty("items")[0].GetProperty("propertyCode").GetString()!
-            );
+            var row = json.RootElement.GetProperty("items")[0];
+            codes.Add(row.GetProperty("propertyCode").GetString()!);
+            row.GetProperty("propertyName").GetString().ShouldNotBeNullOrWhiteSpace();
         }
 
         codes.ShouldBe(["OPR-ORD-A", "OPR-ORD-B"]);

@@ -23,23 +23,21 @@ public sealed class GetRevenueSeriesQueryHandler(
             return Result<RevenueSeriesDto>.Failure(ApplicationErrors.Forbidden());
         }
         var scope = ReportScope.Resolve(request.PropertyIds, access.Scope);
-        var end = request.To ?? BusinessCalendar.Today(timeProvider.GetUtcNow());
+        // The default end month is the business date of the snapshot the figures come from.
+        await using var read = scope.IsEmpty
+            ? null
+            : await ReportReadScope.BeginAsync(context, timeProvider, cancellationToken);
+        var generatedAt = read?.GeneratedAt ?? timeProvider.GetUtcNow();
+        var end = request.To ?? BusinessCalendar.Today(generatedAt);
         var period = ReportPeriod.ForMonths(request.Months, end);
         if (period.IsFailure)
         {
             return Result<RevenueSeriesDto>.Failure(period.Error);
         }
         var sums = new Dictionary<(FactKind Kind, int Year, int Month), long>();
-        var generatedAt = timeProvider.GetUtcNow();
         IReadOnlyList<Guid> propertyIds = [];
         if (!scope.IsEmpty)
         {
-            await using var read = await ReportReadScope.BeginAsync(
-                context,
-                timeProvider,
-                cancellationToken
-            );
-            generatedAt = read.GeneratedAt;
             var rows = await FinancialFacts
                 .Between(context, scope, period.Value.From, period.Value.To)
                 .GroupBy(fact => new

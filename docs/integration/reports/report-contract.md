@@ -20,11 +20,13 @@ each request and sends `Cache-Control: no-store`.
   dropped without an error, and a selection with nothing left returns zeros and empty lists, not an
   error. An empty or missing `propertyIds` means every Property in reach. At most 50 ids.
 - **Applied Properties:** every response returns `propertyIds`, the Properties actually read. For
-  a caller with global access and no selection it lists every Property.
+  a caller with global access and no selection, the two summaries list every Property, while a
+  drilldown page, `/revenue-series` and `/debt-breakdown` return it empty, which means every
+  Property.
 - **Snapshot:** all queries of one request run in one read-only snapshot, and `generatedAt` is the
   time that snapshot was taken. A summary figure and a drilldown total for the same filters agree
   when their data has not changed in between.
-- **Business date:** "today" is the Asia/Ho_Chi_Minh date at `generatedAt`.
+- **Business date:** "today" is the Asia/Ho_Chi_Minh date at `generatedAt`, for every report, so a summary, a drilldown and a search that read one snapshot agree across midnight.
 
 ## Endpoints
 
@@ -73,11 +75,11 @@ Room rows: `id`, `propertyId`, `propertyCode`, `propertyName`, `code`, `building
 `buildingName`, `floorCode`, `floorName`, `typeLabel`, `capacity`, `status`,
 `currentOccupantCount`.
 
-Contract rows: `id`, `propertyId`, `propertyCode`, `code`, `roomId`, `roomCode`, `holderName`,
+Contract rows: `id`, `propertyId`, `propertyCode`, `propertyName`, `code`, `roomId`, `roomCode`, `holderName`,
 `startDate`, `plannedEndDate`, `status`. `holderName` is `null` for a Property where the caller
 cannot manage Contracts.
 
-Occupant rows: `id`, `propertyId`, `propertyCode`, `tenantId`, `tenantName`, `tenantPhone`,
+Occupant rows: `id`, `propertyId`, `propertyCode`, `propertyName`, `tenantId`, `tenantName`, `tenantPhone`,
 `roomId`, `roomCode`, `contractId`, `contractCode`, `startDate` (the actual move-in date).
 `tenantName` and `tenantPhone` are `null` for a Property where the caller cannot read Tenants.
 Identity documents, dates of birth and addresses are never returned.
@@ -167,13 +169,13 @@ snapshot and returns `{ generatedAt, propertyIds, items[], totalCount, page, pag
 `generatedAt` in the body is optional: send the one of the summary being explained and `outOfDate`
 is `true` when any of those records changed after it (a change that moved a record out of the filter
 counts too), so the client can offer a refresh; the list itself always shows current data. A page
-costs two data queries, rows and count.
+reads its rows and the Properties it shows, and counts only when the page is full: a shorter page ends the list and its size is the total. Every row carries `propertyName` beside `propertyCode`, so a client can title a Property group without a summary request.
 
 | Route | Body | Rows |
 | --- | --- | --- |
-| `/revenue/search` | `propertyIds`, `from`, `to`, `kind`, `method`, `generatedAt`, paging | `kind` (`collected`, `refunded`, `invoiced`, `unallocated`), `id`, `paymentId`, `propertyId`, `propertyCode`, `date`, `code`, `method`, `reference`, `counterparty`, `roomCode`, `amount` |
-| `/debt/search` | `propertyIds`, `contractId`, `roomId`, `roomCode`, `overdueOnly`, `bucket`, `recipient`, `dueFrom`, `dueTo`, `minOutstanding`, `maxOutstanding`, `generatedAt`, paging | `invoiceId`, `code`, Property, Contract and Room, `recipientName`, `month`, `dueDate`, `total`, `paid`, `outstanding`, `settlementStatus`, `overdue`, `overdueDays` |
-| `/deposits/search` | `propertyIds`, `contractId`, `roomId`, `generatedAt`, paging | `id`, Property, Contract (`contractStatus`), Room, `collectedOn`, `method`, `amount`, `status` |
+| `/revenue/search` | `propertyIds`, `from`, `to`, `kind`, `method`, `generatedAt`, paging | `kind` (`collected`, `refunded`, `invoiced`, `unallocated`), `id`, `paymentId`, `propertyId`, `propertyCode`, `propertyName`, `date`, `code`, `method`, `reference`, `counterparty`, `roomCode`, `amount` |
+| `/debt/search` | `propertyIds`, `contractId`, `roomId`, `roomCode`, `overdueOnly`, `bucket`, `recipient`, `dueFrom`, `dueTo`, `minOutstanding`, `maxOutstanding`, `generatedAt`, paging | `invoiceId`, `code`, Property (`propertyId`, `propertyCode`, `propertyName`), Contract and Room, `recipientName`, `month`, `dueDate`, `total`, `paid`, `outstanding`, `settlementStatus`, `overdue`, `overdueDays` |
+| `/deposits/search` | `propertyIds`, `contractId`, `roomId`, `generatedAt`, paging | `id`, Property (`propertyId`, `propertyCode`, `propertyName`), Contract (`contractStatus`), Room, `collectedOn`, `method`, `amount`, `status` |
 
 - `/revenue/search` without `kind` lists collected Payments and refunds, newest first within each Property; `from` and
   `to` are then required, as for `invoiced`, `collected` and `refunded`. `unallocated` is a current

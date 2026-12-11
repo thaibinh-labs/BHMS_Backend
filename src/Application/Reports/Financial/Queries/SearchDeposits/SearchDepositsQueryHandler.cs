@@ -16,8 +16,6 @@ public sealed class SearchDepositsQueryHandler(
     {
         public required Guid Id { get; init; }
         public required Guid PropertyId { get; init; }
-        public required string PropertyCode { get; init; }
-        public required string PropertyOrder { get; init; }
         public required Guid ContractId { get; init; }
         public required string ContractCode { get; init; }
         public required ContractStatus ContractStatus { get; init; }
@@ -39,7 +37,7 @@ public sealed class SearchDepositsQueryHandler(
             timeProvider,
             access,
             request,
-            scope =>
+            (scope, frame) =>
             {
                 var contracts = scope.Apply(
                     context.Contracts.AsNoTracking(),
@@ -58,15 +56,11 @@ public sealed class SearchDepositsQueryHandler(
                         .ContractDeposits.AsNoTracking()
                         .Where(deposit => deposit.Status == DepositStatus.Held)
                     join contract in contracts on deposit.ContractId equals contract.Id
-                    join property in context.Properties.AsNoTracking()
-                        on contract.PropertyId equals property.Id
                     join room in context.Rooms.AsNoTracking() on contract.RoomId equals room.Id
                     select new Source
                     {
                         Id = deposit.Id,
                         PropertyId = contract.PropertyId,
-                        PropertyCode = property.Code.Value,
-                        PropertyOrder = property.Code.NormalizedValue,
                         ContractId = contract.Id,
                         ContractCode = contract.Code,
                         ContractStatus = contract.Status,
@@ -78,26 +72,27 @@ public sealed class SearchDepositsQueryHandler(
                         Status = deposit.Status,
                     }
                 )
-                    .OrderBy(row => row.PropertyOrder)
-                    .ThenBy(row => row.PropertyId)
+                    .OrderBy(row => Array.IndexOf(frame.Order, row.PropertyId))
                     .ThenByDescending(row => row.CollectedOn)
                     .ThenBy(row => row.Id);
             },
             row => row,
-            row => new DepositRowDto(
-                row.Id,
-                row.PropertyId,
-                row.PropertyCode,
-                row.ContractId,
-                row.ContractCode,
-                row.ContractStatus.ToCanonicalValue(),
-                row.RoomId,
-                row.RoomCode,
-                row.CollectedOn,
-                row.Method,
-                row.Amount,
-                row.Status.ToCanonicalValue()
-            ),
+            (row, frame) =>
+                new DepositRowDto(
+                    row.Id,
+                    row.PropertyId,
+                    frame.Property(row.PropertyId).Code,
+                    frame.Property(row.PropertyId).Name,
+                    row.ContractId,
+                    row.ContractCode,
+                    row.ContractStatus.ToCanonicalValue(),
+                    row.RoomId,
+                    row.RoomCode,
+                    row.CollectedOn,
+                    row.Method,
+                    row.Amount,
+                    row.Status.ToCanonicalValue()
+                ),
             cancellationToken
         );
         if (page.IsFailure || request.GeneratedAt is not { } since)

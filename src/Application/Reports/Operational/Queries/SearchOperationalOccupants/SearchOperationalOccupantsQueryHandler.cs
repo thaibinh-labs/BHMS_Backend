@@ -19,7 +19,6 @@ public sealed class SearchOperationalOccupantsQueryHandler(
     {
         public required Occupancy Occupancy { get; init; }
         public required Contract Contract { get; init; }
-        public required Property Property { get; init; }
         public required Room Room { get; init; }
         public required Tenant Tenant { get; init; }
     }
@@ -27,7 +26,6 @@ public sealed class SearchOperationalOccupantsQueryHandler(
     private sealed record Row(
         Guid Id,
         Guid PropertyId,
-        string PropertyCode,
         Guid TenantId,
         string TenantName,
         string? TenantPhone,
@@ -49,7 +47,7 @@ public sealed class SearchOperationalOccupantsQueryHandler(
             timeProvider,
             access,
             request,
-            scope =>
+            (scope, frame) =>
             {
                 var contracts = scope.Apply(
                     context.Contracts.AsNoTracking(),
@@ -63,8 +61,6 @@ public sealed class SearchOperationalOccupantsQueryHandler(
                     from occupancy in context.Occupancies.AsNoTracking()
                     where occupancy.Status == OccupancyStatus.Active
                     join contract in contracts on occupancy.ContractId equals contract.Id
-                    join property in context.Properties.AsNoTracking()
-                        on contract.PropertyId equals property.Id
                     join room in context.Rooms.AsNoTracking() on contract.RoomId equals room.Id
                     join tenant in context.Tenants.AsNoTracking()
                         on occupancy.TenantId equals tenant.Id
@@ -72,12 +68,11 @@ public sealed class SearchOperationalOccupantsQueryHandler(
                     {
                         Occupancy = occupancy,
                         Contract = contract,
-                        Property = property,
                         Room = room,
                         Tenant = tenant,
                     }
                 )
-                    .OrderBy(row => row.Property.Code.NormalizedValue)
+                    .OrderBy(row => Array.IndexOf(frame.Order, row.Contract.PropertyId))
                     .ThenBy(row => row.Room.NormalizedCode)
                     .ThenBy(row => row.Tenant.NormalizedFullName)
                     .ThenBy(row => row.Occupancy.Id);
@@ -85,7 +80,6 @@ public sealed class SearchOperationalOccupantsQueryHandler(
             row => new Row(
                 row.Occupancy.Id,
                 row.Contract.PropertyId,
-                row.Property.Code.Value,
                 row.Tenant.Id,
                 row.Tenant.FullName,
                 row.Tenant.Phone,
@@ -95,13 +89,14 @@ public sealed class SearchOperationalOccupantsQueryHandler(
                 row.Contract.Code,
                 row.Occupancy.StartDate
             ),
-            row =>
+            (row, frame) =>
             {
                 var visible = canSeeTenant(row.PropertyId);
                 return new OperationalOccupantRowDto(
                     row.Id,
                     row.PropertyId,
-                    row.PropertyCode,
+                    frame.Property(row.PropertyId).Code,
+                    frame.Property(row.PropertyId).Name,
                     row.TenantId,
                     visible ? row.TenantName : null,
                     visible ? row.TenantPhone : null,
