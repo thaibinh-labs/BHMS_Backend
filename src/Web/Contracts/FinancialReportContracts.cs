@@ -149,6 +149,7 @@ public sealed record FinancialPageResponse<T>(
 public sealed record RevenueRowResponse(
     string Kind,
     Guid Id,
+    Guid? PaymentId,
     Guid PropertyId,
     string PropertyCode,
     DateOnly Date,

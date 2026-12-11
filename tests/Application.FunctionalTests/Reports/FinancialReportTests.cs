@@ -815,4 +815,126 @@ public sealed class FinancialReportTests : TestBase
             response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         }
     }
+
+    private static void ShouldBePropertyContiguous(IEnumerable<JsonElement> rows, string name)
+    {
+        var order = rows.Select(row => row.GetProperty("propertyId").GetGuid()).ToList();
+        order.Distinct().Count().ShouldBeGreaterThan(1, $"{name} needs two Properties");
+        order
+            .Where((id, index) => index == 0 || id != order[index - 1])
+            .Count()
+            .ShouldBe(order.Distinct().Count(), $"{name} rows of one Property must be adjacent");
+    }
+
+    [Test]
+    public async Task DrilldownsShouldListOnePropertyAfterAnotherAcrossPagesAndLinkEveryRowToItsPayment()
+    {
+        var first = await ArrangeAsync("FIN-ORD-A");
+        var second = await ArrangeAsync("FIN-ORD-B", first.Owner);
+        // Dates alternate between the Properties, so a date-first order would interleave them.
+        var paymentA1 = await AddPaymentAsync(first, 100_000, new(2026, 9, 3));
+        var paymentB1 = await AddPaymentAsync(
+            second,
+            200_000,
+            new(2026, 9, 4),
+            change: payment => Refund(payment, 50_000, new(2026, 9, 10))
+        );
+        var paymentA2 = await AddPaymentAsync(first, 300_000, new(2026, 9, 5));
+        var paymentB2 = await AddPaymentAsync(second, 400_000, new(2026, 9, 6));
+        await InvoiceAsync(first, "R101", 500_000, Today.AddDays(-9), new(2026, 9, 7));
+        await InvoiceAsync(second, "R101", 600_000, Today.AddDays(-12), new(2026, 9, 8));
+        await InvoiceAsync(first, "R102", 700_000, Today.AddDays(-5), new(2026, 9, 9));
+        await InvoiceAsync(second, "R102", 800_000, Today.AddDays(-3), new(2026, 9, 11));
+        var owner = await HierarchyTestSupport.TokenAsync(first.Owner);
+        var both = new[] { first.Property.Id, second.Property.Id };
+
+        var revenue = await AllPagesAsync(
+            owner,
+            RevenueSearch,
+            page => new
+            {
+                propertyIds = both,
+                from = s_from,
+                to = s_to,
+                page,
+                pageSize = 2,
+            }
+        );
+        var invoiced = await AllPagesAsync(
+            owner,
+            RevenueSearch,
+            page => new
+            {
+                propertyIds = both,
+                from = s_from,
+                to = s_to,
+                kind = "invoiced",
+                page,
+                pageSize = 1,
+            }
+        );
+        var unallocated = await AllPagesAsync(
+            owner,
+            RevenueSearch,
+            page => new
+            {
+                propertyIds = both,
+                kind = "unallocated",
+                page,
+                pageSize = 1,
+            }
+        );
+        var debt = await AllPagesAsync(
+            owner,
+            DebtSearch,
+            page => new
+            {
+                propertyIds = both,
+                page,
+                pageSize = 1,
+            }
+        );
+        var deposits = await AllPagesAsync(
+            owner,
+            DepositSearch,
+            page => new
+            {
+                propertyIds = both,
+                page,
+                pageSize = 1,
+            }
+        );
+
+        ShouldBePropertyContiguous(revenue.Rows, "revenue");
+        ShouldBePropertyContiguous(invoiced.Rows, "invoiced");
+        ShouldBePropertyContiguous(unallocated.Rows, "unallocated");
+        ShouldBePropertyContiguous(debt.Rows, "debt");
+        ShouldBePropertyContiguous(deposits.Rows, "deposits");
+        revenue
+            .Rows.Select(row => row.GetProperty("propertyCode").GetString())
+            .First()
+            .ShouldBe("FIN-ORD-A");
+        foreach (var row in revenue.Rows.Concat(unallocated.Rows))
+        {
+            var kind = row.GetProperty("kind").GetString();
+            var paymentId = row.GetProperty("paymentId").GetGuid();
+            if (kind == "refunded")
+            {
+                paymentId.ShouldBe(paymentB1.Id);
+                row.GetProperty("id").GetGuid().ShouldNotBe(paymentId);
+            }
+            else
+            {
+                paymentId.ShouldBe(row.GetProperty("id").GetGuid());
+            }
+        }
+        revenue.Rows.Count(row => row.GetProperty("kind").GetString() == "refunded").ShouldBe(1);
+        unallocated
+            .Rows.Select(row => row.GetProperty("paymentId").GetGuid())
+            .ShouldBe([paymentA1.Id, paymentA2.Id, paymentB1.Id, paymentB2.Id], ignoreOrder: true);
+        invoiced.Rows.Count.ShouldBe(4);
+        invoiced.Rows.ShouldAllBe(row =>
+            row.GetProperty("paymentId").ValueKind == JsonValueKind.Null
+        );
+    }
 }

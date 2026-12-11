@@ -78,8 +78,9 @@ public sealed class SearchDepositsQueryHandler(
                         Status = deposit.Status,
                     }
                 )
-                    .OrderByDescending(row => row.CollectedOn)
-                    .ThenBy(row => row.PropertyOrder)
+                    .OrderBy(row => row.PropertyOrder)
+                    .ThenBy(row => row.PropertyId)
+                    .ThenByDescending(row => row.CollectedOn)
                     .ThenBy(row => row.Id);
             },
             row => row,

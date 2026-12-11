@@ -94,9 +94,10 @@ public sealed class SearchOperationalContractsQueryHandler(
                         Tenant = tenant,
                     }
                 )
-                    .OrderBy(row => row.Contract.PlannedEndDate == null)
+                    .OrderBy(row => row.Property.Code.NormalizedValue)
+                    .ThenBy(row => row.Property.Id)
+                    .ThenBy(row => row.Contract.PlannedEndDate == null)
                     .ThenBy(row => row.Contract.PlannedEndDate)
-                    .ThenBy(row => row.Property.Code.NormalizedValue)
                     .ThenBy(row => row.Contract.Code)
                     .ThenBy(row => row.Contract.Id);
             },

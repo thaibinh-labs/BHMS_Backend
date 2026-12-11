@@ -119,8 +119,9 @@ public sealed class SearchFinancialDebtQueryHandler(
                         Paid = item.Paid,
                     }
                 )
-                    .OrderBy(row => row.DueDate)
-                    .ThenBy(row => row.PropertyOrder)
+                    .OrderBy(row => row.PropertyOrder)
+                    .ThenBy(row => row.PropertyId)
+                    .ThenBy(row => row.DueDate)
                     .ThenBy(row => row.Code)
                     .ThenBy(row => row.InvoiceId),
             row => row,

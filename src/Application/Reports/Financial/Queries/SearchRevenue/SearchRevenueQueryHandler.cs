@@ -28,6 +28,7 @@ public sealed class SearchRevenueQueryHandler(
         public required Guid Id { get; init; }
         public required Guid PropertyId { get; init; }
         public required string PropertyCode { get; init; }
+        public required Guid? PaymentId { get; init; }
         public required DateOnly Date { get; init; }
         public required string Code { get; init; }
         public required PaymentMethod? Method { get; init; }
@@ -43,6 +44,8 @@ public sealed class SearchRevenueQueryHandler(
         public required Guid Id { get; init; }
         public required Guid PropertyId { get; init; }
         public required string PropertyCode { get; init; }
+        public required string PropertyOrder { get; init; }
+        public required Guid? PaymentId { get; init; }
         public required DateOnly Date { get; init; }
         public required string Code { get; init; }
         public required PaymentMethod? Method { get; init; }
@@ -95,7 +98,9 @@ public sealed class SearchRevenueQueryHandler(
                 );
                 return branches
                     .Aggregate((all, next) => all.Concat(next))
-                    .OrderByDescending(row => row.Date)
+                    .OrderBy(row => row.PropertyOrder)
+                    .ThenBy(row => row.PropertyId)
+                    .ThenByDescending(row => row.Date)
                     .ThenBy(row => row.Kind)
                     .ThenBy(row => row.Code)
                     .ThenBy(row => row.Id);
@@ -105,6 +110,7 @@ public sealed class SearchRevenueQueryHandler(
             {
                 Kind = row.Kind,
                 Id = row.Id,
+                PaymentId = row.PaymentId,
                 PropertyId = row.PropertyId,
                 PropertyCode = row.PropertyCode,
                 Date = row.Date,
@@ -128,6 +134,7 @@ public sealed class SearchRevenueQueryHandler(
             row => new RevenueRowDto(
                 KindName(row.Kind),
                 row.Id,
+                row.PaymentId,
                 row.PropertyId,
                 row.PropertyCode,
                 row.Date,
@@ -198,8 +205,10 @@ public sealed class SearchRevenueQueryHandler(
             {
                 Kind = Kind.Collected,
                 Id = payment.Id,
+                PaymentId = payment.Id,
                 PropertyId = payment.PropertyId,
                 PropertyCode = property.Code.Value,
+                PropertyOrder = property.Code.NormalizedValue,
                 Date = payment.PaymentDate,
                 Code = payment.Code,
                 Method = payment.Method,
@@ -233,8 +242,10 @@ public sealed class SearchRevenueQueryHandler(
             {
                 Kind = Kind.Refunded,
                 Id = refund.Id,
+                PaymentId = payment.Id,
                 PropertyId = payment.PropertyId,
                 PropertyCode = property.Code.Value,
+                PropertyOrder = property.Code.NormalizedValue,
                 Date = refund.RefundDate,
                 Code = payment.Code,
                 Method = refund.Method,
@@ -259,8 +270,10 @@ public sealed class SearchRevenueQueryHandler(
         {
             Kind = Kind.Invoiced,
             Id = invoice.Id,
+            PaymentId = null,
             PropertyId = invoice.PropertyId,
             PropertyCode = property.Code.Value,
+            PropertyOrder = property.Code.NormalizedValue,
             Date = invoice.IssueDate!.Value,
             Code = invoice.Code!,
             Method = null,
@@ -289,8 +302,10 @@ public sealed class SearchRevenueQueryHandler(
             {
                 Kind = Kind.Unallocated,
                 Id = balance.Payment.Id,
+                PaymentId = balance.Payment.Id,
                 PropertyId = balance.Payment.PropertyId,
                 PropertyCode = property.Code.Value,
+                PropertyOrder = property.Code.NormalizedValue,
                 Date = balance.Payment.PaymentDate,
                 Code = balance.Payment.Code,
                 Method = balance.Payment.Method,

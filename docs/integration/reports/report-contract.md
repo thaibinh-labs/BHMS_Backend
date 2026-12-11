@@ -66,7 +66,7 @@ do not overlap.
 | List | Filters | Order | Total equals |
 | --- | --- | --- | --- |
 | Rooms | `buildingId`, `floorId`, `typeLabel` (exact), `status` (canonical value) | Property code, Room code | `totalRooms`, or the status count when filtered by `status` |
-| Contracts | `roomId`, `startFrom`, `startTo`, `endingSoon` | Planned end date (none last), Property code, Contract code | `activeContracts`, or `contractsEndingSoon` with `endingSoon=true` |
+| Contracts | `roomId`, `startFrom`, `startTo`, `endingSoon` | Property code, planned end date (none last), Contract code | `activeContracts`, or `contractsEndingSoon` with `endingSoon=true` |
 | Occupants | `roomId` | Property code, Room code, Tenant name | `currentOccupants` |
 
 Room rows: `id`, `propertyId`, `propertyCode`, `propertyName`, `code`, `buildingCode`,
@@ -162,7 +162,7 @@ counted and a month without data is 0.
 `POST /api/v1/reports/financial/revenue/search`, `/debt/search` and `/deposits/search` list the
 records behind a figure. They share the report rules: `propertyIds` is intersected with the caller's
 scope before any filter, count or paging; `page` starts at 1 and `pageSize` is at most 100; rows are
-sorted stably with the record id as the last key, so pages never overlap. Each page is read in one
+sorted by Property code first, then Property id, so the rows of one Property are adjacent across pages and a client can group them, and stably with the record id as the last key, so pages never overlap. `paymentId` of a revenue row is the Payment it concerns: the row `id` for `collected` and `unallocated`, the refunded Payment for `refunded`, and `null` for `invoiced`. Each page is read in one
 snapshot and returns `{ generatedAt, propertyIds, items[], totalCount, page, pageSize, outOfDate }`.
 `generatedAt` in the body is optional: send the one of the summary being explained and `outOfDate`
 is `true` when any of those records changed after it (a change that moved a record out of the filter
@@ -171,11 +171,11 @@ costs two data queries, rows and count.
 
 | Route | Body | Rows |
 | --- | --- | --- |
-| `/revenue/search` | `propertyIds`, `from`, `to`, `kind`, `method`, `generatedAt`, paging | `kind` (`collected`, `refunded`, `invoiced`, `unallocated`), `id`, `propertyId`, `propertyCode`, `date`, `code`, `method`, `reference`, `counterparty`, `roomCode`, `amount` |
+| `/revenue/search` | `propertyIds`, `from`, `to`, `kind`, `method`, `generatedAt`, paging | `kind` (`collected`, `refunded`, `invoiced`, `unallocated`), `id`, `paymentId`, `propertyId`, `propertyCode`, `date`, `code`, `method`, `reference`, `counterparty`, `roomCode`, `amount` |
 | `/debt/search` | `propertyIds`, `contractId`, `roomId`, `roomCode`, `overdueOnly`, `bucket`, `recipient`, `dueFrom`, `dueTo`, `minOutstanding`, `maxOutstanding`, `generatedAt`, paging | `invoiceId`, `code`, Property, Contract and Room, `recipientName`, `month`, `dueDate`, `total`, `paid`, `outstanding`, `settlementStatus`, `overdue`, `overdueDays` |
 | `/deposits/search` | `propertyIds`, `contractId`, `roomId`, `generatedAt`, paging | `id`, Property, Contract (`contractStatus`), Room, `collectedOn`, `method`, `amount`, `status` |
 
-- `/revenue/search` without `kind` lists collected Payments and refunds, newest first; `from` and
+- `/revenue/search` without `kind` lists collected Payments and refunds, newest first within each Property; `from` and
   `to` are then required, as for `invoiced`, `collected` and `refunded`. `unallocated` is a current
   snapshot, ignores the period, and lists each Payment's remaining amount. `method` keeps one payment
   method and cannot be combined with `invoiced`. For the same filters, the sum of `amount` over all
@@ -183,11 +183,11 @@ costs two data queries, rows and count.
 - `counterparty` is the primary contract holder of a Payment, or the recipient of an Invoice, and is
   `null` where the caller lacks `tenant.read` (Payments) or `invoice.read` (Invoices) at that
   Property. `recipientName` of the Debt list follows `invoice.read` the same way.
-- `/debt/search` lists issued Invoices with `outstanding > 0`, oldest due date first. `bucket`
+- `/debt/search` lists issued Invoices with `outstanding > 0`, oldest due date first within each Property. `bucket`
   (`days_1_7`, `days_8_30`, `over_30`) keeps the overdue Invoices of that bucket, and `roomId` one
   Room, so the lists explain the Debt breakdown. Unfiltered, the sum of `outstanding` equals
   `debt.outstanding`, and of the rows with `overdue` equals `debt.overdue`.
 - `/deposits/search` lists Deposits with status `held`, ended Contracts included, newest collection
-  first; the sum of `amount` equals `deposits.heldTotal`.
+  first within each Property; the sum of `amount` equals `deposits.heldTotal`.
 - Errors: `400 validation_failed` for an unknown `kind`, `method` or `bucket`, a missing `from` or
   `to` where required, a page size above 100, or a non-positive page; `401`, `403` and `429` as above.

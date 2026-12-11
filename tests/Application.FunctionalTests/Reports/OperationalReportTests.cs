@@ -323,4 +323,25 @@ public sealed class OperationalReportTests : TestBase
                 .ShouldContain(field, Case.Insensitive, $"{route} {field}");
         }
     }
+
+    [Test]
+    public async Task ContractsShouldBeListedOnePropertyAfterAnotherEvenWhenTheirEndDatesInterleave()
+    {
+        var first = await ArrangeAsync("OPR-ORD-A");
+        var second = await ArrangeAsync("OPR-ORD-B", first.Owner);
+        await ActivateAsync(first, Today.AddDays(20));
+        await ActivateAsync(second, Today.AddDays(5));
+        var owner = await HierarchyTestSupport.TokenAsync(first.Owner);
+
+        var codes = new List<string>();
+        for (var page = 1; page <= 2; page++)
+        {
+            using var json = await PostAsync(owner, ContractsRoute, new { page, pageSize = 1 });
+            codes.Add(
+                json.RootElement.GetProperty("items")[0].GetProperty("propertyCode").GetString()!
+            );
+        }
+
+        codes.ShouldBe(["OPR-ORD-A", "OPR-ORD-B"]);
+    }
 }

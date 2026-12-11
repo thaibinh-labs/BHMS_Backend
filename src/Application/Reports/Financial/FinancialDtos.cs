@@ -153,6 +153,7 @@ public static class DebtBucketNames
 public sealed record RevenueRowDto(
     string Kind,
     Guid Id,
+    Guid? PaymentId,
     Guid PropertyId,
     string PropertyCode,
     DateOnly Date,
