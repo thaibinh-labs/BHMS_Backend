@@ -75,6 +75,11 @@ public interface IApplicationDbContext
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>A read-only snapshot: every query until it ends sees the same committed data.</summary>
+    Task<IApplicationTransaction> BeginReadSnapshotAsync(
+        CancellationToken cancellationToken = default
+    );
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 
     void ClearTracking();

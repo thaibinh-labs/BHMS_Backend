@@ -23,7 +23,10 @@ Production startup does not migrate. AppHost startup is a mutating Development w
 do not run it against a production database. The authoritative inventory is the
 [migration directory](../../src/Infrastructure/Data/Migrations), not a copied list in this guide.
 InitialPlatform contains the original Identity baseline; subsequent migrations add authorization,
-audit, GUID keys, hierarchy, account profile, and read indexes. Historical execution is retained in
+audit, GUID keys, hierarchy, account profile, and read indexes.
+`SearchTrigramIndexes` runs `CREATE EXTENSION IF NOT EXISTS pg_trgm` for the search indexes. `pg_trgm` ships with PostgreSQL
+and is a trusted extension from PostgreSQL 13, so the database owner can create it; where the deployment identity
+is not the owner, a superuser creates it once before the migration bundle runs. Historical execution is retained in
 [migration history](../archive/history/database-migrations.md) and
 [hierarchy evidence](../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md).
 

@@ -1,16 +1,20 @@
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Messages;
 using BHMS_Backend.Application.Invoices;
+using BHMS_Backend.Application.Reports.Common;
 using BHMS_Backend.Domain.Common;
 using BHMS_Backend.Domain.Invoices;
 
 namespace BHMS_Backend.Application.Payments.Queries;
 
-/// <summary>The filters the debt list and its totals share.</summary>
-public interface IDebtFilter
+/// <summary>The filters the debt list and its totals share, whatever Properties they span.</summary>
+public interface IDebtCriteria
 {
-    Guid PropertyId { get; }
     Guid? ContractId { get; }
+
+    /// <summary>An exact Room; the single-Property routes do not filter by it.</summary>
+    Guid? RoomId => null;
+
     string? RoomCode { get; }
     bool? OverdueOnly { get; }
     string? Recipient { get; }
@@ -20,6 +24,12 @@ public interface IDebtFilter
     long? MaxOutstanding { get; }
 }
 
+/// <summary>The debt filters of the single-Property routes.</summary>
+public interface IDebtFilter : IDebtCriteria
+{
+    Guid PropertyId { get; }
+}
+
 /// <summary>
 /// An issued invoice with what has been allocated to it; debt is always derived from this. Built
 /// with member initialization so EF Core can still filter, sort and page after the projection.
@@ -27,6 +37,8 @@ public interface IDebtFilter
 internal sealed record DebtItem
 {
     public required Guid InvoiceId { get; init; }
+    public required Guid PropertyId { get; init; }
+    public required Guid RoomId { get; init; }
     public required string Code { get; init; }
     public required Guid ContractId { get; init; }
     public required string ContractCode { get; init; }
@@ -38,23 +50,47 @@ internal sealed record DebtItem
     public required long Paid { get; init; }
 }
 
+/// <summary>No filter beyond the Properties in scope.</summary>
+internal sealed class NoDebtCriteria : IDebtCriteria
+{
+    internal static NoDebtCriteria Instance { get; } = new();
+
+    public Guid? ContractId => null;
+    public string? RoomCode => null;
+    public bool? OverdueOnly => null;
+    public string? Recipient => null;
+    public DateOnly? DueFrom => null;
+    public DateOnly? DueTo => null;
+    public long? MinOutstanding => null;
+    public long? MaxOutstanding => null;
+}
+
 internal static class DebtFilter
 {
-    /// <summary>Issued invoices that still owe money, narrowed by the filter.</summary>
     internal static IQueryable<DebtItem> Open(
         IApplicationDbContext context,
         IDebtFilter filter,
         DateOnly today
+    ) => Open(context, ReportScope.Of(filter.PropertyId), filter, today);
+
+    /// <summary>Issued invoices of the Properties in scope that still owe money.</summary>
+    internal static IQueryable<DebtItem> Open(
+        IApplicationDbContext context,
+        ReportScope scope,
+        IDebtCriteria filter,
+        DateOnly today
     )
     {
-        var invoices = context
-            .Invoices.AsNoTracking()
-            .Where(invoice =>
-                invoice.PropertyId == filter.PropertyId && invoice.Status == InvoiceStatus.Issued
-            );
+        var invoices = scope
+            .Apply(context.Invoices.AsNoTracking(), invoice => invoice.PropertyId)
+            .Where(invoice => invoice.Status == InvoiceStatus.Issued);
         if (filter.ContractId is { } contractId)
         {
             invoices = invoices.Where(invoice => invoice.ContractId == contractId);
+        }
+        if (filter.RoomId is { } roomId)
+        {
+            invoices = invoices.Where(invoice => invoice.RoomId == roomId);
         }
         if (filter.RoomCode?.Trim() is { Length: > 0 } roomCode)
         {
@@ -78,11 +114,16 @@ internal static class DebtFilter
         {
             invoices = invoices.Where(invoice => invoice.DueDate <= dueTo);
         }
-        var items = InvoiceBalances
-            .Of(context, invoices)
+        var items = (
+            scope.IsGlobal
+                ? InvoiceBalances.OfScan(context, invoices)
+                : InvoiceBalances.Of(context, invoices)
+        )
             .Select(balance => new DebtItem
             {
                 InvoiceId = balance.Invoice.Id,
+                PropertyId = balance.Invoice.PropertyId,
+                RoomId = balance.Invoice.RoomId,
                 Code = balance.Invoice.Code!,
                 ContractId = balance.Invoice.ContractId,
                 ContractCode = balance.Invoice.ContractCode,
@@ -114,6 +155,15 @@ internal sealed class DebtFilterValidator<T> : AbstractValidator<T>
         RuleFor(query => query.PropertyId)
             .NotEmpty()
             .WithMessage(_ => CommonMessages.IdentifierInvalid);
+        Include(new DebtCriteriaValidator<T>());
+    }
+}
+
+internal sealed class DebtCriteriaValidator<T> : AbstractValidator<T>
+    where T : IDebtCriteria
+{
+    public DebtCriteriaValidator()
+    {
         RuleFor(query => query.ContractId)
             .Must(value => value != Guid.Empty)
             .WithMessage(_ => CommonMessages.IdentifierInvalid);

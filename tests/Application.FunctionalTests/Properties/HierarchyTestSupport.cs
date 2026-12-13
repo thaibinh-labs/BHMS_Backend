@@ -311,6 +311,10 @@ internal static class HierarchyTestSupport
             CancellationToken cancellationToken = default
         ) => inner.BeginSerializableTransactionAsync(cancellationToken);
 
+        public Task<IApplicationTransaction> BeginReadSnapshotAsync(
+            CancellationToken cancellationToken = default
+        ) => inner.BeginReadSnapshotAsync(cancellationToken);
+
         public async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
         {
             await inner.SaveChangesAsync(cancellationToken);

@@ -77,6 +77,13 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             .HasMaxLength(Contract.CodeMaxLength)
             .IsRequired();
         builder
+            .Property(contract => contract.NormalizedCode)
+            .HasComputedColumnSql("upper(\"Code\")", stored: true);
+        builder
+            .HasIndex(contract => contract.NormalizedCode)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
+        builder
             .Property(contract => contract.Status)
             .HasConversion(
                 status => status.ToCanonicalValue(),
@@ -138,7 +145,7 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             contract.Status,
             contract.StartDate,
         });
-        builder.HasIndex(contract => contract.RoomId);
+        builder.HasIndex(contract => new { contract.RoomId, contract.Status });
         // One active Contract per Room. With the expected-status check on the
         // Room, this index decides a race between two activations.
         builder

@@ -22,19 +22,63 @@ internal static class InvoiceBalances
         IApplicationDbContext context,
         IQueryable<Invoice> invoices
     ) =>
-        invoices.Select(invoice => new InvoiceBalance
+        Join(
+            invoices,
+            context
+                .PaymentAllocations.Where(allocation =>
+                    invoices.Select(invoice => invoice.Id).Contains(allocation.InvoiceId)
+                )
+                .GroupBy(allocation => allocation.InvoiceId)
+                .Select(group => new AllocationSum
+                {
+                    InvoiceId = group.Key,
+                    Sum = group.Sum(item => item.Amount),
+                })
+        );
+
+    /// <summary>
+    /// The balances of a wide scan. Every allocation is grouped once and the sums are joined to the
+    /// invoices, which reads the allocations a single time; <see cref="Of"/> narrows them to the
+    /// invoices first, which pays off only for a handful of invoices.
+    /// </summary>
+    internal static IQueryable<InvoiceBalance> OfScan(
+        IApplicationDbContext context,
+        IQueryable<Invoice> invoices
+    ) =>
+        Join(
+            invoices,
+            context
+                .PaymentAllocations.GroupBy(allocation => allocation.InvoiceId)
+                .Select(group => new AllocationSum
+                {
+                    InvoiceId = group.Key,
+                    Sum = group.Sum(item => item.Amount),
+                })
+        );
+
+    private sealed class AllocationSum
+    {
+        public required Guid InvoiceId { get; init; }
+        public required long Sum { get; init; }
+    }
+
+    // Grouped once and joined, so a scan of many invoices is not a sum per invoice.
+    private static IQueryable<InvoiceBalance> Join(
+        IQueryable<Invoice> invoices,
+        IQueryable<AllocationSum> allocated
+    ) =>
+        from invoice in invoices
+        join allocation in allocated on invoice.Id equals allocation.InvoiceId into joined
+        from paid in joined.DefaultIfEmpty()
+        select new InvoiceBalance
         {
             Invoice = invoice,
             Total =
                 invoice.OriginalTotal != null
                     ? invoice.OriginalTotal.Value + invoice.AdjustmentTotal
                     : invoice.Lines.Sum(line => line.Amount),
-            Paid =
-                context
-                    .PaymentAllocations.Where(allocation => allocation.InvoiceId == invoice.Id)
-                    .Sum(allocation => (long?)allocation.Amount)
-                ?? 0,
-        });
+            Paid = (long?)paid.Sum ?? 0,
+        };
 
     /// <summary>What the Contract still owes on its other issued invoices.</summary>
     internal static async Task<long> OutstandingOfAsync(

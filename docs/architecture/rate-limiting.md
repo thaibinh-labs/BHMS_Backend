@@ -55,6 +55,7 @@ from either is the same `429`.
 | `sensitive-create` | User id | Fixed window | 20 per minute | `POST properties/{propertyId}/tenants` |
 | `sensitive-search` | User id | Fixed window | 120 per minute | `POST properties/{propertyId}/tenants/search`, `POST tenants/search` |
 | `upload` | User id | Fixed window | 20 per minute | `PUT .../tenants/{tenantId}/attachments/{side}`, `POST .../contracts/{contractId}/attachments` |
+| `report-read` | User id | Fixed window | 60 per minute | `POST reports/operational/summary` and `POST reports/operational/{rooms,contracts,occupants}/search` |
 
 Why these algorithms:
 
@@ -145,7 +146,8 @@ groupBuilder
       "credential-change": { "PermitLimit": 10, "WindowSeconds": 60 },
       "sensitive-create": { "PermitLimit": 20, "WindowSeconds": 60 },
       "sensitive-search": { "PermitLimit": 120, "WindowSeconds": 60 },
-      "upload": { "PermitLimit": 20, "WindowSeconds": 60 }
+      "upload": { "PermitLimit": 20, "WindowSeconds": 60 },
+      "report-read": { "PermitLimit": 60, "WindowSeconds": 60 }
     }
   }
 }

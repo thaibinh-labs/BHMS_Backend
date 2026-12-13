@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BHMS_Backend.Application.UnitTests" />
+    <InternalsVisibleTo Include="BHMS_Backend.Application.FunctionalTests" />
+    <InternalsVisibleTo Include="BHMS_Backend.Infrastructure.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="Access\Messages\AccessMessages.resx">
@@ -99,6 +101,16 @@
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
       <DependentUpon>TenantMessages.resx</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Reports\Messages\ReportMessages.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>ReportMessages.Designer.cs</LastGenOutput>
+      <CustomToolNamespace>BHMS_Backend.Application.Reports.Messages</CustomToolNamespace>
+    </EmbeddedResource>
+    <Compile Update="Reports\Messages\ReportMessages.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>ReportMessages.resx</DependentUpon>
     </Compile>
     <EmbeddedResource Update="Users\Messages\UserMessages.resx">
       <Generator>PublicResXFileCodeGenerator</Generator>

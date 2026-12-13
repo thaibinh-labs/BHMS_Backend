@@ -95,6 +95,10 @@ internal sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
             .IsRequired();
         builder.Property(room => room.Version).IsRowVersion();
         builder
+            .HasIndex(room => room.NormalizedCode, "IX_Rooms_NormalizedCode_Trigram")
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
+        builder
             .HasIndex(room => new { room.PropertyId, room.NormalizedCode })
             .IsUnique()
             .HasDatabaseName(PropertyConstraintNames.RoomNormalizedCodeUnique);

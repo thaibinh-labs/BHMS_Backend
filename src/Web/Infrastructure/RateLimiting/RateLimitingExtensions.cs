@@ -66,6 +66,11 @@ internal static class RateLimitingExtensions
                 context =>
                     FixedWindow(context, RateLimitPolicies.Upload, RateLimitPartitions.ByUser)
             );
+            options.AddPolicy(
+                RateLimitPolicies.ReportRead,
+                context =>
+                    FixedWindow(context, RateLimitPolicies.ReportRead, RateLimitPartitions.ByUser)
+            );
             options.OnRejected = OnRejectedAsync;
         });
     }
