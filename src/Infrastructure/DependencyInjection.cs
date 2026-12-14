@@ -1,3 +1,4 @@
+using Amazon.S3;
 using BHMS_Backend.Application.Audit;
 using BHMS_Backend.Application.Common.Interfaces;
 using BHMS_Backend.Application.Common.Persistence;
@@ -15,6 +16,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -76,12 +78,7 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 
-        // Health stays with PostgreSQL: a storage outage must not take the whole API out of rotation.
-        builder.AddAzureBlobServiceClient(
-            Services.Blobs,
-            settings => settings.DisableHealthChecks = true
-        );
-        builder.Services.AddSingleton<IFileStore, BlobFileStore>();
+        builder.AddFileStorage();
 
         builder
             .Services.AddOptions<IdempotencyOptions>()
@@ -150,5 +147,39 @@ public static class DependencyInjection
             .PersistKeysToDbContext<ApplicationDbContext>();
         builder.Services.AddSingleton<IAuditCursorCodec, AuditCursorCodec>();
         builder.Services.AddScoped<IAuditReadStore, AuditReadStore>();
+    }
+
+    private static void AddFileStorage(this IHostApplicationBuilder builder)
+    {
+        // Neither store has a health check: a storage outage must not take the whole API out of
+        // rotation.
+        var s3 = builder.Configuration.GetSection(S3FileStoreOptions.SectionName);
+
+        if (!s3.Exists())
+        {
+            builder.AddAzureBlobServiceClient(
+                Services.Blobs,
+                settings => settings.DisableHealthChecks = true
+            );
+            builder.Services.AddSingleton<IFileStore, BlobFileStore>();
+
+            return;
+        }
+
+        builder
+            .Services.AddOptions<S3FileStoreOptions>()
+            .Bind(s3)
+            .Validate(
+                S3FileStoreOptions.AreValid,
+                $"'{S3FileStoreOptions.SectionName}' needs an HTTPS ServiceUrl, a Region, an "
+                    + "AccessKeyId and a SecretAccessKey supplied by a secret provider."
+            )
+            .ValidateOnStart();
+        builder.Services.AddSingleton<IAmazonS3>(provider =>
+            S3FileStore.CreateClient(
+                provider.GetRequiredService<IOptions<S3FileStoreOptions>>().Value
+            )
+        );
+        builder.Services.AddSingleton<IFileStore, S3FileStore>();
     }
 }
