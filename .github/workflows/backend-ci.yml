@@ -63,6 +63,8 @@ jobs:
           global-json-file: global.json
       - name: Restore tools
         run: dotnet tool restore
+      - name: Restore packages
+        run: dotnet restore src/Web/Web.csproj
       - name: Build migration bundle
         run: dotnet ef migrations bundle --project src/Infrastructure --startup-project src/Web --context ApplicationDbContext --configuration Release --output efbundle
         env:
