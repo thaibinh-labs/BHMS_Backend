@@ -70,9 +70,10 @@ jobs:
         env:
           ConnectionStrings__BHMS-BackendDb: Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused
       - name: Apply migrations
-        run: ./efbundle --connection "$DATABASE_CONNECTION"
+        run: ./efbundle
         env:
-          DATABASE_CONNECTION: ${{ secrets.DATABASE_CONNECTION }}
+          # The bundle builds its DbContext through the design-time factory, which reads this name.
+          ConnectionStrings__BHMS-BackendDb: ${{ secrets.DATABASE_CONNECTION }}
       - name: Trigger Render deploy
         run: curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
         env:
