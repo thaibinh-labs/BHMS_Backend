@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-21 (blob storage section added; earlier sections reviewed 2026-10-19) |
+| Last reviewed | 2026-12-14 (file storage section; other sections not reviewed) |
 
 ## Canonical names and configuration precedence
 
@@ -43,7 +43,8 @@ Normal Development startup migrates; Production schema changes are a reviewed de
 
 Uploaded files live in one private container, `files`, created on first use without public
 access. Each module prefixes its keys (Tenant identity documents use `tenants/{id}/...`) and reaches
-the container only through `IFileStore`. [Shared service names](../../src/Shared/Services.cs) define the Aspire resource
+the container only through `IFileStore`. Azure Blob Storage is the default; an S3-compatible service
+replaces it when the `FileStorage:S3` section exists, with the same names used for its bucket. [Shared service names](../../src/Shared/Services.cs) define the Aspire resource
 `storage`, its blob connection `blobs` and the path `ConnectionStrings:blobs`.
 
 - **Local:** `dotnet run --project src/AppHost` starts Azurite in a persistent container with the
@@ -53,7 +54,11 @@ the container only through `IFileStore`. [Shared service names](../../src/Shared
   set `UseDevelopmentStorage=true` and never reach it.
 - **Deployment:** publishing provisions an Azure Storage account. Supply `ConnectionStrings__blobs`
   through secrets or environment, or use a managed identity. Do not add fallback credentials.
-- **Health:** the blob check is off, so a storage outage does not take the API out of rotation.
+- **S3-compatible:** supply `FileStorage__S3__ServiceUrl`, `__Region`, `__AccessKeyId` and
+  `__SecretAccessKey` through secrets or environment. Startup fails when one is missing or the URL is
+  plain HTTP to a remote host. Create the bucket `files` as private before the first upload; the API
+  neither creates it nor checks its access. No blob connection is needed.
+- **Health:** the storage check is off, so a storage outage does not take the API out of rotation.
 - **Leftovers:** a crash between writing a file and committing its row can leave an unreferenced
   file. shortcut: no cleanup job yet, add one before production traffic.
 

@@ -97,6 +97,7 @@ Remaining delivery, accepted technical decisions, and traceability.
 - [Access simplification plan](implementation/plans/access-simplification-plan.md) — fixed roles and pipeline-owned authorization, transaction and audit; draft
 - [Audit redesign plan](implementation/plans/audit-simplification-plan.md) — one recorder in the pipeline, declarative change capture, reads on the request access; complete
 - [Status change plan](implementation/plans/status-change-plan.md) — one shape for the activate and deactivate commands, routes and audit of six resources; complete
+- [S3-compatible file storage plan](implementation/plans/s3-file-storage-plan.md) — second `IFileStore` for the demo; active
 - [Access contract cleanup plan](implementation/plans/access-contract-cleanup-plan.md) — access API reshaped for three fixed roles; complete
 - [Stage 2 executable traceability checklist](implementation/traceability/stage-2-traceability-checklist.md) — `implementation/traceability`
 - [Checkpoint 3.1 traceability](implementation/traceability/stage-3-1-traceability.md) — Tenant create, search and detail, with dated local evidence.
