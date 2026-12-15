@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
+| Last reviewed | 2026-12-15 (deployment from CI section; other sections not reviewed) |
 
 EF Core migrations own schema history. Do not mix EnsureCreated/EnsureDeleted with a
 migration-managed database or rewrite a shared/applied migration. Add a reviewed forward migration.
@@ -60,6 +60,15 @@ Generate reviewed artifacts in the deployment build and exercise them against a 
 database before applying with the deployment identity. Review backup/recovery, access rights,
 execution window, and migration-specific constraints. Do not assume an automatic Down is safe
 after a data change; use the reviewed forward-fix/recovery procedure.
+
+### Deployment from CI
+
+A merge to `main` runs the `deploy` job of `backend-ci.yml` once the build, test and message-resource
+jobs pass. The job runs in the `production` GitHub Environment, builds the migration bundle, applies
+it with the `DATABASE_CONNECTION` secret (an Npgsql connection string, not a `postgres://` URI), and
+then calls the host's deploy hook (`RENDER_DEPLOY_HOOK`). A failed migration stops the job before
+the hook, so the running version keeps serving. Configure required reviewers on the Environment
+for a manual approval before the job starts. Deploy jobs queue one at a time and are never cancelled.
 
 AuditReadIndexes/AuditDeniedReadIndexes use concurrent DDL. Their
 [deployment and interrupted-build recovery](../integration/audit/audit-read-api-contract.md#production-index-deployment)

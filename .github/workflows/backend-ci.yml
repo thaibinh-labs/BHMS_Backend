@@ -46,3 +46,33 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check message resources
         run: powershell -NoProfile -File scripts/Test-MessageResources.ps1
+  deploy:
+    # Runs only for a merge to main, after every check above passed.
+    needs: [build-and-test, message-resources]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      # A newer run waits instead of cancelling a migration that is already running.
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Restore tools
+        run: dotnet tool restore
+      - name: Build migration bundle
+        run: dotnet ef migrations bundle --project src/Infrastructure --startup-project src/Web --context ApplicationDbContext --configuration Release --output efbundle
+        env:
+          ConnectionStrings__BHMS-BackendDb: Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused
+      - name: Apply migrations
+        run: ./efbundle --connection "$DATABASE_CONNECTION"
+        env:
+          DATABASE_CONNECTION: ${{ secrets.DATABASE_CONNECTION }}
+      - name: Trigger Render deploy
+        run: curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
