@@ -64,11 +64,12 @@ after a data change; use the reviewed forward-fix/recovery procedure.
 ### Deployment from CI
 
 A merge to `main` runs the `deploy` job of `backend-ci.yml` once the build, test and message-resource
-jobs pass. The job runs in the `production` GitHub Environment, builds the migration bundle, applies
-it with the `DATABASE_CONNECTION` secret (an Npgsql connection string, not a `postgres://` URI), and
-then calls the host's deploy hook (`RENDER_DEPLOY_HOOK`). A failed migration stops the job before
-the hook, so the running version keeps serving. Configure required reviewers on the Environment
-for a manual approval before the job starts. Deploy jobs queue one at a time and are never cancelled.
+jobs pass. The job builds the migration bundle, applies it with the `DATABASE_CONNECTION`
+repository secret (an Npgsql connection string, not a `postgres://` URI), and then calls the host's
+deploy hook (`RENDER_DEPLOY_HOOK`, also a repository secret). A failed migration stops the job
+before the hook, so the running version keeps serving. Deploy jobs queue one at a time and are never
+cancelled. The job has no manual approval: GitHub Environments with required reviewers are not
+available for private repositories on the Free plan.
 
 AuditReadIndexes/AuditDeniedReadIndexes use concurrent DDL. Their
 [deployment and interrupted-build recovery](../integration/audit/audit-read-api-contract.md#production-index-deployment)
