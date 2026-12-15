@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.claude/
+.aspire/
+.devcontainer/
+artifacts/
+TestResults/
+tests/
+docs/
+tools/
+**/node_modules/
+**/appsettings.Development.json

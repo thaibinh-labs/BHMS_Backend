@@ -6,7 +6,7 @@
 | Status | current |
 | Owner | Binh Vo |
 | Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-12-14 (file storage section; other sections not reviewed) |
+| Last reviewed | 2026-12-15 (file storage and container image sections; other sections not reviewed) |
 
 ## Canonical names and configuration precedence
 
@@ -94,3 +94,23 @@ When absent or blank, the application leaves the key unset and the library may d
 Missing license configuration does not block mapping or startup. The library's license
 diagnostics remain enabled. Never log the key, configuration dumps, or license contents.
 Real-license acceptance remains pending until a valid key is supplied.
+
+## 7. Container image
+
+The `Dockerfile` at the repository root publishes `src/Web` and runs it as a non-root user on port
+10000 (`ASPNETCORE_HTTP_PORTS`). Build it from the repository root:
+
+```powershell
+docker build -t bhms-backend:local .
+```
+
+The image contains no configuration. A Production container fails at startup until it receives:
+
+- `ConnectionStrings__BHMS-BackendDb`
+- `Cors__AllowedOrigins__0` (an origin without a trailing slash)
+- `Idempotency__DigestKeyId` and `Idempotency__DigestKey`
+
+Behind a TLS-terminating proxy, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so rate limiting
+sees the client address. Production does not migrate the database; apply migrations as described
+in [Database migrations](database-migrations.md). `/health/live` answers without the database;
+`/health/ready` returns 503 until it is reachable.
