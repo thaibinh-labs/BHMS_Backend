@@ -2,11 +2,11 @@
 
 This file applies to the entire `BHMS_Backend` repository. Read it before making changes. The detailed rules are in [docs/development/coding-standard.md](docs/development/coding-standard.md); follow both documents.
 
-Documentation starts at [docs/README.md](docs/README.md). Follow the [documentation standard](docs/documentation-standard.md) for documentation changes and run `pwsh -File scripts/Test-Documentation.ps1`. Write documentation, plans, comments and commit messages in English and keep them self-contained: no references to a conversation, session or agent, and no session artifacts (see "Self-contained content" in the documentation standard).
+Documentation starts at [docs/README.md](docs/README.md). Follow the documentation rules in section 6 of the coding standard and run `pwsh -File scripts/Test-Documentation.ps1`. Write documentation, plans, comments and commit messages in English and keep them self-contained: no references to a conversation, session or agent, and no session artifacts.
 
 ## Source of truth and scope
 
-- Follow the relevant requirement in `BHMS_Specifications` and the applicable approved decision/checkpoint docs in this repository. Treat the specifications as the business source of truth.
+- Follow the relevant requirement in `BHMS_Specifications` and the decision records in this repository. Treat the specifications as the business source of truth.
 - Check the current implementation and Git working tree before editing. Preserve unrelated changes and keep work within the user's requested scope or named checkpoint.
 - Do not turn future-phase requirements, examples, assumptions, or template behavior into implemented BHMS contracts. Do not invent endpoints, data, permissions, or business rules.
 - When documentation, a specification, and implementation appear to conflict, identify the conflict and favor the most specific approved business decision; do not silently change a public or persisted contract.
@@ -22,8 +22,8 @@ Documentation starts at [docs/README.md](docs/README.md). Follow the [documentat
 ## Coding and security rules
 
 - Treat `docs/development/coding-standard.md` and `.editorconfig` as the repository convention. Prefer the smallest coherent change; avoid unrelated cleanup and broad rewrites.
-- Write commit messages and comments as section 1.2 of the coding standard describes; it links the shared BHMS commit convention.
-- Comment only a non-obvious reason or invariant, in plain words. Never put a specification ID (`REQ-`, `BR-`, `WF-`, `AC-`, `DEC-`) or a stage, slice or checkpoint number in a comment, commit, branch or pull request; traceability lives in `docs/implementation/traceability/`.
+- Write commit messages and comments as section 2 of the coding standard describes; it links the shared BHMS commit convention.
+- Comment only a non-obvious reason or invariant, in plain words. Never put a specification ID (`REQ-`, `BR-`, `WF-`, `AC-`, `DEC-`) or a stage, slice or checkpoint number in a comment, commit, branch or pull request; traceability goes in the pull request.
 - Use the local CSharpier version pinned in `.config/dotnet-tools.json` for C#/XML layout; verify with `dotnet csharpier check .`. Follow the coding standard's `IDE0011` command for control-flow braces. Do not run broad analyzer fixes as part of formatting, and preserve generated files and versioned migrations excluded by `.csharpierignore`.
 - Keep nullable reference types enabled and resolve warnings. Do not suppress warnings or analyzers without a narrow, explained reason.
 - Validate input at the appropriate boundary and enforce business invariants in the Domain. Authorization must be deny-by-default and must verify both capability and resource scope where applicable.

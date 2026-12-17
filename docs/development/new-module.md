@@ -1,16 +1,8 @@
 # Adding a module
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); [coding standard](coding-standard.md); current source |
-| Last reviewed | 2026-11-13 (written from the Rooms slice; not yet used for a new module) |
-
 Copy the Rooms slice: `src/Application/Properties/Rooms/` and `src/Web/Endpoints/Rooms.cs`. This
-checklist names every place a new module touches. The [quality checklist](coding-standard.md)
-in section 8.1 still applies to each change.
+checklist names every place a new module touches. The [coding standard](coding-standard.md)
+applies to each change.
 
 ## Layout
 

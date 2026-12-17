@@ -12,14 +12,6 @@ $problems = [Collections.Generic.List[string]]::new()
 $warnings = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $anchorCache = @{}
 $linkCount = 0
-$compatibility = @{
-    'api-error-contract.md' = 'integration/api-error-contract.md'
-    'audit-read-api-contract.md' = 'integration/audit/audit-read-api-contract.md'
-    'audit-read-api-evidence.md' = 'evidence/audit/audit-read-api-evidence.md'
-    'stage-2-entry-gate-and-decisions.md' = 'implementation/decisions/stage-2-entry-gate-and-decisions.md'
-    'stage-2-traceability-checklist.md' = 'implementation/traceability/stage-2-traceability-checklist.md'
-}
-
 function Get-Prose([string] $Text) {
     $result = [Text.StringBuilder]::new()
     $fenceCharacter = ''
@@ -162,7 +154,7 @@ else { $pages = @(Get-ChildItem -LiteralPath $docs -Recurse -File -Filter '*.md'
 $indexTargets = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $indexPath = Join-Path $docs 'README.md'
 $files = [Collections.Generic.List[string]]::new()
-foreach ($required in @('README.md', 'AGENTS.md', 'docs/README.md', 'docs/documentation-standard.md')) {
+foreach ($required in @('README.md', 'AGENTS.md', 'docs/README.md')) {
     $requiredPath = Join-Path $root $required
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) { $problems.Add("Required file missing: $required") }
 }
@@ -174,59 +166,19 @@ foreach ($name in @('README.md', 'AGENTS.md')) {
 foreach ($file in $files) {
     $text = [IO.File]::ReadAllText($file)
     $relative = [IO.Path]::GetRelativePath($root, $file).Replace('\', '/')
-    $isDoc = Test-Within $file $docs
-    $fields = @{}
-    if ($isDoc) {
+    if (Test-Within $file $docs) {
         if ([IO.Path]::GetFileName($file) -cne 'README.md' -and [IO.Path]::GetFileName($file) -cnotmatch '^[a-z0-9]+(?:[.-][a-z0-9]+)*\.md$') {
             $problems.Add("${relative}: expected a lowercase kebab-case filename")
         }
         $prose = Get-Prose $text
         if (@([regex]::Matches($prose, '(?m)^#\s+')).Count -ne 1) { $problems.Add("${relative}: expected exactly one H1") }
-        foreach ($field in @('Type', 'Status', 'Owner', 'Authority', 'Last reviewed')) {
-            $match = [regex]::Match($prose, '(?m)^\|\s*' + [regex]::Escape($field) + '\s*\|\s*(.+?)\s*\|\s*$')
-            if (-not $match.Success -or [string]::IsNullOrWhiteSpace($match.Groups[1].Value)) { $problems.Add("${relative}: missing metadata $field") }
-            else { $fields[$field] = $match.Groups[1].Value }
-        }
-        if ($fields.ContainsKey('Type') -and $fields.Type -notin @('guide', 'contract', 'runbook', 'plan', 'decision', 'evidence', 'historical', 'index', 'redirect', 'template')) {
-            $problems.Add("${relative}: invalid document type $($fields.Type)")
-        }
-        if ($fields.ContainsKey('Status') -and $fields.Status -notin @('current', 'draft', 'active', 'accepted', 'complete', 'historical', 'superseded', 'compatibility', 'template')) {
-            $problems.Add("${relative}: invalid status $($fields.Status)")
-        }
-        if ($fields['Status'] -in @('current', 'active', 'accepted') -and $fields.ContainsKey('Last reviewed')) {
-            $date = [datetime]::MinValue
-            $review = [regex]::Match($fields['Last reviewed'], '^\d{4}-\d{2}-\d{2}')
-            if (-not $review.Success -or -not [datetime]::TryParseExact($review.Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref] $date)) {
-                $problems.Add("${relative}: current/active/accepted documents require an ISO last-review date")
-            }
-        }
     }
     $links = @(Get-Links $text $relative)
-    $localTargets = [Collections.Generic.List[string]]::new()
     foreach ($link in $links) {
         $target = Resolve-LocalLink $file $link
         if ($null -ne $target) {
             $linkCount++
-            $localTargets.Add($target)
             if ($file -eq $indexPath) { [void] $indexTargets.Add($target) }
-            if ($fields['Status'] -in @('current', 'active', 'accepted') -and $file -ne $indexPath -and (Split-Path $target -Parent) -eq $docs -and $compatibility.ContainsKey([IO.Path]::GetFileName($target))) {
-                $problems.Add("${relative}: maintained navigation must use the canonical destination: $link")
-            }
-        }
-    }
-    if ($fields['Type'] -eq 'redirect') {
-        $leaf = [IO.Path]::GetFileName($file)
-        if ((Split-Path $file -Parent) -ne $docs -or -not $compatibility.ContainsKey($leaf)) { $problems.Add("${relative}: unexpected compatibility page") }
-        elseif ($fields['Status'] -ne 'compatibility' -or $localTargets.Count -ne 1 -or $localTargets[0] -ne (Join-Path $docs $compatibility[$leaf])) {
-            $problems.Add("${relative}: expected exactly one link to its canonical compatibility target")
-        }
-    }
-    if (-not $isDoc -or $fields['Status'] -in @('current', 'active', 'accepted', 'draft')) {
-        $prose = Get-Prose $text
-        foreach ($match in [regex]::Matches($prose, '(?<![\w/])docs/([a-z0-9][a-z0-9.-]*\.md)')) {
-            if ($match.Groups[1].Value -notin @('README.md', 'documentation-standard.md')) {
-                $problems.Add("${relative}: unexpected legacy root path: $($match.Value)")
-            }
         }
     }
 }

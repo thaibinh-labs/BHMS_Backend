@@ -1,13 +1,5 @@
 # Safe logging and observability
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
-
 Telemetry uses an allowlist, never request serialization followed by a blacklist. This applies
 REQ-PRIVACY-006 and NFR-SEC-004 to credentials, tokens, identity documents, addresses, attachments,
 and payment evidence. Source: [logging behavior](../../src/Application/Common/Behaviours/LoggingBehaviour.cs).
@@ -57,4 +49,3 @@ Application unit tests exercise sensitive request values against log properties/
 exception fields, and Activity tags. Web functional tests exercise the MediatR-to-ProblemDetails
 path and matching TraceId without Docker. Follow the
 [testing strategy](../development/testing-strategy.md) and record actual execution separately.
-The [original observability checkpoint](../archive/history/safe-observability.md) is historical.
