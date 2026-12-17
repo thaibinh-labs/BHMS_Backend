@@ -5,6 +5,14 @@ PostgreSQL and ASP.NET Core Identity. Aspire runs it locally.
 
 ## Layers
 
+```mermaid
+flowchart LR
+    Web --> Application --> Domain
+    Web --> Infrastructure
+    Infrastructure --> Application
+    Infrastructure --> DB[(PostgreSQL)]
+```
+
 | Project | Responsibility |
 |---|---|
 | `Domain` | Business entities, invariants and state transitions |
@@ -13,8 +21,7 @@ PostgreSQL and ASP.NET Core Identity. Aspire runs it locally.
 | `Web` | HTTP endpoints, request and response models, error mapping and composition |
 | `AppHost`, `ServiceDefaults`, `Shared` | Local orchestration, hosting defaults and shared names |
 
-`Application` depends on `Domain`, `Infrastructure` implements the `Application` ports, and `Web`
-composes them.
+Arrows show project references: `Application` defines the ports that `Infrastructure` implements.
 
 ## Modules
 
@@ -31,11 +38,12 @@ composes them.
 
 ## Request flow
 
-```text
-endpoint -> command or query
-         -> logging -> authorisation -> validation -> transaction
-         -> handler -> Result
-         -> response or Problem Details
+```mermaid
+flowchart LR
+    E[Endpoint] --> L[Logging] --> A[Authorization] --> V[Validation] --> T[Transaction] --> H[Handler]
+    H --> R{Result}
+    R -->|success| OK[Response]
+    R -->|failure| P[Problem Details]
 ```
 
 - Authorisation is declared on the request as a capability and a scope. Property scope is applied

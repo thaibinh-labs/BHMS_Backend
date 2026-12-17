@@ -45,7 +45,7 @@ dotnet run --project src/AppHost
 This starts PostgreSQL and a local storage emulator, applies the migrations and runs the API.
 The API reference is at `/scalar`.
 
-To sign in the first time, [create the Owner account](docs/integration/users/identity.md#one-time-owner-bootstrap).
+To sign in the first time, [create the Owner account](docs/integration/users/identity.md#first-owner).
 Other settings are in [configuration](docs/operations/configuration-and-secrets.md).
 
 ## Tests

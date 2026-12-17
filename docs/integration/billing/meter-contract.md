@@ -1,134 +1,28 @@
-# Meter API contract
+# Meter API
 
-Covers Meters: create with the initial reading, update, stop and resume, replace, search and
-detail. Billing periods, periodic readings and handover readings are later slices.
-Errors follow the [Problem Details contract](../api-error-contract.md); paging follows
-[pagination](../pagination.md).
-
-## Concepts
-
-- **Meter:** an `electricity` or `water` Meter of one Room of the Property. Master Meters
-  covering several Rooms are outside P1 (DEC-091).
-- **Unit:** fixed by the utility, `kwh` for electricity and `m3` for water. It is never an input.
-- **The Room is fixed:** a Meter's Room never changes after creation, because its initial reading
-  belongs to that Room. Another Room needs another Meter (MG-04 section 13.4).
-- **One active Meter per Room and utility** (DEC-091, MG-04 section 13.7). The database enforces
-  it.
-- **Status:** `active`, `inactive` or `replaced`. `replaced` is final.
-- **Reading:** a whole number, never negative, on a date. A valid reading is `official` at once.
-  This slice writes the contexts `initial`, `replacement_out` and `replacement_in`; the response
-  may later also show `periodic`, `move_in` and `move_out`, and the status `superseded`.
-- **Reading order:** a new reading of a Meter is not in the future (Asia/Ho_Chi_Minh), not before
-  the latest official reading of that Meter, and not below it. The same day and value are allowed.
-
-## Capabilities
-
-All routes use contextual capabilities at the route Property.
-
-| Route | Needs |
-| --- | --- |
-| Create, update, set status, replace | `billing.manage` (Owner and Manager) |
-| Search, detail | `billing.read` (Owner, Manager and Cashier) |
+Request and response fields are in the API reference at `/scalar`. This page holds the rules.
+Errors follow the [error contract](../api-error-contract.md).
 
 ## Routes
 
-Base: `/api/v1/properties/{propertyId}/meters`. A Meter is found only under its own Property: the
-same `404 resource_not_found` answers a missing Meter and one of another Property.
+Base: `/api/v1/properties/{propertyId}/meters`. Writes need `billing.manage`, reads need
+`billing.read`.
 
-| Method and path | Purpose | Success |
-| --- | --- | --- |
-| `POST /` | Create a Meter with its initial reading | `201`, `{id, propertyId, code, status, version}` |
-| `POST /search` | List and filter | `200`, page of summaries |
-| `GET /{meterId}` | Detail | `200` |
-| `PUT /{meterId}` | Change code, serial and note | `200`, same body as create |
-| `PUT /{meterId}/status` | Stop or resume | `200`, same body as create |
-| `POST /{meterId}/replace` | Replace with a new Meter | `201`, the new Meter, same body as create |
-
-### Create
-
-`Idempotency-Key` is required (DEC-080). The receipt holds the id, Property, code, status and
-version only.
-
-| Field | Rule |
+| Route | Purpose |
 | --- | --- |
-| code | Required, up to 32 characters, unique in the Property whatever the status, case-insensitive. Duplicate is `409 duplicate_resource` |
-| utility | Required, `electricity` or `water` |
-| roomId | Required. A Room of this Property; otherwise `400 validation_failed` on `RoomId` |
-| initialReadingDate | Required `YYYY-MM-DD`, not in the future (`400` on `InitialReadingDate`) |
-| initialReadingValue | Required, `>= 0` |
-| serial | Optional, up to 64 characters, unique among active Meters of the Property, case-insensitive. Duplicate is `409 duplicate_resource` |
-| note | Optional, up to 500 characters |
+| `POST /` (`Idempotency-Key` required) | Create with the first reading |
+| `POST /search`, `GET /{meterId}` | List and detail with readings |
+| `PUT /{meterId}` | Change code, serial or note |
+| `PUT /{meterId}/status` | Stop or resume, with a reason |
+| `POST /{meterId}/replace` | Replace with a new Meter |
 
-A Room that already has an active Meter of the same utility returns
-`409 lifecycle_conflict`. The initial reading is the baseline for every later consumption,
-including Contracts that started before the Meter existed.
+## Rules
 
-### Update
-
-Body: `code`, `serial`, `note` and `version`. Room and utility never change. The same
-uniqueness rules as create apply. A request that changes nothing returns the same version and
-records no audit. A stale `version` returns `409 concurrency_conflict`.
-
-### Status
-
-Body: `isActive`, `reason` (required, as for other status changes) and `version`.
-
-- `isActive=false` stops an active Meter.
-- `isActive=true` resumes an inactive Meter. It is refused with `409 lifecycle_conflict` when a
-  Room has meanwhile got another active Meter of the same utility, and with
-  `409 duplicate_resource` when its serial is now used by another active Meter.
-- A `replaced` Meter returns `409 lifecycle_conflict`.
-- Asking for the current state returns it unchanged, with no audit.
-
-### Replace
-
-Body: `code` (of the new Meter), `replacementDate`, `finalReadingValue`, `initialReadingValue`,
-`reason`, `version` (of the old Meter), optional `serial` and `note` of the new Meter.
-
-In one transaction the old Meter gets a `replacement_out` reading and becomes `replaced`, and a
-new active Meter on the same Room and utility starts with a `replacement_in` reading on
-the same date. The old index is never continued.
-
-| Check | Error |
-| --- | --- |
-| The old Meter is not `active` | `409 lifecycle_conflict` |
-| `replacementDate` in the future or before the old Meter's latest reading | `400` on `ReplacementDate` |
-| `finalReadingValue` below the old Meter's latest reading | `400` on `FinalReadingValue` |
-| The new code or serial is taken | `409 duplicate_resource` |
-
-The response is the new Meter. The old Meter's detail names it in `replacedByMeterId`; the new
-one names the old in `replacesMeterId`.
-
-### Search
-
-Body: `code` and `serial` (case-insensitive contains), `roomId` (the Meters of that Room),
-`utility`, `status`, `page`, `pageSize`. Criteria combine with AND. Scope applies before filters,
-`totalCount` and paging. Ordered by code.
-
-Each row: `id`, `code`, `serial`, `utility`, `unit`, `status`, `roomId`, `roomCode`,
-`latestReadingDate`, `latestReadingValue` (latest official reading) and
-`version`.
-
-### Detail
-
-`id`, `propertyId`, `code`, `serial`, `note`, `utility`, `unit`, `status`, `roomId`, `roomCode`,
-`replacesMeterId`, `replacedByMeterId`, `readings` and `version`. Each reading has `id`,
-`context`, `readingDate`, `value`, `status` and `recordedAt`, oldest first.
-
-## Audit
-
-Each change writes one audit event on success with the actor, time and Property. Reading values
-are never recorded.
-
-| Action | Resource | Recorded |
-| --- | --- | --- |
-| `meter.create` | `Meter` | `Code`, `Utility`, `Kind` |
-| `meter.update` | `Meter` | `ChangedFields`: names of the changed details |
-| `meter.status.set` | `Meter` | `Status`, the reason and the Meter code |
-| `meter.replace` | `Meter` (the old Meter) | `Status`, the reason and the Meter code |
-
-## Not in this slice
-
-Handover readings are in the [Contract contract](../contracts/contract-contract.md). Periods, periodic readings and
-corrections are in the [billing period contract](billing-period-contract.md), which also covers
-the open-period check on stopping a Meter.
+- A Meter measures `electricity` (kWh) or `water` (m³) for one Room, which never changes.
+- A Room has at most one active Meter per utility.
+- The code is unique in the Property; a serial is unique among active Meters.
+- A reading is a whole number, not in the future and not below the previous one.
+- Replacing records the old Meter's final reading and the new one's first reading on the same date.
+  A `replaced` Meter cannot be resumed.
+- A Meter cannot be stopped while an open billing period still needs its reading.
+- Audit events never contain reading values.

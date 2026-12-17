@@ -21,7 +21,7 @@ Deploy jobs run one at a time and are not cancelled. There is no manual approval
 | `RENDER_DEPLOY_HOOK` | GitHub repository secret | Deploy hook of the service |
 
 The settings the container needs at start are listed under
-[container image](configuration-and-secrets.md#7-container-image).
+[container image](configuration-and-secrets.md#container).
 
 ## Rollback
 

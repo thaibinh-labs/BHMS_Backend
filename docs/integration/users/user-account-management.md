@@ -1,142 +1,34 @@
-# User account management APIs
+# User account API
 
-Handlers return `Result<UserAccountDto>`; self-password changes return `Result`.
-Web owns Request/Response models. The account runner retains locking/authorization and delegates
-failure completion, intermediate-save rollback, and explicit denial writing to the shared executor. See [result handling](../../architecture/result-handling.md).
+The Owner manages accounts; users change their own password. Fields are in the API reference at
+`/scalar`. Errors follow the [error contract](../api-error-contract.md).
 
-Implemented slice: 2026-10-07. Business authority is MG-06
-and DEC-074. The approved user-management plan adds Owner profile editing and authenticated
-self-password changes to the specification's account lifecycle and credential separation requirements.
+## Routes
 
-## Architecture and validation (2026-10-08 refactor)
-
-Account commands and queries use individual Application handlers under `Application/Users`.
-Handlers own account policy, expected-revision checks, lifecycle decisions, onboarding orchestration,
-and minimized audit snapshots. Shared execution owns transaction cleanup and retries. The existing FluentValidation pipeline validates input
-before handlers; normalization trims accepted profile/reason values separately and never trims passwords.
-
-`IIdentityService` exposes primitive Identity operations only: inactive identity creation, password
-reset/change, security-stamp invalidation, and username lookup. `IUserAccountStore` is a narrow
-Application port for snapshots, ordered locks, and revision-protected updates. Tracking cleanup
-belongs to the shared executor through `IApplicationDbContext`.
-Both Infrastructure adapters share the scoped `ApplicationDbContext` used by `IApplicationDbContext`.
-No Identity entity or provider-specific exception is exposed to Application. Readable membership
-queries are shared with contextual scope resolution and deliberately ignore account activation when
-checking reactivation eligibility.
-
-Pure malformed input returns `400 validation_failed` with field errors, without account writes or
-a denied event. Authorization is evaluated before input validation by the existing pipeline; denied
-security/business commands still require minimized audit. Credential strength/current-password
-verification remains authoritative in Identity. Denied reasons distinguish `identity.credential_rejected`,
-`identity.duplicate_login`, `identity.concurrency_conflict`, and `identity.identity_rejected` from
-existing missing-capability, self-assignment, last-Owner, target-not-found, and invalid-assignment reasons.
-Serialization/deadlock failures clear tracking and rerun the whole transaction for at most three
-total attempts, reacquiring locks and rebuilding actor snapshots. Exhaustion returns a neutral
-`409 concurrency_conflict` with no denied event. Raw EF or Identity concurrency fails immediately,
-without retry or denial. Unknown infrastructure failures remain exceptional and generate no
-fabricated business denial.
-
-## Public contracts
-
-These seven account/profile/lifecycle/credential operations accompany the current
-[session contract](identity.md) and [access-administration contract](../access/property-authorization.md).
-
-| Method/path | Request | Success |
-| --- | --- | --- |
-| POST /api/v1/users | profile {loginIdentifier, displayName}, credentials {initialPassword}, access {isGlobalOwner, assignments}, reason | 201 account document; Location points to detail |
-| GET /api/v1/users/{userId} | None | 200 account document |
-| PUT /api/v1/users/{userId} | accessVersion, displayName, reason | 200 account document |
-| PUT /api/v1/users/{userId}/status | isActive, accessVersion, reason | 200 account document; an account already in that state is returned unchanged |
-| POST /api/v1/users/{userId}/reset-password | accessVersion, newPassword, reason | 200 account document |
-| POST /api/v1/users/change-password | accessVersion, currentPassword, newPassword | 204; log in again |
-
-Assignments use the {propertyId, role} shape, where role is `Manager` or `CashierAccountant`. Account documents
-return id, loginIdentifier, displayName, isActive, isGlobalOwner, accessVersion, assignments,
-createdAtUtc, createdByUserId, lastModifiedAtUtc and lastModifiedByUserId. Nullable metadata indicates
-unknown historical values or a system actor. No credential state, secret, hash, stamp or reset token
-is exposed. Read current OpenAPI at `/openapi/v1.json` for schemas and endpoint security metadata.
-
-Global account operations require an active protected Owner with global `access.users.manage`.
-Property delegates cannot create/edit/reset/deactivate/reactivate global accounts. Existing delegated
-Property membership/role/grant administration remains governed by DEC-074.
-
-Creation trims and validates the email login identifier and sets Identity username/email together.
-Identity normalization and the existing unique `UserNameIndex` enforce identifier uniqueness,
-including concurrent case/whitespace variants. The identifier is immutable after creation.
-Display names are trimmed, nonblank, at most 200 characters and contain no control characters.
-Administrative reasons use the existing nonblank, 500-character/no-control-character convention.
-Password strength uses the configured Identity validators; password values are never trimmed.
-
-Owner creation has no operational assignments. Staff creation requires at least one valid readable
-assignment; each membership has the role `Manager` or `CashierAccountant`. New assignments require
-active Properties; unknown roles and duplicate assignments are rejected by the access rules.
-The account starts inactive inside the transaction and becomes active only after complete valid
-access is persisted. This intermediate state is never committed or returned to callers.
-
-## Lifecycle, concurrency and credentials
-
-Account writes run in Serializable transactions with ordered user/role locks, authoritative access
-checks and at most three total attempts for PostgreSQL serialization/deadlock failures. Expected GUID revisions
-are opaque equality values, shared with existing access mutations. Stale revisions return
-`409 concurrency_conflict` without `currentVersion`; clients reload rather than automatically
-replaying stale writes. Explicit stale guards retain one minimized denied audit. Input revisions
-and successful account/access response revisions remain intact.
-
-Profile edits rotate accessVersion without revoking sessions. Account status, password and existing
-access changes rotate accessVersion and the Identity security stamp. The existing middleware and
-refresh endpoint reject old access/refresh tokens on subsequent requests. Creation and modification
-metadata uses server UTC time and actor identity; existing access mutations also update modification metadata.
-
-Users cannot deactivate/reactivate themselves. Last-active-Owner protection remains authoritative
-under concurrent account/access mutations. Reactivation checks valid readable memberships independently
-of the currently inactive account. A repeated status request with a current revision returns the
-unchanged document without another success event; stale revisions conflict even for no-ops.
-Accounts and their assignment/audit history are retained; no DELETE or public registration is added.
-
-Owner password reset requires another target account and never reactivates an inactive account.
-Reset tokens exist only inside the server adapter. Self-password change derives the target from the
-authenticated actor and validates the current password. Successful reset/change revokes all previous
-sessions, with no automatic token replacement or forced-change state. Credential endpoints use the
-existing Identity rate limiter. Email invitation/recovery, MFA/SSO, self-profile editing and audit-history
-viewing are outside this slice.
-
-Stable errors follow [api-error-contract.md](../api-error-contract.md): `400 validation_failed` (including
-wrong current password and password policy), `401 authentication_required`, `403 forbidden`,
-`404 resource_not_found`, and `409 duplicate_resource`, `lifecycle_conflict` or `concurrency_conflict`.
-Identity/provider details and submitted credential values are not returned in failures.
-
-## Audit and migration
-
-New minimized actions are `identity.user.create`, `identity.user.profile.update`,
-`identity.user.password.reset` and `identity.user.password.change`; lifecycle keeps
-`identity.user.status.set`. Onboarding records access identifiers/known grants and a server-derived
-workflow reference. Profile audit identifies the changed field without copying personal values.
-Credential audit contains the action/actor/opaque target/outcome only, with the administrative reason
-on successful Owner resets. No password, hash, reset token or security stamp is audited.
-
-Required success audit shares the account transaction, including Identity store saves. Denied
-sensitive business/security mutations roll back and dispose their transaction first and append minimized denied events through the existing independent
-audit context. Raw requests, credential/profile values and exceptions do not enter logs or traces.
-
-Forward migration `20261007125152_UserAccountProfile` adds display name and nullable UTC/actor metadata.
-Backfill follows username → email → GUID. The storage column permits 256 characters to preserve existing
-Identity labels, while new profile input is limited to 200. Historical dates/actors remain null;
-credentials, access revisions, account status and existing audit data are untouched by this migration.
-Apply production migrations through the reviewed deployment SQL/bundle workflow in
-[database-migrations.md](../../operations/database-migrations.md), never by a maintenance reset.
-
-## Requirement and verification mapping
-
-| Requirement | Coverage |
+| Route | Purpose |
 | --- | --- |
-| REQ-USER-001; BR-USER-001–003; WF-USER-001 | HTTP Owner creation, normalized duplicate race, staff role/grant onboarding and invalid-input rollback |
-| REQ-USER-002–005; BR-USER-004–007 | Status endpoints, stale/no-op revision semantics, protected Owner and readable-reactivation tests |
-| REQ-USER-006; REQ-PRIVACY-006; BR-AUDIT-006 | Separate credential contracts, password change/reset, token invalidation, minimized audit and structured-log/trace tests |
-| REQ-PERM-002, 011–012; BR-PERM-014 | Global/delegated boundary, account/access revision races and all-mutation audit rollback tests |
-| REQ-AUDIT-001–004, 008 | Required success/denied events, minimized metadata, unchanged append-only enforcement |
-| UserAccount minimum metadata | Forward migration, long legacy labels, unknown historical metadata and credential/access/audit preservation |
+| `POST /api/v1/users` | Create an account with its roles |
+| `GET /api/v1/users/{userId}` | Account detail |
+| `PUT /api/v1/users/{userId}` | Change the display name |
+| `PUT /api/v1/users/{userId}/status` | Activate or deactivate |
+| `POST /api/v1/users/{userId}/reset-password` | Owner sets a new password |
+| `POST /api/v1/users/change-password` | Change your own password |
 
-Tests live in `UserAccountValidationTests`, `UserAccountHandlerTests`, `RequestLoggerTests`, `UserAccountTests` and
-`UserAccountMigrationTests`, alongside the existing Identity/DEC-074 regression suites.
-Run the Release build, six test suites and EF migration checks from [testing-strategy.md](../../development/testing-strategy.md).
-PostgreSQL tests use isolated Aspire databases; this is not evidence of deployment to the user's database.
+Access and role changes are in [property access](../access/property-authorization.md).
+
+## Rules
+
+- Account routes are Owner only.
+- The login is an email, unique ignoring case, and cannot be changed.
+- An Owner has no Property roles. Staff need at least one, as `Manager` or `CashierAccountant`, at
+  an active Property.
+- Changes send `accessVersion`. A stale one returns `409 concurrency_conflict`; reload first.
+- Nobody deactivates themselves, and one active Owner always remains.
+- Status, password and access changes end the user's sessions. A name change does not.
+- A password reset does not reactivate an account.
+- Accounts are never deleted.
+
+## Audit
+
+Each change writes an `identity.user.*` event. Passwords, hashes and tokens are never stored or
+logged.

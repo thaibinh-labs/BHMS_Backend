@@ -74,5 +74,5 @@ Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the r
 
 ## Documentation
 
-Follow section 9 of the coding standard: `docs/` describes the current system only, and plans, test
+Follow section 6 of the coding standard: `docs/` describes the current system only, and plans, test
 results and reviews go in the pull request.

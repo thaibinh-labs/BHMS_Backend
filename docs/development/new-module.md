@@ -1,8 +1,8 @@
 # Adding a module
 
 Copy the Rooms slice: `src/Application/Properties/Rooms/` and `src/Web/Endpoints/Rooms.cs`. This
-checklist names every place a new module touches. The [quality checklist](coding-standard.md)
-in section 8.1 still applies to each change.
+checklist names every place a new module touches. The [coding standard](coding-standard.md)
+applies to each change.
 
 ## Layout
 
