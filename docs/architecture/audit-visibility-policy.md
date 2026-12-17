@@ -1,20 +1,11 @@
 # Modular audit visibility policy
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (masking from the reader's role in the request scope; role operations removed; one status action per resource) |
-
 Audit visibility uses module-owned definitions, current access-read requirements, and an explicit
 actor-access redaction flag. This supersedes the broad resource-type rules from the initial read slice.
 The [shared audit core](audit-core-implementation.md) synchronizes definitions with typed producers
-and new-write validation. Dated 2026-10-13 results are in the
-[verification record](../evidence/audit/audit-visibility-evidence.md); they were not rerun for this migration.
+and new-write validation.
 
-Business authority: [MG-06](../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md), especially REQ-AUDIT-006/007, BR-PERM-003/007/010, BR-PRIVACY-006 and BR-AUDIT-006/007. DEC-074 remains the capability/scope authority. Access values require `access.users.manage`, which only the Owner holds; `access.roles.manage` no longer exists. These are current-reader permissions, not permissions from historical actor snapshots.
+Business authority: MG-06, especially REQ-AUDIT-006/007, BR-PERM-003/007/010, BR-PRIVACY-006 and BR-AUDIT-006/007. DEC-074 remains the capability/scope authority. Access values require `access.users.manage`, which only the Owner holds; `access.roles.manage` no longer exists. These are current-reader permissions, not permissions from historical actor snapshots.
 
 ## Ownership and flow
 
@@ -72,10 +63,8 @@ stored events, cursor protection, SQL queries, and migration ownership.
 - Apply the explicit producer matrix and access-read requirements.
 - Publish actorAccessSnapshot.isRedacted in the detail contract and runtime OpenAPI.
 - Add inventory, denial, marker, permission, snapshot and synthetic-module tests.
-- Record new build and regression results in a dated evidence document.
 
 For a new module, implement `IAuditDefinitionProvider` beside its Application use cases and add it to the explicit provider list in Application dependency registration. Declare stable action/resource pairs, exact field names, current capability requirements, minimized marker sets when applicable, and reason/reference policy. Include producer coverage and reader/scope tests. Do not infer policies from a field name, required mutation capability, action prefix or current CLR entity attributes. Resource-dependent rules beyond the current context must be designed with the owning module; undeclared values remain denied until then.
-
 
 ## Neutral Access reference visibility
 
@@ -85,11 +74,6 @@ their names follow the `audit.read` scope. Visible recorded IDs may have null cu
 this neither reveals an undisclosed name nor implies deletion. Historical values, producer contracts
 and the pure shared projector remain unchanged. The frontend owns display language. See the
 [reference contract](../integration/audit/audit-read-api-contract.md#neutral-detail-references-and-access-values).
-
-## Verification evidence
-
-See the [dated verification record](../evidence/audit/audit-visibility-evidence.md). Historical passes do not establish current acceptance.
-
 
 ## Current identity enrichment
 

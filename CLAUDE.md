@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Read and follow [AGENTS.md](AGENTS.md) and [docs/development/coding-standard.md](docs/development/coding-standard.md). Docs start at [docs/README.md](docs/README.md); `docs/archive/` is history only, and short stubs in `docs/` forward to current files.
+Read and follow [AGENTS.md](AGENTS.md) and [docs/development/coding-standard.md](docs/development/coding-standard.md). Docs start at [docs/README.md](docs/README.md). Decisions are in `docs/decisions/`.
 
 ## Commands
 
@@ -72,6 +72,7 @@ Use `src/Application/Properties/Rooms` and `src/Web/Endpoints/Rooms.cs` as the r
 - Update `docs/integration/` when a contract changes, and don't edit a shared migration.
 - Warnings are errors, so fix them rather than suppress them.
 
-## Status
+## Documentation
 
-Stages 0–5 are done (foundation through Meter/Service and charges). Next are Invoice/Payment/Debt, remaining reports and release hardening. See `docs/implementation/plans/backend-implementation-strategy.md`. `.github/workflows/backend-ci.yml` defines CI, but it runs only once the repository has a GitHub remote, so run checks locally too.
+Follow section 9 of the coding standard: `docs/` describes the current system only, and plans, test
+results and reviews go in the pull request.

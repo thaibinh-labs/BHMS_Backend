@@ -1,13 +1,5 @@
 # Contract API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) sections 14 and 15.1; DEC-086 and DEC-090 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 4 plan](../../implementation/plans/stage-4-implementation-plan.md) |
-| Last reviewed | 2026-11-30 (handover Meter readings added to activation, move-in and closure) |
-
 Covers the Contract draft: create, update, participants, submit, revise, search and detail, and
 the deposit: record, void and the Property list, and the Contract files. Activation, move-in,
 cancel and administrative closure complete the lifecycle.

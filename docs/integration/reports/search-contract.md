@@ -1,13 +1,5 @@
 # Search API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | MG-07 (`02-reports/dashboard-reports-nfr-specification.md`, `REQ-SEARCH-001`–`007`, `BR-SEARCH-001`–`006`, `WF-SEARCH-001`, `AC-MG07-006`); DEC-065 and DEC-076 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); MG-06 section 4.2; [Stage 7 plan](../../implementation/plans/stage-7-implementation-plan.md) |
-| Last reviewed | 2026-12-10 (search implemented; unit, PostgreSQL and web tests run for this contract) |
-
 One read-only route searches the resources the caller may read and returns them grouped by kind.
 Errors follow the [Problem Details contract](../api-error-contract.md). Every response sends
 `Cache-Control: no-store`.

@@ -1,14 +1,6 @@
 # Audit read API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (cursor version 2; access checked on every page; role operations removed; status actions; actor roles as names) |
-
-Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy. The implementation checklist is [here](../../archive/plans/audit-read-api-implementation-plan.md); execution evidence is [recorded separately](../../evidence/audit/audit-read-api-evidence.md).
+Implemented routes use the existing authenticated `/api/v1` API and Problem Details taxonomy.
 
 The [shared audit core](../../architecture/audit-core-implementation.md) supplies filter metadata and visibility definitions to reads and validates new writes. It preserves this HTTP contract and the masked fallback for historical events; strict new-write checks do not reject historical reads.
 
@@ -221,7 +213,6 @@ retain opaque fallback on both sides, without sentence parsing. Detail cache key
 requests, list/actor/filter contracts and cursors are unchanged. Reference metadata does not vary
 by request language; no migration, backfill or rewritten event is required. Backend/frontend rollback does not alter stored
 evidence and can temporarily produce ID-only/raw display until both artifacts are aligned.
-See the [local verification record](../../evidence/audit/audit-neutral-reference-evidence.md).
 
 ## Client integration
 
@@ -306,11 +297,9 @@ The automated recovery test covers an uncommitted first index build, removal, re
 
 Persist ASP.NET Data Protection keys across restarts/instances using the deployment's existing protected key store/volume. All instances serving these cursors need the same application discriminator and protected key ring. Local profile keys are development behavior, not a production storage guarantee. Never store keys or connection secrets in source control.
 
-
 ## Coordinated v1 cutover
 
 Deploy backend and frontend together; old loaded bundles cannot consume this response. Reload
 clients and clear incompatible Audit caches. The frontend versions event/detail query keys.
 Rollback both applications together. No data migration is needed. Local code/test completion does
-not establish deployment or authenticated browser acceptance. See the
-[nested v1 implementation plan](../../archive/plans/audit-business-readability-plan.md).
+not establish deployment or authenticated browser acceptance.

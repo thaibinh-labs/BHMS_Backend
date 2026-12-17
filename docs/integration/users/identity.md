@@ -1,13 +1,5 @@
 # Authentication and current-user contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
-
 Source: [Users endpoints](../../../src/Web/Endpoints/Users.cs),
 [active-account middleware](../../../src/Web/Infrastructure/Security/ActiveAccountMiddleware.cs), and
 [rate limit policies](../../../src/Web/Infrastructure/RateLimiting/RateLimitPolicies.cs).
@@ -59,9 +51,7 @@ credential, and audit behavior is covered by [account management](user-account-m
 Identity uses ASP.NET Core protected bearer tokens, not a custom JWT authority. Data Protection keys
 are stored in the `DataProtectionKeys` PostgreSQL table, so tokens and Audit cursors survive redeploys
 and work across server copies. Stored keys are not encrypted at rest, so restrict access to that table.
-This documentation does not prove a production hosting configuration. Historical checkpoint evidence
-is retained in
-[Identity P1 history](../../archive/history/identity-p1.md).
+This documentation does not prove a production hosting configuration.
 
 ## One-time Owner bootstrap
 

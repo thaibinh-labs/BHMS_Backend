@@ -1,13 +1,5 @@
 # Pagination conventions
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-21 (explicit Property context correction; dated verification recorded separately) |
-
 Page-number pagination is the default for BHMS list APIs. Cursor pagination is selected explicitly for use cases that need sequential traversal of large or frequently growing datasets, such as Audit history.
 
 ## Shared page-number contract
@@ -108,11 +100,6 @@ Before adopting cursor pagination for another use case, define its deterministic
 - [ ] Supply a module-owned AutoMapper projection or an explicit expression for policy-derived fields; pass cancellation through.
 - [ ] Verify boundaries, scoped/filtered totals, traversal, empty/beyond-last pages, HTTP errors, and OpenAPI contracts. Use real PostgreSQL tests for query translation and database behavior.
 - [ ] Review generated-client schema changes and record actual verification evidence separately from assumptions.
-
-
-## Verification evidence
-
-See the [dated verification record](../evidence/platform/pagination-evidence.md). Historical passes do not establish current acceptance.
 
 Room lists use a module-owned joined projection, with optional Building/Floor left joins, and sort
 by normalized Property code, normalized Room code and Room ID. Scope and filters remain in SQL

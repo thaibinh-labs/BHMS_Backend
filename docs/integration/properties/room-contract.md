@@ -1,13 +1,5 @@
 # Room API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-01 specification](../../../../BHMS_Specifications/01-domain/property-room-specification.md); [Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md) |
-| Last reviewed | 2026-11-29 (one status route) |
-
 ## Route and payload
 
 `POST /api/v1/properties/{propertyId}/rooms` authenticates and requires contextual `property.manage` under
@@ -28,7 +20,7 @@
 All selected ancestors must be active for either initial status, following `WF-ROOM-001`.
 Rooms are independent under a Property (both location IDs null), or select both Building and Floor.
 Building-only and Floor-only values are rejected on create and update under the approved
-[DEC-021 amendment](../../../../BHMS_Specifications/00-foundation/decision-log.md#amendment-được-duyệt--2026-10-30-vị-trí-room-theo-cặp).
+DEC-021 amendment.
 The pair rule reports `FloorId`; empty UUID errors retain their corresponding ID field.
 Request IDs select resources; they never prove authorization or branch ownership.
 
@@ -142,12 +134,6 @@ Property, Building and Floor deactivation reject any descendant Room whose statu
 bottom-up hierarchy closure. Existing capability, reason, version and audit contracts remain in force.
 Serializable creation/deactivation transactions protect the invariant under races.
 
-See [creation evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md),
-[mutation evidence](../../evidence/stage-2/checkpoint-2.7-room-evidence.md),
-[read evidence](../../evidence/stage-2/checkpoint-2.8-room-evidence.md),
-[release evidence](../../evidence/stage-2/checkpoint-2.9-release-evidence.md) and the
-[traceability ledger](../../implementation/traceability/stage-2-traceability-checklist.md).
-
 ## Paired-location deployment
 
 `RequirePairedRoomLocation` replaces the old one-directional location check with
@@ -163,4 +149,4 @@ schema application unchanged, following the [migration runbook](../../operations
 Older writers sending building-only values must change before using this backend. Frontend
 independent-room browsing must use a backend exposing `independentOnly` in runtime OpenAPI;
 older backends may ignore an unknown query parameter. Frontend changes and deployed acceptance
-are outside this backend increment. See [verification evidence](../../evidence/stage-2/paired-room-location-evidence.md).
+are outside this backend increment.

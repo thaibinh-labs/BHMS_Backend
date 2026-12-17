@@ -1,13 +1,5 @@
 # Service and price API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) sections 13.3 and 13.7; DEC-088, DEC-089 and DEC-091 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 5 plan](../../implementation/plans/stage-5-implementation-plan.md) |
-| Last reviewed | 2026-11-30 (slice D implemented: services, price series and versions) |
-
 Covers the services a Property charges for, their price series and the versions of each series.
 Contracts use the default series until an assignment in the
 [Contract service contract](contract-service-contract.md) picks another one.

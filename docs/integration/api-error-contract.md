@@ -1,13 +1,5 @@
 # API Problem Details contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-03 (request localization and owned HTTP titles) |
-
 API errors use the established RFC 9457-style Problem Details contract. HTTP mapping belongs to
 Web; Application expresses semantic outcomes independently of ASP.NET Core.
 
@@ -53,7 +45,7 @@ can return 429 with a `Retry-After` header in whole seconds once a rate limit is
 
 ## Create idempotency
 
-[DEC-080](../../../BHMS_Specifications/00-foundation/decision-log.md) adds an optional
+DEC-080 adds an optional
 `Idempotency-Key` header to these creates: `POST /api/v1/users`, `POST /api/v1/properties`,
 `POST .../buildings`, `POST .../floors`, `POST .../rooms` and
 `POST /api/v1/properties/{propertyId}/roles`. Without the header, behavior is unchanged.

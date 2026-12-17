@@ -1,48 +1,75 @@
 # BHMS Backend
 
-BHMS is a .NET 10 modular monolith using Clean Architecture, PostgreSQL, ASP.NET Core Identity,
-and Aspire for local orchestration. The project originated from Clean.Architecture.Solution.Template
-10.8.0; current BHMS standards and contracts govern implementation.
+The API for BHMS, a boarding-house management system used by owners, managers and cashiers.
 
-Start with the [documentation index](docs/README.md),
-[application overview](docs/architecture/application-overview.md), and
-[contributor instructions](AGENTS.md).
+It covers properties and rooms, tenants, contracts and deposits, utility billing, invoices,
+payments and reports. The web app is in
+[BHMS_Frontend](https://github.com/thaibinh-labs/BHMS_Frontend).
 
-## Local build and run
+[![CI](https://github.com/thaibinh-labs/BHMS_Backend/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/thaibinh-labs/BHMS_Backend/actions/workflows/backend-ci.yml)
 
-Restore solution dependencies and repository-pinned tools before building a fresh checkout.
-Provide private configuration as described in the [configuration guide](docs/operations/configuration-and-secrets.md).
+## Tech stack
 
-```powershell
+- .NET 10 with ASP.NET Core Minimal APIs
+- PostgreSQL with EF Core
+- ASP.NET Core Identity
+- MediatR and FluentValidation
+- .NET Aspire for local development
+
+## Project structure
+
+The code is a modular monolith. Dependencies point inwards, towards `Domain`.
+
+```text
+src/
+  Domain/           entities and business rules
+  Application/      use cases, authorisation and validation
+  Infrastructure/   database, identity and file storage
+  Web/              HTTP endpoints
+  AppHost/          starts the app and its services locally
+tests/              unit, integration and API tests
+```
+
+See the [application overview](docs/architecture/application-overview.md) for how a request flows.
+
+## Getting started
+
+You need the .NET SDK version in [global.json](global.json) and a running Docker.
+
+```bash
 dotnet restore BHMS_Backend.slnx
 dotnet tool restore
-dotnet build BHMS_Backend.slnx
 dotnet run --project src/AppHost
 ```
 
-AppHost manages local PostgreSQL through Docker/Aspire. Development startup applies committed
-migrations and idempotent seed; read the [migration runbook](docs/operations/database-migrations.md)
-before connecting to an existing database. Production schema changes use reviewed deployment artifacts.
+This starts PostgreSQL and a local storage emulator, applies the migrations and runs the API.
+The API reference is at `/scalar`.
 
-## Contributing and verification
+To sign in the first time, [create the Owner account](docs/integration/users/identity.md#one-time-owner-bootstrap).
+Other settings are in [configuration](docs/operations/configuration-and-secrets.md).
 
-Follow the [coding standard](docs/development/coding-standard.md),
-[testing strategy](docs/development/testing-strategy.md), and shared
-[commit convention](docs/development/commit-convention.md).
-Use the pinned CSharpier tool for C#/XML layout; the coding standard documents brace verification.
-Select tests at the actual behavior boundary. Unit and Web functional tests do not require Docker;
-Application functional and Infrastructure integration suites use real PostgreSQL via Aspire.
+## Tests
 
-```powershell
-dotnet csharpier check .
-pwsh -File scripts/Test-Documentation.ps1
-pwsh -File scripts/Test-Documentation.Tests.ps1
+```bash
+dotnet test BHMS_Backend.slnx
 ```
 
-The documentation scripts need PowerShell 7 (`pwsh`); Windows PowerShell 5.1 cannot run them.
-The message resource check is the opposite: it needs Windows PowerShell 5.1 (`powershell`).
-The documentation check is read-only. Historical test records are supporting evidence, not a
-claim that tests or deployment have been reverified. The maintained
-[implementation strategy](docs/implementation/plans/backend-implementation-strategy.md) identifies
-current delivery boundaries and remaining work. Template scaffolding is not a BHMS contract;
-follow the current result, authorization, mapping, and vertical-slice guidance before adding a use case.
+Some test projects use a real PostgreSQL, so Docker must be running.
+
+## Deployment
+
+The API runs on Render. A merge to `main` runs the [CI workflow](.github/workflows/backend-ci.yml),
+applies the database migrations and then deploys.
+
+Health check: <https://bhms-api.onrender.com/health> (the first request can be slow). See [deployment](docs/operations/deployment.md).
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [Coding standard](docs/development/coding-standard.md)
+- [Testing strategy](docs/development/testing-strategy.md)
+- [Commit convention](docs/development/commit-convention.md)
+- [Database migrations](docs/operations/database-migrations.md)
+
+The project started from the
+[Clean Architecture Solution Template](https://github.com/jasontaylordev/CleanArchitecture).

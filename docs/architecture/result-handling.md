@@ -1,13 +1,5 @@
 # Application result handling - contributor guidance
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-03 (localized resources and HTTP presentation; verification recorded separately) |
-
 Conventions for application outcomes, Web contracts, and transaction ownership.
 
 ## 1. Responsibilities between layers
@@ -265,5 +257,4 @@ ordering remain unchanged. Neither pagination form promises a database snapshot.
 
 `ResultArchitectureTests` checks Application request outcomes and Web-owned request/success metadata,
 including nested payloads, and rejects legacy outcome/bridge types. These checks complement actual
-HTTP, masking, provider, and transaction tests. Evidence and commands are in
-[result-handling-c5-evidence.md](../evidence/result-handling/result-handling-c5-evidence.md).
+HTTP, masking, provider, and transaction tests.

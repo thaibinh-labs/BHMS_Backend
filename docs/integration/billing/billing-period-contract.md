@@ -1,13 +1,5 @@
 # Billing period and reading API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) sections 13.2 and 13.4; DEC-088 and DEC-090 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 5 plan](../../implementation/plans/stage-5-implementation-plan.md) |
-| Last reviewed | 2026-11-30 (slice B implemented: periods, reading sheet, periodic readings and corrections) |
-
 Covers billing periods, the reading sheet, bulk periodic readings, corrections and the reading
 list. Meters themselves are in the [Meter contract](meter-contract.md). Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).

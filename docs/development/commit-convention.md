@@ -1,13 +1,5 @@
 # BHMS Commit Convention
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); moved from BHMS_Specifications DEC-081 |
-| Last reviewed | 2026-11-16 (moved from the specification repository) |
-
 ## Purpose and boundary
 
 This convention gives the BHMS frontend and backend a shared, searchable

@@ -1,17 +1,7 @@
 # Web security and health boundaries
 
-| Metadata | Value |
-| --- | --- |
-| Type | runbook |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-10-19 (documentation/source review; application tests not rerun) |
-
 Source: [BrowserCorsOptions and policy](../../src/Web/Infrastructure/Security/BrowserCorsOptions.cs),
 [Web pipeline](../../src/Web/Program.cs), and [service defaults](../../src/ServiceDefaults).
-This describes current source; the [original checkpoint](../archive/history/web-security-and-health.md)
-retains earlier CORS and environment-blocked evidence.
 
 ## Browser CORS policy
 
@@ -77,4 +67,4 @@ unhealthy without requiring liveness to fail or the process to restart.
 WebSecurityAndHealthTests and BrowserCorsOptionsTests exercise the HTTP/policy/configuration
 boundary in-process. They do not prove real database availability, production TLS/proxy trust,
 or certificate validity. PostgreSQL readiness belongs to the real Aspire test boundary; deployment
-needs separate evidence. No tests were rerun during this documentation-only migration.
+needs separate evidence.

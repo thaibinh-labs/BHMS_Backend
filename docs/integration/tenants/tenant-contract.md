@@ -1,13 +1,5 @@
 # Tenant API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-02 specification](../../../../BHMS_Specifications/01-domain/tenant-occupancy-specification.md); DEC-075–079, DEC-082–084, DEC-086 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-29 (one status route) |
-
 Covers create, search, detail, update, Owner-mediated linking and identity-document attachments of
 a Tenant, plus its status and the Contract roles and stays of a Tenant. Errors follow the
 [Problem Details contract](../api-error-contract.md); paging follows [pagination](../pagination.md).

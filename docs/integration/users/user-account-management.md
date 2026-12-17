@@ -1,18 +1,10 @@
 # User account management APIs
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (one status route; access write returns the account document) |
-
 Handlers return `Result<UserAccountDto>`; self-password changes return `Result`.
 Web owns Request/Response models. The account runner retains locking/authorization and delegates
 failure completion, intermediate-save rollback, and explicit denial writing to the shared executor. See [result handling](../../architecture/result-handling.md).
 
-Implemented slice: 2026-10-07. Business authority is [MG-06](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md)
+Implemented slice: 2026-10-07. Business authority is MG-06
 and DEC-074. The approved user-management plan adds Owner profile editing and authenticated
 self-password changes to the specification's account lifecycle and credential separation requirements.
 
@@ -42,13 +34,12 @@ Serialization/deadlock failures clear tracking and rerun the whole transaction f
 total attempts, reacquiring locks and rebuilding actor snapshots. Exhaustion returns a neutral
 `409 concurrency_conflict` with no denied event. Raw EF or Identity concurrency fails immediately,
 without retry or denial. Unknown infrastructure failures remain exceptional and generate no
-fabricated business denial. See [C3 evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
+fabricated business denial.
 
 ## Public contracts
 
 These seven account/profile/lifecycle/credential operations accompany the current
 [session contract](identity.md) and [access-administration contract](../access/property-authorization.md).
-Historical operation counts belong to the dated implementation evidence, not the current API inventory.
 
 | Method/path | Request | Success |
 | --- | --- | --- |
@@ -147,10 +138,5 @@ Apply production migrations through the reviewed deployment SQL/bundle workflow 
 
 Tests live in `UserAccountValidationTests`, `UserAccountHandlerTests`, `RequestLoggerTests`, `UserAccountTests` and
 `UserAccountMigrationTests`, alongside the existing Identity/DEC-074 regression suites.
-Run the Release build, sequential six suites and EF migration checks from [testing-strategy.md](../../development/testing-strategy.md).
+Run the Release build, six test suites and EF migration checks from [testing-strategy.md](../../development/testing-strategy.md).
 PostgreSQL tests use isolated Aspire databases; this is not evidence of deployment to the user's database.
-
-
-## Verification evidence
-
-See the [dated verification record](../../evidence/users/user-account-management-evidence.md). Historical passes do not establish current acceptance.

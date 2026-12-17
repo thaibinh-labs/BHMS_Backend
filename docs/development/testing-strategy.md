@@ -1,13 +1,5 @@
 # Testing strategy
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-12-10 (report benchmark and query budget helper) |
-
 Use the smallest test boundary that proves the behavior. Unit tests require no external
 infrastructure; PostgreSQL suites exercise real adapters and database behavior through Aspire.
 
@@ -25,7 +17,7 @@ infrastructure; PostgreSQL suites exercise real adapters and database behavior t
 
 HTTP/OpenAPI tests assert routes, response schemas, and pagination fields directly.
 Schema identifiers follow Web contract names.
-See [pagination](../integration/pagination.md) and [AutoMapper guidance](automapper-guidance.md) for focused checks.
+See [pagination](../integration/pagination.md) for focused checks.
 
 ## Commands
 

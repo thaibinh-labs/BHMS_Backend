@@ -1,13 +1,5 @@
 # BHMS Backend Coding Standard
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-12 (added the change quality checklist) |
-
 This standard is for developers and coding agents contributing to `BHMS_Backend`. It combines the repository's established contracts with practical .NET guidance. The repository's `.editorconfig`, build settings, approved decisions, and business specifications are the enforceable sources of truth; this document explains how to apply them.
 
 ## 1. Non-negotiable project baseline
@@ -49,8 +41,7 @@ dotnet format style BHMS_Backend.slnx --diagnostics IDE0011 --severity info --no
   the next line, and do not comment to describe a step ("check the status", "build the result").
 - State a business rule in plain words, as the rule itself. A comment never carries a
   specification ID (`REQ-`, `BR-`, `WF-`, `AC-`, `DEC-`) and never names a delivery phase, such as
-  a stage, slice or checkpoint. Tracing code to the specification belongs to
-  `docs/implementation/traceability/`.
+  a stage, slice or checkpoint. Tracing code to the specification belongs in the pull request.
 - A vague comment ("per the business rule", "as required") says nothing: either state the rule or
   delete the comment.
 - Treat equivalent members alike: comment all of them or none.
@@ -78,10 +69,10 @@ This repository is a modular monolith based on Clean Architecture. Keep the exis
 
 Dependencies point inward: Domain has no project dependency; Application depends on Domain; Infrastructure implements ports owned inward; Web composes the application and infrastructure. Keep each use case close to its business module. Do not create a generic repository, duplicate the existing MediatR pipeline, add a pass-through service layer, or create a new project merely to follow a generic pattern. In particular, use the established `IApplicationDbContext` and EF Core design unless an approved decision changes it.
 
-For mechanical DTO conversion, follow the [AutoMapper contributor guidance](automapper-guidance.md).
-Keep profiles in their owning layer/module and preserve explicit domain mutations, authorization,
-audit production, and reader-specific masking. Validate query projections against PostgreSQL;
-mapping configuration validation alone does not prove provider behavior.
+Use AutoMapper for mechanical, one-source DTO conversion only. Profiles live in the owning module's
+`Mapping` folder. Authorisation, domain changes, audit records and reader-specific masking stay in
+explicit code. Apply scope and filters before `ProjectTo`, and map a mutation result after the save
+so its version is current.
 
 ## 3. Domain and application behavior
 
@@ -96,11 +87,10 @@ mapping configuration validation alone does not prove provider behavior.
 
 ### 3.1. Contract values and shared validation
 
-Follow [contract value ownership](contract-values-and-validation.md): shared business canonical
-values belong in `Domain.Constants`; module values and technical contracts retain their semantic
-owners. Reuse enums, canonical mappings, named limits and equivalent pure predicates. Preserve
-validation field paths, messages, grouping and Domain enforcement. Register new categories in the
-parser-based architecture guards and assert wire values independently in contract tests.
+Shared business values live in `Domain.Constants`, and module values in their Domain module. Declare
+canonical spellings explicitly, so renaming a C# member never renames an API or stored value. Use
+enums and converters rather than string comparisons, and the `*Fields` catalogues for validation
+field paths. `ContractValueArchitectureTests` enforces this.
 
 ## 4. ASP.NET Core and API contracts
 
@@ -166,7 +156,7 @@ A reviewer ticks these before a change is merged. A change that breaks one needs
 | Scope | The change fixes a named rule or a confirmed defect. Unrelated cleanup goes in its own change. |
 | Abstraction | A new interface, base class, generic helper, cache or pipeline concept has at least two current callers and a one-line reason. |
 | Size | One concern per commit. As a guide, under about 10 source files and 200 changed lines, excluding generated files and tests. |
-| Moves and renames | Namespaces, folders and types are renamed only in files already being changed for another reason. Do not migrate old code only for consistency, unless the owner approved a reorganization recorded in a plan under `implementation/plans`. |
+| Moves and renames | Namespaces, folders and types are renamed only in files already being changed for another reason. Do not migrate old code only for consistency, unless a decision record approves a reorganization. |
 | Contracts | Non-nullable request members are `[JsonRequired]`. Unknown request members are rejected by one global JSON option, so a request type needs no attribute for it. Error codes come from the API error contract. A breaking change needs an approved decision record. |
 | Authorization | Every request declares `[Authorize]`, except the self-service requests listed in `RequestAuthorizationTests`; the pipeline requires a signed-in user for all of them. Property scope is applied in SQL before filters, counts and paging. |
 | Writes | A command is an `ITransactionalRequest` with `[Audited(action)]`; `TransactionBehaviour` commits its writes and the success audit the pipeline records together. The handler reads the actor from `ICurrentAccess` and never looks access up again, and adds to the audit event only through `IAuditScope`. |
@@ -178,7 +168,14 @@ A reviewer ticks these before a change is merged. A change that breaks one needs
 | Environments | Nothing is built for an environment that does not exist yet; hosting hardening waits for a hosting decision. |
 | Tooling | No new toolchain without a decision; stay on .NET, PowerShell and the existing scripts. |
 
-## 9. Microsoft .NET references
+## 9. Documentation
+
+- `docs/` describes the current system only. Plans, test results and reviews go in the pull request.
+- One topic, one file. Update it in the same pull request as the code.
+- Add a decision record in `docs/decisions/` only when a choice would otherwise be questioned later.
+- Link a new document from `docs/README.md`.
+
+## 10. Microsoft .NET references
 
 These references informed the general .NET practices above. BHMS-specific contracts in this repository remain authoritative where they add stricter requirements.
 
@@ -207,7 +204,6 @@ back, and a rejection with a reason code is audited as denied after the rollback
 technical concurrency returns a neutral conflict without a denial or currentVersion; unknown
 provider faults, broken invariants, audit failures, and cancellation remain exceptional.
 
-- [Backend implementation strategy](../implementation/plans/backend-implementation-strategy.md)
 - [Testing strategy](testing-strategy.md)
 - [API error contract](../integration/api-error-contract.md)
 - [Database migration lifecycle](../operations/database-migrations.md)

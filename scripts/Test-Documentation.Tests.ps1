@@ -14,28 +14,15 @@ function Write-FixtureFile([string] $Path, [string] $Body) {
     [IO.File]::WriteAllText($Path, $Body.Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
 }
 
-function New-Page([string] $Title, [string] $Body, [string] $Type = 'guide', [string] $Status = 'current') {
-    return @"
-# $Title
-
-| Metadata | Value |
-| --- | --- |
-| Type | $Type |
-| Status | $Status |
-| Owner | Fixture engineering |
-| Authority | Fixture source |
-| Last reviewed | 2026-10-19 (source only) |
-
-$Body
-"@
+function New-Page([string] $Title, [string] $Body) {
+    return "# $Title`n`n$Body"
 }
 
 function New-Fixture {
     $path = Join-Path $scratch ([Guid]::NewGuid().ToString('N') + '/BHMS_Backend')
     Write-FixtureFile (Join-Path $path 'README.md') '# Fixture repository'
     Write-FixtureFile (Join-Path $path 'AGENTS.md') '# Fixture instructions'
-    Write-FixtureFile (Join-Path $path 'docs/README.md') (New-Page 'Index' "[Standard](documentation-standard.md)`n[Guide](development/guide.md)" 'index')
-    Write-FixtureFile (Join-Path $path 'docs/documentation-standard.md') (New-Page 'Standard' 'Fixture conventions')
+    Write-FixtureFile (Join-Path $path 'docs/README.md') (New-Page 'Index' '[Guide](development/guide.md)')
     Write-FixtureFile (Join-Path $path 'docs/development/guide.md') (New-Page 'Guide' "## Repeated`n`n## Repeated`n`n## Địa chỉ`n`n<a id=`"explicit`"></a>")
     return $path
 }
@@ -117,12 +104,8 @@ try {
     Test-Case 'angle-delimited image path with spaces resolves' $fixture $true
 
     $fixture = New-Fixture
-    Write-FixtureFile (Join-Path $fixture 'docs/development/guide.md') '# Missing metadata'
-    Test-Case 'missing metadata fails' $fixture $false 'missing metadata'
-
-    $fixture = New-Fixture
-    Write-FixtureFile (Join-Path $fixture 'docs/development/guide.md') (New-Page 'Guide' 'Text' 'guide' 'invented')
-    Test-Case 'unsupported status fails' $fixture $false 'invalid status'
+    Write-FixtureFile (Join-Path $fixture 'docs/development/guide.md') "# One`n`n# Two"
+    Test-Case 'two top-level headings fail' $fixture $false 'exactly one H1'
 
     $fixture = New-Fixture
     Write-FixtureFile (Join-Path $fixture 'docs/unindexed.md') (New-Page 'Unindexed' 'Text')
@@ -136,19 +119,8 @@ try {
     Test-Case 'git-ignored files are not checked' $fixture $true
 
     $fixture = New-Fixture
-    Write-FixtureFile (Join-Path $fixture 'docs/api-error-contract.md') (New-Page 'Moved' '[target](integration/api-error-contract.md)' 'redirect' 'compatibility')
-    Add-Content -LiteralPath (Join-Path $fixture 'docs/README.md') -Value '[Legacy](api-error-contract.md)'
-    Test-Case 'broken forwarding target fails' $fixture $false 'missing target'
-
-    Write-FixtureFile (Join-Path $fixture 'docs/integration/api-error-contract.md') (New-Page 'Errors' 'Canonical contract' 'contract')
-    Add-Content -LiteralPath (Join-Path $fixture 'docs/README.md') -Value '[Contract](integration/api-error-contract.md)'
-    Test-Case 'single-hop compatibility page resolves' $fixture $true
-    Add-Content -LiteralPath (Join-Path $fixture 'docs/development/guide.md') -Value '[legacy](../api-error-contract.md)'
-    Test-Case 'maintained navigation cannot use forwarding pages' $fixture $false 'canonical destination'
-
-    $fixture = New-Fixture
-    Add-Content -LiteralPath (Join-Path $fixture 'docs/development/guide.md') -Value 'Read `docs/coding-standard.md`.'
-    Test-Case 'legacy plain-text path in current prose fails' $fixture $false 'unexpected legacy root path'
+    Add-Content -LiteralPath (Join-Path $fixture 'README.md') -Value '[Contract](docs/integration/api-error-contract.md)'
+    Test-Case 'moved target fails' $fixture $false 'missing target'
 
     $fixture = New-Fixture
     Add-Content -LiteralPath (Join-Path $fixture 'README.md') -Value '[Specification](../BHMS_Specifications/decision.md#accepted)'
@@ -174,16 +146,6 @@ try {
     Add-Content -LiteralPath (Join-Path $fixture 'docs/development/guide.md') -Value "Setext heading`n---"
     Add-Content -LiteralPath (Join-Path $fixture 'README.md') -Value '[setext](docs/development/guide.md#setext-heading)'
     Test-Case 'setext heading anchors resolve' $fixture $true
-
-    $fixture = New-Fixture
-    $page = New-Page 'Guide' 'Text'
-    Write-FixtureFile (Join-Path $fixture 'docs/development/guide.md') ($page.Replace('2026-10-19', '2026-02-30'))
-    Test-Case 'invalid current review date fails' $fixture $false 'ISO last-review date'
-
-    $fixture = New-Fixture
-    Write-FixtureFile (Join-Path $fixture 'docs/moved.md') (New-Page 'Moved' '[target](development/guide.md)' 'redirect' 'compatibility')
-    Add-Content -LiteralPath (Join-Path $fixture 'docs/README.md') -Value '[Unapproved redirect](moved.md)'
-    Test-Case 'unapproved compatibility page fails' $fixture $false 'unexpected compatibility page'
 
     Write-Host "Documentation validator fixtures: $caseCount passed. Every case also verified read-only behavior."
 }

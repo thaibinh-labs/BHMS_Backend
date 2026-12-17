@@ -1,13 +1,5 @@
 # Contract service API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) sections 13.3 and 13.7; [MG-03 specification](../../../../BHMS_Specifications/01-domain/contract-deposit-specification.md) section 15.2; DEC-088 and DEC-091 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-30 (slice E implemented: Contract assignments and the policy resolver) |
-
 Covers which price series a Contract uses for each service, month by month
 (`REQ-CONTRACT-006`, `REQ-SERVICE-003`). Services, series and versions are in the
 [service contract](service-contract.md). Errors follow the

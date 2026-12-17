@@ -1,13 +1,5 @@
 # Database migration lifecycle
 
-| Metadata | Value |
-| --- | --- |
-| Type | runbook |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-12-15 (deployment from CI section; other sections not reviewed) |
-
 EF Core migrations own schema history. Do not mix EnsureCreated/EnsureDeleted with a
 migration-managed database or rewrite a shared/applied migration. Add a reviewed forward migration.
 
@@ -26,9 +18,7 @@ InitialPlatform contains the original Identity baseline; subsequent migrations a
 audit, GUID keys, hierarchy, account profile, and read indexes.
 `SearchTrigramIndexes` runs `CREATE EXTENSION IF NOT EXISTS pg_trgm` for the search indexes. `pg_trgm` ships with PostgreSQL
 and is a trusted extension from PostgreSQL 13, so the database owner can create it; where the deployment identity
-is not the owner, a superuser creates it once before the migration bundle runs. Historical execution is retained in
-[migration history](../archive/history/database-migrations.md) and
-[hierarchy evidence](../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md).
+is not the owner, a superuser creates it once before the migration bundle runs.
 
 ## Development workflow
 
@@ -68,8 +58,7 @@ jobs pass. The job builds the migration bundle, applies it with the `DATABASE_CO
 repository secret (an Npgsql connection string, not a `postgres://` URI), and then calls the host's
 deploy hook (`RENDER_DEPLOY_HOOK`, also a repository secret). A failed migration stops the job
 before the hook, so the running version keeps serving. Deploy jobs queue one at a time and are never
-cancelled. The job has no manual approval: GitHub Environments with required reviewers are not
-available for private repositories on the Free plan.
+cancelled. The job has no manual approval.
 
 AuditReadIndexes/AuditDeniedReadIndexes use concurrent DDL. Their
 [deployment and interrupted-build recovery](../integration/audit/audit-read-api-contract.md#production-index-deployment)

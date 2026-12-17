@@ -1,17 +1,9 @@
 # Property hierarchy API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (one status route per resource) |
-
 Property, Building and Floor support their hierarchy workflows. Room create/update/lifecycle/read APIs and Room-dependent
 parent deactivation guards are implemented; see the [Room contract](room-contract.md).
 Business authority is MG-01 and the
-[approved Stage 2 decisions](../../implementation/decisions/stage-2-entry-gate-and-decisions.md);
+[data rules](../../decisions/adr-001-data-rules.md);
 authorization follows [DEC-074](../access/property-authorization.md).
 
 ## Routes and schemas
@@ -69,13 +61,7 @@ Denied records never copy submitted lifecycle reasons or change values.
 | Building | `building.duplicate_code` | `building.concurrency_conflict` |
 | Floor | `floor.duplicate_code` | `floor.concurrency_conflict` |
 
-See the [accepted execution decision](../../implementation/decisions/shared-mutation-execution.md)
-and [C2 evidence](../../evidence/platform/shared-mutation-c2-evidence.md) for scope and validation.
-Room-dependent descendant guards and parent-creation races have their own
-[checkpoint 2.6 evidence](../../evidence/stage-2/checkpoint-2.6-room-evidence.md).
-The [Stage 2 traceability checklist](../../implementation/traceability/stage-2-traceability-checklist.md)
-is the acceptance ledger; the [2.5 evidence](../../evidence/stage-2/checkpoint-2.5-hierarchy-evidence.md)
-records historical results, not a new test run.
+See [one transaction per command](../../decisions/adr-002-one-transaction-per-command.md).
 
 ## Room operations in a selected Property
 

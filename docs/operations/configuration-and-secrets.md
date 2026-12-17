@@ -1,13 +1,5 @@
 # Configuration and secret boundary
 
-| Metadata | Value |
-| --- | --- |
-| Type | runbook |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-12-15 (file storage and container image sections; other sections not reviewed) |
-
 ## Canonical names and configuration precedence
 
 [Shared service names](../../src/Shared/Services.cs) define Aspire PostgreSQL server `dbserver`,
@@ -52,7 +44,8 @@ replaces it when the `FileStorage:S3` section exists, with the same names used f
   PostgreSQL. Removing the volume deletes every stored file.
 - **Tests:** the test app host starts a throwaway Azurite next to PostgreSQL. The Web contract tests
   set `UseDevelopmentStorage=true` and never reach it.
-- **Deployment:** publishing provisions an Azure Storage account. Supply `ConnectionStrings__blobs`
+- **Deployment:** supply either the S3 settings below or an Azure blob connection (Aspire publishing provisions an
+  Azure Storage account). Supply `ConnectionStrings__blobs`
   through secrets or environment, or use a managed identity. Do not add fallback credentials.
 - **S3-compatible:** supply `FileStorage__S3__ServiceUrl`, `__Region`, `__AccessKeyId` and
   `__SecretAccessKey` through secrets or environment. Startup fails when one is missing or the URL is
@@ -76,8 +69,6 @@ return a safe 409 instead of being treated as new. Rotation needs a reviewed mig
 AutoMapper registration is owned by Web's `AddMappingServices`. It scans only the Application,
 Infrastructure, and Web assemblies and uses public destination constructors. Startup validates
 the combined mapping configuration before database initialization and request handling.
-Module profiles and DTO migration are tracked in the [AutoMapper checklist](../archive/plans/automapper-implementation-plan.md).
-Profile ownership and extension rules are documented in the [contributor guide](../development/automapper-guidance.md).
 
 The optional configuration path is `AutoMapper:LicenseKey`. Supply a real key through Web
 user-secrets or the deployment secret store; do not add it to tracked `appsettings` files:

@@ -1,13 +1,5 @@
 # Report API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | MG-07 (`02-reports/dashboard-reports-nfr-specification.md`); DEC-096 and DEC-097 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 7 plan](../../implementation/plans/stage-7-implementation-plan.md) |
-| Last reviewed | 2026-12-10 (operational and financial reports implemented; unit, PostgreSQL and web tests run for this contract) |
-
 Covers the operational reports (a summary and three drilldown lists) and the financial reports
 (a summary, a monthly series, a Debt breakdown and drilldown lists). Errors follow the [Problem Details contract](../api-error-contract.md);
 paging follows [pagination](../pagination.md). Every report is read-only, derives its figures on

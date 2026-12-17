@@ -1,18 +1,8 @@
 # Audit implementation
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (pipeline recording, entity maps, scoped reads; one action per command) |
-
-Business authority remains [MG-06](../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md)
+Business authority remains MG-06
 and DEC-074. Read authorization and masking follow [the visibility policy](audit-visibility-policy.md);
-public endpoints follow [the read contract](../integration/audit/audit-read-api-contract.md). The
-design and its delivery are recorded in the
-[audit redesign plan](../implementation/plans/audit-simplification-plan.md).
+public endpoints follow [the read contract](../integration/audit/audit-read-api-contract.md).
 
 ## Writing
 

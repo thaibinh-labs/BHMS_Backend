@@ -1,16 +1,7 @@
 # Payment and debt API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | MG-05 (`01-domain/invoice-payment-debt-specification.md`); DEC-094 to DEC-096 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 6 plan](../../implementation/plans/stage-6-implementation-plan.md) |
-| Last reviewed | 2026-12-07 (backend implemented; domain, unit and functional tests run for this contract) |
-
 Covers recording a manual payment, allocating it to issued invoices, payment search and totals,
-and the derived debt list. Corrections (void, replacement, reversal, refund) are later
-checkpoints. Errors follow the [Problem Details contract](../api-error-contract.md); paging
+the derived debt list, and corrections (allocation reversal, void, replacement and refund). Errors follow the [Problem Details contract](../api-error-contract.md); paging
 follows [pagination](../pagination.md). Routes are under `/api/v1/properties/{propertyId}` and
 need the Property context.
 

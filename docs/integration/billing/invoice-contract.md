@@ -1,16 +1,8 @@
 # Invoice API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | MG-05 (`01-domain/invoice-payment-debt-specification.md`, sections 5 to 9 and 13); DEC-094 and DEC-095 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 6 plan](../../implementation/plans/stage-6-implementation-plan.md) |
-| Last reviewed | 2026-12-07 (backend implemented; domain unit tests run, functional tests not run without Docker) |
-
 Covers the base invoice of a Contract for one calendar month: generating drafts, editing, issuing
-and cancelling a draft, search and detail. Payments, debt and corrections of an issued invoice
-are later checkpoints. Errors follow the [Problem Details contract](../api-error-contract.md);
+and cancelling a draft, search and detail, and corrections of an issued invoice. Payments and debt
+are in the [payment contract](payment-contract.md). Errors follow the [Problem Details contract](../api-error-contract.md);
 paging follows [pagination](../pagination.md). All routes are under
 `/api/v1/properties/{propertyId}/invoices` and need the Property context.
 

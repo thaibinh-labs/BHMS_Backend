@@ -1,13 +1,5 @@
 # Charge API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) sections 13.5, 13.7 and 13.8; [MG-05 specification](../../../../BHMS_Specifications/01-domain/invoice-payment-debt-specification.md) section 13.2; DEC-088, DEC-089, DEC-091 and DEC-092 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) |
-| Last reviewed | 2026-11-30 (slices F and G implemented; the charges list each Contract's end date and usages for the billing screens) |
-
 Covers service usage, the arrears charges of a period and their finalization. Periods and readings are in the
 [billing period contract](billing-period-contract.md); prices in the
 [service contract](service-contract.md). Errors follow the

@@ -1,13 +1,5 @@
 # Meter API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [MG-04 specification](../../../../BHMS_Specifications/01-domain/meter-service-specification.md) section 13; DEC-088, DEC-090 and DEC-091 in the [decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md); [Stage 5 plan](../../implementation/plans/stage-5-implementation-plan.md) |
-| Last reviewed | 2026-11-30 (slice A implemented: Meters with initial and replacement readings) |
-
 Covers Meters: create with the initial reading, update, stop and resume, replace, search and
 detail. Billing periods, periodic readings and handover readings are later slices.
 Errors follow the [Problem Details contract](../api-error-contract.md); paging follows

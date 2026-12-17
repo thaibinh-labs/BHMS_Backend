@@ -1,14 +1,6 @@
 # Property authorization and access API contract
 
-| Metadata | Value |
-| --- | --- |
-| Type | contract |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../../AGENTS.md); relevant approved BHMS specifications and current source |
-| Last reviewed | 2026-11-29 (access contract cleanup: fixed role list, one user list, no access read or capability catalog) |
-
-Business authority is [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền) and MG-06. Current route declarations are in [AccessAdministration](../../../src/Web/Endpoints/AccessAdministration.cs).
+Business authority is DEC-087 and MG-06. Current route declarations are in [AccessAdministration](../../../src/Web/Endpoints/AccessAdministration.cs).
 
 ## Model and runtime
 
@@ -43,7 +35,7 @@ with one minimized business denial. Neither path returns currentVersion. Unknown
 
 The private Access coordinator keeps visibility-before-write-authorization checks and captures denial
 metadata inside the transaction. Memberships, revisions/security stamps, and required success audit
-share one atomic outcome; entities and reads are rebuilt per attempt. See [C3 evidence](../../evidence/platform/shared-mutation-c3-evidence.md).
+share one atomic outcome; entities and reads are rebuilt per attempt.
 
 ## Public API contracts
 
@@ -61,10 +53,9 @@ GUID revisions are opaque equality values, not counters. Successful mutations re
 
 Clients consume global access separately from contextual Property access. The prior global union response is retired. The retired property-scope endpoint and legacy mutation adapter signatures have been removed; callers must use the explicit revision and role APIs. Role editing, Property role lists, member access routes and grants were removed with DEC-087.
 
-
 ## Operations and verification
 
-See [authorization maintenance](../../operations/property-authorization-maintenance.md), the [completed implementation plan](../../archive/plans/property-authorization-plan.md), and its dated 2026-09-29 execution record. Current result/error mapping follows [result handling](../../architecture/result-handling.md); no recorded test was rerun for this documentation migration.
+See [authorization maintenance](../../operations/property-authorization-maintenance.md). Current result/error mapping follows [result handling](../../architecture/result-handling.md).
 
 ## Room Property context
 

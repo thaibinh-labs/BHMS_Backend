@@ -1,13 +1,5 @@
 # Backend localization
 
-| Metadata | Value |
-| --- | --- |
-| Type | guide |
-| Status | current |
-| Owner | Binh Vo |
-| Authority | [Repository instructions](../../AGENTS.md); [API error contract](../integration/api-error-contract.md) |
-| Last reviewed | 2026-11-03 (implementation; execution results in the linked evidence) |
-
 ## Ownership and request flow
 
 Web selects `en` or `vi` from `Accept-Language`, using request-localization middleware.
@@ -94,8 +86,7 @@ localized descriptions. Structured log templates and persisted audit values rema
 
 ## Verification and deployment
 
-See [testing strategy](../development/testing-strategy.md) and
-[localization verification](../evidence/localization/backend-localization-verification.md).
+See [testing strategy](../development/testing-strategy.md).
 Resource tests check exact satellites, accessor coverage, and composite templates; HTTP tests
 send actual headers and overlap languages across awaits. PostgreSQL tests cover numeric data,
 account operations, rollback/rejections, and cross-language Audit cursors.
