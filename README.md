@@ -8,6 +8,9 @@ payments and reports. The web app is in
 
 [![CI](https://github.com/thaibinh-labs/BHMS_Backend/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/thaibinh-labs/BHMS_Backend/actions/workflows/backend-ci.yml)
 
+**Live demo:** <https://bhms-demo.onrender.com>. Sign in as `owner@local` with the password `demo`.
+The demo runs the web app on sample data in the browser, without this API.
+
 ## Tech stack
 
 - .NET 10 with ASP.NET Core Minimal APIs
